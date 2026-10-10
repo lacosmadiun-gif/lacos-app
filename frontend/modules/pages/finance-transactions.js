@@ -341,12 +341,14 @@
 
           function saveOutflow() { return sekaliJalan('saveOutflow', _saveOutflow); }
           async function _saveOutflow() {
-            const nominal = parseFloat(document.getElementById('of-nominal').value) || 0;
-            if (!nominal || nominal <= 0) { toast('Nominal harus diisi'); return; }
             const coa_kode = csVal('of-coa') || null;
+            // Akun gaji: penerima per karyawan (atau ditandai belum punya profil) — nominal = totalnya.
+            const gaji = isAkunGaji(coa_kode) ? _gajiPayload('of') : {};
+            if (gaji.error) { toast(gaji.error, 'warn'); return; }
+            const nominal = gaji.nominal ?? (parseFloat(document.getElementById('of-nominal').value) || 0);
+            if (!nominal || nominal <= 0) { toast('Nominal harus diisi'); return; }
             if (!coa_kode) { toast('Pilih akun tujuan'); return; }
             const keterangan = document.getElementById('of-keterangan').value.trim() || null;
-            if (isAkunGaji(coa_kode) && !keterangan) { toast('Tulis untuk siapa gaji ini di keterangan — disimpan di HR', 'warn'); return; }
             const account_id = csVal('of-account') || null;
             // Tanggal dikirim apa adanya (YYYY-MM-DD). Dulu digabung jam sekarang lalu
             // diubah ke ISO UTC — input pukul 00.00–06.59 WIB tercatat sehari sebelumnya.
@@ -360,7 +362,7 @@
             }
 
             try {
-              const saved = await api('POST', '/pembukuan', { tipe: 'outflow', nominal, coa_kode, keterangan, tanggal, account_id });
+              const saved = await api('POST', '/pembukuan', { tipe: 'outflow', nominal, coa_kode, keterangan, tanggal, account_id, ...gaji.extra });
               if (isKerugian && kerugianMatId) {
                 await api('POST', '/stok-mutasi', { material_id: kerugianMatId, qty_delta: -kerugianQty, tipe: 'kerugian', keterangan: keterangan || 'Kerugian material' });
                 const mat = M.find(m => m.id === kerugianMatId);
@@ -395,15 +397,16 @@
 
           function saveInflow() { return sekaliJalan('saveInflow', _saveInflow); }
           async function _saveInflow() {
-            const nominal = parseFloat(document.getElementById('if-nominal').value) || 0;
-            if (!nominal || nominal <= 0) { toast('Nominal harus diisi'); return; }
             const coa_kode = csVal('if-coa') || null;
+            const gaji = isAkunGaji(coa_kode) ? _gajiPayload('if') : {};
+            if (gaji.error) { toast(gaji.error, 'warn'); return; }
+            const nominal = gaji.nominal ?? (parseFloat(document.getElementById('if-nominal').value) || 0);
+            if (!nominal || nominal <= 0) { toast('Nominal harus diisi'); return; }
             const keterangan = document.getElementById('if-keterangan').value.trim() || null;
-            if (isAkunGaji(coa_kode) && !keterangan) { toast('Tulis untuk siapa / alasan pengembalian gaji ini — disimpan di HR', 'warn'); return; }
             const account_id = csVal('if-account') || null;
             const tanggal = document.getElementById('if-tanggal').value || dateInputLocal(new Date());
             try {
-              const saved = await api('POST', '/pembukuan', { tipe: 'inflow', nominal, coa_kode, keterangan, tanggal, account_id });
+              const saved = await api('POST', '/pembukuan', { tipe: 'inflow', nominal, coa_kode, keterangan, tanggal, account_id, ...gaji.extra });
               PEMBUKUAN.unshift({ ...saved, tipe: 'inflow' });
               PEMBUKUAN.sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal));
               cModal('mo-inflow');
@@ -419,13 +422,82 @@
             return COA_EXPENSE.filter(c => boleh || !isAkunGaji(c.kode));
           }
 
-          // Petunjuk di bawah keterangan: muncul hanya saat akun gaji dipilih.
+          // Akun gaji (keputusan pemilik 10 Okt 2026): penerima dipilih dari profil karyawan —
+          // wajib, kecuali dicentang "belum punya profil" (nama diketik di keterangan seperti dulu).
+          // Nominal = total per karyawan. Saat modal dibuka blok karyawan disembunyikan & direset.
           function _petunjukGaji(prefix) {
             const help = document.getElementById(`${prefix}-gaji-help`);
             if (help) help.hidden = true;
-            CSEL_ONCHANGE[`${prefix}-coa`] = () => {
-              if (help) help.hidden = !isAkunGaji(csVal(`${prefix}-coa`));
-            };
+            const box = document.getElementById(`${prefix}-krw`);
+            if (box) box.hidden = true;
+            const tanpa = document.getElementById(`${prefix}-krw-tanpa`);
+            if (tanpa) tanpa.checked = false;
+            const nominal = document.getElementById(`${prefix}-nominal`);
+            if (nominal) nominal.readOnly = false;
+            CSEL_ONCHANGE[`${prefix}-coa`] = () => { _gajiKaryawanToggle(prefix); };
+          }
+
+          async function _gajiKaryawanToggle(prefix) {
+            const on = isAkunGaji(csVal(`${prefix}-coa`));
+            const box = document.getElementById(`${prefix}-krw`);
+            const nominal = document.getElementById(`${prefix}-nominal`);
+            const tanpa = document.getElementById(`${prefix}-krw-tanpa`);
+            const help = document.getElementById(`${prefix}-krw-help`);
+            if (box) box.hidden = !on;
+            if (!on) {
+              if (nominal) nominal.readOnly = false;
+              const gajiHelp = document.getElementById(`${prefix}-gaji-help`);
+              if (gajiHelp) gajiHelp.hidden = true;
+              const ket = document.getElementById(`${prefix}-keterangan`);
+              if (ket) ket.placeholder = prefix === 'of' ? 'Deskripsi singkat...' : 'Sumber pemasukan...';
+              return;
+            }
+            if (help && help.dataset.asli === undefined) help.dataset.asli = help.textContent;
+            // Nominal yang sudah diketik sebelum akun dipilih jadi nominal baris pertama.
+            const awal = Number(nominal?.value);
+            let employees = [];
+            try { employees = await gajiKrwEmployees(document.getElementById(`${prefix}-tanggal`)?.value); } catch { employees = []; }
+            // Akun sudah diganti lagi selama daftar karyawan dimuat → jangan pasang editornya.
+            if (!isAkunGaji(csVal(`${prefix}-coa`))) return;
+            gajiKrwMount(prefix, {
+              employees,
+              rows: Number.isInteger(awal) && awal > 0 ? [{ employee_id: '', nominal: awal }] : [],
+              onChange: (total) => { if (nominal && !tanpa?.checked) nominal.value = total || ''; },
+            });
+            if (help) {
+              help.textContent = employees.length
+                ? help.dataset.asli
+                : 'Belum ada profil karyawan — buat di HR → Karyawan supaya gaji tercatat per orang. Sementara centang di atas dan tulis nama penerima di keterangan.';
+            }
+            if (tanpa && !employees.length) tanpa.checked = true;
+            onGajiTanpaProfil(prefix);
+          }
+
+          function onGajiTanpaProfil(prefix) {
+            const tanpa = Boolean(document.getElementById(`${prefix}-krw-tanpa`)?.checked);
+            document.getElementById(`${prefix}-krw-list`)?.classList.toggle('gaji-krw-list-off', tanpa);
+            document.querySelector(`#${prefix}-krw .gaji-krw-foot`)?.classList.toggle('gaji-krw-list-off', tanpa);
+            const gajiHelp = document.getElementById(`${prefix}-gaji-help`);
+            if (gajiHelp) gajiHelp.hidden = !tanpa;
+            const nominal = document.getElementById(`${prefix}-nominal`);
+            if (nominal) nominal.readOnly = !tanpa;
+            if (!tanpa) gajiKrwSum(prefix);
+            const ket = document.getElementById(`${prefix}-keterangan`);
+            if (ket) ket.placeholder = tanpa ? 'Nama penerima & periode gaji (wajib)' : 'Periode / catatan (opsional)';
+          }
+          window.onGajiTanpaProfil = onGajiTanpaProfil;
+
+          /** Isi request akun gaji → { extra, nominal } atau { error } */
+          function _gajiPayload(prefix) {
+            if (document.getElementById(`${prefix}-krw-tanpa`)?.checked) {
+              if (!document.getElementById(`${prefix}-keterangan`).value.trim()) {
+                return { error: 'Tulis nama penerima & periode gaji di keterangan — disimpan di HR' };
+              }
+              return { extra: { tanpa_profil: true } };
+            }
+            const r = gajiKrwRead(prefix);
+            if (r.error) return { error: r.error };
+            return { extra: { karyawan: r.rows }, nominal: r.total };
           }
 
           // ── COA ───────────────────────────────────────────────────────────────────

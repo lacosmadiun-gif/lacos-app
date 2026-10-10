@@ -9,8 +9,9 @@
 // notifikasi (desainer: klik membuka order, tandai semua, logout membersihkan), dan
 // nota retail sebagai PNG (unduh/salin di laptop, lembar bagikan di HP), refund &
 // konfirmasi hapus pembayaran, tutup buku (tanggal default, Buka Kembali = Admin), serta
-// gaji per orang di HR (akun gaji hanya untuk izin payroll, tab HR Gaji Manual), payroll
-// bulanan dibayar tgl 25 (rentang gaji vs absensi, payroll basi), dan panduan agent Python.
+// gaji per orang di HR (akun gaji hanya untuk izin payroll, penerima dipilih per karyawan, tab
+// HR Gaji Manual + Tautkan/pecah), payroll bulanan dibayar tgl 25 (rentang gaji vs absensi,
+// payroll basi), dan panduan agent Python.
 // Keluar dengan kode 1 kalau ada FAIL atau error console di luar ALLOWED_ERRORS
 // (erp-harness.mjs). Kerangka, fixture, dan aturan jaringan ada di erp-harness.mjs.
 import fs from 'node:fs';
@@ -437,13 +438,24 @@ for (const [who, adminSaja] of [['admin', true], ['gaji', false]]) {
   await ctx.close();
 }
 
-// 13. Gaji per orang di HR: akun gaji hanya untuk pemegang izin payroll; nama tidak ke memo jurnal
+// 13. Gaji per orang di HR: akun gaji hanya untuk pemegang izin payroll; nama tidak ke memo jurnal;
+//     penerima dipilih dari profil karyawan (wajib, kecuali dicentang "belum punya profil").
 {
   const opsiKas = (page, idInput) => page.evaluate((i) => [...document.getElementById(i).closest('.csel').querySelectorAll('.csel-item')]
     .map(e => ({ val: e.dataset.val, label: e.textContent.trim() })), idInput);
   const pilih = (page, idInput, val) => page.evaluate(([i, v]) => {
     csPick([...document.getElementById(i).closest('.csel').querySelectorAll('.csel-item')].find(e => e.dataset.val === v));
   }, [idInput, val]);
+  // Editor baris karyawan (#<prefix>-krw-list): select karyawan + nominal per baris. Input angka
+  // diubah ui-controls.js jadi teks berformat ribuan — inputValue() Playwright membaca "1.250.000",
+  // sedangkan .value di halaman (yang dibaca aplikasi) tetap angka mentah.
+  const baris = (page, prefix) => page.locator(`#${prefix}-krw-list .gaji-krw-row`);
+  const isiBaris = async (page, prefix, i, empId, nominal) => {
+    const row = baris(page, prefix).nth(i);
+    await row.locator('select').selectOption(empId);
+    await row.locator('.rp-wrap input').fill(String(nominal));
+  };
+  const terlihat = (page, sel) => page.evaluate(s => { const el = document.querySelector(s); return !!el && el.offsetParent !== null; }, sel);
 
   // Bagian gaji (keuangan + hr:payroll_view, tanpa payroll_process): lihat rincian, tidak bisa mencatat
   {
@@ -463,35 +475,128 @@ for (const [who, adminSaja] of [['admin', true], ['gaji', false]]) {
     await page.evaluate(() => switchHrTab('gajimanual')); await page.waitForTimeout(400);
     const isi = await text(page, '#hr-body');
     check('HR Gaji Manual: rincian tampil (untuk siapa, akun, jurnal)', isi.includes('Gaji Karyawan Sintetis A') && isi.includes('JU-202610-0042') && isi.includes('2 catatan'), isi.slice(0, 200));
+    check('HR Gaji Manual: kolom Karyawan — nama yang tertaut & "Belum ditautkan"', isi.includes('Dewi Produksi') && isi.includes('Belum ditautkan') && isi.includes('1 belum ditautkan ke karyawan'), isi.slice(0, 240));
+    check('HR Gaji Manual tanpa hr:payroll_process: tanpa tombol Tautkan/Ubah',
+      (await page.locator('#hr-list button', { hasText: /^(Tautkan|Ubah)$/ }).count()) === 0);
     await page.fill('#hr-search-inp', 'Sintetis B'); await page.waitForTimeout(200);
     const cari = await text(page, '#hr-list');
     check('HR Gaji Manual: pencarian menyaring keterangan', cari.includes('Sintetis B') && !cari.includes('Sintetis A') && cari.includes('1 catatan'), cari.slice(0, 160));
+    await page.fill('#hr-search-inp', 'Dewi'); await page.waitForTimeout(200);
+    const cariNama = await text(page, '#hr-list');
+    check('HR Gaji Manual: pencarian ikut nama karyawan', cariNama.includes('Sintetis B') && !cariNama.includes('Sintetis A'), cariNama.slice(0, 160));
     await ctx.close();
   }
 
-  // Admin: akun gaji ditawarkan + petunjuk; keterangan wajib; memo jurnal generik
+  // Admin: akun gaji ditawarkan; penerima dipilih per karyawan; memo jurnal generik
   {
     const { ctx, page, log, bodies } = await open({ user: USERS.admin, label: 'gaji-admin' });
     await go(page, 'keuangan', 1200);
     await page.evaluate(() => openAddOutflow()); await page.waitForTimeout(600);
     const gaji = (await opsiKas(page, 'of-coa')).find(o => o.val === '5-4001');
     check('Kas Keluar Admin: 5-4001 ditawarkan dengan tanda "rincian ke HR"', !!gaji && gaji.label.includes('rincian ke HR'), JSON.stringify(gaji));
-    const help = () => page.evaluate(() => document.getElementById('of-gaji-help').hidden);
-    check('Kas Keluar: petunjuk gaji tersembunyi sebelum akun dipilih', await help());
-    await pilih(page, 'of-coa', '5-4001');
-    check('Kas Keluar: pilih akun gaji → petunjuk "rincian di HR" muncul', !(await help()) && (await text(page, '#of-gaji-help')).includes('HR'));
-    await pilih(page, 'of-coa', '5-3004');
-    check('Kas Keluar: ganti ke akun lain → petunjuk hilang', await help());
-    await pilih(page, 'of-coa', '5-4001');
-    await page.fill('#of-nominal', '1500000');
+    check('Kas Keluar: blok karyawan tersembunyi sebelum akun dipilih', !(await terlihat(page, '#of-krw')));
+    await pilih(page, 'of-coa', '5-4001'); await page.waitForTimeout(400);
+    const opsi = await baris(page, 'of').first().locator('select option').allTextContents();
+    check('Kas Keluar: pilih akun gaji → blok karyawan muncul, daftar dari profil karyawan',
+      await terlihat(page, '#of-krw') && opsi.includes('Admin Uji') && opsi.includes('Dewi Produksi') && (await text(page, '#of-krw-help')).includes('HR'), opsi.join('|'));
+    check('Kas Keluar gaji: nominal terkunci (= total per karyawan), "belum punya profil" tidak dicentang',
+      await page.locator('#of-nominal').evaluate(el => el.readOnly) && !(await page.locator('#of-krw-tanpa').isChecked()));
+    await pilih(page, 'of-coa', '5-3004'); await page.waitForTimeout(200);
+    check('Kas Keluar: ganti ke akun lain → blok karyawan hilang, nominal bisa diketik',
+      !(await terlihat(page, '#of-krw')) && !(await page.locator('#of-nominal').evaluate(el => el.readOnly)));
+    await pilih(page, 'of-coa', '5-4001'); await page.waitForTimeout(400);
     await page.evaluate(() => saveOutflow()); await page.waitForTimeout(400);
-    check('Kas Keluar gaji tanpa keterangan: ditolak di form, tanpa POST', (await text(page, '#toast')).includes('Tulis untuk siapa') && !log.some(l => l === 'POST /pembukuan'));
-    await page.fill('#of-keterangan', 'Gaji Karyawan Sintetis C');
+    check('Kas Keluar gaji tanpa karyawan: ditolak di form, tanpa POST', (await text(page, '#toast')).includes('Pilih karyawan') && !log.some(l => l === 'POST /pembukuan'), await text(page, '#toast'));
+    await isiBaris(page, 'of', 0, id(301), 1000000);
+    await page.click('#of-krw button:has-text("Tambah karyawan")');
+    await isiBaris(page, 'of', 1, id(301), 500000);
+    await page.evaluate(() => saveOutflow()); await page.waitForTimeout(400);
+    check('Kas Keluar gaji: karyawan sama dua kali → ditolak di form', (await text(page, '#toast')).includes('dua kali') && !log.some(l => l === 'POST /pembukuan'), await text(page, '#toast'));
+    await isiBaris(page, 'of', 1, id(302), 500000);
+    check('Kas Keluar gaji: nominal & total mengikuti jumlah per karyawan',
+      (await page.inputValue('#of-nominal')) === '1.500.000' && (await text(page, '#of-krw-total')) === 'Rp 1.500.000', `${await page.inputValue('#of-nominal')} / ${await text(page, '#of-krw-total')}`);
+    await shot(page, 'gaji-kas-keluar-karyawan.png');
     await page.evaluate(() => saveOutflow()); await page.waitForTimeout(800);
     const kirim = bodies.find(b => b.p === '/pembukuan')?.body || {};
-    check('Kas Keluar gaji: terkirim dengan keterangan asli (Worker yang memindahkannya ke HR)', kirim.coa_kode === '5-4001' && kirim.keterangan === 'Gaji Karyawan Sintetis C', JSON.stringify(kirim));
+    check('Kas Keluar gaji: terkirim satu jurnal dengan rincian per karyawan',
+      kirim.coa_kode === '5-4001' && kirim.nominal === 1500000 && !kirim.tanpa_profil
+      && JSON.stringify(kirim.karyawan) === JSON.stringify([{ employee_id: id(301), nominal: 1000000 }, { employee_id: id(302), nominal: 500000 }]), JSON.stringify(kirim));
     check('Kas Keluar gaji: toast menunjuk HR → Gaji Manual', (await text(page, '#toast')).includes('HR → Gaji Manual'));
-    await shot(page, 'gaji-kas-keluar.png');
+
+    // Penerima belum punya profil: nama diketik di keterangan seperti dulu
+    await page.evaluate(() => openAddOutflow()); await page.waitForTimeout(600);
+    check('Kas Keluar dibuka lagi: blok karyawan direset', !(await terlihat(page, '#of-krw')) && !(await page.locator('#of-krw-tanpa').isChecked()));
+    await pilih(page, 'of-coa', '5-4001'); await page.waitForTimeout(400);
+    check('Kas Keluar dibuka lagi: satu baris kosong', (await baris(page, 'of').count()) === 1 && (await baris(page, 'of').first().locator('select').inputValue()) === '');
+    await page.check('#of-krw-tanpa'); await page.waitForTimeout(150);
+    check('Centang "belum punya profil": baris karyawan disembunyikan, nominal bisa diketik, petunjuk HR tampil',
+      !(await terlihat(page, '#of-krw-list')) && !(await page.locator('#of-nominal').evaluate(el => el.readOnly)) && !(await page.evaluate(() => document.getElementById('of-gaji-help').hidden)));
+    const sebelum = log.filter(l => l === 'POST /pembukuan').length;
+    await page.fill('#of-nominal', '750000');
+    await page.evaluate(() => saveOutflow()); await page.waitForTimeout(400);
+    check('Tanpa profil + tanpa keterangan: ditolak di form, tanpa POST', (await text(page, '#toast')).includes('Tulis nama penerima') && log.filter(l => l === 'POST /pembukuan').length === sebelum, await text(page, '#toast'));
+    await page.fill('#of-keterangan', 'Gaji Karyawan Sintetis C');
+    await page.evaluate(() => saveOutflow()); await page.waitForTimeout(800);
+    const kirim2 = bodies.filter(b => b.p === '/pembukuan').at(-1)?.body || {};
+    check('Tanpa profil: terkirim dengan keterangan asli + tanda tanpa_profil, tanpa daftar karyawan',
+      kirim2.tanpa_profil === true && kirim2.keterangan === 'Gaji Karyawan Sintetis C' && kirim2.nominal === 750000 && !kirim2.karyawan, JSON.stringify(kirim2));
+
+    // Kas Masuk (pengembalian gaji) memakai editor yang sama
+    await page.evaluate(() => openAddInflow()); await page.waitForTimeout(600);
+    await pilih(page, 'if-coa', '5-4001'); await page.waitForTimeout(400);
+    check('Kas Masuk: pilih akun gaji → blok karyawan muncul', await terlihat(page, '#if-krw') && (await baris(page, 'if').count()) === 1);
+    await isiBaris(page, 'if', 0, id(302), 200000);
+    await page.evaluate(() => saveInflow()); await page.waitForTimeout(800);
+    const masuk = bodies.filter(b => b.p === '/pembukuan').at(-1)?.body || {};
+    check('Kas Masuk gaji: terkirim dengan rincian karyawan', masuk.tipe === 'inflow' && masuk.nominal === 200000
+      && JSON.stringify(masuk.karyawan) === JSON.stringify([{ employee_id: id(302), nominal: 200000 }]), JSON.stringify(masuk));
+
+    // HR → Gaji Manual: tautkan / pecah baris lama
+    await go(page, 'hr', 1500);
+    await page.evaluate(() => switchHrTab('gajimanual')); await page.waitForTimeout(400);
+    const tombol = page.locator('#hr-list table button', { hasText: 'Tautkan' });
+    check('HR Gaji Manual (Admin): tombol Tautkan di baris belum ditautkan, Ubah di baris tertaut',
+      (await tombol.count()) === 1 && (await page.locator('#hr-list table button', { hasText: 'Ubah' }).count()) === 1);
+    await tombol.first().click(); await page.waitForTimeout(400);
+    check('Tautkan: modal terbuka dengan nominal asal di baris pertama',
+      await page.locator('#m-hr-gm-link').evaluate(el => el.classList.contains('on'))
+      && (await baris(page, 'gm').first().locator('.rp-wrap input').inputValue()) === '1.250.000'
+      && (await text(page, '#gm-krw-total')) === 'Rp 1.250.000 dari Rp 1.250.000', await text(page, '#gm-krw-total'));
+    await isiBaris(page, 'gm', 0, id(301), 1000000);
+    await page.click('#m-hr-gm-link button:has-text("Tambah karyawan")');
+    await page.click('#m-hr-gm-link button[type="submit"]'); await page.waitForTimeout(400);
+    check('Pecah: baris tanpa karyawan → ditolak di form, tanpa PUT', !log.some(l => l.startsWith('PUT /hr/payroll/manual/')), await text(page, '#toast'));
+    await isiBaris(page, 'gm', 1, id(302), 200000);
+    await page.click('#m-hr-gm-link button[type="submit"]'); await page.waitForTimeout(400);
+    check('Pecah: jumlah ≠ nominal asal → ditolak di form', (await text(page, '#toast')).includes('harus sama dengan') && !log.some(l => l.startsWith('PUT /hr/payroll/manual/')), await text(page, '#toast'));
+    await isiBaris(page, 'gm', 1, id(302), 250000);
+    await shot(page, 'gaji-manual-pecah.png');
+    await page.click('#m-hr-gm-link button[type="submit"]'); await page.waitForTimeout(900);
+    const put = bodies.find(b => b.m === 'PUT' && b.p === '/hr/payroll/manual/gm-1')?.body || {};
+    check('Pecah: PUT membawa rincian per karyawan', JSON.stringify(put.rincian) === JSON.stringify([{ employee_id: id(301), nominal: 1000000 }, { employee_id: id(302), nominal: 250000 }]), JSON.stringify(put));
+    const sesudah = await text(page, '#hr-body');
+    check('Pecah: tabel dimuat ulang — 3 catatan, semua tertaut', sesudah.includes('3 catatan') && !sesudah.includes('belum ditautkan ke karyawan') && sesudah.includes('Admin Uji'), sesudah.slice(0, 240));
+
+    // Riwayat karyawan: gaji manual yang tertaut ikut tampil
+    await page.evaluate(i => openEmployeeHistory(i), id(302)); await page.waitForTimeout(700);
+    const riwayat = await text(page, '#m-hr-history');
+    check('Riwayat karyawan: bagian "Riwayat gaji" memuat gaji manual yang tertaut', riwayat.includes('Riwayat gaji') && riwayat.includes('900.000') && riwayat.includes('250.000') && riwayat.includes('Perubahan data'), riwayat.slice(0, 300));
+    await ctx.close();
+  }
+
+  // HP 390 px: baris karyawan tidak membuat scroll samping
+  {
+    const { ctx, page } = await open({ user: USERS.admin, width: 390, label: 'gaji-390' });
+    await go(page, 'keuangan', 1200);
+    await page.evaluate(() => openAddOutflow()); await page.waitForTimeout(600);
+    await pilih(page, 'of-coa', '5-4001'); await page.waitForTimeout(400);
+    await page.click('#of-krw button:has-text("Tambah karyawan")');
+    const lebar = await page.evaluate(() => {
+      const box = document.getElementById('of-krw');
+      return { box: box.scrollWidth - box.clientWidth, rows: [...box.querySelectorAll('.gaji-krw-row')].map(r => r.getBoundingClientRect().right <= window.innerWidth) };
+    });
+    check('[390] Kas Keluar gaji: baris karyawan muat, tanpa scroll samping', lebar.box <= 0 && lebar.rows.every(Boolean) && (await overflowX(page)) <= 0, JSON.stringify(lebar));
+    await shot(page, 'gaji-kas-keluar-390.png');
     await ctx.close();
   }
 }

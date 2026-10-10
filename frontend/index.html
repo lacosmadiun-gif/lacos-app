@@ -20,9 +20,9 @@
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./assets/app.css?v=20261010-hr-audit">
-  <script src="./modules/order-workflow.js?v=20261010-hr-audit"></script>
-  <script src="./modules/core/app-state.js?v=20261010-hr-audit"></script>
+  <link rel="stylesheet" href="./assets/app.css?v=20261010-gaji-karyawan">
+  <script src="./modules/order-workflow.js?v=20261010-gaji-karyawan"></script>
+  <script src="./modules/core/app-state.js?v=20261010-gaji-karyawan"></script>
 </head>
 
 <body>
@@ -3469,6 +3469,16 @@
                   <div class="csel-dd"></div>
                 </div>
               </div>
+              <div class="fld gaji-krw" id="of-krw" hidden>
+                <label>Karyawan penerima *</label>
+                <div id="of-krw-list"></div>
+                <div class="gaji-krw-foot">
+                  <button type="button" class="btn btn-sm btn-ghost" onclick="gajiKrwAdd('of')">+ Tambah karyawan</button>
+                  <span class="gaji-krw-total">Total <strong id="of-krw-total">Rp 0</strong></span>
+                </div>
+                <label class="gaji-krw-tanpa"><input type="checkbox" id="of-krw-tanpa" onchange="onGajiTanpaProfil('of')"> Penerima belum punya profil karyawan</label>
+                <div class="fld-help" id="of-krw-help">Nominal di atas = total per karyawan. Rincian per orang tersimpan di HR &rarr; Gaji Manual; jurnal hanya menulis &ldquo;Gaji karyawan &mdash; rincian di HR&rdquo;.</div>
+              </div>
               <div class="fld">
                 <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:400">
                   <input type="checkbox" id="of-is-kerugian" onchange="onOfIsKerugianChange()" style="width:auto;margin:0">
@@ -3690,6 +3700,16 @@
                   </div>
                   <div class="csel-dd"></div>
                 </div>
+              </div>
+              <div class="fld gaji-krw" id="if-krw" hidden>
+                <label>Karyawan penerima *</label>
+                <div id="if-krw-list"></div>
+                <div class="gaji-krw-foot">
+                  <button type="button" class="btn btn-sm btn-ghost" onclick="gajiKrwAdd('if')">+ Tambah karyawan</button>
+                  <span class="gaji-krw-total">Total <strong id="if-krw-total">Rp 0</strong></span>
+                </div>
+                <label class="gaji-krw-tanpa"><input type="checkbox" id="if-krw-tanpa" onchange="onGajiTanpaProfil('if')"> Penerima belum punya profil karyawan</label>
+                <div class="fld-help" id="if-krw-help">Gaji yang dikembalikan, per karyawan. Nominal di atas = total per karyawan; rinciannya tersimpan di HR &rarr; Gaji Manual.</div>
               </div>
               <div class="fld">
                 <label>Keterangan</label>
@@ -4208,8 +4228,8 @@
           </div>
         </div>
 
-        <script src="./modules/module-manifest.js?v=20261010-hr-audit"></script>
-        <script src="./modules/module-loader.js?v=20261010-hr-audit"></script>
+        <script src="./modules/module-manifest.js?v=20261010-gaji-karyawan"></script>
+        <script src="./modules/module-loader.js?v=20261010-gaji-karyawan"></script>
 
 </body>
 

@@ -540,6 +540,9 @@
   margin-top: var(--space-4);
 }
 
+/* Tautkan/Pecah Gaji Manual: baris karyawan (editor bersama, _finance.css) di bawah petunjuk */
+.hr-gm-krw-list { margin-top: var(--space-10); }
+
 .hr-section {
   font-size: var(--fs-10-5);
   font-weight: 700;

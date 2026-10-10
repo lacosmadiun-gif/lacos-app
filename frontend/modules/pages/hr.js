@@ -870,7 +870,7 @@ const HR_FIELD_LABEL = {
   status: 'Status', delta: 'Perubahan', days: 'Hari', hours: 'Jam', leave_type: 'Jenis cuti',
   monthly_deduction: 'Cicilan/bln', remaining_amount: 'Sisa kasbon', total_amount: 'Total', amount: 'Nominal',
   tanggal: 'Tanggal', notes: 'Catatan', check_in: 'Jam masuk', check_out: 'Jam pulang', note: 'Catatan',
-  employee_id: 'Karyawan', backfill: 'Log lama', backfill_from: 'Berlaku sejak',
+  employee_id: 'Karyawan', backfill: 'Log lama', backfill_from: 'Berlaku sejak', nominal: 'Nominal',
 };
 
 const HR_MONEY_FIELDS = new Set(['basic_salary', 'allowance', 'monthly_deduction', 'remaining_amount', 'total_amount', 'amount', 'nominal']);
@@ -878,6 +878,7 @@ const HR_MONEY_FIELDS = new Set(['basic_salary', 'allowance', 'monthly_deduction
 const HR_ENTITY_LABEL = {
   employee: 'Data karyawan', leave_quota: 'Kuota cuti', leave: 'Cuti', overtime: 'SPKL lembur', loan: 'Kasbon',
   attendance_adjustment: 'Koreksi absensi', attendance_mapping: 'Mapping mesin', payroll: 'Payroll',
+  payroll_manual: 'Gaji manual',
 };
 
 const HR_ACTION_LABEL = {
@@ -886,6 +887,7 @@ const HR_ACTION_LABEL = {
   manual_edit: 'diubah manual', leave_approved: 'dipotong (cuti disetujui)', leave_revoked: 'dikembalikan (cuti dibatalkan)',
   payroll_absence: 'dipakai untuk hari mangkir', payroll_restore: 'dikembalikan (payroll dihitung ulang)',
   map: 'dipetakan', unmap: 'dilepas',
+  link: 'ditautkan ke karyawan', split: 'dipecah per karyawan', unlink: 'tautan karyawan dilepas',
 };
 
 function hrFmtVal(k, v) {
@@ -896,6 +898,7 @@ function hrFmtVal(k, v) {
   if (k === 'status') return hrLabel(HR_STATUS, v, String(v));
   if (k === 'leave_type') return hrLabel(HR_LEAVE_TYPE, v);
   if (k === 'check_in' || k === 'check_out') return hrDateTime(v);
+  if (k === 'employee_id') return _hrEmployees.find(e => e.id === v)?.nama || 'Karyawan lain';
   if (/_date$|^tanggal$|^backfill_from$/.test(k)) return hrDate(v);
   if (typeof v === 'object') return JSON.stringify(v);
   return String(v);
@@ -927,12 +930,24 @@ async function openEmployeeHistory(empId) {
   await hrRun(`hist:${empId}`, null, async () => {
     const rows = await hrApi('GET', `/hr/employees/${encodeURIComponent(empId)}/history`);
     const list = Array.isArray(rows) ? rows : [];
+    // Riwayat gaji (slip payroll + gaji yang dicatat manual) hanya untuk pemegang izin payroll.
+    const gaji = hrCaps().payrollView ? hrRiwayatGaji(empId) : null;
+    const gajiHtml = gaji === null ? '' : `
+        <div class="hr-section">Riwayat gaji</div>
+        ${gaji.length ? `<div class="hr-history-list">${gaji.slice(0, 24).map(g => `
+          <div class="hr-history-item">
+            <div class="hr-history-meta"><strong>${esc(g.label)}</strong><span class="${g.nominal < 0 ? 'hr-cell-neg' : ''}">${idr(g.nominal)}</span></div>
+            ${g.sub ? `<div class="hr-cell-sub">${esc(g.sub)}</div>` : ''}
+          </div>`).join('')}</div>`
+          : '<div class="hr-note">Belum ada slip payroll maupun gaji manual yang tertaut ke karyawan ini.</div>'}`;
     const html = `
       <div class="mhd">
         <div class="mtitle">Riwayat ${esc(emp?.nama || 'Karyawan')}</div>
         ${hrCloseBtn('m-hr-history')}
       </div>
       <div class="hr-form">
+        ${gajiHtml}
+        ${gaji === null ? '' : '<div class="hr-section">Perubahan data</div>'}
         ${list.length
           ? `<div class="hr-history-list">${list.map(hrHistoryItem).join('')}</div>`
           : '<div class="hr-note">Belum ada perubahan yang tercatat. Riwayat mulai dicatat sejak pembaruan modul HR 30 September 2026.</div>'}
@@ -2041,21 +2056,32 @@ function renderGajiManualTable(list) {
     return hrEmpty(list, 'Belum ada gaji yang dicatat manual',
       'Gaji yang dicatat lewat Keuangan → Kas Keluar (akun 5-4001) muncul di sini lengkap dengan untuk siapa. Di Keuangan jurnalnya hanya bertuliskan "Gaji karyawan".');
   }
-  const rows = _hrGajiManual.filter(r => hrMatch(`${r.keterangan || ''} ${r.nomor_jurnal || ''} ${hrDate(r.tanggal)}`));
+  const c = hrCaps();
+  const nama = (r) => r.employee_profiles?.nama || '';
+  const rows = _hrGajiManual.filter(r => hrMatch(`${nama(r)} ${r.keterangan || ''} ${r.nomor_jurnal || ''} ${hrDate(r.tanggal)}`));
   if (!rows.length) return hrEmpty(list, 'Tidak ada yang cocok', 'Coba ubah kata kunci.');
 
   const total = rows.reduce((s, r) => s + (Number(r.nominal) || 0), 0);
+  const lepas = rows.filter(r => !r.employee_id).length;
   const akun = (r) => HR_GM_AKUN[r.coa_kode] || r.coa_kode || '—';
   const kas = (r) => HR_GM_KAS[r.kas_kode] || r.kas_kode || '—';
   const nominal = (r) => `<span class="${Number(r.nominal) < 0 ? 'hr-cell-neg' : ''}">${idr(r.nominal)}</span>`;
+  // Penerima per karyawan sejak 10 Okt 2026; baris lama (teks bebas) ditautkan/dipecah di sini.
+  const karyawan = (r) => (r.employee_id
+    ? `<span class="u-fw600">${esc(nama(r) || 'Karyawan')}</span>`
+    : '<span class="hr-cell-mut">Belum ditautkan</span>')
+    + (c.payrollProcess
+      ? ` <button type="button" class="btn btn-sm btn-ghost" onclick="openGajiManualLink('${hrArg(r.id)}')">${r.employee_id ? 'Ubah' : 'Tautkan'}</button>`
+      : '');
   list.innerHTML = `
-    <div class="hr-gm-ringkas">${rows.length} catatan · total ${idr(total)}</div>
+    <div class="hr-gm-ringkas">${rows.length} catatan · total ${idr(total)}${lepas ? ` · ${lepas} belum ditautkan ke karyawan` : ''}</div>
     <div class="has-mcards">
       <div class="tw">
         <table>
           <thead>
             <tr>
               <th>Tanggal</th>
+              <th>Karyawan</th>
               <th>Keterangan</th>
               <th>Akun</th>
               <th>Dibayar dari</th>
@@ -2067,6 +2093,7 @@ function renderGajiManualTable(list) {
             ${rows.map(r => `
             <tr>
               <td>${esc(hrDate(r.tanggal))}</td>
+              <td class="tdn">${karyawan(r)}</td>
               <td class="tdn">
                 <div class="u-t13">${esc(r.keterangan || '—')}</div>
                 <div class="hr-cell-sub">${esc(HR_GM_SUMBER[r.sumber] || r.sumber || '')}</div>
@@ -2083,14 +2110,97 @@ function renderGajiManualTable(list) {
         ${rows.map(r => `
         <div class="mcard">
           <div class="mcard-row1">
-            <div class="mcard-cust">${esc(r.keterangan || '—')}<span class="mcard-ono">${esc(hrDate(r.tanggal))} · ${esc(r.nomor_jurnal || '—')}</span></div>
+            <div class="mcard-cust">${esc(nama(r) || r.keterangan || '—')}<span class="mcard-ono">${esc(hrDate(r.tanggal))} · ${esc(r.nomor_jurnal || '—')}</span></div>
           </div>
+          ${nama(r) && r.keterangan ? `<div class="hr-mcard-note">${esc(r.keterangan)}</div>` : ''}
+          <div class="mcard-kv"><span class="k">Karyawan</span><span class="v">${karyawan(r)}</span></div>
           <div class="mcard-kv"><span class="k">${esc(akun(r))}</span><span class="v num">${nominal(r)}</span></div>
           <div class="mcard-kv"><span class="k">Dibayar dari</span><span class="v">${esc(kas(r))}</span></div>
         </div>`).join('')}
       </div>
     </div>
   `;
+}
+
+/**
+ * Tautkan / pecah satu baris Gaji Manual ke karyawan (PUT /hr/payroll/manual/:id). Satu baris
+ * = tautkan, beberapa = pecah; jumlahnya harus sama dengan nominal asal. Jurnalnya tidak berubah.
+ */
+function openGajiManualLink(id) {
+  const r = _hrGajiManual.find(x => x.id === id);
+  if (!r) return toast('Rincian tidak ditemukan — muat ulang halaman', 'error');
+  if (!_hrEmployees.length) return toast('Belum ada profil karyawan — buat dulu di tab Karyawan', 'error');
+  const nominal = Math.abs(Number(r.nominal) || 0);
+  const tgl = String(r.tanggal || '').slice(0, 10);
+  const html = `
+    <div class="mhd">
+      <div class="mtitle">${r.employee_id ? 'Ubah Karyawan' : 'Tautkan ke Karyawan'}</div>
+      ${hrCloseBtn('m-hr-gm-link')}
+    </div>
+    <form class="hr-form" onsubmit="submitGajiManualLink(event,'${hrArg(id)}')">
+      <div class="hr-quota">
+        <span>${esc(hrDate(tgl))} · ${esc(r.keterangan || HR_GM_AKUN[r.coa_kode] || '—')}</span>
+        <span class="hr-quota-num u-nowrap">${idr(r.nominal)}</span>
+      </div>
+      <div class="hr-hint">Satu baris = tautkan ke satu karyawan. Beberapa baris = pecah per orang; jumlahnya harus ${idr(nominal)}. Jurnal di Keuangan tidak berubah.</div>
+      <div id="gm-krw-list" class="hr-gm-krw-list"></div>
+      <div class="gaji-krw-foot">
+        <button type="button" class="btn btn-sm btn-ghost" onclick="gajiKrwAdd('gm')">+ Tambah karyawan</button>
+        <span class="gaji-krw-total">Total <strong id="gm-krw-total"></strong></span>
+      </div>
+      <div class="hr-foot">
+        ${r.employee_id ? `<button type="button" class="btn btn-ghost" onclick="unlinkGajiManual('${hrArg(id)}', this)">Lepas Tautan</button>` : ''}
+        <button type="button" class="btn btn-ghost" onclick="cModal('m-hr-gm-link')">Batal</button>
+        <button type="submit" class="btn btn-acc">Simpan</button>
+      </div>
+    </form>`;
+  createOrShowModal('m-hr-gm-link', html);
+  const employees = _hrEmployees
+    .map(e => ({ id: e.id, nama: e.nama || 'Karyawan', keluar: Boolean(e.exit_date && String(e.exit_date).slice(0, 10) < tgl) }))
+    .sort((a, b) => Number(a.keluar) - Number(b.keluar) || a.nama.localeCompare(b.nama, 'id'));
+  gajiKrwMount('gm', { employees, rows: [{ employee_id: r.employee_id || '', nominal }], fixedTotal: nominal });
+}
+
+async function submitGajiManualLink(ev, id) {
+  ev.preventDefault();
+  await hrRun(`gm:${id}`, hrSubmitBtn(ev), async () => {
+    const r = gajiKrwRead('gm');
+    if (r.error) throw hrFail(r.error);
+    await hrApi('PUT', `/hr/payroll/manual/${encodeURIComponent(id)}`, { rincian: r.rows });
+    cModal('m-hr-gm-link');
+    toast(r.rows.length > 1 ? `Dipecah ke ${r.rows.length} karyawan` : 'Ditautkan ke karyawan', 'success');
+    await loadHrData();
+  });
+}
+
+async function unlinkGajiManual(id, btn) {
+  const r = _hrGajiManual.find(x => x.id === id);
+  if (!r) return;
+  await hrRun(`gm:${id}`, btn, async () => {
+    await hrApi('PUT', `/hr/payroll/manual/${encodeURIComponent(id)}`, { rincian: [{ employee_id: null, nominal: Math.abs(Number(r.nominal) || 0) }] });
+    cModal('m-hr-gm-link');
+    toast('Tautan karyawan dilepas', 'success');
+    await loadHrData();
+  });
+}
+
+/** Slip payroll + gaji manual satu karyawan, terbaru di atas (data yang sudah dimuat). */
+function hrRiwayatGaji(empId) {
+  const slip = _hrPayrolls
+    .filter(p => ['finalized', 'paid'].includes(p.status))
+    .flatMap(p => (p.payroll_items || []).filter(it => it.employee_id === empId).map(it => ({
+      tgl: String(p.period_end || '').slice(0, 10),
+      label: hrPayrollLabel(p),
+      sub: hrLabel(HR_STATUS, p.status),
+      nominal: Number(it.net_salary) || 0,
+    })));
+  const manual = _hrGajiManual.filter(r => r.employee_id === empId).map(r => ({
+    tgl: String(r.tanggal || '').slice(0, 10),
+    label: `${HR_GM_AKUN[r.coa_kode] || r.coa_kode} manual · ${hrDate(r.tanggal)}`,
+    sub: [HR_GM_SUMBER[r.sumber] || r.sumber, r.keterangan].filter(Boolean).join(' · '),
+    nominal: Number(r.nominal) || 0,
+  }));
+  return [...slip, ...manual].sort((a, b) => b.tgl.localeCompare(a.tgl));
 }
 
 // ── CUSTOM SELECT & DATEPICKER HELPERS ────────────────────────────────────
@@ -2935,4 +3045,5 @@ Object.assign(window, {
   recalcPayroll, finalizePayroll, openPayPayrollModal, submitPayPayroll,
   unpayPayroll, deletePayroll, openPayrollSettingsModal, submitPayrollSettings, printHrSlip,
   approveLeave, approveOvertime, openRejectModal, submitReject,
+  openGajiManualLink, submitGajiManualLink, unlinkGajiManual,
 });
