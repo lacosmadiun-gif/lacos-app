@@ -1,10 +1,12 @@
 import { validateDeps } from './contracts.js';
 import { getPayrollSettings, buildPayrollSettingsPatch, clockOrderError, payrollSettingsResponse } from './payroll-helper.js';
-import { buildAttendanceLedger, employmentRange, summarizeAttendance, trackedSinceMap, workDates } from './attendance-policy.js';
+import {
+  buildAttendanceLedger, datesWithTaps, employmentRange, summarizeAttendance, trackedSinceMap, wibDay, workDates,
+} from './attendance-policy.js';
 import {
   asArray, attendanceCaps, hrCaps, isUuid, isIsoDate, isMonth, todayWib, monthWib,
   wibDayStartUtc, addDays, monthBounds, parseWibTimestamp, cleanText, sbFetchAll,
-  sbErrorMessage, logHrAudit, findPayrollsCovering, payrollPeriodLabel,
+  sbErrorMessage, logHrAudit, findPayrollsCovering, markPayrollsStale, payrollPeriodLabel,
 } from './hr-common.js';
 
 /** Namespace device untuk import XLS. Yang pertama dikirim frontend saat ini. */
@@ -23,7 +25,11 @@ const RE_SN = /^[A-Za-z0-9._-]{3,64}$/;
 const RE_PIN = /^[A-Za-z0-9._-]{1,32}$/;
 const LOG_CONFLICT = 'agent_device_id,device_user_id,punch_time,punch,status';
 const EMPLOYEE_SELECT = 'id,user_id,nama,nik,join_date,exit_date,pay_cycle,app_users!user_id(id,nama)';
-const ADJUSTMENT_STATUSES = new Set(['present', 'late', 'incomplete', 'leave', 'sick', 'permission', 'duty', 'absent', 'holiday', 'off']);
+// 'leave' sengaja tidak ada: cuti lewat menu Cuti & Izin (potong kuota, persetujuan). Dulu koreksi
+// berstatus cuti membebaskan mangkir tanpa memotong kuota siapa pun.
+const ADJUSTMENT_STATUSES = new Set(['present', 'late', 'incomplete', 'sick', 'permission', 'duty', 'absent', 'holiday', 'off']);
+/** Koreksi yang membebaskan hari kerja seperti izin/sakit — keputusan pengelola cuti */
+const LEAVE_LIKE_ADJUSTMENTS = new Set(['sick', 'permission']);
 
 function text(value) {
   return value == null ? '' : String(value).trim();
@@ -97,10 +103,23 @@ async function fetchPinMap(sbFetch, env, agentDeviceId) {
   const res = await sbFetchAll(
     sbFetch,
     env,
-    `/attendance_device_users?agent_device_id=eq.${encodeURIComponent(agentDeviceId)}&select=device_user_id,app_user_id,employee_id&order=id.asc`,
+    `/attendance_device_users?agent_device_id=eq.${encodeURIComponent(agentDeviceId)}&select=device_user_id,app_user_id,employee_id,valid_from&order=id.asc`,
   );
   if (!res.ok) return null;
   return new Map(asArray(res.data).map(m => [String(m.device_user_id), m]));
+}
+
+/**
+ * Pemilik log menurut mapping PIN. PIN yang dipindah ke karyawan lain punya `valid_from`:
+ * log bertanggal sebelum itu yang datang belakangan (impor XLS lama, agent yang lama mati)
+ * TIDAK ditautkan ke pemegang baru — dulu karyawan baru mewarisi tap pemilik lama.
+ */
+export function linkLog(pinMap, pin, punchTime) {
+  const m = pinMap.get(pin);
+  if (!m) return { employee_id: null, app_user_id: null, beforeValid: false };
+  const from = m.valid_from ? String(m.valid_from).slice(0, 10) : null;
+  if (from && wibDay(punchTime) < from) return { employee_id: null, app_user_id: null, beforeValid: true };
+  return { employee_id: m.employee_id || null, app_user_id: m.app_user_id || null, beforeValid: false };
 }
 
 /**
@@ -161,20 +180,47 @@ async function upsertDeviceUsers(sbFetch, env, { deviceId = null, agentDeviceId,
   return { ok: true, count: namedRows.length + bareRows.length };
 }
 
-/** Insert log per potongan 1000 baris; duplikat persis diabaikan */
+/**
+ * Insert log per potongan 1000 baris; duplikat persis diabaikan. `dates` = tanggal WIB log yang
+ * BENAR-BENAR baru (bukan duplikat) — dasar penanda payroll basi.
+ */
 async function insertLogs(sbFetch, env, rows) {
   let inserted = 0;
+  const dates = new Set();
   for (let i = 0; i < rows.length; i += 1000) {
     const chunk = rows.slice(i, i + 1000);
-    const res = await sbFetch(env, `/attendance_logs?on_conflict=${LOG_CONFLICT}&select=id`, {
+    const res = await sbFetch(env, `/attendance_logs?on_conflict=${LOG_CONFLICT}&select=id,punch_time`, {
       method: 'POST',
       headers: { Prefer: 'resolution=ignore-duplicates,return=representation' },
       body: JSON.stringify(chunk),
     });
-    if (!res.ok) return { ok: false, inserted, error: sbErrorMessage(res, 'Gagal simpan log absensi') };
+    if (!res.ok) return { ok: false, inserted, dates, error: sbErrorMessage(res, 'Gagal simpan log absensi') };
+    for (const r of asArray(res.data)) if (r.punch_time) dates.add(wibDay(r.punch_time));
     inserted += asArray(res.data).length;
   }
-  return { ok: true, inserted };
+  return { ok: true, inserted, dates };
+}
+
+/**
+ * Log baru yang masuk ke rentang absensi payroll 'finalized' (agent yang lama mati, impor XLS
+ * susulan) → payroll itu basi; bayar ditolak sampai dihitung ulang. Best effort: lognya sudah
+ * tersimpan, dan kiriman ulang = duplikat yang tidak akan menandai lagi — jadi kegagalan
+ * dikembalikan sebagai peringatan, bukan error.
+ */
+async function markStaleForNewLogs(sbFetch, env, dates) {
+  const sorted = [...dates].filter(Boolean).sort();
+  if (!sorted.length) return [];
+  const found = await findPayrollsCovering(sbFetch, env, { from: sorted[0], to: sorted.at(-1), statuses: ['finalized'] });
+  if (!found.ok) return ['Gagal memeriksa payroll yang sudah final untuk log baru ini — periksa dan hitung ulang payroll periode terkait.'];
+  const hit = found.rows.filter(p => {
+    const a = String(p.att_start || p.period_start).slice(0, 10);
+    const b = String(p.att_end || p.period_end).slice(0, 10);
+    return sorted.some(d => d >= a && d <= b);
+  });
+  if (!hit.length) return [];
+  const marked = await markPayrollsStale(sbFetch, env, hit, 'Log mesin absensi baru masuk sesudah finalisasi');
+  if (!marked.ok) return ['Log baru masuk ke periode payroll yang sudah final, tetapi penandanya gagal — hitung ulang payroll periode terkait.'];
+  return hit.map(p => `Log baru masuk ke payroll ${payrollPeriodLabel(p)} yang sudah final — hitung ulang sebelum dibayar.`);
 }
 
 export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
@@ -274,17 +320,37 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
     return ok({ ok: true, device, users: saved.count }, origin);
   }
 
+  /** Catat sebab gagal di perangkat — dulu 413/500 hanya terlihat di konsol agent */
+  async function deviceError(env, filter, message) {
+    await sbFetch(env, `/attendance_devices?${filter}`, {
+      method: 'PATCH',
+      headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify({ last_error: String(message).slice(0, 300), updated_at: new Date().toISOString() }),
+    }).catch(() => {});
+  }
+
   async function handleAgentSync(request, env, origin) {
     const auth = await ensureAgent(request, env, origin);
     if (auth) return auth;
     if (request.method !== 'POST') return err('Method tidak diizinkan', 405, origin);
 
     const body = await safeJson(request);
+    const rawLogs = asArray(body.logs);
+    // Ukuran dicek SEBELUM perangkat ditandai online/baru terlihat — dulu batch yang ditolak 413
+    // tetap membuat perangkat tampak sehat.
+    if (rawLogs.length > MAX_AGENT_LOGS) {
+      const sn = text(body.device?.agent_device_id || body.device?.id || body.device?.serial);
+      const msg = `Kiriman ${rawLogs.length} log ditolak (maksimal ${MAX_AGENT_LOGS}) — perbarui agent (kirim per 5.000 log)`;
+      if (RE_SN.test(sn) && !XLS_DEVICE_IDS.has(sn)) await deviceError(env, `agent_device_id=eq.${encodeURIComponent(sn)}&status=neq.blocked`, msg);
+      return err(msg, 413, origin);
+    }
+
     let device;
     try { device = await upsertAgentDevice(env, body.device || {}); } catch (e) { return err(e.message, e.status || 400, origin); }
-
-    const rawLogs = asArray(body.logs);
-    if (rawLogs.length > MAX_AGENT_LOGS) return err(`Maksimal ${MAX_AGENT_LOGS} log per sinkronisasi`, 413, origin);
+    const failed = async (message) => {
+      await deviceError(env, `id=eq.${device.id}`, `Server gagal menyimpan: ${message}`);
+      return err(message, 500, origin);
+    };
 
     const pinOf = (l) => text(l.device_user_id || l.user_id || l.userId || l.id);
     const users = await upsertDeviceUsers(sbFetch, env, {
@@ -293,24 +359,26 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
       named: asArray(body.device_users).map(u => ({ ...u, device_user_id: text(u.device_user_id || u.user_id) })),
       pinsOnly: rawLogs.map(pinOf),
     });
-    if (!users.ok) return err(users.error, 500, origin);
+    if (!users.ok) return failed(users.error);
 
     const mappings = await fetchPinMap(sbFetch, env, device.agent_device_id);
-    if (!mappings) return err('Gagal memuat mapping ID mesin — sinkronisasi diulang siklus berikutnya', 500, origin);
+    if (!mappings) return failed('Gagal memuat mapping ID mesin — sinkronisasi diulang siklus berikutnya');
     const now = Date.now();
     let rejected = 0;
+    let beforeValid = 0;
     const logs = [];
     for (const log of rawLogs) {
       const pin = pinOf(log);
       const punchTime = parseDeviceTime(log.punch_time ?? log.timestamp ?? log.recordTime ?? log.time);
       if (!RE_PIN.test(pin) || !punchTime || !plausiblePunch(punchTime, now)) { rejected += 1; continue; }
-      const mapping = mappings.get(pin);
+      const link = linkLog(mappings, pin, punchTime);
+      if (link.beforeValid) beforeValid += 1;
       logs.push({
         device_id: device.id,
         agent_device_id: device.agent_device_id,
         device_user_id: pin,
-        app_user_id: mapping?.app_user_id || null,
-        employee_id: mapping?.employee_id || null,
+        app_user_id: link.app_user_id,
+        employee_id: link.employee_id,
         punch_time: punchTime,
         punch: text(log.punch ?? log.punch_state ?? log.type).slice(0, 8),
         status: text(log.status ?? log.state).slice(0, 8),
@@ -320,8 +388,10 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
     }
 
     const saved = await insertLogs(sbFetch, env, logs);
-    if (!saved.ok) return err(saved.error, 500, origin);
+    if (!saved.ok) return failed(saved.error);
     const inserted = saved.inserted;
+    const warnings = await markStaleForNewLogs(sbFetch, env, saved.dates);
+    if (beforeValid) warnings.push(`${beforeValid} log bertanggal sebelum mapping ID mesinnya berlaku — tidak ditautkan ke karyawan mana pun; tautkan lewat Mapping (berlaku sejak).`);
 
     const nowIso = new Date().toISOString();
     // Mesin tak terbaca → jangan catat "baru sinkron" (status offline sudah ditulis upsert).
@@ -352,10 +422,30 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
       });
     }
 
-    return ok({ ok: true, device, reachable: device.reachable, received: rawLogs.length, accepted: logs.length, rejected, inserted, duplicates: Math.max(0, logs.length - inserted) }, origin);
+    return ok({
+      ok: true, device, reachable: device.reachable, received: rawLogs.length, accepted: logs.length, rejected, inserted,
+      duplicates: Math.max(0, logs.length - inserted), warnings,
+    }, origin);
   }
 
   // ── RUTE PENGGUNA ────────────────────────────────────────────────────────
+
+  /**
+   * Kalender mengubah hari kerja seluruh karyawan: payroll yang sudah dibayar menolak, yang
+   * sudah final ditandai basi. Rentang absensi ATAU periode gaji — jumlah hari kerja bulan gaji
+   * ikut menentukan prorata. Dulu hanya payroll 'paid' yang dicek; payroll final dibayar dengan
+   * hari kerja lama tanpa peringatan.
+   */
+  async function calendarLock(env, date) {
+    const found = await findPayrollsCovering(sbFetch, env, { from: date, to: date, statuses: ['paid', 'finalized'], by: 'any' });
+    if (!found.ok) return { error: 'Gagal memeriksa periode payroll', status: 500 };
+    const paid = found.rows.find(p => p.status === 'paid');
+    if (paid) return { error: `Tanggal ini masuk payroll ${payrollPeriodLabel(paid)} yang sudah dibayar`, status: 409 };
+    const finalized = found.rows.filter(p => p.status === 'finalized');
+    const marked = await markPayrollsStale(sbFetch, env, finalized, 'Kalender kerja diubah sesudah finalisasi');
+    if (!marked.ok) return { error: 'Gagal menandai payroll yang perlu dihitung ulang — coba lagi', status: 500 };
+    return { warnings: finalized.map(p => `Payroll ${payrollPeriodLabel(p)} sudah difinalisasi — hitung ulang sebelum dibayar.`) };
+  }
 
   async function loadMonthLedger(env, { month, employeeFilter = null }) {
     const { from, to, toExclusive } = monthBounds(month);
@@ -368,17 +458,23 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
     const leaveFilter = employeeFilter ? `&employee_id=eq.${employeeFilter}` : '';
     const adjFilter = employeeFilter ? `&employee_id=eq.${employeeFilter}` : '';
 
-    const [empRes, logRes, leaveRes, adjRes, calRes, firstTaps, settings, usersRes] = await Promise.all([
+    const logRange = `punch_time=gte.${encodeURIComponent(wibDayStartUtc(from))}&punch_time=lt.${encodeURIComponent(wibDayStartUtc(toExclusive))}`;
+    const [empRes, logRes, leaveRes, adjRes, calRes, firstTaps, settings, usersRes, allTaps] = await Promise.all([
       sbFetchAll(sbFetch, env, empPath),
-      sbFetchAll(sbFetch, env, `/attendance_logs?punch_time=gte.${encodeURIComponent(wibDayStartUtc(from))}&punch_time=lt.${encodeURIComponent(wibDayStartUtc(toExclusive))}${logFilter}&select=id,employee_id,app_user_id,punch_time&order=punch_time.asc,id.asc`),
+      sbFetchAll(sbFetch, env, `/attendance_logs?${logRange}${logFilter}&select=id,employee_id,app_user_id,punch_time&order=punch_time.asc,id.asc`),
       sbFetchAll(sbFetch, env, `/leave_requests?status=eq.approved&start_date=lte.${to}&end_date=gte.${from}${leaveFilter}&select=id,user_id,employee_id,leave_type,reason,start_date,end_date,status&order=id.asc`),
       sbFetchAll(sbFetch, env, `/attendance_day_adjustments?attendance_date=gte.${from}&attendance_date=lte.${to}${adjFilter}&select=*&order=id.asc`),
       sbFetchAll(sbFetch, env, `/attendance_calendar?calendar_date=gte.${from}&calendar_date=lte.${to}&select=*&order=calendar_date.asc`),
       fetchFirstTaps(sbFetch, env),
       getPayrollSettings(sbFetch, env),
       sbFetchAll(sbFetch, env, '/attendance_device_users?employee_id=not.is.null&select=agent_device_id,device_user_id,name,employee_id&order=id.asc'),
+      // Hari tanpa satu pun tap dari siapa pun (mesin/agent mati) = no_data, bukan mangkir.
+      // Absensi Saya hanya memuat log sendiri, jadi bukti "mesin hidup" diambil terpisah.
+      employeeFilter
+        ? sbFetchAll(sbFetch, env, `/attendance_logs?${logRange}&select=punch_time&order=punch_time.asc,id.asc`)
+        : Promise.resolve(null),
     ]);
-    for (const r of [empRes, logRes, leaveRes, adjRes, calRes, firstTaps]) {
+    for (const r of [empRes, logRes, leaveRes, adjRes, calRes, firstTaps, ...(allTaps ? [allTaps] : [])]) {
       if (!r.ok) throw new Error(r.error || 'Gagal memuat data absensi');
     }
     const employees = asArray(empRes.data);
@@ -388,6 +484,7 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
       ? buildAttendanceLedger({
         employees, logs: asArray(logRes.data), leaves: asArray(leaveRes.data), adjustments: asArray(adjRes.data),
         calendar, settings, from, to: reportEnd, today, trackedEmployeeIds: tracked,
+        daysWithData: datesWithTaps(asArray((allTaps || logRes).data)),
       })
       : [];
     return {
@@ -414,13 +511,16 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
       if (!isUuid(caps.selfId)) return err('Sesi tidak valid', 401, origin);
       const q = url.searchParams.get('month');
       const month = isMonth(q) ? q : monthWib();
-      const { data: profRows } = await sbFetch(env, `/employee_profiles?user_id=eq.${caps.selfId}&select=id&limit=1`);
-      const profile = asArray(profRows)[0];
+      const prof = await sbFetch(env, `/employee_profiles?user_id=eq.${caps.selfId}&select=id&limit=1`);
+      if (!prof.ok) return err('Gagal memuat profil karyawan — coba lagi', 503, origin);
+      const profile = asArray(prof.data)[0];
       if (!profile) return err('Akun kamu belum terhubung ke profil karyawan. Hubungi HR.', 404, origin);
       let data;
       try { data = await loadMonthLedger(env, { month, employeeFilter: profile.id }); } catch (e) { return err(e.message, 500, origin); }
       const employee = data.employees[0] || { id: profile.id };
-      const summaries = summarizeAttendance(data.ledger, data.employees, data.settings);
+      // Reward kehadiran hanya untuk gaji bulanan (sama dengan payroll) — dulu karyawan mingguan
+      // melihat reward yang tidak pernah dibayarkan.
+      const summaries = summarizeAttendance(data.ledger, data.employees, data.settings, { rewardEnabled: (employee.pay_cycle || 'monthly') === 'monthly' });
       const { details, ...summary } = summaries.get(employee.id) || {};
       return ok({
         month,
@@ -449,9 +549,8 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
         const body = await safeJson(request);
         if (!isIsoDate(body.calendar_date)) return err('Tanggal kalender wajib diisi', 400, origin);
         if (!['holiday', 'workday'].includes(body.day_type)) return err('Tipe hari tidak valid', 400, origin);
-        const lock = await findPayrollsCovering(sbFetch, env, { from: body.calendar_date, to: body.calendar_date });
-        if (!lock.ok) return err('Gagal memeriksa periode payroll', 500, origin);
-        if (lock.rows.length) return err(`Tanggal ini masuk payroll ${payrollPeriodLabel(lock.rows[0])} yang sudah dibayar`, 409, origin);
+        const lock = await calendarLock(env, body.calendar_date);
+        if (lock.error) return err(lock.error, lock.status, origin);
         const payload = {
           calendar_date: body.calendar_date,
           day_type: body.day_type,
@@ -465,18 +564,17 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
         });
         if (!saved.ok) return err('Gagal menyimpan kalender kerja', 500, origin);
         await logHrAudit(sbFetch, env, { entity: 'attendance_calendar', action: 'upsert', actorId: caps.selfId, after: payload });
-        return ok(asArray(saved.data)[0] || payload, origin);
+        return ok({ ...(asArray(saved.data)[0] || payload), warnings: lock.warnings }, origin);
       }
       if (method === 'DELETE') {
         const date = url.searchParams.get('date');
         if (!isIsoDate(date)) return err('Tanggal wajib diisi', 400, origin);
-        const lock = await findPayrollsCovering(sbFetch, env, { from: date, to: date });
-        if (!lock.ok) return err('Gagal memeriksa periode payroll', 500, origin);
-        if (lock.rows.length) return err(`Tanggal ini masuk payroll ${payrollPeriodLabel(lock.rows[0])} yang sudah dibayar`, 409, origin);
+        const lock = await calendarLock(env, date);
+        if (lock.error) return err(lock.error, lock.status, origin);
         const deleted = await sbFetch(env, `/attendance_calendar?calendar_date=eq.${date}`, { method: 'DELETE', headers: { Prefer: 'return=representation' } });
         if (!deleted.ok) return err('Gagal menghapus kalender kerja', 500, origin);
         await logHrAudit(sbFetch, env, { entity: 'attendance_calendar', action: 'delete', actorId: caps.selfId, before: asArray(deleted.data)[0] || { calendar_date: date } });
-        return ok({ deleted: true }, origin);
+        return ok({ deleted: true, warnings: lock.warnings }, origin);
       }
       return err('Method tidak diizinkan', 405, origin);
     }
@@ -582,23 +680,48 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
 
       const pinMap = await fetchPinMap(sbFetch, env, devId);
       if (!pinMap) return err('Gagal memuat mapping ID mesin — import dibatalkan, coba lagi', 500, origin);
-      const logRows = clean.map(l => ({
-        device_id: deviceId,
-        agent_device_id: devId,
-        device_user_id: l.pin,
-        app_user_id: pinMap.get(l.pin)?.app_user_id || null,
-        employee_id: pinMap.get(l.pin)?.employee_id || null,
-        punch_time: l.punchTime,
-        punch: l.punch,
-        status: l.status,
-        verify_type: l.verify || null,
-        raw: l.raw,
-      }));
+      // Pemisahan tugas: file XLS bisa disunting sebelum diimpor, jadi tap untuk ID mesin milik
+      // pengimpor sendiri dilewati (admin dikecualikan) — sama dengan larangan koreksi diri sendiri.
+      const ownPins = new Set();
+      if (!caps.admin) {
+        const me = await sbFetch(env, `/employee_profiles?user_id=eq.${caps.selfId}&select=id&limit=1`);
+        if (!me.ok) return err('Gagal memeriksa profil pengimpor — import dibatalkan, coba lagi', 503, origin);
+        const myId = asArray(me.data)[0]?.id || null;
+        for (const [pin, m] of pinMap) {
+          if ((m.app_user_id && m.app_user_id === caps.selfId) || (myId && m.employee_id === myId)) ownPins.add(pin);
+        }
+      }
+      const warnings = [];
+      const perPin = {};
+      let ownSkipped = 0;
+      let beforeValid = 0;
+      const logRows = [];
+      for (const l of clean) {
+        if (ownPins.has(l.pin)) { ownSkipped += 1; continue; }
+        const link = linkLog(pinMap, l.pin, l.punchTime);
+        if (link.beforeValid) beforeValid += 1;
+        perPin[l.pin] = (perPin[l.pin] || 0) + 1;
+        logRows.push({
+          device_id: deviceId,
+          agent_device_id: devId,
+          device_user_id: l.pin,
+          app_user_id: link.app_user_id,
+          employee_id: link.employee_id,
+          punch_time: l.punchTime,
+          punch: l.punch,
+          status: l.status,
+          verify_type: l.verify || null,
+          raw: l.raw,
+        });
+      }
+      if (ownSkipped) warnings.push(`${ownSkipped} baris milik ID mesin kamu sendiri dilewati — minta pengelola lain mengimpornya.`);
+      if (beforeValid) warnings.push(`${beforeValid} baris bertanggal sebelum mapping ID mesinnya berlaku — disimpan tanpa karyawan; tautkan lewat Mapping (berlaku sejak).`);
 
       const saved = await insertLogs(sbFetch, env, logRows);
       if (!saved.ok) return err(`${saved.error} (${saved.inserted} baris pertama sudah tersimpan; import ulang aman karena duplikat dilewati)`, 500, origin);
       const inserted = saved.inserted;
       const duplicates = Math.max(0, logRows.length - inserted);
+      warnings.push(...await markStaleForNewLogs(sbFetch, env, saved.dates));
 
       const nowIso = new Date().toISOString();
       await sbFetch(env, '/attendance_sync_runs', {
@@ -610,11 +733,12 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
           status: rejected ? 'partial' : 'success',
         }),
       });
+      // Jumlah baris per ID mesin: jejak siapa yang tapnya ditambahkan lewat file.
       await logHrAudit(sbFetch, env, {
         entity: 'attendance_import', action: 'import_xls', actorId: caps.selfId,
-        after: { total: logs.length, valid: logRows.length, inserted, duplicates, rejected },
+        after: { total: logs.length, valid: logRows.length, inserted, duplicates, rejected, own_skipped: ownSkipped, before_valid: beforeValid, per_pin: perPin },
       });
-      return ok({ ok: true, inserted, duplicates, rejected, total: logRows.length }, origin);
+      return ok({ ok: true, inserted, duplicates, rejected, total: logRows.length, own_skipped: ownSkipped, warnings }, origin);
     }
 
     // Semua rute di bawah = pengelolaan absensi seluruh karyawan.
@@ -687,11 +811,12 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
         const backfillFrom = body.backfill_from || null;
         if (backfillFrom && !isIsoDate(backfillFrom)) return err('Tanggal berlaku mapping tidak valid', 400, origin);
 
-        const { data: mappingRows } = await sbFetch(
+        const mappingRes = await sbFetch(
           env,
-          `/attendance_device_users?id=eq.${body.id}&select=id,agent_device_id,device_user_id,employee_id,app_user_id&limit=1`,
+          `/attendance_device_users?id=eq.${body.id}&select=id,agent_device_id,device_user_id,employee_id,app_user_id,valid_from&limit=1`,
         );
-        const mapping = asArray(mappingRows)[0];
+        if (!mappingRes.ok) return err('Gagal memuat mapping — coba lagi', 503, origin);
+        const mapping = asArray(mappingRes.data)[0];
         if (!mapping) return err('User mesin tidak ditemukan', 404, origin);
 
         let employeeId = body.employee_id || null;
@@ -712,27 +837,55 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
           return err('Mapping ID mesin milik sendiri harus diubah pengelola lain', 403, origin);
         }
 
-        // Periksa payroll yang terdampak SEBELUM menulis apa pun (fail-closed).
+        // Masa berlaku: PIN yang pernah dipegang orang lain (dipindah, atau dilepas lalu dipakai
+        // lagi) berlaku sejak tanggal backfill / hari ini — log lama yang datang belakangan tidak
+        // ikut ke pemegang baru. Mapping pertama berlaku untuk semua tanggal. Menyimpan ulang ke
+        // karyawan yang sama tidak menggeser tanggalnya.
+        const sameHolder = (mapping.employee_id || null) === employeeId;
+        const hadHolder = Boolean(mapping.employee_id || mapping.valid_from);
+        const curFrom = mapping.valid_from ? String(mapping.valid_from).slice(0, 10) : null;
+        const validFrom = sameHolder
+          ? (curFrom && backfillFrom && backfillFrom < curFrom ? backfillFrom : curFrom)
+          : (hadHolder ? (backfillFrom || todayWib()) : null);
+
+        // Log yang akan ditautkan ulang (lihat backfill di bawah) dan tanggal paling awalnya:
+        // dengan tanggal backfill = sejak tanggal itu; tanpa tanggal = log yang belum dimapping
+        // (sejak masa berlaku). Menyimpan ulang mapping tanpa log menggantung tidak menyentuh payroll.
+        const base = `/attendance_logs?agent_device_id=eq.${encodeURIComponent(mapping.agent_device_id)}&device_user_id=eq.${encodeURIComponent(mapping.device_user_id)}`;
+        const unmappedSince = validFrom ? `&punch_time=gte.${encodeURIComponent(wibDayStartUtc(validFrom))}` : '';
+        let relinkFrom = backfillFrom || null;
+        if (!backfillFrom && employeeId) {
+          const first = await sbFetch(env, `${base}&employee_id=is.null${unmappedSince}&select=punch_time&order=punch_time.asc&limit=1`);
+          if (!first.ok) return err('Gagal memeriksa log yang belum dimapping — mapping tidak disimpan', 500, origin);
+          const t = asArray(first.data)[0]?.punch_time;
+          relinkFrom = t ? wibDay(t) : null;
+        }
+
+        // Periksa payroll yang terdampak SEBELUM menulis apa pun (fail-closed): yang sudah
+        // dibayar cukup diberi tahu (slipnya tidak berubah), yang sudah final ditandai basi.
         const warnings = [];
-        if (backfillFrom) {
-          const paid = await findPayrollsCovering(sbFetch, env, { from: backfillFrom, to: todayWib() });
-          if (!paid.ok) return err('Gagal memeriksa periode payroll — mapping tidak disimpan', 500, origin);
-          if (paid.rows.length) warnings.push(`Log sejak ${backfillFrom} ikut periode payroll yang sudah dibayar; slip yang sudah dibayar tidak berubah.`);
+        if (relinkFrom) {
+          const found = await findPayrollsCovering(sbFetch, env, { from: relinkFrom, to: todayWib(), statuses: ['paid', 'finalized'] });
+          if (!found.ok) return err('Gagal memeriksa periode payroll — mapping tidak disimpan', 500, origin);
+          if (found.rows.some(p => p.status === 'paid')) warnings.push(`Log sejak ${relinkFrom} ikut periode payroll yang sudah dibayar; slip yang sudah dibayar tidak berubah.`);
+          const finalized = found.rows.filter(p => p.status === 'finalized');
+          const marked = await markPayrollsStale(sbFetch, env, finalized, 'Mapping ID mesin diubah sesudah finalisasi');
+          if (!marked.ok) return err('Gagal menandai payroll yang perlu dihitung ulang — mapping tidak disimpan', 500, origin);
+          for (const p of finalized) warnings.push(`Payroll ${payrollPeriodLabel(p)} sudah difinalisasi — hitung ulang sebelum dibayar.`);
         }
 
         const patched = await sbFetch(env, `/attendance_device_users?id=eq.${body.id}`, {
           method: 'PATCH',
           headers: { Prefer: 'return=representation' },
-          body: JSON.stringify({ employee_id: employeeId, app_user_id: appUserId, updated_at: new Date().toISOString() }),
+          body: JSON.stringify({ employee_id: employeeId, app_user_id: appUserId, valid_from: validFrom, updated_at: new Date().toISOString() }),
         });
         if (!patched.ok) return err('Gagal update mapping', 500, origin);
 
         // Backfill log lama. Dulu SELURUH riwayat PIN ditulis ulang, sehingga PIN
         // yang dipakai ulang membuat karyawan baru mewarisi absensi karyawan lama.
-        //   - tanpa tanggal: hanya log yang belum pernah dimapping
+        //   - tanpa tanggal: hanya log yang belum pernah dimapping (sejak masa berlaku, kalau ada)
         //   - dengan tanggal: log sejak tanggal itu (koreksi mapping yang salah)
         //   - melepas mapping tanpa tanggal: riwayat lama dibiarkan
-        const base = `/attendance_logs?agent_device_id=eq.${encodeURIComponent(mapping.agent_device_id)}&device_user_id=eq.${encodeURIComponent(mapping.device_user_id)}`;
         let backfill = 'none';
         let logPatch = null;
         if (backfillFrom) {
@@ -742,9 +895,11 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
           });
         } else if (employeeId) {
           backfill = 'unmapped_only';
-          logPatch = await sbFetch(env, `${base}&employee_id=is.null`, {
-            method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ employee_id: employeeId, app_user_id: appUserId }),
-          });
+          if (relinkFrom) {
+            logPatch = await sbFetch(env, `${base}&employee_id=is.null${unmappedSince}`, {
+              method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ employee_id: employeeId, app_user_id: appUserId }),
+            });
+          }
         }
         if (logPatch && !logPatch.ok) return err('Mapping tersimpan, tetapi pembaruan log lama gagal — ulangi simpan', 500, origin);
 
@@ -752,7 +907,7 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
           entity: 'attendance_mapping', entityId: mapping.id, employeeId: employeeId || mapping.employee_id,
           action: employeeId ? 'map' : 'unmap', actorId: caps.selfId,
           before: { employee_id: mapping.employee_id, app_user_id: mapping.app_user_id },
-          after: { employee_id: employeeId, app_user_id: appUserId, backfill, backfill_from: backfillFrom },
+          after: { employee_id: employeeId, app_user_id: appUserId, backfill, backfill_from: backfillFrom, valid_from: validFrom },
         });
         return ok({ mapping: asArray(patched.data)[0] || null, backfill, warnings }, origin);
       }
@@ -769,9 +924,26 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
       if (!usersRes.ok || !profilesRes.ok) return err('Gagal memuat data mapping', 500, origin);
 
       const key = (s) => text(s).replace(/\s+/g, ' ').toLocaleLowerCase('id-ID');
-      const profilesByName = new Map(profilesRes.data.filter(p => text(p.nama)).map(p => [key(p.nama), p]));
-      const candidates = usersRes.data.filter(u => text(u.name) && !/^user\s+\d+$/i.test(text(u.name)));
-      const skipped = usersRes.data.length - candidates.length;
+      // Nama dobel = tebakan. Dulu profil kedua bernama sama menimpa yang pertama di peta, dan dua
+      // orang bernama sama di satu mesin ikut dimapping ke satu profil — tap dua orang jadi satu.
+      const profileCount = new Map();
+      for (const p of profilesRes.data) if (text(p.nama)) profileCount.set(key(p.nama), (profileCount.get(key(p.nama)) || 0) + 1);
+      const profilesByName = new Map(profilesRes.data.filter(p => text(p.nama) && profileCount.get(key(p.nama)) === 1).map(p => [key(p.nama), p]));
+      const named = usersRes.data.filter(u => text(u.name) && !/^user\s+\d+$/i.test(text(u.name)));
+      // Satu orang boleh terdaftar di beberapa mesin (nama sama, mesin beda); yang dobel adalah
+      // nama sama untuk PIN berbeda di SATU mesin.
+      const pinsPerName = new Map();
+      for (const u of named) {
+        const k = `${u.agent_device_id}\u0000${key(u.name)}`;
+        if (!pinsPerName.has(k)) pinsPerName.set(k, new Set());
+        pinsPerName.get(k).add(String(u.device_user_id));
+      }
+      const dupOnDevice = new Set();
+      for (const [k, pins] of pinsPerName) if (pins.size > 1) dupOnDevice.add(k.split('\u0000')[1]);
+      const ambiguousNames = new Set([...dupOnDevice, ...[...profileCount].filter(([, n]) => n > 1).map(([k]) => k)]);
+      const candidates = named.filter(u => !ambiguousNames.has(key(u.name)));
+      const ambiguous = named.length - candidates.length;
+      const skipped = usersRes.data.length - named.length;
 
       // Satu request untuk semua profil baru (dulu satu request per orang).
       // Membuat profil karyawan = data HR, jadi butuh izin HR yang sama dengan
@@ -828,12 +1000,13 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
       if (created) warnings.push(`${created} profil baru bergaji 0 — lengkapi gaji, NIK, dan tanggal masuk di HR; profil bergaji 0 dilewati payroll.`);
       if (notCreated) warnings.push(`${notCreated} nama di mesin belum punya profil karyawan — pembuatan profil butuh izin kelola data karyawan (hr:employee_manage).`);
       if (ownSkipped) warnings.push('ID mesin yang cocok dengan profil kamu sendiri tidak dimapping — minta pengelola lain.');
+      if (ambiguous) warnings.push(`${ambiguous} ID mesin bernama sama dengan orang lain (di mesin atau di profil karyawan) — tidak dimapping otomatis; mapping manual di tabel ini.`);
 
       await logHrAudit(sbFetch, env, {
         entity: 'attendance_mapping', action: 'bootstrap', actorId: caps.selfId,
-        after: { created, mapped: mapRows.length, skipped, not_created: notCreated, own_skipped: ownSkipped },
+        after: { created, mapped: mapRows.length, skipped, ambiguous, not_created: notCreated, own_skipped: ownSkipped },
       });
-      return ok({ created, mapped: mapRows.length, skipped, not_created: notCreated, warnings }, origin);
+      return ok({ created, mapped: mapRows.length, skipped, ambiguous, not_created: notCreated, warnings }, origin);
     }
 
     // ── Koreksi harian ─────────────────────────────────────────────────────
@@ -844,25 +1017,58 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
       if (!['PUT', 'DELETE'].includes(method)) return err('Method tidak diizinkan', 405, origin);
       if (!isUuid(employeeId) || !isIsoDate(date)) return err('Karyawan dan tanggal wajib diisi', 400, origin);
 
-      const { data: empRows } = await sbFetch(env, `/employee_profiles?id=eq.${employeeId}&select=id,user_id,nama,pay_cycle&limit=1`);
-      const employee = asArray(empRows)[0];
+      const empRes = await sbFetch(env, `/employee_profiles?id=eq.${employeeId}&select=id,user_id,nama,pay_cycle&limit=1`);
+      if (!empRes.ok) return err('Gagal memuat profil karyawan — coba lagi', 503, origin);
+      const employee = asArray(empRes.data)[0];
       if (!employee) return err('Profil karyawan tidak ditemukan', 404, origin);
       // Pemisahan tugas: koreksi absensi mengubah gaji, jadi tidak boleh untuk diri sendiri.
       if (employee.user_id && employee.user_id === caps.selfId && !caps.admin) {
         return err('Koreksi absensi untuk diri sendiri harus dilakukan pengelola lain', 403, origin);
       }
+
+      const curRes = await sbFetch(env, `/attendance_day_adjustments?employee_id=eq.${employeeId}&attendance_date=eq.${date}&select=*&limit=1`);
+      if (!curRes.ok) return err('Gagal memuat koreksi absensi — coba lagi', 503, origin);
+      const current = asArray(curRes.data)[0] || null;
+      // Sakit/izin membebaskan hari kerja seperti cuti — keputusan pengelola cuti, bukan pengelola
+      // absensi saja. Berlaku juga untuk mengubah/menghapus koreksi sakit/izin yang sudah ada.
+      const leaveLike = LEAVE_LIKE_ADJUSTMENTS.has(current?.status) || (method === 'PUT' && LEAVE_LIKE_ADJUSTMENTS.has(body.status));
+      if (leaveLike && !hr.leaveManage) return deny(origin, 'hr:leave_manage');
+
+      if (method === 'DELETE' && !current) return ok({ deleted: false, warnings: [] }, origin);
+
+      let fields = null;
+      if (method === 'PUT') {
+        if (!ADJUSTMENT_STATUSES.has(body.status)) {
+          return err(body.status === 'leave' ? 'Cuti dicatat lewat menu Cuti & Izin (memotong kuota), bukan koreksi absensi' : 'Status koreksi tidak valid', 400, origin);
+        }
+        const note = cleanText(body.note, 500);
+        if (!note) return err('Catatan koreksi wajib diisi', 400, origin);
+        const wantsClock = (body.check_in != null && body.check_in !== '') || (body.check_out != null && body.check_out !== '');
+        if (wantsClock && !caps.editClock) return deny(origin, 'absensi:edit_clock');
+        const checkIn = wantsClock ? parseWibTimestamp(body.check_in, date) : (current?.check_in || null);
+        let checkOut = wantsClock ? parseWibTimestamp(body.check_out, date) : (current?.check_out || null);
+        if (wantsClock && body.check_in && !checkIn) return err('Jam masuk tidak valid', 400, origin);
+        if (wantsClock && body.check_out && !checkOut) return err('Jam pulang tidak valid', 400, origin);
+        // Shift lewat tengah malam: jam pulang lebih awal dari jam masuk DAN sebelum 06.00 = besok
+        // paginya. Dulu ditolak "jam pulang sebelum jam masuk".
+        if (wantsClock && checkIn && checkOut && checkOut < checkIn && /^0?[0-5]:\d{2}$/.test(String(body.check_out).trim())) {
+          checkOut = parseWibTimestamp(body.check_out, addDays(date, 1));
+        }
+        if (checkIn && checkOut && checkOut < checkIn) return err('Jam pulang tidak boleh sebelum jam masuk', 400, origin);
+        fields = { status: body.status, check_in: checkIn, check_out: checkOut, note, updated_at: new Date().toISOString() };
+      }
+
+      // Payroll dibayar → tolak; final → tandai basi SEBELUM koreksinya disimpan.
       const lock = await findPayrollsCovering(sbFetch, env, { from: date, to: date, employeeId, statuses: ['paid', 'finalized'] });
       if (!lock.ok) return err('Gagal memeriksa periode payroll', 500, origin);
       const paid = lock.rows.find(p => p.status === 'paid');
       if (paid) return err(`Tanggal ini masuk payroll ${payrollPeriodLabel(paid)} yang sudah dibayar`, 409, origin);
-      const warnings = lock.rows.filter(p => p.status === 'finalized')
-        .map(p => `Payroll ${payrollPeriodLabel(p)} sudah difinalisasi — finalisasi ulang supaya koreksi ini ikut terhitung.`);
-
-      const { data: curRows } = await sbFetch(env, `/attendance_day_adjustments?employee_id=eq.${employeeId}&attendance_date=eq.${date}&select=*&limit=1`);
-      const current = asArray(curRows)[0] || null;
+      const finalized = lock.rows.filter(p => p.status === 'finalized');
+      const marked = await markPayrollsStale(sbFetch, env, finalized, 'Koreksi absensi sesudah finalisasi');
+      if (!marked.ok) return err('Gagal menandai payroll yang perlu dihitung ulang — coba lagi', 500, origin);
+      const warnings = finalized.map(p => `Payroll ${payrollPeriodLabel(p)} sudah difinalisasi — hitung ulang sebelum dibayar supaya koreksi ini ikut terhitung.`);
 
       if (method === 'DELETE') {
-        if (!current) return ok({ deleted: false, warnings }, origin);
         const deleted = await sbFetch(env, `/attendance_day_adjustments?id=eq.${current.id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
         if (!deleted.ok) return err('Gagal menghapus koreksi absensi', 500, origin);
         await logHrAudit(sbFetch, env, {
@@ -871,18 +1077,6 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
         return ok({ deleted: true, warnings }, origin);
       }
 
-      if (!ADJUSTMENT_STATUSES.has(body.status)) return err('Status koreksi tidak valid', 400, origin);
-      const note = cleanText(body.note, 500);
-      if (!note) return err('Catatan koreksi wajib diisi', 400, origin);
-      const wantsClock = (body.check_in != null && body.check_in !== '') || (body.check_out != null && body.check_out !== '');
-      if (wantsClock && !caps.editClock) return deny(origin, 'absensi:edit_clock');
-      const checkIn = wantsClock ? parseWibTimestamp(body.check_in, date) : (current?.check_in || null);
-      const checkOut = wantsClock ? parseWibTimestamp(body.check_out, date) : (current?.check_out || null);
-      if (wantsClock && body.check_in && !checkIn) return err('Jam masuk tidak valid', 400, origin);
-      if (wantsClock && body.check_out && !checkOut) return err('Jam pulang tidak valid', 400, origin);
-      if (checkIn && checkOut && checkOut < checkIn) return err('Jam pulang tidak boleh sebelum jam masuk', 400, origin);
-
-      const fields = { status: body.status, check_in: checkIn, check_out: checkOut, note, updated_at: new Date().toISOString() };
       // created_by tetap milik pembuat pertama; perubahan berikutnya ada di hr_audit_log.
       const saved = current
         ? await sbFetch(env, `/attendance_day_adjustments?id=eq.${current.id}`, {
@@ -944,6 +1138,7 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
       const ledger = buildAttendanceLedger({
         employees: empRes.data, logs: logRes.data, leaves: leaveRes.data, adjustments: adjRes.data,
         calendar, settings, from: date, to: date, today, trackedEmployeeIds: tracked,
+        daysWithData: datesWithTaps(asArray(logRes.data)),
       });
       const userByEmployee = new Map(asArray(usersRes.data).map(u => [u.employee_id, u]));
       const rows = ledger.map(row => {
@@ -1027,7 +1222,10 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
 // SN tertera di bodi mesin, jadi SN yang disetujui tetap bisa dipalsukan oleh
 // orang yang mengetahuinya. Pantau tab Log dan riwayat sync.
 
-const ADMS_CONFIG = [
+/** Balasan handshake: protokol PUSH mengawali opsi dengan `GET OPTION FROM: <SN>` — sebagian
+ *  firmware mengabaikan seluruh balasan tanpa baris itu. */
+const admsConfig = (sn) => [
+  `GET OPTION FROM: ${sn}`,
   'ATTLOGStamp=0',
   'OPERLOGStamp=9999999999',
   'ATTPHOTOStamp=0',
@@ -1043,23 +1241,37 @@ const ADMS_CONFIG = [
   'PushProtVer=2.2',
 ].join('\r\n');
 
+const RE_DEVICE_DATETIME = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2})?$/;
+
 /**
- * Format: PIN\tVerify\tDateTime\tStatus\tWorkCode\tReserved
- * Baris rusak dilewati satu per satu. Dulu satu datetime rusak melempar
- * RangeError dan menggagalkan seluruh batch dengan 500 — mesin lalu mengirim
- * batch yang sama terus-menerus.
+ * Baris ATTLOG. Urutan resmi protokol PUSH ZKTeco:
+ *   PIN \t Waktu \t Status \t Verify \t WorkCode \t Reserved \t Reserved
+ * Parser lama mengira `PIN \t Verify \t Waktu \t Status` — baris mesin asli (waktu di kolom
+ * ke-2) selalu ditolak, sehingga ADMS tidak pernah memasukkan satu tap pun. Urutan lama tetap
+ * diterima; urutannya dikenali dari kolom mana yang berupa tanggal-jam.
+ * Baris rusak dilewati satu per satu (dulu satu datetime rusak menggagalkan seluruh batch) dan
+ * contohnya dikembalikan supaya bisa dicatat di perangkat.
  */
 export function parseAttlog(body, now = Date.now()) {
   const records = [];
+  const samples = [];
   let rejected = 0;
+  const reject = (line) => {
+    rejected += 1;
+    if (samples.length < 3) samples.push(line.slice(0, 80));
+  };
   for (const line of String(body || '').split('\n')) {
     const t = line.trim();
     if (!t || t.startsWith('ATTLOG') || t.startsWith('=')) continue;
-    const parts = t.split('\t');
-    if (parts.length < 4) { rejected += 1; continue; }
-    const [pin, verify, datetime, status, workcode = '0'] = parts.map(p => p.trim());
+    const parts = t.split('\t').map(p => p.trim());
+    let pin; let datetime; let status; let verify; let workcode;
+    if (parts.length >= 2 && RE_DEVICE_DATETIME.test(parts[1])) {
+      [pin, datetime, status = '0', verify = '', workcode = '0'] = parts;
+    } else if (parts.length >= 4 && RE_DEVICE_DATETIME.test(parts[2])) {
+      [pin, verify, datetime, status, workcode = '0'] = parts;
+    } else { reject(t); continue; }
     const punchTime = parseDeviceTime(datetime);
-    if (!RE_PIN.test(pin) || !punchTime || !plausiblePunch(punchTime, now)) { rejected += 1; continue; }
+    if (!RE_PIN.test(pin) || !punchTime || !plausiblePunch(punchTime, now)) { reject(t); continue; }
     records.push({
       pin,
       verify: verify.slice(0, 8),
@@ -1068,7 +1280,7 @@ export function parseAttlog(body, now = Date.now()) {
       workcode: workcode.slice(0, 8),
     });
   }
-  return { records, rejected };
+  return { records, rejected, samples };
 }
 
 export function createAdmsPushHandler({ sbFetch }) {
@@ -1143,21 +1355,31 @@ export function createAdmsPushHandler({ sbFetch }) {
     // /iclock/cdata — GET: device check-in & minta config
     if (method === 'GET') {
       await touch(env, device, ip, { status: 'online' });
-      return reply(ADMS_CONFIG);
+      return reply(admsConfig(sn));
     }
 
     if (method !== 'POST') return reply('OK');
 
-    // Tabel selain ATTLOG (OPERLOG, PHOTO, dll) — acknowledge saja
-    if (table && table !== 'ATTLOG') return reply('OK: 0');
+    // Hanya ATTLOG yang dibaca. Tabel lain (OPERLOG, ATTPHOTO, USERINFO) — dan kiriman tanpa
+    // table= — cukup diakui; dulu kiriman tanpa table= ikut diparse sebagai log absensi.
+    if (table !== 'ATTLOG') return reply('OK');
 
     const declared = Number(request.headers.get('content-length') || 0);
     if (declared > MAX_ADMS_BODY_BYTES) return reply('ERROR: body terlalu besar', 413);
     const body = await request.text().catch(() => '');
     if (body.length > MAX_ADMS_BODY_BYTES) return reply('ERROR: body terlalu besar', 413);
 
-    const { records } = parseAttlog(body);
-    if (!records.length) return reply('OK: 0');
+    const { records, rejected, samples } = parseAttlog(body);
+    // Balasan = jumlah baris yang SELESAI diproses (tersimpan, duplikat, atau ditolak permanen):
+    // baris yang ditolak tidak akan lolos kalau dikirim ulang, jadi jangan memancing kirim ulang.
+    const processed = records.length + rejected;
+    const rejectNote = rejected
+      ? `${rejected} baris ATTLOG ditolak (format atau jam mesin tidak masuk akal), contoh: ${samples.join(' | ')}`.slice(0, 300)
+      : null;
+    if (!records.length) {
+      if (rejectNote) await touch(env, device, ip, { last_error: rejectNote });
+      return reply(`OK: ${processed}`);
+    }
 
     // Mapping PIN → profil karyawan / akun aplikasi. Gagal dibaca → error
     // supaya mesin mengirim ulang batch yang sama nanti.
@@ -1167,25 +1389,33 @@ export function createAdmsPushHandler({ sbFetch }) {
     // Gagal mencatat user mesin tidak boleh menahan log — lanjutkan.
     void users;
 
-    const logs = records.map(r => ({
-      device_id: device.id,
-      agent_device_id: sn,
-      device_user_id: r.pin,
-      app_user_id: pinMap.get(r.pin)?.app_user_id || null,
-      employee_id: pinMap.get(r.pin)?.employee_id || null,
-      punch_time: r.punchTime,
-      punch: r.status,
-      status: r.status,
-      verify_type: r.verify,
-      raw: r,
-    }));
+    const logs = records.map(r => {
+      const link = linkLog(pinMap, r.pin, r.punchTime);
+      return {
+        device_id: device.id,
+        agent_device_id: sn,
+        device_user_id: r.pin,
+        app_user_id: link.app_user_id,
+        employee_id: link.employee_id,
+        punch_time: r.punchTime,
+        punch: r.status,
+        status: r.status,
+        verify_type: r.verify,
+        raw: r,
+      };
+    });
 
     const saved = await insertLogs(sbFetch, env, logs);
     // Gagal simpan → balas error supaya mesin mengirim ulang. Dulu dibalas
     // "OK: 0", sehingga mesin menganggap data sudah terkirim.
-    if (!saved.ok) return reply('ERROR: gagal menyimpan', 500);
+    if (!saved.ok) {
+      await touch(env, device, ip, { last_error: `Server gagal menyimpan log: ${saved.error}`.slice(0, 300) });
+      return reply('ERROR: gagal menyimpan', 500);
+    }
+    // Payroll final yang kemasukan log baru ditandai basi (lencana di kartu payroll).
+    await markStaleForNewLogs(sbFetch, env, saved.dates);
 
-    await touch(env, device, ip, { last_sync_at: new Date().toISOString(), status: 'online' });
-    return reply(`OK: ${saved.inserted}`);
+    await touch(env, device, ip, { last_sync_at: new Date().toISOString(), status: 'online', last_error: rejectNote });
+    return reply(`OK: ${processed}`);
   };
 }

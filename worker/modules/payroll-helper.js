@@ -83,6 +83,11 @@ export function resolvePeriod(body = {}) {
     if (daysBetweenInclusive(start, end) > MAX_PERIOD_DAYS) {
       throw new Error(`Periode payroll maksimal ${MAX_PERIOD_DAYS} hari`);
     }
+    // Gaji bulanan = angka BULANAN di profil, jadi periodenya wajib satu bulan kalender penuh.
+    // Dulu rentang apa pun diterima: 1–10 Okt membayar gaji sebulan, 11–31 Okt sebulan lagi.
+    if (cycle === 'monthly' && (start !== monthStart(start) || end !== monthEnd(start))) {
+      throw new Error('Payroll bulanan selalu satu bulan kalender penuh (tanggal 1 s/d akhir bulan) — pilih bulannya');
+    }
     return { pay_cycle: cycle, period_start: start, period_end: end };
   }
 
@@ -93,10 +98,40 @@ export function resolvePeriod(body = {}) {
   if (!Number.isInteger(year) || year < 2000 || year > 2100) throw new Error('Tahun tidak valid');
 
   const start = `${year}-${String(month).padStart(2, '0')}-01`;
-  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
-  const end = `${year}-${String(month).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+  return { pay_cycle: cycle, period_start: start, period_end: monthEnd(start) };
+}
 
-  return { pay_cycle: cycle, period_start: start, period_end: end };
+function monthStart(iso) {
+  return `${String(iso).slice(0, 7)}-01`;
+}
+
+function monthEnd(iso) {
+  const [y, m] = String(iso).slice(0, 7).split('-').map(Number);
+  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return `${String(iso).slice(0, 7)}-${String(lastDay).padStart(2, '0')}`;
+}
+
+/**
+ * Rentang ABSENSI sebuah payroll — dasar potongan mangkir/telat, lembur, reward, dan cuti
+ * tak dibayar.
+ *
+ * Bulanan dengan tanggal tutup c (settings.payroll_cutoff_day): gaji bulan itu dibayar di muka
+ * tanggal c, jadi absensinya (c+1) bulan lalu s/d c bulan ini — tanggal (c+1)…akhir bulan
+ * diperhitungkan di gaji bulan berikutnya (keputusan pemilik 10 Okt 2026). Tanpa tanggal tutup,
+ * dan untuk mingguan, rentang absensi = periode gaji.
+ */
+export function attendanceWindow(period, cutoffDay) {
+  const c = Number(cutoffDay);
+  if (period.pay_cycle !== 'monthly' || !Number.isInteger(c) || c < 1 || c > 28) {
+    return { from: period.period_start, to: period.period_end };
+  }
+  const start = String(period.period_start).slice(0, 10);
+  const prevEnd = msToDay(dayToMs(monthStart(start)) - MS_PER_DAY);
+  const prevCutoff = `${prevEnd.slice(0, 7)}-${String(Math.min(c, Number(prevEnd.slice(8)))).padStart(2, '0')}`;
+  return {
+    from: msToDay(dayToMs(prevCutoff) + MS_PER_DAY),
+    to: `${start.slice(0, 7)}-${String(c).padStart(2, '0')}`,
+  };
 }
 
 function finiteOr(value, fallback) {
@@ -117,7 +152,14 @@ export const PAYROLL_SETTINGS_FALLBACK = Object.freeze({
   punctualMinDays: 1,
   maxDeductionPct: 50,
   overtimeMaxHoursPerDay: 4,
+  cutoffDay: null,
 });
+
+/** 1–28 atau null (tanpa tanggal tutup) */
+function cutoffOrNull(value) {
+  const n = Number(value);
+  return value !== null && value !== '' && Number.isInteger(n) && n >= 1 && n <= 28 ? n : null;
+}
 
 /** Baris `settings` mentah → parameter payroll */
 export function mapPayrollSettings(row = {}) {
@@ -135,6 +177,7 @@ export function mapPayrollSettings(row = {}) {
     punctualMinDays: Math.max(1, finiteOr(row.attendance_punctual_min_days, f.punctualMinDays)),
     maxDeductionPct: Math.min(100, Math.max(0, finiteOr(row.payroll_max_deduction_pct, f.maxDeductionPct))),
     overtimeMaxHoursPerDay: Math.min(24, Math.max(0, finiteOr(row.overtime_max_hours_per_day, f.overtimeMaxHoursPerDay))),
+    cutoffDay: cutoffOrNull(row.payroll_cutoff_day),
   };
 }
 
@@ -169,6 +212,7 @@ export function payrollSettingsResponse(s) {
     attendance_punctual_min_days: s.punctualMinDays,
     payroll_max_deduction_pct: s.maxDeductionPct,
     overtime_max_hours_per_day: s.overtimeMaxHoursPerDay,
+    payroll_cutoff_day: s.cutoffDay ?? null,
   };
 }
 
@@ -236,6 +280,16 @@ export function buildPayrollSettingsPatch(body = {}) {
     const v = Number(body.overtime_max_hours_per_day);
     if (!Number.isFinite(v) || v < 0 || v > 24) return { error: 'Batas jam lembur harus 0–24 jam' };
     patch.overtime_max_hours_per_day = Math.round(v * 10) / 10;
+  }
+  if (has('payroll_cutoff_day')) {
+    // Kosong = tanpa tanggal tutup: absensi bulanan = bulan kalender, finalisasi sesudah bulan selesai.
+    const raw = body.payroll_cutoff_day;
+    if (raw === null || raw === '') patch.payroll_cutoff_day = null;
+    else {
+      const v = cutoffOrNull(raw);
+      if (v === null) return { error: 'Tanggal tutup absensi harus 1–28 (kosongkan untuk akhir bulan)' };
+      patch.payroll_cutoff_day = v;
+    }
   }
   if (!Object.keys(patch).length) return { error: 'Tidak ada perubahan' };
   return { patch };

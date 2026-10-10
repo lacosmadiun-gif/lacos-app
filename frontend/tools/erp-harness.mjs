@@ -111,6 +111,24 @@ const GAJI_MANUAL = [
   { id: 'gm-1', tanggal: '2026-10-03', coa_kode: '5-4001', nominal: 1250000, kas_kode: '1-1102', keterangan: 'Gaji Karyawan Sintetis A — minggu 4 Sep', sumber: 'migrasi', je_id: 'je-gm-1', created_at: '2026-10-03T07:00:00Z', nomor_jurnal: 'JU-202610-0042' },
 ];
 
+// Payroll (payroll-handler.js): gaji bulanan dibayar di muka tgl 25 — rentang absensi
+// 26 bulan lalu s/d 25 bulan ini. Payroll September sudah final, lalu ada cuti yang disetujui
+// sesudahnya → basi (bayar ditolak sampai dihitung ulang). Nama & angka sintetis.
+const PAYROLL_SETTINGS = {
+  overtime_rate_per_hour: 25000, payroll_workdays_per_week: 6, payroll_max_deduction_pct: 50,
+  overtime_max_hours_per_day: 4, payroll_cutoff_day: 25, can_edit: true,
+};
+const PAYROLLS = [{
+  id: 'pr-sep', pay_cycle: 'monthly', period_start: '2026-09-01', period_end: '2026-09-30',
+  att_start: '2026-08-26', att_end: '2026-09-25', status: 'finalized', total_amount: 3000000,
+  je_id: 'je-pr-sep', paid_je_id: null, paid_at: null, warnings: [],
+  stale_since: '2026-10-02T03:00:00Z', stale_reason: 'Cuti disetujui sesudah finalisasi',
+  payroll_items: [{
+    id: 'pi-1', payroll_id: 'pr-sep', employee_id: 'emp-sintetis', nama: 'Karyawan Sintetis A', basic_salary: 3000000,
+    allowance: 0, net_salary: 3000000, expected_workdays: 26, present_days: 26, notes: null,
+  }],
+}];
+
 export const USERS = {
   admin: { userId: 'u-admin', email: 'admin@lacos.test', nama: 'Admin Uji', role: 'admin', permissions: ['all'] },
   // Staf produksi tanpa izin HR: halaman HR jadi portal karyawan
@@ -213,6 +231,8 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs }) {
       const boleh = ['all', 'hr', 'hr:payroll_view', 'hr:payroll_process'].some(k => user.permissions.includes(k));
       return boleh ? json(GAJI_MANUAL) : json({ error: 'Forbidden — butuh izin hr:payroll_view' }, 403);
     }
+    if (p === '/hr/payroll/settings' && m === 'GET') return json(PAYROLL_SETTINGS);
+    if (p === '/hr/payroll' && m === 'GET') return json(PAYROLLS);
     if (p.startsWith('/hr/')) return json([]);
     // Kas Keluar/Masuk: akun gaji → memo generik + rincian_hr, seperti Worker (gaji-manual.js)
     if (p === '/pembukuan' && m === 'POST') {
