@@ -167,6 +167,12 @@ pemilik: Keuangan cukup tahu TOTAL; untuk siapa berapa ada di HR.
   memindahkan memo asli ke rincian HR (`sumber='migrasi'`), mengarsip jurnal asal ke
   `journal_gaji_arsip_20261010`, dan membatalkan diri kalau saldo (akun, tanggal) mana pun
   bergeser. Repo ini tidak memuat nama/angka gaji — tes memakai data sintetis.
+- **Profil dari keterangan (10 Okt):** migrasi `20261010130000_profil_dari_gaji_manual.sql`
+  (dijalankan pemilik di SQL Editor) membuat 9 profil karyawan dari keterangan 31 rincian lama
+  (kata baku GAJI/KASBON/MINGGUAN/BULANAN/MAS/MBAH/bagian dibuang, cocok per kata utuh;
+  MINGGUAN → weekly) dan menautkan semuanya; arsip `gaji_manual_tautan_arsip_20261010`. Profil
+  baru: gaji pokok 0 (payroll melewatinya sampai diisi), status kontrak, tanpa tanggal masuk/akun.
+  Baris KASBON ditautkan sebagai bagian gaji (sudah dibukukan ke 5-4001), bukan kasbon HR.
 
 ### Langganan — pengeluaran berulang (2026-10-08)
 
@@ -514,7 +520,10 @@ timeout pada migrasi yang memuat `DROP` (policy, fungsi, constraint) **atau `DEL
 (2026-10-08, 5× berturut-turut; 2026-10-09 lagi untuk `DELETE` tanpa `DROP`). Pecah
 migrasinya: bagian tanpa `DROP`/`DELETE` lewat alat, sisanya dijalankan pemilik di SQL
 Editor (dibungkus `BEGIN … COMMIT` + `INSERT INTO supabase_migrations.schema_migrations`). Nama file disamakan dengan versi yang tercatat di `supabase_migrations`
-(cek `list_migrations` sesudah menerapkan).
+(cek `list_migrations` sesudah menerapkan). Berikan SQL untuk SQL Editor sebagai **satu blok kode
+utuh** (termasuk pembungkusnya) untuk disalin lewat tombol copy — salinan dari pratinjau file
+pernah terpotong di baris 150 (2026-10-10: `42601 unterminated dollar-quoted string`; karena
+kesalahan sintaks, tidak ada yang berubah).
 
 **Fungsi RPC baru yang mengembalikan baris: `RETURNS jsonb`, bukan `RETURNS TABLE`.**
 Mengubah kolom `RETURNS TABLE` butuh `DROP FUNCTION` (lihat di atas) atau fungsi

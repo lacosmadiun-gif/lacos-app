@@ -37,8 +37,9 @@ Aturan lengkapnya di CLAUDE.md ("Audit keuangan — aturan sejak 2026-10-09"). R
 - Lanjutan (PR `claude/gaji-manual-karyawan`, migrasi `…_gaji_manual_karyawan.sql`): penerima
   dipilih dari profil karyawan di Kas Keluar/Masuk akun gaji — wajib, kecuali dicentang "belum
   punya profil" (nama diketik). `payroll_manual_entries.employee_id`; baris lama ditautkan/dipecah
-  lewat tombol Tautkan di HR → Gaji Manual (`PUT /hr/payroll/manual/:id`). Per 10 Okt belum ada
-  profil karyawan di produksi, jadi 31 baris lama baru bisa ditautkan setelah profil dibuat.
+  lewat tombol Tautkan di HR → Gaji Manual (`PUT /hr/payroll/manual/:id`). 31 baris lama sudah
+  ditautkan ke 9 profil yang dibuat dari keterangannya (migrasi `…_profil_dari_gaji_manual.sql`,
+  dijalankan pemilik 10 Okt; arsip `gaji_manual_tautan_arsip_20261010`).
 - Jangan menulis nama atau nominal gaji per orang ke repo/memory — tes memakai data sintetis.
 
 ## Langganan (2026-10-08)
