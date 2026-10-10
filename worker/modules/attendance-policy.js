@@ -11,6 +11,12 @@ export const TAP_DEDUP_MINUTES = 5;
 export const MIN_SHIFT_MINUTES = 60;
 /** Satu-satunya tap dianggap tap MASUK hanya bila terjadi ≤ 4 jam setelah batas telat */
 export const SINGLE_TAP_CHECKIN_WINDOW_MINUTES = 240;
+/**
+ * Tap 00.00–04.00 WIB milik hari SEBELUMNYA kalau hari itu punya tap (pulang lembur lewat
+ * tengah malam). Dulu tap pulang 01.30 menjadi tap masuk hari berikutnya: hari lembur jadi
+ * `incomplete` dan telat hari berikutnya hilang.
+ */
+export const ROLLOVER_MINUTES = 240;
 
 export function wibDay(value) {
   if (!value) return '';
@@ -121,6 +127,38 @@ export function effectiveTaps(dayLogs = []) {
 }
 
 /**
+ * Pindahkan tap 00.00–04.00 WIB ke hari sebelumnya bila hari itu punya tap sebelum tengah
+ * malam (pulang lembur). `logsBy`: Map(`${employee_id}:${tanggal}` → log[]), dimutasi.
+ */
+function rollOverMidnight(logsBy) {
+  const moves = [];
+  for (const [key, list] of logsBy) {
+    const early = list.filter(l => wibMinuteOfDay(l.punch_time) < ROLLOVER_MINUTES);
+    if (!early.length) continue;
+    const employeeId = key.slice(0, key.lastIndexOf(':'));
+    const prevKey = `${employeeId}:${wibDay(new Date(early[0].punch_time).getTime() - 86400000)}`;
+    const prev = logsBy.get(prevKey);
+    if (prev && prev.some(l => wibMinuteOfDay(l.punch_time) >= ROLLOVER_MINUTES)) moves.push([key, prevKey, early]);
+  }
+  for (const [key, prevKey, early] of moves) {
+    logsBy.get(prevKey).push(...early);
+    const rest = logsBy.get(key).filter(l => !early.includes(l));
+    if (rest.length) logsBy.set(key, rest); else logsBy.delete(key);
+  }
+}
+
+/**
+ * Tanggal WIB yang punya minimal satu tap dari siapa pun (termasuk PIN yang belum dimapping)
+ * — bukti mesin/agent hidup hari itu. Dipakai penjaga `no_data` di buildAttendanceLedger:
+ * dulu mesin mati = semua karyawan mangkir (kuota cuti & gaji terpotong tanpa peringatan).
+ */
+export function datesWithTaps(logs = []) {
+  const out = new Set();
+  for (const l of logs) if (l?.punch_time) out.add(wibDay(l.punch_time));
+  return out;
+}
+
+/**
  * Satu baris per karyawan per hari kerja. Log mentah tetap utuh; cuti yang
  * disetujui dan koreksi HR hanya mengubah ledger turunan.
  *
@@ -135,7 +173,12 @@ export function effectiveTaps(dayLogs = []) {
  *                       belum dimapping, atau hari sebelum tap pertamanya. Tidak
  *                       bisa dibuktikan mangkir (dulu hari sebelum mesin/mapping
  *                       dipakai terhitung mangkir dan memotong gaji)
- *   upcoming          — hari ini / hari depan yang belum ada tap-nya
+ *   upcoming          — hari ini / hari depan yang belum ada tap-nya. Hari ini yang SUDAH
+ *                       ada tap-nya dihitung sedang berjalan: present/late dari tap masuk,
+ *                       tanpa incomplete & pulang cepat (payroll difinalisasi tgl 25 siang).
+ *   no_data           — hari kerja yang lewat tanpa satu pun tap dari SIAPA PUN (`daysWithData`):
+ *                       mesin/agent mati, bukan mangkir. Tidak memotong, tidak menggugurkan reward.
+ *   holiday / off     — koreksi HR "libur": baris `excluded`, bukan hari kerja.
  *
  * Pulang cepat (jam pulang diisi): hari hadir/telat yang tap pulangnya sebelum jam pulang
  * diberi `early_leave_minutes`. Hanya penanda — tidak memotong gaji — tapi menggugurkan
@@ -146,7 +189,7 @@ export function effectiveTaps(dayLogs = []) {
  */
 export function buildAttendanceLedger({
   employees = [], logs = [], leaves = [], adjustments = [], calendar = [],
-  settings = {}, from, to, today = todayWib(), trackedEmployeeIds = null,
+  settings = {}, from, to, today = todayWib(), trackedEmployeeIds = null, daysWithData = null,
 }) {
   const policy = attendancePolicyDefaults(settings);
   const dates = workDates(from, to, policy, calendar);
@@ -155,13 +198,17 @@ export function buildAttendanceLedger({
   const logsBy = new Map();
 
   for (const log of logs) {
-    const employee = (log.employee_id && byId.get(log.employee_id))
-      || (log.app_user_id && employeeByUser.get(log.app_user_id));
+    // Log yang sudah bertaut ke profil dicocokkan lewat profil itu saja; akun login hanya
+    // untuk log lama tanpa employee_id (akun bisa dipindah ke karyawan lain).
+    const employee = log.employee_id
+      ? byId.get(log.employee_id)
+      : (log.app_user_id && employeeByUser.get(log.app_user_id));
     if (!employee || !log.punch_time) continue;
     const key = `${employee.id}:${wibDay(log.punch_time)}`;
     if (!logsBy.has(key)) logsBy.set(key, []);
     logsBy.get(key).push(log);
   }
+  rollOverMidnight(logsBy);
 
   const adjustmentsBy = new Map((adjustments || []).map(a => [
     `${a.employee_id}:${String(a.attendance_date).slice(0, 10)}`,
@@ -183,7 +230,18 @@ export function buildAttendanceLedger({
       const tracked = since !== null && date >= since;
       const key = `${employee.id}:${date}`;
       const adjustment = adjustmentsBy.get(key);
-      if (adjustment?.status === 'holiday' || adjustment?.status === 'off') continue;
+      if (adjustment?.status === 'holiday' || adjustment?.status === 'off') {
+        // Tetap tampil (dulu barisnya hilang, koreksinya tidak bisa dibatalkan dari layar),
+        // tapi bukan hari kerja: summarizeAttendance melewatinya.
+        rows.push({
+          employee_id: employee.id, app_user_id: employee.user_id || null,
+          employee_name: employee.nama || employee.app_users?.nama || employee.nik || 'Karyawan',
+          date, status: adjustment.status, check_in: null, check_out: null,
+          punch_count: (logsBy.get(key) || []).length, late_minutes: 0, early_leave_minutes: 0,
+          source: 'adjustment', tracked, excluded: true, note: adjustment.note || null,
+        });
+        continue;
+      }
 
       const dayLogs = logsBy.get(key) || [];
       const taps = effectiveTaps(dayLogs);
@@ -205,12 +263,29 @@ export function buildAttendanceLedger({
         source = 'machine';
         const first = taps[0];
         const last = taps[taps.length - 1];
-        if (taps.length >= 2 && last - first >= MIN_SHIFT_MINUTES * 60000) {
+        const firstMinute = wibMinuteOfDay(first);
+        const fullShift = taps.length >= 2 && last - first >= MIN_SHIFT_MINUTES * 60000;
+        if (date === today) {
+          // Hari ini belum selesai: payroll bulanan difinalisasi tanggal 25 siang. Dulu satu tap
+          // masuk hari ini = `incomplete` (reward gugur) sementara yang tidak masuk = `upcoming`.
+          if (firstMinute <= checkinCutoff) {
+            checkIn = new Date(first).toISOString();
+            lateMinutes = Math.max(0, firstMinute - threshold);
+          }
+          if (fullShift) checkOut = new Date(last).toISOString();
+          status = lateMinutes > 0 ? 'late' : 'present';
+        } else if (fullShift && firstMinute > checkinCutoff) {
+          // Dua tap sore (lupa tap masuk): jam masuk tidak diketahui. Dulu tap 16.00 dihitung
+          // sebagai tap masuk — telat 480 menit.
+          status = 'incomplete';
+          checkOut = new Date(last).toISOString();
+        } else if (fullShift) {
           checkIn = new Date(first).toISOString();
           checkOut = new Date(last).toISOString();
-          lateMinutes = Math.max(0, wibMinuteOfDay(checkIn) - threshold);
+          lateMinutes = Math.max(0, firstMinute - threshold);
           status = lateMinutes > 0 ? 'late' : 'present';
-          if (endMinute !== null) earlyLeaveMinutes = Math.max(0, endMinute - wibMinuteOfDay(checkOut));
+          // Pulang lewat tengah malam (ROLLOVER_MINUTES) bukan pulang cepat.
+          if (endMinute !== null && wibDay(last) === date) earlyLeaveMinutes = Math.max(0, endMinute - wibMinuteOfDay(checkOut));
         } else {
           // Satu tap efektif. Tap pagi = tap masuk (telat dihitung darinya);
           // tap sore = tap pulang, jam masuk tidak diketahui. Dulu satu tap
@@ -232,6 +307,9 @@ export function buildAttendanceLedger({
         source = 'none';
       } else if (date >= today) {
         status = 'upcoming';
+        source = 'none';
+      } else if (daysWithData && !daysWithData.has(date)) {
+        status = 'no_data';
         source = 'none';
       }
 
@@ -279,6 +357,7 @@ export function summarizeAttendance(ledger, employees = [], settings = {}, optio
     incomplete_days: 0,
     untracked_days: 0,
     upcoming_days: 0,
+    no_data_days: 0,
     late_days: 0,
     late_minutes: 0,
     early_leave_days: 0,
@@ -291,6 +370,7 @@ export function summarizeAttendance(ledger, employees = [], settings = {}, optio
     const summary = byEmployee.get(row.employee_id);
     if (!summary) continue;
     summary.details.push(row);
+    if (row.excluded) continue; // koreksi libur — bukan hari kerja
     summary.expected_days += 1;
     if (PRESENT_STATUSES.has(row.status)) summary.present_days += 1;
     if (row.status === 'incomplete') summary.incomplete_days += 1;
@@ -299,6 +379,7 @@ export function summarizeAttendance(ledger, employees = [], settings = {}, optio
     if (row.status === 'unpaid') summary.unpaid_leave_days += 1;
     if (row.status === 'untracked') summary.untracked_days += 1;
     if (row.status === 'upcoming') summary.upcoming_days += 1;
+    if (row.status === 'no_data') summary.no_data_days += 1;
     if (row.status === 'late' || Number(row.late_minutes) > 0) summary.late_days += 1;
     summary.late_minutes += Number(row.late_minutes) || 0;
     if (Number(row.early_leave_minutes) > 0) {

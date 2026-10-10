@@ -4,12 +4,18 @@ LACOS ERP — Local Wi-Fi Attendance Agent (Python + PyZK)
 --------------------------------------------------------
 Agent lokal Python menggunakan library pyzk untuk menarik log dari Mesin Absensi
 Non-ADMS (ZKTeco, Solution, Fingerspot, dll) via Wi-Fi / IP Lokal Port 4370.
+Satu-satunya agent yang didukung — agent Node.js (attendance-agent.js) dihentikan
+karena tidak bisa men-decode semua format record mesin.
 
 Prasyarat:
     pip install pyzk requests
 
-Jalankan:
-    AGENT_SECRET=<sama dengan ATTENDANCE_AGENT_TOKEN di Worker> python scripts/attendance-agent.py 192.168.1.10
+Jalankan (Windows PowerShell):
+    $env:AGENT_SECRET="<sama dengan ATTENDANCE_AGENT_TOKEN di Worker>"; python scripts/attendance-agent.py 192.168.1.10
+Windows CMD:
+    set AGENT_SECRET=<secret> && python scripts/attendance-agent.py 192.168.1.10
+Linux/macOS:
+    AGENT_SECRET=<secret> python3 scripts/attendance-agent.py 192.168.1.10
 """
 
 import sys
@@ -50,6 +56,14 @@ STATE_FILE = os.getenv('STATE_FILE', os.path.join(os.path.dirname(os.path.abspat
 # Log dikirim ulang mulai 1 hari sebelum log terakhir yang tercatat (jaga-jaga
 # jam mesin mundur). Duplikat dilewati server.
 RESEND_OVERLAP = timedelta(days=1)
+# Server menolak kiriman > 20.000 log (413). Kiriman pertama = seluruh isi mesin, jadi dikirim
+# per 5.000 dan state maju per batch yang DITERIMA — batch yang gagal diulang siklus berikutnya.
+BATCH_SIZE = 5000
+# Sama dengan batas server (attendance-handler.js): tap > 10 menit di masa depan atau > 400 hari
+# lalu ditolak di sana. Tap "masa depan" (jam mesin salah) juga tidak boleh menjadi lastPunchTime:
+# dulu satu tap bertahun 2030 membuat semua tap sesudahnya tidak pernah terkirim lagi.
+MAX_FUTURE = timedelta(minutes=10)
+MAX_PAST = timedelta(days=400)
 
 if len(AGENT_SECRET) < 16:
     print("AGENT_SECRET belum di-set (minimal 16 karakter, sama dengan ATTENDANCE_AGENT_TOKEN di Worker).")
@@ -128,56 +142,82 @@ def sync_logs():
     reachable = logs is not None
     logs = logs or []
 
+    # Hanya tap yang akan diterima server, urut waktu (batch & state maju berurutan).
+    now = datetime.now(WIB)
+    usable = []
+    for l in logs:
+        try:
+            t = datetime.fromisoformat(l["punch_time"]) if l["punch_time"] else None
+        except ValueError:
+            t = None
+        if t is None or t > now + MAX_FUTURE or t < now - MAX_PAST:
+            continue
+        usable.append((t, l))
+    usable.sort(key=lambda x: x[0])
+    skipped = len(logs) - len(usable)
+
     # Sinkronisasi inkremental: hanya log sejak log terakhir yang sudah terkirim.
     state = load_state()
-    fresh = logs
+    fresh = usable
     last = state.get('lastPunchTime')
     if last:
         try:
-            since = datetime.fromisoformat(last) - RESEND_OVERLAP
-            fresh = [l for l in logs if l["punch_time"] and datetime.fromisoformat(l["punch_time"]) >= since]
+            last_dt = datetime.fromisoformat(last)
+            # State dari agent lama bisa berisi tap "masa depan" — abaikan supaya tidak macet.
+            if last_dt <= now + MAX_FUTURE:
+                since = last_dt - RESEND_OVERLAP
+                fresh = [x for x in usable if x[0] >= since]
         except ValueError:
-            fresh = logs
-    stamps = [l["punch_time"] for l in logs if l["punch_time"]]
-    newest = max(stamps, key=lambda s: datetime.fromisoformat(s)) if stamps else last
+            fresh = usable
 
-    payload = {
-        "device": {
-            "agent_device_id": DEVICE_SN,
-            "name": DEVICE_NAME,
-            "connection_type": "wlan",
-            "ip": DEVICE_IP,
-            "port": DEVICE_PORT,
-            # 'offline' = agent jalan tapi mesin tidak terbaca — ERP menampilkannya
-            # di tab Device, bukan "online, baru sinkron".
-            "status": "online" if reachable else "offline",
-            "error": None if reachable else error[:300],
-        },
-        "sync_started_at": now_str,
-        "sync_finished_at": datetime.now(WIB).isoformat(),
-        "logs": fresh
+    headers = {
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {AGENT_SECRET}",
+        "x-agent-secret": AGENT_SECRET
     }
-
-    try:
-        headers = {
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {AGENT_SECRET}",
-            "x-agent-secret": AGENT_SECRET
+    # Mesin tak terbaca → satu kiriman kosong berstatus offline.
+    batches = [fresh[i:i + BATCH_SIZE] for i in range(0, len(fresh), BATCH_SIZE)] or [[]]
+    inserted = 0
+    sent = 0
+    for batch in batches:
+        payload = {
+            "device": {
+                "agent_device_id": DEVICE_SN,
+                "name": DEVICE_NAME,
+                "connection_type": "wlan",
+                "ip": DEVICE_IP,
+                "port": DEVICE_PORT,
+                # 'offline' = agent jalan tapi mesin tidak terbaca — ERP menampilkannya
+                # di tab Device, bukan "online, baru sinkron".
+                "status": "online" if reachable else "offline",
+                "error": None if reachable else error[:300],
+            },
+            "sync_started_at": now_str,
+            "sync_finished_at": datetime.now(WIB).isoformat(),
+            "logs": [l for _, l in batch]
         }
-        res = requests.post(f"{SERVER_URL}/attendance/agent/sync-logs", json=payload, headers=headers, timeout=30)
-        if res.status_code == 200:
-            data = res.json()
-            if not reachable:
-                print("📴 Mesin tidak terbaca — status OFFLINE dilaporkan ke ERP.")
-                return
-            if newest:
-                state['lastPunchTime'] = newest
-                save_state(state)
-            print(f"🎉 Sync Berhasil! {len(logs)} log di mesin, {len(fresh)} dikirim, {data.get('inserted', 0)} log baru tersimpan di ERP.")
-        else:
+        try:
+            res = requests.post(f"{SERVER_URL}/attendance/agent/sync-logs", json=payload, headers=headers, timeout=60)
+        except Exception as err:
+            print(f"❌ HTTP Error ke ERP Server: {err}")
+            return
+        if res.status_code != 200:
             print(f"❌ Response Error ({res.status_code}): {res.text}")
-    except Exception as err:
-        print(f"❌ HTTP Error ke ERP Server: {err}")
+            return
+        if not reachable:
+            print("📴 Mesin tidak terbaca — status OFFLINE dilaporkan ke ERP.")
+            return
+        data = res.json()
+        inserted += data.get('inserted', 0)
+        sent += len(batch)
+        for w in data.get('warnings') or []:
+            print(f"⚠️ {w}")
+        if batch:
+            state['lastPunchTime'] = batch[-1][0].isoformat()
+            save_state(state)
+
+    note = f", {skipped} dilewati (jam di luar batas)" if skipped else ""
+    print(f"🎉 Sync Berhasil! {len(logs)} log di mesin, {sent} dikirim, {inserted} log baru tersimpan di ERP{note}.")
 
 
 if __name__ == "__main__":

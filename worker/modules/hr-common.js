@@ -255,20 +255,47 @@ export async function logHrAudit(sbFetch, env, {
 }
 
 /**
- * Payroll dengan status tertentu yang periodenya beririsan dengan [from, to].
+ * Payroll dengan status tertentu yang beririsan dengan [from, to].
+ *
+ * `by: 'attendance'` (bawaan) mencocokkan RENTANG ABSENSI yang tersimpan (`att_start/att_end`,
+ * gaji bulanan dibayar tgl 25: 26 bulan lalu s/d 25 bulan ini); payroll tanpa rentang itu
+ * (lama/draft) memakai periodenya. Dipakai untuk cuti, SPKL, koreksi, log mesin.
+ * `by: 'any'` = rentang absensi ATAU periode gaji — untuk perubahan yang juga menggeser
+ * prorata gaji (kalender, tanggal masuk/keluar).
  * Dengan `employeeId`, hanya payroll yang memuat slip karyawan itu.
  * `ok: false` berarti pengecekan gagal — pemanggil harus menolak aksinya
  * (fail-closed), bukan menganggap tidak ada payroll.
  */
-export async function findPayrollsCovering(sbFetch, env, { from, to, employeeId = null, statuses = ['paid'] }) {
+export async function findPayrollsCovering(sbFetch, env, { from, to, employeeId = null, statuses = ['paid'], by = 'attendance' }) {
   const inner = employeeId
     ? `,payroll_items!inner(employee_id)&payroll_items.employee_id=eq.${employeeId}`
     : '';
+  const period = `period_start.lte.${to},period_end.gte.${from}`;
+  const overlap = by === 'any'
+    ? `or=(and(${period}),and(att_start.lte.${to},att_end.gte.${from}))`
+    : `or=(and(att_start.is.null,${period}),and(att_start.lte.${to},att_end.gte.${from}))`;
   const res = await sbFetch(
     env,
-    `/payrolls?status=in.(${statuses.join(',')})&period_start=lte.${to}&period_end=gte.${from}`
-      + `&select=id,status,pay_cycle,period_start,period_end${inner}&order=period_start.asc&limit=50`,
+    `/payrolls?status=in.(${statuses.join(',')})&${overlap}`
+      + `&select=id,status,pay_cycle,period_start,period_end,att_start,att_end,stale_since${inner}&order=period_start.asc&limit=50`,
   );
+  return { ok: res.ok, rows: res.ok ? asArray(res.data) : [] };
+}
+
+/**
+ * Tandai payroll 'finalized' sebagai basi: ada perubahan (cuti, SPKL, koreksi, log mesin, data
+ * karyawan, kalender) sesudah finalisasi. Bayar ditolak sampai difinalisasi ulang — dulu cukup
+ * warning, dan gaji yang dibayar tidak memuat perubahannya. Alasan pertama yang dipertahankan.
+ * Mengembalikan payroll yang baru ditandai; `ok: false` = gagal menandai (pemanggil menolak).
+ */
+export async function markPayrollsStale(sbFetch, env, rows, reason) {
+  const ids = asArray(rows).filter(p => p?.status === 'finalized' && !p.stale_since).map(p => p.id).filter(isUuid);
+  if (!ids.length) return { ok: true, rows: [] };
+  const res = await sbFetch(env, `/payrolls?id=in.(${ids.join(',')})&status=eq.finalized&stale_since=is.null`, {
+    method: 'PATCH',
+    headers: { Prefer: 'return=representation' },
+    body: JSON.stringify({ stale_since: new Date().toISOString(), stale_reason: String(reason || 'Ada perubahan data').slice(0, 300) }),
+  });
   return { ok: res.ok, rows: res.ok ? asArray(res.data) : [] };
 }
 

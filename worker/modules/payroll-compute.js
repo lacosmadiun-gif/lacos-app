@@ -16,10 +16,19 @@
  *   - Batas total potongan per pembayaran (default 50% — PP 36/2021 ps. 65,
  *     cek ulang ke Disnaker). Denda telat didahulukan; kelebihannya dibebaskan.
  *     Cicilan kasbon yang tidak muat ditunda ke periode berikutnya.
+ *
+ * Audit 10 Okt 2026:
+ *   - Rentang ABSENSI (`attendance`) terpisah dari periode GAJI. Bulanan dibayar di muka tgl
+ *     25: gaji = bulan kalender, absensi = 26 bulan lalu s/d 25 bulan ini (attendanceWindow).
+ *     Potongan, lembur, reward, cuti tak dibayar, dan tarif harian dari rentang absensi.
+ *   - Hari tanpa tap dari siapa pun = no_data (mesin/agent mati), bukan mangkir.
+ *   - Kasbon yang dicairkan sesudah akhir periode tidak dipotong di periode itu.
+ *   - Karyawan keluar di periode ini: seluruh sisa kasbon dipotong (dalam batas %), SPKL
+ *     sesudah tanggal keluar tidak dibayar.
  */
 
 import {
-  buildAttendanceLedger, calculateAttendanceCompensation, employmentRange,
+  buildAttendanceLedger, calculateAttendanceCompensation, datesWithTaps, employmentRange,
   summarizeAttendance, trackedSince, workDates,
 } from './attendance-policy.js';
 import { prorateMonthly } from './payroll-helper.js';
@@ -53,8 +62,10 @@ export function computePayrollItems({
   today,
   restoredQuota = new Map(),
   restoredLoan = new Map(),
+  attendance = null,
 }) {
   const { period_start: from, period_end: to, pay_cycle: cycle } = period;
+  const att = attendance?.from && attendance?.to ? attendance : { from, to };
   const warnings = [];
 
   const sameCycle = overlapping.find(p => p.pay_cycle === cycle);
@@ -71,6 +82,7 @@ export function computePayrollItems({
 
   const workdayCount = (a, b) => workDates(a, b, settings, calendar).length;
   const periodWorkdays = workdayCount(from, to);
+  const attWorkdays = workdayCount(att.from, att.to);
   const pct = Math.min(100, Math.max(0, Number(settings.maxDeductionPct ?? 50)));
 
   const idByUser = new Map(employees.filter(e => e.user_id).map(e => [e.user_id, e.id]));
@@ -98,24 +110,38 @@ export function computePayrollItems({
   }
 
   const scopedEmployees = scoped.map(s => s.emp);
+  // Semua log di rentang absensi (termasuk PIN yang belum dimapping) = bukti mesin hidup.
+  const daysWithData = datesWithTaps(logs);
   const ledger = buildAttendanceLedger({
     employees: scopedEmployees, logs, leaves, adjustments, calendar, settings,
-    from, to, today, trackedEmployeeIds,
+    from: att.from, to: att.to, today, trackedEmployeeIds, daysWithData,
   });
   const summaries = summarizeAttendance(ledger, scopedEmployees, settings, { rewardEnabled: cycle === 'monthly' });
+  const noDataDates = [...new Set(ledger.filter(r => r.status === 'no_data').map(r => r.date))].sort();
+  if (noDataDates.length) {
+    warnings.push(`Tidak ada satu pun tap mesin pada ${noDataDates.join(', ')} — hari itu tidak dihitung mangkir. Periksa mesin/agent absensi; kalau memang libur, tandai di kalender.`);
+  }
 
   const loansByEmployee = new Map();
   for (const loan of [...loans].sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')))) {
     const emp = employeeIdOf(loan);
     if (!emp) continue;
+    // Kasbon yang dicairkan sesudah periode berakhir bukan urusan periode ini (dulu ikut
+    // dipotong saat finalisasi terlambat → piutang kasbon minus di neraca akhir periode).
+    if (loan.disbursed_on && String(loan.disbursed_on).slice(0, 10) > to) continue;
     if (!loansByEmployee.has(emp)) loansByEmployee.set(emp, []);
     loansByEmployee.get(emp).push(loan);
   }
 
+  const employeeById = new Map(employees.map(e => [e.id, e]));
   const otHoursByEmployee = new Map();
   for (const ot of overtimes) {
     const emp = employeeIdOf(ot);
     if (!emp) continue;
+    // SPKL di luar masa kerja (mis. sesudah tanggal keluar) tidak dibayar.
+    const worked = employmentRange(employeeById.get(emp), att.from, att.to);
+    const date = String(ot.date || '').slice(0, 10);
+    if (date && (!worked || date < worked.start || date > worked.end)) continue;
     otHoursByEmployee.set(emp, (otHoursByEmployee.get(emp) || 0) + (Number(ot.duration_hours) || 0));
   }
 
@@ -152,11 +178,13 @@ export function computePayrollItems({
 
     const summary = summaries.get(emp.id) || {};
     const quota = Math.max(0, Number(emp.leave_quota) || 0) + (restoredQuota.get(emp.id) || 0);
-    // Tarif harian dari gaji PENUH periode ÷ hari kerja periode — sama untuk
+    // Tarif harian dari gaji PENUH periode ÷ hari kerja RENTANG ABSENSI — sama untuk
     // karyawan penuh maupun proporsional, jadi potongan per hari konsisten.
     const comp = calculateAttendanceCompensation({
-      summary, settings, grossSalary: fullBasic + fullAllow, workdays: periodWorkdays, leaveQuota: quota,
+      summary, settings, grossSalary: fullBasic + fullAllow, workdays: attWorkdays, leaveQuota: quota,
     });
+    const exit = emp.exit_date ? String(emp.exit_date).slice(0, 10) : null;
+    const leaving = Boolean(exit && exit <= to);
 
     const otHours = otHoursByEmployee.get(emp.id) || 0;
     const rBasic = rupiah(basic);
@@ -182,9 +210,12 @@ export function computePayrollItems({
     const loanPlan = [];
     for (const loan of loansByEmployee.get(emp.id) || []) {
       const remaining = Math.max(0, Number(loan.remaining_amount) || 0) + (restoredLoan.get(loan.id) || 0);
-      const perRun = cycle === 'weekly'
-        ? prorateMonthly(loan.monthly_deduction, from, to, workdayCount)
-        : Number(loan.monthly_deduction) || 0;
+      // Karyawan keluar: ini gaji terakhirnya — seluruh sisa kasbon ditagih (dalam batas %).
+      const perRun = leaving
+        ? remaining
+        : cycle === 'weekly'
+          ? prorateMonthly(loan.monthly_deduction, from, to, workdayCount)
+          : Number(loan.monthly_deduction) || 0;
       const due = rupiah(Math.min(perRun, remaining));
       if (due <= 0) continue;
       const take = Math.max(0, Math.min(due, budget));
@@ -194,17 +225,26 @@ export function computePayrollItems({
       loanDeduction += take;
       budget -= take;
     }
-    if (deferred > 0) {
+    if (deferred > 0 && leaving) {
+      notes.push(`Sisa kasbon ${formatIdr(deferred)} belum tertagih (batas potongan ${pct}%) — karyawan keluar ${exit}, tagih langsung`);
+      warnings.push(`${name}: keluar ${exit} dengan sisa kasbon ${formatIdr(deferred)} yang tidak muat dipotong — tagih langsung (Kasbon → Pelunasan)`);
+    } else if (deferred > 0) {
       notes.push(`Cicilan kasbon ${formatIdr(deferred)} ditunda ke periode berikutnya (batas potongan ${pct}%)`);
       warnings.push(`${name}: cicilan kasbon ${formatIdr(deferred)} ditunda karena batas potongan ${pct}%`);
+    }
+    if (leaving && exit > att.to) {
+      warnings.push(`${name}: keluar ${exit} — absensi sesudah ${att.to} belum terhitung di payroll ini; periksa manual`);
     }
     if (lateWaived > 0) warnings.push(`${name}: potongan telat ${formatIdr(lateWaived)} dibebaskan (batas potongan ${pct}%)`);
     if (!tracked) {
       notes.push('Belum ada tap di mesin absensi (belum dimapping atau belum pernah tap) — hari tanpa data tidak dihitung mangkir, reward tidak otomatis');
       warnings.push(`${name}: belum ada tap di mesin absensi — hari tanpa data tidak dihitung mangkir`);
-    } else if (since && since > range.start) {
+    } else if (since && since > (employmentRange(emp, att.from, att.to)?.start || att.from) && since <= att.to) {
       notes.push(`Tap mesin pertama ${since} — hari kerja sebelumnya tidak dihitung mangkir`);
       warnings.push(`${name}: tap mesin pertama ${since} — hari kerja sebelumnya tidak dihitung mangkir`);
+    } else if ((summary.details || []).length && !(summary.details || []).some(d => d.punch_count > 0)) {
+      // Dilacak, tapi tidak satu pun tap di rentang ini — hampir selalu mapping PIN yang salah.
+      warnings.push(`${name}: tidak ada satu pun tap di rentang absensi ${att.from} s/d ${att.to} — cek mapping PIN sebelum finalisasi`);
     }
 
     const net = Math.max(0, wage - late - loanDeduction);
@@ -242,7 +282,7 @@ export function computePayrollItems({
   });
 
   const total = items.reduce((s, it) => s + it.net_salary, 0);
-  return { items, total, warnings, workdays: periodWorkdays };
+  return { items, total, warnings, workdays: periodWorkdays, attendance: att, att_workdays: attWorkdays };
 }
 
 /** Baris jurnal pengakuan beban gaji dari item yang sudah final */

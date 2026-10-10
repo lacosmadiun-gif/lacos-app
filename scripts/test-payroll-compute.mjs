@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { computePayrollItems, payrollAccrualLines } from '../worker/modules/payroll-compute.js';
 import {
+  attendanceWindow,
   buildPayrollSettingsPatch,
   countWorkdays,
   isRoutineWorkday,
@@ -34,8 +35,14 @@ const attend = (id, from, to, { inTime = '07:55', outTime = '17:00', skip = [], 
     { employee_id: id, punch_time: wib(d, outTime) },
   ]);
 const staff = (id, over = {}) => ({ id, nama: `Karyawan ${id}`, basic_salary: 2600000, allowance: 0, pay_cycle: 'monthly', leave_quota: 0, ...over });
-const run = ({ tracked = [], period = SEP, s = settings, ...rest }) =>
-  computePayrollItems({ period, settings: s, today: TODAY, trackedEmployeeIds: new Set(tracked), ...rest });
+// Mesin hidup: tiap hari kerja ada tap dari PIN yang belum dimapping (penjaga no_data).
+const machineAlive = (from, to, s = settings) => workDates(from, to, s).map(d => ({ employee_id: null, punch_time: wib(d, '06:30') }));
+const run = ({ tracked = [], period = SEP, s = settings, logs = [], machineDown = false, attendance = null, ...rest }) =>
+  computePayrollItems({
+    period, settings: s, today: TODAY, trackedEmployeeIds: new Set(tracked), attendance,
+    logs: machineDown ? logs : [...logs, ...machineAlive(attendance?.from || period.period_start, attendance?.to || period.period_end, s)],
+    ...rest,
+  });
 const item = (res, id) => res.items.find(i => i.employee_id === id);
 
 // ── Parameter ────────────────────────────────────────────────────────────
@@ -229,7 +236,7 @@ assert.throws(
   const gap = computePayrollItems({
     period: SEP, settings, today: TODAY,
     employees: [staff('t')],
-    logs: attend('t', '2026-09-15', '2026-09-30', { skip: ['2026-09-21'] }),
+    logs: attend('t', '2026-09-15', '2026-09-30', { skip: ['2026-09-21'] }).concat(machineAlive('2026-09-01', '2026-09-30')),
     trackedEmployeeIds: new Map([['t', '2026-09-15']]),
   });
   assert.equal(item(gap, 't').absent_days, 1);
@@ -310,6 +317,105 @@ assert.throws(
   assert.ok(buildPayrollSettingsPatch({ payroll_workdays_per_week: 8 }).error);
   assert.ok(buildPayrollSettingsPatch({ payroll_max_deduction_pct: 101 }).error);
   assert.ok(buildPayrollSettingsPatch({ attendance_start_time: '8:00' }).error);
+}
+
+// ── Audit 10 Okt 2026 ────────────────────────────────────────────────────
+
+// Bulanan wajib sebulan kalender penuh (dulu 1–10 Okt membayar gaji sebulan)
+{
+  assert.throws(() => resolvePeriod({ pay_cycle: 'monthly', period_start: '2026-10-01', period_end: '2026-10-10' }), /satu bulan kalender/);
+  assert.throws(() => resolvePeriod({ pay_cycle: 'monthly', period_start: '2026-09-26', period_end: '2026-10-25' }), /satu bulan kalender/);
+  assert.deepEqual(resolvePeriod({ pay_cycle: 'monthly', period_start: '2026-10-01', period_end: '2026-10-31' }),
+    { pay_cycle: 'monthly', period_start: '2026-10-01', period_end: '2026-10-31' });
+  const OKT = { pay_cycle: 'monthly', period_start: '2026-10-01', period_end: '2026-10-31' };
+  assert.deepEqual(attendanceWindow(OKT, 25), { from: '2026-09-26', to: '2026-10-25' });
+  assert.deepEqual(attendanceWindow({ ...OKT, period_start: '2026-01-01', period_end: '2026-01-31' }, 25), { from: '2025-12-26', to: '2026-01-25' });
+  assert.deepEqual(attendanceWindow(OKT, null), { from: '2026-10-01', to: '2026-10-31' });
+  assert.deepEqual(attendanceWindow({ pay_cycle: 'weekly', period_start: '2026-10-04', period_end: '2026-10-10' }, 25), { from: '2026-10-04', to: '2026-10-10' });
+  assert.equal(mapPayrollSettings({ payroll_cutoff_day: 25 }).cutoffDay, 25);
+  assert.equal(mapPayrollSettings({ payroll_cutoff_day: 31 }).cutoffDay, null);
+  assert.equal(mapPayrollSettings({}).cutoffDay, null);
+  assert.deepEqual(buildPayrollSettingsPatch({ payroll_cutoff_day: 25 }).patch, { payroll_cutoff_day: 25 });
+  assert.deepEqual(buildPayrollSettingsPatch({ payroll_cutoff_day: '' }).patch, { payroll_cutoff_day: null });
+  assert.ok(buildPayrollSettingsPatch({ payroll_cutoff_day: 29 }).error);
+}
+
+// Gaji September dibayar di muka tgl 25 (Jumat): gaji = sebulan penuh, absensi 26 Agt – 25 Sep
+{
+  const attendance = { from: '2026-08-26', to: '2026-09-25' };
+  const today = '2026-09-25';
+  const attWorkdays = workDates(attendance.from, attendance.to, settings).length;
+  const logs = attend('m', attendance.from, '2026-09-24', { skip: ['2026-08-27', '2026-09-07'] })
+    .concat([{ employee_id: 'm', punch_time: wib('2026-09-25', '07:58') }]); // tgl 25: baru tap masuk
+  const res = run({
+    attendance, today, logs, tracked: ['m'],
+    employees: [staff('m', { leave_quota: 0 })],
+    overtimes: [{ employee_id: 'm', date: '2026-08-28', duration_hours: 2 }],   // di rentang absensi → dibayar
+  });
+  const m = item(res, 'm');
+  assert.equal(attWorkdays, 27);
+  assert.equal(m.basic_salary, 2600000, 'gaji sebulan penuh (dibayar di muka)');
+  assert.equal(m.absent_days, 2, 'mangkir 27 Agt & 7 Sep dari rentang absensi');
+  assert.equal(m.absence_deduction, Math.round(2 * 2600000 / attWorkdays), 'tarif harian = gaji ÷ hari kerja rentang absensi');
+  assert.equal(m.overtime_pay, 40000);
+  assert.equal(m.net_salary, 2600000 - m.absence_deduction + 40000);
+  const tgl25 = m.attendance_details.days.find(d => d.date === '2026-09-25');
+  assert.equal(tgl25.status, 'present', 'tgl 25 sedang berjalan — bukan incomplete');
+  assert.equal(res.attendance.from, '2026-08-26');
+}
+
+// Mesin/agent mati: tidak ada mangkir, kuota tidak terpakai, peringatan menyebut tanggalnya
+{
+  const logs = attend('o', '2026-09-01', '2026-09-30', { skip: ['2026-09-07', '2026-09-08', '2026-09-09'] });
+  const res = run({ employees: [staff('o', { leave_quota: 12 })], logs, tracked: ['o'], machineDown: true });
+  const o = item(res, 'o');
+  assert.equal(o.absent_days, 0);
+  assert.equal(o.leave_quota_used, 0);
+  assert.equal(o.net_salary, 2600000);
+  assert.ok(res.warnings.some(w => w.includes('2026-09-07, 2026-09-08, 2026-09-09')));
+  // Mesin hidup (orang lain tap) → tetap mangkir
+  const hidup = run({ employees: [staff('o', { leave_quota: 12 })], logs, tracked: ['o'] });
+  assert.equal(item(hidup, 'o').absent_days, 3);
+  // Dilacak tapi 0 tap di rentang ini (PIN salah) → peringatan
+  const nol = run({ employees: [staff('z')], logs: [], tracked: ['z'] });
+  assert.ok(nol.warnings.some(w => w.includes('tidak ada satu pun tap')));
+}
+
+// Kasbon dicairkan sesudah akhir periode tidak dipotong di periode itu
+{
+  const res = run({
+    employees: [staff('k')], logs: attend('k', '2026-09-01', '2026-09-30'), tracked: ['k'],
+    loans: [
+      { id: 'L-sep', employee_id: 'k', monthly_deduction: 300000, remaining_amount: 900000, disbursed_on: '2026-09-10', created_at: '2026-09-10T03:00:00Z' },
+      { id: 'L-nov', employee_id: 'k', monthly_deduction: 500000, remaining_amount: 1000000, disbursed_on: '2026-10-02', created_at: '2026-10-02T03:00:00Z' },
+    ],
+  });
+  assert.deepEqual(item(res, 'k')._loan_plan, [{ loan_id: 'L-sep', amount: 300000 }]);
+}
+
+// Karyawan keluar: sisa kasbon ditagih penuh (dalam batas %), SPKL sesudah keluar tidak dibayar
+{
+  const res = run({
+    employees: [staff('x', { exit_date: '2026-09-20' })],
+    logs: attend('x', '2026-09-01', '2026-09-20'), tracked: ['x'],
+    loans: [{ id: 'L-x', employee_id: 'x', monthly_deduction: 200000, remaining_amount: 2000000, created_at: '2026-08-01T03:00:00Z' }],
+    overtimes: [
+      { employee_id: 'x', date: '2026-09-15', duration_hours: 1 },
+      { employee_id: 'x', date: '2026-09-25', duration_hours: 5 },   // sesudah keluar
+    ],
+  });
+  const x = item(res, 'x');
+  assert.equal(x.overtime_hours, 1);
+  const cap = Math.floor((x.basic_salary + x.allowance + x.overtime_pay) * 0.5);
+  assert.equal(x.loan_deduction, cap, 'sisa kasbon dipotong sampai batas 50%');
+  assert.ok(res.warnings.some(w => w.includes('keluar 2026-09-20') && w.includes('tagih langsung')));
+  // Keluar sesudah akhir rentang absensi (bulanan tgl 25): peringatan absensi belum terhitung
+  const OKT = { pay_cycle: 'monthly', period_start: '2026-10-01', period_end: '2026-10-31' };
+  const late = run({
+    period: OKT, attendance: { from: '2026-09-26', to: '2026-10-25' }, today: '2026-10-25',
+    employees: [staff('y', { exit_date: '2026-10-28' })], logs: attend('y', '2026-09-26', '2026-10-24'), tracked: ['y'],
+  });
+  assert.ok(late.warnings.some(w => w.includes('keluar 2026-10-28') && w.includes('belum terhitung')));
 }
 
 console.log('Payroll compute tests passed.');

@@ -133,11 +133,20 @@ assert.equal(parseDeviceTime(''), null);
     'baris-pendek',
     '',
   ].join('\n');
-  const { records, rejected } = parseAttlog(body, now);
+  const { records, rejected, samples } = parseAttlog(body, now);
   assert.equal(records.length, 1);
   assert.equal(records[0].pin, '12');
   assert.equal(records[0].punchTime, '2026-09-30T00:55:00.000Z');
   assert.equal(rejected, 3);
+  assert.deepEqual(samples, ['13\t1\tbukan-tanggal\t0\t0', '14\t1\t2026-10-05 07:55:00\t0\t0', 'baris-pendek']);
+
+  // Urutan resmi protokol PUSH: PIN, waktu, status, verify, workcode (+ 2 kolom cadangan)
+  const official = parseAttlog('15\t2026-09-30 11:02:11\t1\t15\t0\t0\t0\r\n16\t2026-09-30 07:58\r\n', now);
+  assert.equal(official.rejected, 0);
+  assert.deepEqual(official.records.map(r => [r.pin, r.punchTime, r.status, r.verify]), [
+    ['15', '2026-09-30T04:02:11.000Z', '1', '15'],
+    ['16', '2026-09-30T00:58:00.000Z', '0', ''],
+  ]);
 }
 
 // ── Paginasi PostgREST melewati max_rows ─────────────────────────────────

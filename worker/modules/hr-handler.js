@@ -1,11 +1,11 @@
 import { validateDeps } from './contracts.js';
 import { createJournalEntry } from './journal-helper.js';
 import { getPayrollSettings } from './payroll-helper.js';
-import { employmentRange, workDates } from './attendance-policy.js';
+import { employmentRange, workDates, wibDay } from './attendance-policy.js';
 import {
   asArray, hrCaps, isUuid, isIsoDate, cleanText, toAmount, todayWib, addDays,
   sbFetchAll, sbRpc, sbErrorMessage, logHrAudit, findClosedPeriod, closedPeriodMessage,
-  resolveCashCoa, findPayrollsCovering, payrollPeriodLabel,
+  resolveCashCoa, findPayrollsCovering, markPayrollsStale, payrollPeriodLabel,
 } from './hr-common.js';
 
 /**
@@ -23,7 +23,16 @@ import {
  *   - Pengelola tidak bisa menyetujui cuti/lembur miliknya sendiri, mencairkan
  *     kasbon untuk dirinya sendiri, atau mengubah gaji/rekening/kuota profilnya
  *     sendiri. Admin ('all') dikecualikan — pemilik usaha.
+ *   - Pengelola non-admin yang memutuskan cuti/SPKL atau mengurus kasbon WAJIB punya
+ *     profil yang tertaut ke akunnya; "milik sendiri" dicocokkan lewat akun DAN id profil.
+ *     Dulu pengelola tanpa profil tertaut bisa mengajukan cuti atas profil dirinya yang
+ *     belum tertaut (form boleh memilih karyawan mana pun) lalu menyetujuinya sendiri.
  *   - Semua perubahan yang menggerakkan uang atau kuota tercatat di hr_audit_log.
+ *
+ * PAYROLL BASI
+ *   Keputusan cuti/SPKL dan edit profil yang menggeser hitungan payroll 'finalized'
+ *   menandainya basi (markPayrollsStale) SEBELUM perubahannya disimpan; bayar ditolak
+ *   sampai dihitung ulang. Payroll 'paid' menolak perubahan absensi (409).
  */
 
 const EMPLOYMENT_STATUSES = ['permanent', 'contract', 'freelance', 'intern'];
@@ -148,14 +157,51 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
     return asArray(data)[0] || null;
   }
 
-  /** Filter "milik sendiri" untuk tabel cuti/lembur/kasbon */
-  async function selfScope(env, selfId) {
-    if (!isUuid(selfId)) return null;
-    const me = await ownProfile(env, selfId, 'id');
-    return me ? `&or=(employee_id.eq.${me.id},user_id.eq.${selfId})` : `&user_id=eq.${selfId}`;
+  /**
+   * Profil milik akun yang login. `{ error }` kalau gagal dibaca — bukan "belum tertaut":
+   * dulu keduanya sama-sama null, sehingga gangguan DB terbaca sebagai akun tanpa profil.
+   */
+  async function myProfile(env, hr) {
+    if (!isUuid(hr.selfId)) return { profile: null };
+    const res = await sbFetch(env, `/employee_profiles?user_id=eq.${hr.selfId}&select=${EMPLOYEE_CORE}&limit=1`);
+    if (!res.ok) return { error: 'Gagal membaca profil akun kamu — coba lagi', status: 503 };
+    return { profile: asArray(res.data)[0] || null };
   }
 
-  const isSelf = (employee, hr) => Boolean(employee?.user_id && employee.user_id === hr.selfId);
+  /** Pengelola non-admin wajib punya profil tertaut (lihat PEMISAHAN TUGAS di atas) */
+  async function deciderProfile(env, hr) {
+    if (hr.admin) return { profile: null };
+    const me = await myProfile(env, hr);
+    if (me.error) return me;
+    if (!me.profile) {
+      return {
+        error: 'Akun kamu belum tertaut ke profil karyawan — minta pengelola data karyawan menautkannya dulu. '
+          + 'Pengelola HR wajib punya profil supaya pengajuan & kasbon miliknya sendiri dikenali.',
+        status: 403,
+      };
+    }
+    return me;
+  }
+
+  /**
+   * Filter "milik sendiri" untuk tabel cuti/lembur/kasbon: baris profil sendiri, plus baris
+   * lama tanpa employee_id yang user_id-nya akun ini. Dulu `user_id = saya` saja sudah cukup —
+   * akun yang dipindah ke karyawan lain ikut melihat cuti & kasbon pemilik lamanya.
+   */
+  async function selfScope(env, hr) {
+    if (!isUuid(hr.selfId)) return { denied: true };
+    const me = await myProfile(env, hr);
+    if (me.error) return me;
+    const legacy = `and(employee_id.is.null,user_id.eq.${hr.selfId})`;
+    return {
+      scope: me.profile ? `&or=(employee_id.eq.${me.profile.id},${legacy})` : `&employee_id=is.null&user_id=eq.${hr.selfId}`,
+      profile: me.profile,
+    };
+  }
+
+  const isSelf = (employee, hr, myProfileId = null) => Boolean(
+    (employee?.user_id && employee.user_id === hr.selfId) || (myProfileId && employee?.id && employee.id === myProfileId),
+  );
 
   /** Karyawan target pengajuan: pengelola boleh memilih, selain itu profil sendiri */
   async function resolveTarget(env, body, canManage, hr) {
@@ -163,20 +209,85 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
       const e = await getEmployee(env, body.employee_id);
       return e ? { employee: e } : { error: 'Profil karyawan tidak ditemukan', status: 404 };
     }
-    const me = await ownProfile(env, hr.selfId);
-    return me ? { employee: me } : { error: 'Akun kamu belum terhubung ke profil karyawan. Hubungi HR.', status: 400 };
+    const me = await myProfile(env, hr);
+    if (me.error) return me;
+    return me.profile ? { employee: me.profile } : { error: 'Akun kamu belum terhubung ke profil karyawan. Hubungi HR.', status: 400 };
   }
 
-  /** Tolak perubahan yang menyentuh payroll yang sudah dibayar; warning untuk yang final */
-  async function payrollLock(env, { from, to, employeeId }) {
+  /**
+   * Payroll yang memuat [from, to] (rentang absensinya): yang sudah dibayar menolak perubahan,
+   * yang sudah final ditandai basi — bayar ditolak sampai dihitung ulang. Dulu cukup warning
+   * (toast 2,5 detik ke penyetuju), lalu payroll dibayar dengan angka lama.
+   */
+  async function payrollLock(env, { from, to, employeeId, reason }) {
     const res = await findPayrollsCovering(sbFetch, env, { from, to, employeeId, statuses: ['paid', 'finalized'] });
     if (!res.ok) return { error: 'Gagal memeriksa periode payroll', status: 500 };
     const paid = res.rows.find(p => p.status === 'paid');
     if (paid) return { error: `Tanggal ini masuk payroll ${payrollPeriodLabel(paid)} yang sudah dibayar`, status: 409 };
+    const finalized = res.rows.filter(p => p.status === 'finalized');
+    const marked = await markPayrollsStale(sbFetch, env, finalized, reason);
+    if (!marked.ok) return { error: 'Gagal menandai payroll yang perlu dihitung ulang — coba lagi', status: 500 };
     return {
-      warnings: res.rows.filter(p => p.status === 'finalized')
-        .map(p => `Payroll ${payrollPeriodLabel(p)} sudah difinalisasi — finalisasi ulang supaya perubahan ini ikut terhitung.`),
+      warnings: finalized.map(p => `Payroll ${payrollPeriodLabel(p)} sudah difinalisasi — hitung ulang (finalisasi ulang) sebelum dibayar supaya perubahan ini ikut terhitung.`),
     };
+  }
+
+  /**
+   * Edit profil yang menggeser hitungan payroll final: masa kerja (prorata), akun login (log
+   * lama tanpa employee_id), kuota cuti (potong kuota saat mangkir). Gaji/tunjangan/siklus TIDAK
+   * — hitung ulang periode lama memakai snapshot finalisasi. Dipanggil SEBELUM disimpan.
+   */
+  async function staleForEmployeeEdit(env, current, patch, quotaChanged) {
+    const warnings = [];
+    const day = (v, fallback) => (v ? String(v).slice(0, 10) : fallback);
+    const bounds = [];
+    if ('join_date' in patch) bounds.push(day(current.join_date, '2000-01-01'), day(patch.join_date, '2000-01-01'));
+    if ('exit_date' in patch) bounds.push(day(current.exit_date, '9999-12-31'), day(patch.exit_date, '9999-12-31'));
+    if (bounds.length) {
+      bounds.sort();
+      const res = await findPayrollsCovering(sbFetch, env, { from: bounds[0], to: bounds.at(-1), statuses: ['paid', 'finalized'], by: 'any' });
+      if (!res.ok) return { error: 'Gagal memeriksa payroll yang terdampak — coba lagi' };
+      const finalized = res.rows.filter(p => p.status === 'finalized');
+      const marked = await markPayrollsStale(sbFetch, env, finalized, 'Tanggal masuk/keluar karyawan diubah');
+      if (!marked.ok) return { error: 'Gagal menandai payroll yang perlu dihitung ulang — coba lagi' };
+      for (const p of finalized) warnings.push(`Payroll ${payrollPeriodLabel(p)} sudah difinalisasi — hitung ulang sebelum dibayar.`);
+      const paid = res.rows.filter(p => p.status === 'paid');
+      for (const p of paid.slice(0, 3)) {
+        warnings.push(`Payroll ${payrollPeriodLabel(p)} sudah dibayar — perubahan masa kerja tidak ikut; selesaikan selisih gajinya manual (gaji bulanan dibayar di muka).`);
+      }
+      if (paid.length > 3) warnings.push(`…dan ${paid.length - 3} payroll lain yang sudah dibayar.`);
+    }
+    if ('user_id' in patch || quotaChanged) {
+      // Akun login: log lama yang hanya ber-app_user_id berpindah pemilik — dua karyawan terdampak.
+      const res = await findPayrollsCovering(sbFetch, env, {
+        from: '2000-01-01', to: '9999-12-31', statuses: ['finalized'], by: 'any', employeeId: 'user_id' in patch ? null : current.id,
+      });
+      if (!res.ok) return { error: 'Gagal memeriksa payroll yang terdampak — coba lagi' };
+      const marked = await markPayrollsStale(sbFetch, env, res.rows, 'user_id' in patch ? 'Akun login karyawan diubah' : 'Kuota cuti karyawan diubah');
+      if (!marked.ok) return { error: 'Gagal menandai payroll yang perlu dihitung ulang — coba lagi' };
+      for (const p of marked.rows) warnings.push(`Payroll ${payrollPeriodLabel(p)} ditandai perlu dihitung ulang.`);
+    }
+    return { warnings };
+  }
+
+  /** Pengingat saat tanggal keluar diisi — kasbon, pengajuan menggantung, akun login */
+  async function exitWarnings(env, employee) {
+    const empty = Promise.resolve({ ok: true, data: [] });
+    const [loans, leaves, ots, acct] = await Promise.all([
+      sbFetch(env, `/employee_loans?employee_id=eq.${employee.id}&status=eq.active&select=remaining_amount`),
+      sbFetch(env, `/leave_requests?employee_id=eq.${employee.id}&status=eq.pending&select=id`),
+      sbFetch(env, `/overtime_requests?employee_id=eq.${employee.id}&status=eq.pending&select=id`),
+      employee.user_id ? sbFetch(env, `/app_users?id=eq.${employee.user_id}&select=active&limit=1`) : empty,
+    ]);
+    const out = [];
+    if (![loans, leaves, ots, acct].every(r => r.ok)) out.push('Sebagian pemeriksaan gagal dibaca — cek kasbon, cuti/SPKL, dan akun login karyawan ini manual.');
+    const sisa = asArray(loans.data).reduce((s, l) => s + (Number(l.remaining_amount) || 0), 0);
+    if (sisa > 0) out.push(`Masih ada kasbon aktif sisa Rp${Math.round(sisa).toLocaleString('id-ID')} — dipotong di payroll terakhirnya sampai batas potongan; sisanya tagih langsung lewat Pelunasan.`);
+    const nLeave = asArray(leaves.data).length;
+    const nOt = asArray(ots.data).length;
+    if (nLeave || nOt) out.push(`Masih ada ${[nLeave ? `${nLeave} cuti` : '', nOt ? `${nOt} SPKL` : ''].filter(Boolean).join(' dan ')} berstatus pending — putuskan dulu.`);
+    if (asArray(acct.data)[0]?.active) out.push('Akun login karyawan ini masih aktif — nonaktifkan di Pengaturan → Pengguna kalau sudah tidak bekerja.');
+    return out;
   }
 
   /**
@@ -191,6 +302,19 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
     ]);
     if (!cal.ok || settings.fallback) return { error: 'Gagal membaca kalender kerja / parameter payroll — coba lagi' };
     return { count: workDates(from, to, settings, cal.data).length, settings, calendar: cal.data };
+  }
+
+  /**
+   * Batas total jam SPKL satu karyawan di satu tanggal: hari kerja = batas di parameter payroll
+   * (PP 35/2021: 4 jam; 0 = tanpa batas), hari libur/istirahat tetap ≤ 24 jam. Dulu hari libur
+   * tanpa batas sama sekali — dua SPKL 24 jam di hari Minggu yang sama lolos.
+   */
+  async function overtimeCap(env, date) {
+    const wd = await workdaysBetween(env, date, date);
+    if (wd.error) return { error: wd.error };
+    const limit = Number(wd.settings.overtimeMaxHoursPerDay) || 0;
+    if (limit > 0 && limit < 24 && wd.count > 0) return { hours: limit, label: `Maksimal ${limit} jam lembur per hari kerja` };
+    return { hours: 24, label: 'Total lembur satu hari maksimal 24 jam' };
   }
 
   async function handleHr(request, env, origin, subPath, user) {
@@ -280,9 +404,17 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
         if (!isUuid(id)) return err('ID karyawan tidak valid', 400, origin);
         const { body, error: bad } = await readJson(request);
         if (bad) return err('Body tidak valid', 400, origin);
-        const { data: curRows } = await sbFetch(env, `/employee_profiles?id=eq.${id}&select=*&limit=1`);
-        const current = asArray(curRows)[0];
+        const curRes = await sbFetch(env, `/employee_profiles?id=eq.${id}&select=*&limit=1`);
+        if (!curRes.ok) return err('Gagal memuat profil karyawan — coba lagi', 503, origin);
+        const current = asArray(curRes.data)[0];
         if (!current) return err('Profil karyawan tidak ditemukan', 404, origin);
+        // Kunci optimistis: form membawa updated_at saat dibuka. Dulu dua pengelola yang
+        // menyimpan bergantian saling menimpa tanpa tahu (gaji, tanggal keluar).
+        const conflict = 'Profil ini sudah diubah orang lain sejak kamu membukanya — tutup, buka ulang, lalu simpan lagi';
+        if (body._updated_at !== undefined && body._updated_at !== null) {
+          const sent = new Date(body._updated_at).getTime();
+          if (!Number.isFinite(sent) || sent !== new Date(current.updated_at || 0).getTime()) return err(conflict, 409, origin);
+        }
 
         const { patch, error } = buildEmployeePatch(body, { partial: true });
         if (error) return err(error, 400, origin);
@@ -309,11 +441,17 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
         const quotaDelta = patch.leave_quota !== undefined ? patch.leave_quota - (Number(current.leave_quota) || 0) : 0;
         delete patch.leave_quota;
 
+        const stale = await staleForEmployeeEdit(env, current, patch, Boolean(quotaDelta));
+        if (stale.error) return err(stale.error, 500, origin);
+        const warnings = [...stale.warnings];
+
         const before = {};
         for (const k of Object.keys(patch)) before[k] = current[k] ?? null;
         let updated = current;
         if (Object.keys(patch).length) {
-          const res = await sbFetch(env, `/employee_profiles?id=eq.${id}`, {
+          // Bersyarat pada updated_at yang dibaca di atas: penyimpan kedua yang tiba bersamaan kalah.
+          const guard = current.updated_at ? `updated_at=eq.${encodeURIComponent(current.updated_at)}` : 'updated_at=is.null';
+          const res = await sbFetch(env, `/employee_profiles?id=eq.${id}&${guard}`, {
             method: 'PATCH',
             headers: { Prefer: 'return=representation' },
             body: JSON.stringify({ ...patch, updated_at: new Date().toISOString() }),
@@ -322,7 +460,8 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
             const msg = res.status === 409 ? 'NIK atau akun user sudah dipakai profil lain' : sbErrorMessage(res, 'Gagal update profil karyawan');
             return err(msg, res.status === 409 ? 409 : 400, origin);
           }
-          updated = asArray(res.data)[0] || current;
+          if (!asArray(res.data).length) return err(conflict, 409, origin);
+          updated = asArray(res.data)[0];
           await logHrAudit(sbFetch, env, { entity: 'employee', entityId: id, employeeId: id, action: 'update', actorId: actor, before, after: patch });
         }
         if (quotaDelta) {
@@ -331,11 +470,16 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
               p_employee_id: id, p_delta: quotaDelta, p_reason: 'manual_edit', p_ref_type: 'employee', p_ref_id: id, p_actor: actor, p_allow_negative: false,
             });
             updated = { ...updated, leave_quota: Number(q) };
+            // RPC kuota ikut menggeser updated_at — kembalikan baris terbaru supaya simpan
+            // berikutnya dari form yang sama tidak tertolak kunci optimistis.
+            const fresh = await sbFetch(env, `/employee_profiles?id=eq.${id}&select=*&limit=1`);
+            if (fresh.ok && asArray(fresh.data)[0]) updated = asArray(fresh.data)[0];
           } catch (e) {
             return err(`Profil tersimpan, tetapi kuota cuti gagal diubah: ${e.message}`, 422, origin);
           }
         }
-        return ok(normalizeEmp(updated), origin);
+        if (patch.exit_date) warnings.push(...await exitWarnings(env, updated));
+        return ok({ ...normalizeEmp(updated), warnings }, origin);
       }
       return err('Endpoint karyawan tidak ditemukan', 404, origin);
     }
@@ -348,15 +492,28 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
       if (method === 'GET') {
         let scope = '';
         if (!canManage && !hr.view) {
-          scope = await selfScope(env, hr.selfId);
-          if (scope === null) return deny(origin, 'hr:view');
+          const own = await selfScope(env, hr);
+          if (own.denied) return deny(origin, 'hr:view');
+          if (own.error) return err(own.error, own.status, origin);
+          scope = own.scope;
         }
         if (id && !isUuid(id)) return err('ID cuti tidak valid', 400, origin);
         const res = id
           ? await sbFetch(env, `/leave_requests?id=eq.${id}${scope}&select=${select}&limit=1`)
           : await sbFetchAll(sbFetch, env, `/leave_requests?select=${select}${scope}&order=created_at.desc,id.asc`, { maxRows: 2000 });
         if (!res.ok) return err('Gagal memuat cuti', 500, origin);
-        return ok(id ? asArray(res.data)[0] || null : asArray(res.data), origin);
+        let rows = asArray(res.data);
+        // hr:view tanpa izin kelola cuti melihat SIAPA cuti kapan — bukan alasan & surat
+        // dokternya. Dulu alasan dan lampiran semua karyawan ikut terkirim.
+        if (!canManage && hr.view) {
+          const me = await myProfile(env, hr);
+          const myId = me.profile?.id || null;
+          rows = rows.map(r => {
+            const mine = (myId && r.employee_id === myId) || (!r.employee_id && r.user_id && r.user_id === hr.selfId);
+            return mine ? r : { ...r, reason: null, attachment_url: null };
+          });
+        }
+        return ok(id ? rows[0] || null : rows, origin);
       }
 
       if (method === 'POST' && !id) {
@@ -424,18 +581,29 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
         const allowed = (cur.status === 'pending') || (cur.status === 'approved' && next === 'rejected');
         if (!allowed) return err(`Cuti berstatus ${cur.status} tidak bisa diubah menjadi ${next}`, 409, origin);
 
+        const decider = await deciderProfile(env, hr);
+        if (decider.error) return err(decider.error, decider.status, origin);
         const employee = cur.employee_profiles || (cur.employee_id ? await getEmployee(env, cur.employee_id) : await ownProfile(env, cur.user_id));
-        if (isSelf(employee || { user_id: cur.user_id }, hr) && !hr.admin) return err('Pengajuan milik sendiri harus diputuskan pengelola lain', 403, origin);
-
-        const lock = await payrollLock(env, { from: cur.start_date, to: cur.end_date, employeeId: employee?.id || cur.employee_id });
-        if (lock.error) return err(lock.error, lock.status, origin);
-        const warnings = [...lock.warnings];
+        if (isSelf(employee || { id: cur.employee_id, user_id: cur.user_id }, hr, decider.profile?.id) && !hr.admin) {
+          return err('Pengajuan milik sendiri harus diputuskan pengelola lain', 403, origin);
+        }
 
         // Cuti tahunan lama yang hanya punya user_id: kalau profilnya tidak
         // terbaca, menyetujuinya berarti cuti tanpa potong kuota.
         const quotaTarget = employee?.id || cur.employee_id;
         if (next === 'approved' && cur.leave_type === 'annual' && !cur.quota_deducted && Number(cur.duration_days) > 0 && !quotaTarget) {
           return err('Pengajuan ini belum tertaut ke profil karyawan — kuota cutinya tidak bisa dipotong. Muat ulang atau tautkan akun ke profil dulu.', 409, origin);
+        }
+
+        // Menolak pengajuan yang masih pending tidak mengubah gaji siapa pun.
+        const warnings = [];
+        if (!(cur.status === 'pending' && next === 'rejected')) {
+          const lock = await payrollLock(env, {
+            from: cur.start_date, to: cur.end_date, employeeId: quotaTarget,
+            reason: next === 'approved' ? 'Cuti disetujui sesudah finalisasi' : 'Cuti dibatalkan sesudah finalisasi',
+          });
+          if (lock.error) return err(lock.error, lock.status, origin);
+          warnings.push(...lock.warnings);
         }
 
         // Klaim status dulu (bersyarat) supaya dua approver paralel tidak
@@ -464,11 +632,12 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
               });
             } catch (e) {
               // Kuota tidak cukup → kembalikan status ke pending.
-              await sbFetch(env, `/leave_requests?id=eq.${id}`, {
+              const back = await sbFetch(env, `/leave_requests?id=eq.${id}&status=eq.approved`, {
                 method: 'PATCH', headers: { Prefer: 'return=minimal' },
                 body: JSON.stringify({ status: 'pending', approved_by: null, updated_at: new Date().toISOString() }),
               });
-              return err(`${e.message}. Ubah pengajuan menjadi cuti di luar tanggungan atau kurangi durasinya.`, 422, origin);
+              const stuck = back.ok ? '' : ' Status pengajuan GAGAL dikembalikan ke pending (tercatat disetujui tanpa potong kuota) — tolak lalu ajukan ulang.';
+              return err(`${e.message}. Ubah pengajuan menjadi cuti di luar tanggungan atau kurangi durasinya.${stuck}`, 422, origin);
             }
             const upd = await sbFetch(env, `/leave_requests?id=eq.${id}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ quota_deducted: true }) });
             if (upd.ok) row = asArray(upd.data)[0] || row;
@@ -506,8 +675,10 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
       if (method === 'GET') {
         let scope = '';
         if (!canManage && !hr.view) {
-          scope = await selfScope(env, hr.selfId);
-          if (scope === null) return deny(origin, 'hr:view');
+          const own = await selfScope(env, hr);
+          if (own.denied) return deny(origin, 'hr:view');
+          if (own.error) return err(own.error, own.status, origin);
+          scope = own.scope;
         }
         const res = await sbFetchAll(sbFetch, env, `/overtime_requests?select=${select}${scope}&order=created_at.desc,id.asc`, { maxRows: 2000 });
         if (!res.ok) return err('Gagal memuat lembur', 500, origin);
@@ -530,19 +701,13 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
         const employee = target.employee;
         if (!employmentRange(employee, date, date)) return err('Tanggal lembur di luar masa kerja karyawan ini', 400, origin);
 
-        // Batas jam lembur per HARI KERJA (PP 35/2021: 4 jam/hari; lembur di
-        // hari istirahat/libur resmi tidak termasuk). 0 = tanpa batas.
-        const wd = await workdaysBetween(env, date, date);
-        if (wd.error) return err(wd.error, 500, origin);
-        const { count, settings } = wd;
-        const limit = Number(settings.overtimeMaxHoursPerDay) || 0;
-        if (limit > 0 && count > 0) {
-          const same = await sbFetch(env, `/overtime_requests?employee_id=eq.${employee.id}&date=eq.${date}&status=in.(pending,approved)&select=duration_hours`);
-          // Gagal membaca SPKL lain ≠ belum ada SPKL: batasnya jadi tidak berlaku.
-          if (!same.ok) return err('Gagal memeriksa SPKL lain di tanggal ini — coba lagi', 500, origin);
-          const used = asArray(same.data).reduce((s, r) => s + (Number(r.duration_hours) || 0), 0);
-          if (used + hours > limit) return err(`Maksimal ${limit} jam lembur per hari kerja — sudah diajukan ${used} jam untuk tanggal ini`, 400, origin);
-        }
+        const cap = await overtimeCap(env, date);
+        if (cap.error) return err(cap.error, 500, origin);
+        const same = await sbFetch(env, `/overtime_requests?employee_id=eq.${employee.id}&date=eq.${date}&status=in.(pending,approved)&select=duration_hours`);
+        // Gagal membaca SPKL lain ≠ belum ada SPKL: batasnya jadi tidak berlaku.
+        if (!same.ok) return err('Gagal memeriksa SPKL lain di tanggal ini — coba lagi', 500, origin);
+        const used = asArray(same.data).reduce((s, r) => s + (Number(r.duration_hours) || 0), 0);
+        if (used + hours > cap.hours) return err(`${cap.label} — sudah diajukan ${used} jam untuk tanggal ini`, 400, origin);
 
         const res = await sbFetch(env, '/overtime_requests', {
           method: 'POST',
@@ -576,10 +741,33 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
         if (!cur) return err('SPKL tidak ditemukan', 404, origin);
         const allowed = (cur.status === 'pending') || (cur.status === 'approved' && next === 'rejected');
         if (!allowed) return err(`SPKL berstatus ${cur.status} tidak bisa diubah menjadi ${next}`, 409, origin);
+        const decider = await deciderProfile(env, hr);
+        if (decider.error) return err(decider.error, decider.status, origin);
         const employee = cur.employee_profiles || null;
-        if (isSelf(employee || { user_id: cur.user_id }, hr) && !hr.admin) return err('SPKL milik sendiri harus diputuskan pengelola lain', 403, origin);
+        if (isSelf(employee || { id: cur.employee_id, user_id: cur.user_id }, hr, decider.profile?.id) && !hr.admin) {
+          return err('SPKL milik sendiri harus diputuskan pengelola lain', 403, origin);
+        }
+        const employeeId = employee?.id || cur.employee_id;
 
-        const lock = await payrollLock(env, { from: cur.date, to: cur.date, employeeId: employee?.id || cur.employee_id });
+        // Batas dicek ulang saat disetujui: SPKL pending lain bisa sudah disetujui lebih dulu,
+        // atau batasnya diubah sesudah pengajuan.
+        if (next === 'approved' && employeeId) {
+          const cap = await overtimeCap(env, cur.date);
+          if (cap.error) return err(cap.error, 500, origin);
+          const others = await sbFetch(env, `/overtime_requests?employee_id=eq.${employeeId}&date=eq.${cur.date}&status=eq.approved&id=neq.${id}&select=duration_hours`);
+          if (!others.ok) return err('Gagal memeriksa SPKL lain di tanggal ini — coba lagi', 500, origin);
+          const used = asArray(others.data).reduce((sum, r) => sum + (Number(r.duration_hours) || 0), 0);
+          if (used + (Number(cur.duration_hours) || 0) > cap.hours) {
+            return err(`${cap.label} — SPKL lain yang sudah disetujui di tanggal ini ${used} jam. Tolak, atau minta karyawan mengajukan ulang dengan durasi lebih pendek.`, 409, origin);
+          }
+        }
+
+        const lock = (cur.status === 'pending' && next === 'rejected')
+          ? { warnings: [] }
+          : await payrollLock(env, {
+            from: cur.date, to: cur.date, employeeId,
+            reason: next === 'approved' ? 'SPKL disetujui sesudah finalisasi' : 'SPKL dibatalkan sesudah finalisasi',
+          });
         if (lock.error) return err(lock.error, lock.status, origin);
 
         const claim = await sbFetch(env, `/overtime_requests?id=eq.${id}&status=eq.${cur.status}`, {
@@ -594,7 +782,7 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
         });
         if (!claim.ok || !asArray(claim.data).length) return err('SPKL ini baru saja diputuskan orang lain — muat ulang', 409, origin);
         await logHrAudit(sbFetch, env, {
-          entity: 'overtime', entityId: id, employeeId: employee?.id || cur.employee_id,
+          entity: 'overtime', entityId: id, employeeId,
           action: next === 'approved' ? 'approve' : (cur.status === 'approved' ? 'revoke' : 'reject'), actorId: actor,
           before: { status: cur.status }, after: { status: next, hours: cur.duration_hours, date: cur.date },
         });
@@ -615,8 +803,10 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
         // sensitif) ikut melihat nominal & sisa kasbon semua karyawan.
         let scope = '';
         if (!canManage) {
-          scope = await selfScope(env, hr.selfId);
-          if (scope === null) return deny(origin, 'hr:loan_manage');
+          const own = await selfScope(env, hr);
+          if (own.denied) return deny(origin, 'hr:loan_manage');
+          if (own.error) return err(own.error, own.status, origin);
+          scope = own.scope;
         }
         const res = await sbFetchAll(sbFetch, env, `/employee_loans?select=${select}${scope}&order=created_at.desc,id.asc`, { maxRows: 2000 });
         if (!res.ok) return err('Gagal memuat kasbon', 500, origin);
@@ -624,14 +814,26 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
       }
 
       if (!canManage) return deny(origin, 'hr:loan_manage');
+      const decider = await deciderProfile(env, hr);
+      if (decider.error) return err(decider.error, decider.status, origin);
+      const myProfileId = decider.profile?.id || null;
 
       // Pencairan kasbon menggerakkan kas — bukan self-service
       if (method === 'POST' && !id) {
         const { body, error: bad } = await readJson(request);
         if (bad) return err('Body tidak valid', 400, origin);
+        // client_ref: uuid dari modal, sama untuk tiap percobaan ulang. Respons yang hilang di HP
+        // lalu dikirim ulang dulu mencairkan kasbon (dan kas keluar) dua kali.
+        const clientRef = body.client_ref ?? null;
+        if (clientRef !== null && !isUuid(clientRef)) return err('client_ref tidak valid', 400, origin);
+        if (clientRef) {
+          const dup = await sbFetch(env, `/employee_loans?client_ref=eq.${clientRef}&select=*&limit=1`);
+          if (!dup.ok) return err('Gagal memeriksa kasbon yang sama — coba lagi', 503, origin);
+          if (asArray(dup.data)[0]) return ok({ ...asArray(dup.data)[0], duplicate: true, warnings: [] }, origin);
+        }
         const employee = await getEmployee(env, body.employee_id);
         if (!employee) return err('Pilih karyawan penerima kasbon', 400, origin);
-        if (isSelf(employee, hr) && !hr.admin) return err('Kasbon untuk diri sendiri harus dicairkan pengelola lain', 403, origin);
+        if (isSelf(employee, hr, myProfileId) && !hr.admin) return err('Kasbon untuk diri sendiri harus dicairkan pengelola lain', 403, origin);
         const tanggal = String(body.tanggal || todayWib()).slice(0, 10);
         if (!isIsoDate(tanggal) || tanggal > todayWib()) return err('Tanggal pencairan tidak valid', 400, origin);
         if (!employmentRange(employee, tanggal, tanggal)) return err('Karyawan ini tidak aktif pada tanggal pencairan', 400, origin);
@@ -658,8 +860,14 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
             remaining_amount: Math.round(amount),
             notes: cleanText(body.notes, 500),
             status: 'active',
+            ...(clientRef ? { client_ref: clientRef } : {}),
           }),
         });
+        if (!res.ok && res.status === 409 && clientRef) {
+          // Kiriman kembar yang tiba bersamaan: yang kalah mengembalikan kasbon pemenangnya.
+          const dup = await sbFetch(env, `/employee_loans?client_ref=eq.${clientRef}&select=*&limit=1`);
+          if (dup.ok && asArray(dup.data)[0]) return ok({ ...asArray(dup.data)[0], duplicate: true, warnings: [] }, origin);
+        }
         if (!res.ok) return err(sbErrorMessage(res, 'Gagal membuat kasbon'), 400, origin);
         const loan = asArray(res.data)[0];
 
@@ -700,16 +908,17 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
       }
 
       if (!isUuid(id)) return err('ID kasbon tidak valid', 400, origin);
-      const { data: loanRows } = await sbFetch(env, `/employee_loans?id=eq.${id}&select=*,employee_profiles!employee_id(id,user_id,nama)&limit=1`);
-      const loan = asArray(loanRows)[0];
+      const loanRes = await sbFetch(env, `/employee_loans?id=eq.${id}&select=*,employee_profiles!employee_id(id,user_id,nama),journal_entries!je_id(tanggal)&limit=1`);
+      if (!loanRes.ok) return err('Gagal memuat kasbon — coba lagi', 503, origin);
+      const loan = asArray(loanRes.data)[0];
       if (!loan) return err('Kasbon tidak ditemukan', 404, origin);
       const loanEmployee = loan.employee_profiles || null;
       // Pemisahan tugas: mengubah cicilan, mencatat pelunasan, atau membatalkan
       // kasbon MILIK SENDIRI harus dilakukan pengelola lain. Pelunasan palsu
       // atas kasbon sendiri = kas tercatat masuk padahal tidak ada uangnya.
-      if ((isSelf(loanEmployee, hr) || (!loanEmployee && loan.user_id && loan.user_id === hr.selfId)) && !hr.admin) {
-        return err('Kasbon milik sendiri harus dikelola pengelola lain', 403, origin);
-      }
+      const ownLoan = isSelf(loanEmployee || { id: loan.employee_id }, hr, myProfileId)
+        || (!loanEmployee && loan.user_id && loan.user_id === hr.selfId);
+      if (ownLoan && !hr.admin) return err('Kasbon milik sendiri harus dikelola pengelola lain', 403, origin);
 
       // Ubah cicilan / catatan
       if (method === 'PUT' && !action) {
@@ -740,7 +949,6 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
       // Batalkan kasbon salah input — hanya kalau belum pernah dipotong/dilunasi
       if (method === 'POST' && action === 'cancel') {
         if (loan.status !== 'active') return err('Hanya kasbon aktif yang bisa dibatalkan', 409, origin);
-        if (isSelf(loanEmployee, hr) && !hr.admin) return err('Kasbon milik sendiri harus dibatalkan pengelola lain', 403, origin);
         const [deds, reps] = await Promise.all([
           sbFetch(env, `/employee_loan_deductions?loan_id=eq.${id}&select=id&limit=1`),
           sbFetch(env, `/employee_loan_repayments?loan_id=eq.${id}&select=id&limit=1`),
@@ -753,34 +961,40 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
         const closed = await findClosedPeriod(sbFetch, env, tanggal);
         if (closed) return err(closedPeriodMessage(closed, 'membatalkan kasbon'), 422, origin);
 
-        // Jurnal pembalik (bukan menghapus jurnal yang sudah terposting).
-        let reversalJe = null;
-        if (loan.je_id) {
-          const { data: lines, ok: linesOk } = await sbFetch(env, `/journal_lines?journal_entry_id=eq.${loan.je_id}&select=coa_id,debit,kredit`);
-          if (!linesOk || !asArray(lines).length) return err('Jurnal pencairan kasbon tidak ditemukan — batalkan manual di Keuangan', 422, origin);
-          try {
-            reversalJe = await createJournalEntry(sbFetch, env, {
-              tanggal,
-              memo: MEMO_KASBON.batal,
-              source_type: 'employee_loan',
-              source_id: id,
-              created_by: actor,
-              lines: asArray(lines).map(l => ({ coa_id: l.coa_id, debit: Number(l.kredit) || 0, kredit: Number(l.debit) || 0, keterangan: 'Pembatalan kasbon' })),
-            });
-          } catch (e) {
-            return err(`Jurnal pembatalan gagal: ${e.message}`, 500, origin);
-          }
+        // Jurnal pembalik (bukan menghapus jurnal yang sudah terposting). Tautan je_id bisa
+        // kosong kalau gagal disimpan saat pencairan (warning waktu itu) — cari lewat sumbernya.
+        // Dulu kasbon tanpa je_id dibatalkan TANPA jurnal pembalik: kas & piutang kasbon selisih.
+        let disburseJe = loan.je_id || null;
+        if (!disburseJe) {
+          const found = await sbFetch(env, `/journal_entries?source_type=eq.employee_loan&source_id=eq.${id}&select=id&order=created_at.asc,id.asc&limit=1`);
+          if (!found.ok) return err('Gagal mencari jurnal pencairan — coba lagi', 503, origin);
+          disburseJe = asArray(found.data)[0]?.id || null;
+          if (!disburseJe) return err('Jurnal pencairan kasbon ini tidak ditemukan — batalkan manual di Keuangan', 422, origin);
+        }
+        const { data: lines, ok: linesOk } = await sbFetch(env, `/journal_lines?journal_entry_id=eq.${disburseJe}&select=coa_id,debit,kredit`);
+        if (!linesOk || !asArray(lines).length) return err('Jurnal pencairan kasbon tidak ditemukan — batalkan manual di Keuangan', 422, origin);
+        let reversalJe;
+        try {
+          reversalJe = await createJournalEntry(sbFetch, env, {
+            tanggal,
+            memo: MEMO_KASBON.batal,
+            source_type: 'employee_loan',
+            source_id: id,
+            created_by: actor,
+            lines: asArray(lines).map(l => ({ coa_id: l.coa_id, debit: Number(l.kredit) || 0, kredit: Number(l.debit) || 0, keterangan: 'Pembatalan kasbon' })),
+          });
+        } catch (e) {
+          return err(`Jurnal pembatalan gagal: ${e.message}`, 500, origin);
         }
         const res = await sbFetch(env, `/employee_loans?id=eq.${id}&status=eq.active`, {
           method: 'PATCH', headers: { Prefer: 'return=representation' },
           body: JSON.stringify({ status: 'cancelled', remaining_amount: 0, updated_at: new Date().toISOString() }),
         });
         if (!res.ok || !asArray(res.data).length) {
-          if (reversalJe) {
-            await sbFetch(env, `/journal_lines?journal_entry_id=eq.${reversalJe}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
-            await sbFetch(env, `/journal_entries?id=eq.${reversalJe}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
-          }
-          return err('Gagal membatalkan kasbon — kasbon baru saja berubah', 409, origin);
+          // Baris jurnal ikut terhapus (ON DELETE CASCADE).
+          const del = await sbFetch(env, `/journal_entries?id=eq.${reversalJe}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+          const leftover = del.ok ? '' : ` Jurnal pembalik (${MEMO_KASBON.batal}, ${tanggal}) GAGAL dihapus — hapus manual di Keuangan → Jurnal.`;
+          return err(`Gagal membatalkan kasbon — kasbon baru saja berubah.${leftover}`, 409, origin);
         }
         await logHrAudit(sbFetch, env, {
           entity: 'loan', entityId: id, employeeId: loan.employee_id, action: 'cancel', actorId: actor,
@@ -793,6 +1007,23 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
       if (method === 'POST' && action === 'repay') {
         const { body, error: bad } = await readJson(request);
         if (bad) return err('Body tidak valid', 400, origin);
+        // Kiriman ulang (respons hilang) dicek PALING DULU: pelunasan penuh membuat kasbon
+        // 'paid_off', dan kiriman ulangnya tidak boleh terbaca "Kasbon tidak aktif".
+        const clientRef = body.client_ref ?? null;
+        if (clientRef !== null && !isUuid(clientRef)) return err('client_ref tidak valid', 400, origin);
+        const findRepayment = async () => {
+          const r = await sbFetch(env, `/employee_loan_repayments?client_ref=eq.${clientRef}&select=id,loan_id,je_id,employee_loans(remaining_amount)&limit=1`);
+          return r.ok ? { row: asArray(r.data)[0] || null } : { error: true };
+        };
+        const asDuplicate = (row, warnings = []) => ok({
+          loan_id: row.loan_id, remaining_amount: Number(row.employee_loans?.remaining_amount ?? loan.remaining_amount),
+          journal_entry_id: row.je_id, duplicate: true, warnings,
+        }, origin);
+        if (clientRef) {
+          const dup = await findRepayment();
+          if (dup.error) return err('Gagal memeriksa pelunasan yang sama — coba lagi', 503, origin);
+          if (dup.row) return asDuplicate(dup.row);
+        }
         if (loan.status !== 'active') return err('Kasbon tidak aktif', 409, origin);
         const amount = toAmount(body.amount, { allowZero: false });
         if (amount === null || Math.round(amount) > Number(loan.remaining_amount)) {
@@ -800,6 +1031,9 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
         }
         const tanggal = String(body.tanggal || todayWib()).slice(0, 10);
         if (!isIsoDate(tanggal) || tanggal > todayWib()) return err('Tanggal pelunasan tidak valid', 400, origin);
+        // Pelunasan sebelum uangnya dicairkan = piutang kasbon minus di neraca tanggal itu.
+        const disbursedOn = String(loan.journal_entries?.tanggal || wibDay(loan.created_at) || '').slice(0, 10);
+        if (disbursedOn && tanggal < disbursedOn) return err(`Tanggal pelunasan tidak boleh sebelum tanggal pencairan (${disbursedOn})`, 400, origin);
         const closed = await findClosedPeriod(sbFetch, env, tanggal);
         if (closed) return err(closedPeriodMessage(closed, 'mencatat pelunasan'), 422, origin);
         let kasKode;
@@ -821,16 +1055,25 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
         } catch (e) {
           return err(`Jurnal pelunasan gagal: ${e.message}`, 500, origin);
         }
+        const args = {
+          p_loan_id: id, p_amount: Math.round(amount), p_tanggal: tanggal, p_account_id: body.account_id,
+          p_je_id: jeId, p_note: cleanText(body.note, 300), p_actor: actor,
+        };
+        // Overload 8 argumen (migrasi 20261010130000): client_ref dobel ditolak di transaksi yang
+        // sama dengan pemotongan sisa. Tanpa client_ref (klien lama) → versi 7 argumen.
+        if (clientRef) args.p_client_ref = clientRef;
         try {
-          const sisa = await sbRpc(sbFetch, env, 'hr_loan_apply_repayment', {
-            p_loan_id: id, p_amount: Math.round(amount), p_tanggal: tanggal, p_account_id: body.account_id,
-            p_je_id: jeId, p_note: cleanText(body.note, 300), p_actor: actor,
-          });
+          const sisa = await sbRpc(sbFetch, env, 'hr_loan_apply_repayment', args);
           return ok({ loan_id: id, remaining_amount: Number(sisa), journal_entry_id: jeId }, origin);
         } catch (e) {
-          await sbFetch(env, `/journal_lines?journal_entry_id=eq.${jeId}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
-          await sbFetch(env, `/journal_entries?id=eq.${jeId}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
-          return err(`Pelunasan gagal dicatat: ${e.message}`, 422, origin);
+          // Baris jurnal ikut terhapus (ON DELETE CASCADE).
+          const del = await sbFetch(env, `/journal_entries?id=eq.${jeId}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+          const leftover = del.ok ? '' : `Jurnal pelunasan (${MEMO_KASBON.lunas}, ${tanggal}) GAGAL dihapus — hapus manual di Keuangan → Jurnal.`;
+          if (e.code === '23505' && clientRef) {
+            const dup = await findRepayment();
+            if (dup.row) return asDuplicate(dup.row, leftover ? [leftover] : []);
+          }
+          return err(`Pelunasan gagal dicatat: ${e.message}${leftover ? ` ${leftover}` : ''}`, 422, origin);
         }
       }
       return err('Endpoint kasbon tidak ditemukan', 404, origin);

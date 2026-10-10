@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import {
   buildAttendanceLedger,
   calculateAttendanceCompensation,
+  datesWithTaps,
   effectiveTaps,
   employmentRange,
   summarizeAttendance,
@@ -235,7 +236,8 @@ assert.deepEqual(ledgerOf({ from: '2026-09-29', to: '2026-10-01' }).map(r => r.s
   assert.equal(rows[0].status, 'present');
 }
 
-// Koreksi: 'late' dengan jam masuk dihitung telat; 'off' dan 'holiday' dilewati
+// Koreksi: 'late' dengan jam masuk dihitung telat; 'off' dan 'holiday' tetap tampil (bisa
+// dibatalkan dari layar) tapi bukan hari kerja
 {
   const rows = ledgerOf({
     from: '2026-09-21', to: '2026-09-23',
@@ -245,9 +247,91 @@ assert.deepEqual(ledgerOf({ from: '2026-09-29', to: '2026-10-01' }).map(r => r.s
       { employee_id: 'e1', attendance_date: '2026-09-23', status: 'holiday' },
     ],
   });
-  assert.equal(rows.length, 1);
+  assert.equal(rows.length, 3);
   assert.equal(rows[0].late_minutes, 30);
   assert.equal(rows[0].source, 'adjustment');
+  assert.deepEqual(rows.slice(1).map(r => [r.status, r.excluded]), [['off', true], ['holiday', true]]);
+  const sum = summarizeAttendance(rows, [emp()], S6).get('e1');
+  assert.equal(sum.expected_days, 1, 'hari libur koreksi bukan hari kerja');
+  assert.equal(sum.absent_days, 0);
+}
+
+// ── Audit 10 Okt 2026 ────────────────────────────────────────────────────
+
+// Mesin/agent mati: hari tanpa tap dari SIAPA PUN = no_data, bukan mangkir; reward tidak gugur
+{
+  const logs = [
+    { employee_id: 'e1', punch_time: wib('2026-09-21', '07:55') }, { employee_id: 'e1', punch_time: wib('2026-09-21', '17:01') },
+    { employee_id: null, punch_time: wib('2026-09-22', '07:40') }, // PIN belum dimapping — mesin hidup
+  ];
+  const rows = ledgerOf({ from: '2026-09-21', to: '2026-09-23', logs, daysWithData: datesWithTaps(logs) });
+  assert.deepEqual(rows.map(r => r.status), ['present', 'absent', 'no_data']);
+  const sum = summarizeAttendance(rows, [emp()], S6).get('e1');
+  assert.equal(sum.absent_days, 1);
+  assert.equal(sum.no_data_days, 1);
+  // Tanpa penjaga (daysWithData null) perilaku lama: mangkir
+  assert.equal(ledgerOf({ from: '2026-09-23', to: '2026-09-23', logs }).at(-1).status, 'absent');
+  // Seluruh periode tanpa data: tidak ada mangkir, reward tidak gugur karenanya
+  const kosong = ledgerOf({ from: '2026-09-24', to: '2026-09-26', logs, daysWithData: datesWithTaps(logs) });
+  assert.ok(kosong.every(r => r.status === 'no_data'));
+}
+
+// Hari ini sedang berjalan: tap masuk saja = hadir/telat, bukan incomplete; tanpa tap = upcoming
+{
+  const rows = ledgerOf({
+    from: '2026-09-29', to: '2026-09-30',
+    logs: [{ employee_id: 'e1', punch_time: wib('2026-09-29', '08:20') }, { employee_id: 'e1', punch_time: wib('2026-09-30', '07:50') }],
+  });
+  assert.deepEqual(rows.map(r => [r.date, r.status]), [['2026-09-29', 'incomplete'], ['2026-09-30', 'present']]);
+  const telat = ledgerOf({ from: '2026-09-30', to: '2026-09-30', logs: [{ employee_id: 'e1', punch_time: wib('2026-09-30', '08:25') }] });
+  assert.equal(telat[0].status, 'late');
+  assert.equal(telat[0].late_minutes, 15);
+  const sum = summarizeAttendance(rows.slice(1), [emp()], S6).get('e1');
+  assert.equal(sum.incomplete_days, 0);
+  assert.equal(sum.attendance_reward, 100000, 'hari ini yang belum selesai tidak menggugurkan reward');
+}
+
+// Dua tap sore (lupa tap masuk): incomplete tanpa telat — dulu telat 480 menit
+{
+  const rows = ledgerOf({
+    from: '2026-09-21', to: '2026-09-21',
+    logs: [{ employee_id: 'e1', punch_time: wib('2026-09-21', '16:00') }, { employee_id: 'e1', punch_time: wib('2026-09-21', '17:30') }],
+  });
+  assert.equal(rows[0].status, 'incomplete');
+  assert.equal(rows[0].late_minutes, 0);
+  assert.equal(rows[0].check_in, null);
+}
+
+// Pulang lembur lewat tengah malam: 01.30 milik hari sebelumnya; telat besoknya tetap terhitung
+{
+  const rows = ledgerOf({
+    from: '2026-09-21', to: '2026-09-22',
+    settings: { ...S6, endTime: '17:00' },
+    logs: [
+      { employee_id: 'e1', punch_time: wib('2026-09-21', '07:55') },
+      { employee_id: 'e1', punch_time: wib('2026-09-22', '01:30') },
+      { employee_id: 'e1', punch_time: wib('2026-09-22', '09:40') },
+      { employee_id: 'e1', punch_time: wib('2026-09-22', '17:05') },
+    ],
+  });
+  assert.deepEqual(rows.map(r => [r.date, r.status, r.late_minutes, r.early_leave_minutes]),
+    [['2026-09-21', 'present', 0, 0], ['2026-09-22', 'late', 90, 0]]);
+  assert.equal(wibDay(rows[0].check_out), '2026-09-22');
+  // Tap dini hari tanpa tap malam sebelumnya tetap milik harinya sendiri
+  const pagi = ledgerOf({ from: '2026-09-22', to: '2026-09-22', logs: [{ employee_id: 'e1', punch_time: wib('2026-09-22', '03:30') }] });
+  assert.equal(pagi[0].status, 'incomplete');
+}
+
+// Log yang sudah bertaut ke profil lain tidak ikut ke pemegang akun sekarang
+{
+  const rows = buildAttendanceLedger({
+    employees: [emp({ id: 'baru', user_id: 'akun-1' })], settings: S6, today: TODAY, from: '2026-09-21', to: '2026-09-21',
+    logs: [
+      { employee_id: 'lama', app_user_id: 'akun-1', punch_time: wib('2026-09-21', '07:55') },
+      { employee_id: 'lama', app_user_id: 'akun-1', punch_time: wib('2026-09-21', '17:00') },
+    ],
+  });
+  assert.equal(rows[0].status, 'absent', 'tap karyawan lama tidak dihitung milik karyawan baru');
 }
 
 // ── Parser XLS ZKTeco (frontend) ─────────────────────────────────────────

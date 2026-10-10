@@ -212,7 +212,7 @@ const payrollInputRoutes = () => [
   const db = fakeDb([
     ['GET', '/payrolls?pay_cycle=', { data: [PREV_FINALIZED] }],
     ['PATCH', `/payrolls?id=eq.${P}&status=eq.finalized`, { data: [{ ...PREV_FINALIZED, status: 'draft' }] }],
-    ['DELETE', `/journal_lines?journal_entry_id=eq.${JE_OLD}`, fail('locked')],
+    ['DELETE', `/journal_entries?id=eq.${JE_OLD}`, fail('locked')],
     ...payrollInputRoutes(),
   ]);
   const { handlePayroll } = createPayrollHandler(deps(db.sbFetch));
@@ -229,6 +229,7 @@ const payrollInputRoutes = () => [
   // Periode yang sedang diproses request lain (draft segar) → 409, tidak menyentuh apa pun
   const db = fakeDb([
     ['GET', '/payrolls?pay_cycle=', { data: [{ ...PREV_FINALIZED, status: 'draft', je_id: null, updated_at: new Date().toISOString() }] }],
+    ['GET', '/settings?id=eq.1', { data: [SETTINGS_ROW] }],
   ]);
   const { handlePayroll } = createPayrollHandler(deps(db.sbFetch));
   const res = await handlePayroll(req('POST', JAN_2020), ENV, ORIGIN, 'finalize', PAYROLL_MGR);
@@ -329,6 +330,7 @@ const PAY_BODY = { account_id: ACC, tanggal: '2020-02-05' };
   const claim = db.find('PATCH', `/payrolls?id=eq.${P}&status=eq.finalized`)[0].body;
   assert.equal(claim.paid_account_id, ACC);
   assert.equal(claim.paid_by, PAYROLL_MGR.userId);
+  assert.equal(claim.paid_at, '2020-02-05T05:00:00.000Z', 'paid_at = tanggal bayar yang dipilih (12.00 WIB), bukan waktu klik');
   assert.equal(db.exact('PATCH', `/payrolls?id=eq.${P}`)[0].body.paid_je_id, JE_PAY);
 }
 
@@ -358,6 +360,139 @@ const PAY_BODY = { account_id: ACC, tanggal: '2020-02-05' };
   assert.equal(future.status, 400);
 }
 
+{
+  // Payroll basi (ada perubahan sesudah finalisasi) → bayar ditolak sampai dihitung ulang
+  const db = fakeDb([
+    ['GET', `/payrolls?id=eq.${P}&select=`, { data: [{ ...FINALIZED_ROW, stale_since: '2020-02-03T01:00:00.000Z', stale_reason: 'Cuti disetujui' }] }],
+  ]);
+  const { handlePayroll } = createPayrollHandler(deps(db.sbFetch));
+  const res = await handlePayroll(req('POST', PAY_BODY), ENV, ORIGIN, `${P}/pay`, PAYROLL_MGR);
+  assert.equal(res.status, 409);
+  assert.match(res.message, /Hitung Ulang/);
+  assert.match(res.message, /Cuti disetujui/, 'alasannya disebut');
+  assert.equal(db.calls.filter(c => c.method !== 'GET').length, 0, 'tidak ada klaim maupun jurnal');
+}
+
+{
+  // Total nol (semua terpotong kasbon) → lunas tanpa kas keluar & tanpa jurnal, akun tidak wajib
+  const db = fakeDb([
+    ['GET', `/payrolls?id=eq.${P}&select=`, { data: [{ ...FINALIZED_ROW, total_amount: 0 }] }],
+    ['PATCH', `/payrolls?id=eq.${P}&status=eq.finalized`, ({ body }) => ({ data: [{ ...FINALIZED_ROW, total_amount: 0, ...body }] })],
+  ]);
+  const { handlePayroll } = createPayrollHandler(deps(db.sbFetch));
+  const res = await handlePayroll(req('POST', { tanggal: '2020-02-05' }), ENV, ORIGIN, `${P}/pay`, PAYROLL_MGR);
+  assert.equal(res.status, 200, res.message);
+  assert.equal(res.data.journal_entry_id, null);
+  assert.equal(db.find('POST', '/journal_entries').length, 0);
+  assert.equal(db.find('GET', '/chart_of_accounts').length, 0);
+  const claim = db.find('PATCH', `/payrolls?id=eq.${P}&status=eq.finalized`)[0].body;
+  assert.equal(claim.status, 'paid');
+  assert.equal(claim.paid_at, '2020-02-05T05:00:00.000Z');
+}
+
+// ── Payroll bulanan dibayar di muka tgl 25 (rentang absensi 26–25) ───────
+
+/** Jalankan fn dengan jam dikunci (Date.now) — handler membaca "hari ini" WIB dari situ. */
+async function atTime(iso, fn) {
+  const real = Date.now;
+  Date.now = () => new Date(iso).getTime();
+  try { return await fn(); } finally { Date.now = real; }
+}
+const OKT_2026 = { pay_cycle: 'monthly', month: 10, year: 2026 };
+const SETTINGS_CUTOFF = { ...SETTINGS_ROW, payroll_cutoff_day: 25 };
+const cutoffRoutes = () => [
+  ['GET', '/settings?id=eq.1', { data: [SETTINGS_CUTOFF] }],
+  ['GET', '/employee_profiles?select=*', { data: [EMPLOYEE] }],
+  ['GET', '/chart_of_accounts?kode=in.', coaByKode],
+  ['POST', '/payroll_items', { data: [{ id: uid(600), employee_id: EMP }] }],
+];
+
+{
+  // 24 Okt: absensi Oktober (26 Sep–25 Okt) belum lengkap → hitung & finalisasi ditolak tanpa menulis
+  const db = fakeDb(cutoffRoutes());
+  const { handlePayroll } = createPayrollHandler(deps(db.sbFetch));
+  await atTime('2026-10-24T03:00:00Z', async () => {
+    const calc = await handlePayroll(req('POST', OKT_2026), ENV, ORIGIN, 'calculate', PAYROLL_VIEWER);
+    assert.equal(calc.status, 400);
+    assert.match(calc.message, /2026-10-25/);
+    const fin = await handlePayroll(req('POST', OKT_2026), ENV, ORIGIN, 'finalize', PAYROLL_MGR);
+    assert.equal(fin.status, 400);
+  });
+  assert.equal(db.calls.filter(c => c.method !== 'GET').length, 0);
+}
+
+{
+  // 25 Okt: pratinjau memakai rentang absensi 26 Sep–25 Okt, gaji tetap satu bulan kalender
+  const db = fakeDb(cutoffRoutes());
+  const { handlePayroll } = createPayrollHandler(deps(db.sbFetch));
+  const res = await atTime('2026-10-25T03:00:00Z', () => handlePayroll(req('POST', OKT_2026), ENV, ORIGIN, 'calculate', PAYROLL_VIEWER));
+  assert.equal(res.status, 200, res.message);
+  assert.equal(res.data.period_start, '2026-10-01');
+  assert.equal(res.data.period_end, '2026-10-31');
+  assert.equal(res.data.att_start, '2026-09-26');
+  assert.equal(res.data.att_end, '2026-10-25');
+  assert.equal(res.data.cutoff_day, 25);
+  assert.equal(res.data.items[0].basic_salary, 3000000, 'gaji sebulan penuh, bukan prorata 25 hari');
+  assert.match(db.find('GET', '/overtime_requests')[0].path, /date=gte\.2026-09-26&date=lte\.2026-10-25/, 'SPKL dari rentang absensi');
+  assert.match(db.find('GET', '/attendance_logs')[0].path, /punch_time=gte\.2026-09-25T17%3A00%3A00\.000Z/, 'log mulai 26 Sep 00.00 WIB');
+}
+
+{
+  // 25 Okt: finalisasi → jurnal beban bertanggal hari ini (bukan 31 Okt), rentang absensi & snapshot disimpan
+  const db = fakeDb([
+    ...cutoffRoutes(),
+    ['POST', '/payrolls', { data: [{ id: P, status: 'draft' }] }],
+    ['POST', '/journal_entries', { data: [{ id: JE_NEW }] }],
+    ['PATCH', `/payrolls?id=eq.${P}&status=eq.draft`, ({ body }) => ({ data: [{ id: P, ...body }] })],
+  ]);
+  const { handlePayroll } = createPayrollHandler(deps(db.sbFetch));
+  const res = await atTime('2026-10-25T03:00:00Z', () => handlePayroll(req('POST', OKT_2026), ENV, ORIGIN, 'finalize', PAYROLL_MGR));
+  assert.equal(res.status, 201, res.message);
+  assert.equal(db.find('POST', '/journal_entries')[0].body.tanggal, '2026-10-25');
+  assert.match(db.find('GET', '/closed_periods')[0].path, /period_start=lte\.2026-10-25&period_end=gte\.2026-10-25/,
+    'tutup buku dicek di tanggal jurnalnya');
+  const fin = db.find('PATCH', `/payrolls?id=eq.${P}&status=eq.draft`).at(-1).body;
+  assert.equal(fin.status, 'finalized');
+  assert.equal(fin.att_start, '2026-09-26');
+  assert.equal(fin.att_end, '2026-10-25');
+  assert.equal(fin.stale_since, null);
+  assert.deepEqual(fin.snapshot.employees[EMP], { basic_salary: 3000000, allowance: 0, pay_cycle: 'monthly' });
+  assert.equal(fin.snapshot.settings.overtimeRate, 20000);
+}
+
+{
+  // Finalisasi ulang periode lama: gaji dari snapshot (bukan gaji baru di profil), rentang absensi
+  // tersimpan dipakai walau tanggal tutup sudah diubah, penanda basi dibersihkan
+  const SNAP = {
+    settings: { overtimeRate: 20000 },
+    employees: { [EMP]: { basic_salary: 2500000, allowance: 0, pay_cycle: 'monthly' } },
+    taken_at: '2020-01-25T03:00:00.000Z',
+  };
+  const prev = { ...PREV_FINALIZED, att_start: '2019-12-26', att_end: '2020-01-25', snapshot: SNAP, stale_since: '2020-01-28T00:00:00.000Z' };
+  const db = fakeDb([
+    ['GET', '/payrolls?pay_cycle=', { data: [prev] }],
+    ['PATCH', `/payrolls?id=eq.${P}&status=eq.finalized`, { data: [{ ...prev, status: 'draft' }] }],
+    ['GET', '/settings?id=eq.1', { data: [{ ...SETTINGS_ROW, overtime_rate_per_hour: 99000, payroll_cutoff_day: null }] }],
+    ['GET', '/employee_profiles?select=*', { data: [EMPLOYEE] }],
+    ['GET', '/chart_of_accounts?kode=in.', coaByKode],
+    ['POST', '/payroll_items', { data: [{ id: uid(600), employee_id: EMP }] }],
+    ['POST', '/journal_entries', { data: [{ id: JE_NEW }] }],
+    ['PATCH', `/payrolls?id=eq.${P}&status=eq.draft`, ({ body }) => ({ data: [{ id: P, ...body }] })],
+  ]);
+  const { handlePayroll } = createPayrollHandler(deps(db.sbFetch));
+  const res = await handlePayroll(req('POST', JAN_2020), ENV, ORIGIN, 'finalize', PAYROLL_MGR);
+  assert.equal(res.status, 201, res.message);
+  const lines = db.find('POST', '/journal_lines')[0].body;
+  assert.equal(lines[0].debit, 2500000, 'gaji saat finalisasi pertama, bukan 3 jt di profil sekarang');
+  assert.ok(res.data.warnings.some(w => /sudah berubah sejak finalisasi pertama/.test(w)));
+  assert.match(db.find('GET', '/overtime_requests')[0].path, /date=gte\.2019-12-26&date=lte\.2020-01-25/);
+  const fin = db.find('PATCH', `/payrolls?id=eq.${P}&status=eq.draft`).at(-1).body;
+  assert.equal(fin.att_start, '2019-12-26');
+  assert.equal(fin.stale_since, null, 'hitung ulang membersihkan penanda basi');
+  assert.equal(fin.snapshot.taken_at, SNAP.taken_at, 'snapshot pertama dipertahankan');
+  assert.equal(fin.snapshot.employees[EMP].basic_salary, 2500000);
+}
+
 // ── Payroll: hapus ───────────────────────────────────────────────────────
 
 {
@@ -381,11 +516,10 @@ const PAY_BODY = { account_id: ACC, tanggal: '2020-02-05' };
   const res = await handlePayroll(req('DELETE'), ENV, ORIGIN, P, PAYROLL_MGR);
   assert.equal(res.status, 200, res.message);
   const order = db.calls.filter(c => c.method !== 'GET').map(c => `${c.method} ${c.path.split('?')[0]}`);
-  assert.deepEqual(order.slice(0, 5), [
+  assert.deepEqual(order.slice(0, 4), [
     'PATCH /payrolls',
     'POST /rpc/hr_payroll_restore_deductions',
-    'DELETE /journal_lines',
-    'DELETE /journal_entries',
+    'DELETE /journal_entries', // baris jurnal ikut terhapus (FK ON DELETE CASCADE)
     'DELETE /payrolls',
   ]);
 }
@@ -406,6 +540,12 @@ const PAY_BODY = { account_id: ACC, tanggal: '2020-02-05' };
 
 // ── HR: cuti ─────────────────────────────────────────────────────────────
 
+/** Profil milik akun pengelola — pengelola non-admin wajib punya (pemisahan tugas). */
+const MGR_PROFILE = { [LEAVE_MGR.userId]: uid(310), [LEAVE_MGR_2.userId]: uid(311), [LOAN_MGR.userId]: uid(312) };
+const mgr = (user, id = MGR_PROFILE[user.userId]) => ['GET', `/employee_profiles?user_id=eq.${user.userId}`, {
+  data: [{ id, user_id: user.userId, nama: 'Pengelola', join_date: '2019-01-01', exit_date: null, pay_cycle: 'monthly', leave_quota: 12 }],
+}];
+
 const leaveRow = (owner) => ({
   id: LEAVE, user_id: owner, employee_id: EMP, leave_type: 'annual', start_date: '2020-01-06', end_date: '2020-01-07',
   duration_days: 2, status: 'pending', quota_deducted: false, employee_profiles: { id: EMP, user_id: owner, nama: 'Pemohon' },
@@ -413,10 +553,11 @@ const leaveRow = (owner) => ({
 
 {
   // Pengelola cuti tidak boleh memutuskan cutinya sendiri
-  const db = fakeDb([['GET', `/leave_requests?id=eq.${LEAVE}`, { data: [leaveRow(LEAVE_MGR.userId)] }]]);
+  const db = fakeDb([mgr(LEAVE_MGR, EMP), ['GET', `/leave_requests?id=eq.${LEAVE}`, { data: [leaveRow(LEAVE_MGR.userId)] }]]);
   const { handleHr } = createHrHandler(deps(db.sbFetch));
   const res = await handleHr(req('PUT', { status: 'approved' }), ENV, ORIGIN, `leaves/${LEAVE}`, LEAVE_MGR);
   assert.equal(res.status, 403);
+  assert.match(res.message, /milik sendiri/);
   assert.equal(db.find('PATCH', '/leave_requests').length, 0);
   assert.equal(db.find('POST', '/rpc/').length, 0);
 }
@@ -435,6 +576,7 @@ const leaveRow = (owner) => ({
 {
   // Disetujui pengelola lain → kuota dipotong lewat RPC atomik (hari kerja dari server)
   const db = fakeDb([
+    mgr(LEAVE_MGR_2),
     ['GET', `/leave_requests?id=eq.${LEAVE}`, { data: [leaveRow(STAFF.userId)] }],
     ['PATCH', `/leave_requests?id=eq.${LEAVE}&status=eq.pending`, { data: [{ ...leaveRow(STAFF.userId), status: 'approved' }] }],
     ['POST', '/rpc/hr_leave_quota_adjust', { data: 10 }],
@@ -454,6 +596,7 @@ const leaveRow = (owner) => ({
 {
   // Kuota tidak cukup → status kembali pending
   const db = fakeDb([
+    mgr(LEAVE_MGR_2),
     ['GET', `/leave_requests?id=eq.${LEAVE}`, { data: [leaveRow(STAFF.userId)] }],
     ['PATCH', `/leave_requests?id=eq.${LEAVE}&status=eq.pending`, { data: [{ ...leaveRow(STAFF.userId), status: 'approved' }] }],
     ['POST', '/rpc/hr_leave_quota_adjust', fail('Kuota cuti tidak cukup', 400)],
@@ -461,12 +604,14 @@ const leaveRow = (owner) => ({
   const { handleHr } = createHrHandler(deps(db.sbFetch));
   const res = await handleHr(req('PUT', { status: 'approved' }), ENV, ORIGIN, `leaves/${LEAVE}`, LEAVE_MGR_2);
   assert.equal(res.status, 422);
-  assert.equal(db.exact('PATCH', `/leave_requests?id=eq.${LEAVE}`).at(-1)?.body.status, 'pending');
+  assert.equal(db.exact('PATCH', `/leave_requests?id=eq.${LEAVE}&status=eq.approved`).at(-1)?.body.status, 'pending');
+  assert.doesNotMatch(res.message, /GAGAL dikembalikan/);
 }
 
 {
   // Cuti sudah masuk payroll yang dibayar → dikunci
   const db = fakeDb([
+    mgr(LEAVE_MGR_2),
     ['GET', `/leave_requests?id=eq.${LEAVE}`, { data: [leaveRow(STAFF.userId)] }],
     ['GET', '/payrolls?status=in.(paid,finalized)', { data: [{ id: P, status: 'paid', pay_cycle: 'monthly', period_start: '2020-01-01', period_end: '2020-01-31' }] }],
   ]);
@@ -525,7 +670,7 @@ const loanEmployee = (owner) => ({ id: EMP, user_id: owner, nama: 'Penerima', jo
 
 {
   // Pengelola kasbon tidak boleh mencairkan kasbon untuk dirinya sendiri
-  const db = fakeDb([['GET', `/employee_profiles?id=eq.${EMP}`, { data: [loanEmployee(LOAN_MGR.userId)] }]]);
+  const db = fakeDb([mgr(LOAN_MGR, EMP), ['GET', `/employee_profiles?id=eq.${EMP}`, { data: [loanEmployee(LOAN_MGR.userId)] }]]);
   const { handleHr } = createHrHandler(deps(db.sbFetch));
   const res = await handleHr(req('POST', { employee_id: EMP, total_amount: 500000, account_id: ACC, tanggal: '2020-01-10' }), ENV, ORIGIN, 'loans', LOAN_MGR);
   assert.equal(res.status, 403);
@@ -534,7 +679,7 @@ const loanEmployee = (owner) => ({ id: EMP, user_id: owner, nama: 'Penerima', jo
 
 {
   // Tanpa akun sumber dana → ditolak sebelum kasbon dibuat
-  const db = fakeDb([['GET', `/employee_profiles?id=eq.${EMP}`, { data: [loanEmployee(STAFF.userId)] }]]);
+  const db = fakeDb([mgr(LOAN_MGR), ['GET', `/employee_profiles?id=eq.${EMP}`, { data: [loanEmployee(STAFF.userId)] }]]);
   const { handleHr } = createHrHandler(deps(db.sbFetch));
   const res = await handleHr(req('POST', { employee_id: EMP, total_amount: 500000, tanggal: '2020-01-10' }), ENV, ORIGIN, 'loans', LOAN_MGR);
   assert.equal(res.status, 400);
@@ -544,6 +689,7 @@ const loanEmployee = (owner) => ({ id: EMP, user_id: owner, nama: 'Penerima', jo
 {
   // Jurnal pencairan gagal dan kasbon gagal dihapus → dinonaktifkan supaya tidak dipotong payroll
   const db = fakeDb([
+    mgr(LOAN_MGR),
     ['GET', `/employee_profiles?id=eq.${EMP}`, { data: [loanEmployee(STAFF.userId)] }],
     ['GET', `/chart_of_accounts?linked_account_id=eq.${ACC}`, { data: [{ id: COA['1-1002'], kode: '1-1002' }] }],
     ['GET', '/chart_of_accounts?kode=in.', coaByKode],
@@ -562,6 +708,7 @@ const loanEmployee = (owner) => ({ id: EMP, user_id: owner, nama: 'Penerima', jo
 {
   // Memo jurnal kasbon TANPA nama karyawan — memo jurnal terbaca semua akun di Keuangan
   const db = fakeDb([
+    mgr(LOAN_MGR),
     ['GET', `/employee_profiles?id=eq.${EMP}`, { data: [loanEmployee(STAFF.userId)] }],
     ['GET', `/chart_of_accounts?linked_account_id=eq.${ACC}`, { data: [{ id: COA['1-1002'], kode: '1-1002' }] }],
     ['GET', '/chart_of_accounts?kode=in.', coaByKode],
@@ -583,9 +730,354 @@ const loanEmployee = (owner) => ({ id: EMP, user_id: owner, nama: 'Penerima', jo
   assert.equal((await handleHr(req('GET'), ENV, ORIGIN, 'loans', HR_VIEWER)).status, 200);
   assert.equal((await handleHr(req('GET'), ENV, ORIGIN, 'loans', LOAN_MGR)).status, 200);
   const [mine, all] = db.find('GET', '/employee_loans?').map(c => c.path);
-  assert.match(mine, new RegExp(`or=\\(employee_id\\.eq\\.${EMP_2},user_id\\.eq\\.${HR_VIEWER.userId}\\)`));
+  assert.match(mine, new RegExp(`or=\\(employee_id\\.eq\\.${EMP_2},and\\(employee_id\\.is\\.null,user_id\\.eq\\.${HR_VIEWER.userId}\\)\\)`),
+    'akun yang dipindah ke karyawan lain tidak ikut melihat kasbon pemilik lamanya');
   assert.doesNotMatch(all, /or=\(/);
   assert.match(all, /journal_entries!je_id\(tanggal\)/, 'tanggal pencairan dari jurnal');
+}
+
+// ── HR: audit 10 Okt 2026 ────────────────────────────────────────────────
+
+{
+  // Pengelola non-admin tanpa profil tertaut tidak bisa memutuskan / mengurus kasbon
+  const db = fakeDb([
+    ['GET', `/leave_requests?id=eq.${LEAVE}`, { data: [leaveRow(STAFF.userId)] }],
+    ['GET', `/overtime_requests?id=eq.${uid(520)}`, { data: [{ id: uid(520), employee_id: EMP, date: '2020-01-06', duration_hours: 2, status: 'pending' }] }],
+  ]);
+  const { handleHr } = createHrHandler(deps(db.sbFetch));
+  const leave = await handleHr(req('PUT', { status: 'approved' }), ENV, ORIGIN, `leaves/${LEAVE}`, LEAVE_MGR_2);
+  assert.equal(leave.status, 403);
+  assert.match(leave.message, /belum tertaut ke profil/);
+  const ot = await handleHr(req('PUT', { status: 'approved' }), ENV, ORIGIN, `overtime/${uid(520)}`, { userId: uid(15), permissions: ['hr:overtime_manage'] });
+  assert.equal(ot.status, 403);
+  const loan = await handleHr(req('POST', { employee_id: EMP, total_amount: 1, account_id: ACC }), ENV, ORIGIN, 'loans', LOAN_MGR);
+  assert.equal(loan.status, 403);
+  assert.equal(db.calls.filter(c => c.method !== 'GET').length, 0);
+}
+
+{
+  // Pengajuan atas profil pengelola sendiri dikenali lewat id profil, walau barisnya tanpa user_id
+  const own = { ...leaveRow(null), employee_id: MGR_PROFILE[LEAVE_MGR_2.userId], employee_profiles: null };
+  const db = fakeDb([mgr(LEAVE_MGR_2), ['GET', `/leave_requests?id=eq.${LEAVE}`, { data: [own] }]]);
+  const { handleHr } = createHrHandler(deps(db.sbFetch));
+  const res = await handleHr(req('PUT', { status: 'approved' }), ENV, ORIGIN, `leaves/${LEAVE}`, LEAVE_MGR_2);
+  assert.equal(res.status, 403);
+  assert.match(res.message, /milik sendiri/);
+}
+
+{
+  // Disetujui sesudah finalisasi → payroll final ditandai basi (bayar ditolak sampai dihitung ulang)
+  const db = fakeDb([
+    mgr(LEAVE_MGR_2),
+    ['GET', `/leave_requests?id=eq.${LEAVE}`, { data: [leaveRow(STAFF.userId)] }],
+    ['GET', '/payrolls?status=in.(paid,finalized)', { data: [{ id: P, status: 'finalized', stale_since: null, pay_cycle: 'monthly', period_start: '2020-01-01', period_end: '2020-01-31' }] }],
+    ['PATCH', `/payrolls?id=in.(${P})`, ({ body }) => ({ data: [{ id: P, status: 'finalized', ...body }] })],
+    ['PATCH', `/leave_requests?id=eq.${LEAVE}&status=eq.pending`, { data: [{ ...leaveRow(STAFF.userId), status: 'approved' }] }],
+    ['POST', '/rpc/hr_leave_quota_adjust', { data: 10 }],
+  ]);
+  const { handleHr } = createHrHandler(deps(db.sbFetch));
+  const res = await handleHr(req('PUT', { status: 'approved' }), ENV, ORIGIN, `leaves/${LEAVE}`, LEAVE_MGR_2);
+  assert.equal(res.status, 200, res.message);
+  const lookup = db.find('GET', '/payrolls?status=in.(paid,finalized)')[0].path;
+  assert.match(lookup, /or=\(and\(att_start\.is\.null,period_start\.lte\.2020-01-07,period_end\.gte\.2020-01-06\),and\(att_start\.lte\.2020-01-07,att_end\.gte\.2020-01-06\)\)/,
+    'dicocokkan dengan rentang absensi payroll (26–25), cadangan periode untuk payroll lama');
+  const stale = db.find('PATCH', `/payrolls?id=in.(${P})`)[0];
+  assert.match(stale.path, /status=eq\.finalized&stale_since=is\.null/);
+  assert.ok(stale.body.stale_since);
+  assert.match(stale.body.stale_reason, /Cuti disetujui/);
+  const order = db.calls.filter(c => c.method === 'PATCH').map(c => c.path.split('?')[0]);
+  assert.deepEqual(order.slice(0, 2), ['/payrolls', '/leave_requests'], 'ditandai basi SEBELUM keputusannya disimpan');
+  assert.ok(res.data.warnings.some(w => /hitung ulang/.test(w)));
+}
+
+{
+  // Menolak pengajuan yang masih pending tidak menyentuh payroll — juga di periode yang sudah dibayar
+  const db = fakeDb([
+    mgr(LEAVE_MGR_2),
+    ['GET', `/leave_requests?id=eq.${LEAVE}`, { data: [leaveRow(STAFF.userId)] }],
+    ['GET', '/payrolls?status=in.(paid,finalized)', { data: [{ id: P, status: 'paid', pay_cycle: 'monthly', period_start: '2020-01-01', period_end: '2020-01-31' }] }],
+    ['PATCH', `/leave_requests?id=eq.${LEAVE}&status=eq.pending`, { data: [{ ...leaveRow(STAFF.userId), status: 'rejected' }] }],
+  ]);
+  const { handleHr } = createHrHandler(deps(db.sbFetch));
+  const res = await handleHr(req('PUT', { status: 'rejected' }), ENV, ORIGIN, `leaves/${LEAVE}`, LEAVE_MGR_2);
+  assert.equal(res.status, 200, res.message);
+  assert.equal(db.find('GET', '/payrolls').length, 0);
+}
+
+{
+  // Gagal menandai payroll basi → keputusan ditolak (fail-closed)
+  const db = fakeDb([
+    mgr(LEAVE_MGR_2),
+    ['GET', `/leave_requests?id=eq.${LEAVE}`, { data: [leaveRow(STAFF.userId)] }],
+    ['GET', '/payrolls?status=in.(paid,finalized)', { data: [{ id: P, status: 'finalized', stale_since: null, pay_cycle: 'monthly', period_start: '2020-01-01', period_end: '2020-01-31' }] }],
+    ['PATCH', '/payrolls?id=in.', fail()],
+  ]);
+  const { handleHr } = createHrHandler(deps(db.sbFetch));
+  const res = await handleHr(req('PUT', { status: 'approved' }), ENV, ORIGIN, `leaves/${LEAVE}`, LEAVE_MGR_2);
+  assert.equal(res.status, 500);
+  assert.equal(db.find('PATCH', '/leave_requests').length, 0);
+}
+
+{
+  // Daftar cuti: tanpa izin = milik sendiri (baris lama tanpa employee_id lewat akun);
+  // hr:view = semua, tetapi alasan & lampiran orang lain dikosongkan
+  const HR_VIEWER = { userId: uid(10), permissions: ['hr:view'] };
+  const rows = [
+    { id: uid(530), employee_id: EMP_2, user_id: HR_VIEWER.userId, reason: 'acara keluarga', attachment_url: 'https://x/a' },
+    { id: uid(531), employee_id: EMP, user_id: uid(99), reason: 'sakit', attachment_url: 'https://x/surat-dokter' },
+    { id: uid(532), employee_id: null, user_id: HR_VIEWER.userId, reason: 'lama', attachment_url: null },
+  ];
+  const db = fakeDb([
+    ['GET', `/employee_profiles?user_id=eq.${HR_VIEWER.userId}`, { data: [{ id: EMP_2, user_id: HR_VIEWER.userId }] }],
+    ['GET', `/employee_profiles?user_id=eq.${STAFF.userId}`, { data: [{ id: EMP, user_id: STAFF.userId }] }],
+    ['GET', '/leave_requests?select=', { data: rows }],
+  ]);
+  const { handleHr } = createHrHandler(deps(db.sbFetch));
+  const mine = await handleHr(req('GET'), ENV, ORIGIN, 'leaves', STAFF);
+  assert.equal(mine.status, 200);
+  assert.match(db.find('GET', '/leave_requests?select=')[0].path, new RegExp(`or=\\(employee_id\\.eq\\.${EMP},and\\(employee_id\\.is\\.null,user_id\\.eq\\.${STAFF.userId}\\)\\)`));
+  const viewer = await handleHr(req('GET'), ENV, ORIGIN, 'leaves', HR_VIEWER);
+  assert.equal(viewer.status, 200);
+  const byId = new Map(viewer.data.map(r => [r.id, r]));
+  assert.equal(byId.get(uid(530)).reason, 'acara keluarga', 'milik sendiri tetap utuh');
+  assert.equal(byId.get(uid(532)).reason, 'lama', 'baris lama milik akun sendiri tetap utuh');
+  assert.equal(byId.get(uid(531)).reason, null);
+  assert.equal(byId.get(uid(531)).attachment_url, null, 'surat dokter orang lain tidak terkirim');
+  const mgrView = await handleHr(req('GET'), ENV, ORIGIN, 'leaves', LEAVE_MGR);
+  assert.equal(mgrView.data.find(r => r.id === uid(531)).reason, 'sakit', 'pengelola cuti melihat alasan');
+}
+
+{
+  // SPKL: hari libur tetap dibatasi 24 jam total (dulu tanpa batas sama sekali)
+  // 5 Jan 2020 = Minggu
+  const db = fakeDb([
+    ['GET', `/employee_profiles?user_id=eq.${STAFF.userId}`, { data: [{ id: EMP, user_id: STAFF.userId, nama: 'Saya', join_date: '2019-01-01', exit_date: null }] }],
+    ['GET', '/settings?id=eq.1', { data: [SETTINGS_ROW] }],
+    ['GET', `/overtime_requests?employee_id=eq.${EMP}&date=eq.2020-01-05`, { data: [{ duration_hours: 20 }] }],
+  ]);
+  const { handleHr } = createHrHandler(deps(db.sbFetch));
+  const res = await handleHr(req('POST', { date: '2020-01-05', duration_hours: 5 }), ENV, ORIGIN, 'overtime', STAFF);
+  assert.equal(res.status, 400);
+  assert.match(res.message, /24 jam/);
+  assert.equal(db.find('POST', '/overtime_requests').length, 0);
+}
+
+{
+  // SPKL: batas hari kerja dicek ulang saat disetujui (SPKL lain sudah disetujui lebih dulu)
+  const OT = uid(521);
+  const db = fakeDb([
+    mgr(LEAVE_MGR_2),
+    ['GET', `/overtime_requests?id=eq.${OT}`, { data: [{ id: OT, employee_id: EMP, user_id: STAFF.userId, date: '2020-01-06', duration_hours: 2, status: 'pending', employee_profiles: { id: EMP, user_id: STAFF.userId } }] }],
+    ['GET', '/settings?id=eq.1', { data: [SETTINGS_ROW] }],
+    ['GET', `/overtime_requests?employee_id=eq.${EMP}&date=eq.2020-01-06&status=eq.approved`, { data: [{ duration_hours: 3 }] }],
+  ]);
+  const { handleHr } = createHrHandler(deps(db.sbFetch));
+  const OT_MGR = { userId: LEAVE_MGR_2.userId, permissions: ['hr:overtime_manage'] };
+  const res = await handleHr(req('PUT', { status: 'approved' }), ENV, ORIGIN, `overtime/${OT}`, OT_MGR);
+  assert.equal(res.status, 409);
+  assert.match(res.message, /Maksimal 4 jam/);
+  assert.equal(db.find('PATCH', '/overtime_requests').length, 0);
+}
+
+// ── HR: edit karyawan ────────────────────────────────────────────────────
+
+const EMP_ROW = {
+  id: EMP, user_id: uid(98), nama: 'Karyawan Uji', join_date: '2019-01-01', exit_date: null, pay_cycle: 'monthly',
+  leave_quota: 12, basic_salary: 3000000, allowance: 0, updated_at: '2026-10-01T02:00:00.123456+00:00',
+};
+const EMP_MGR = { userId: uid(16), permissions: ['hr:employee_manage'] };
+
+{
+  // Form yang dibuka sebelum perubahan orang lain → 409, tidak menimpa
+  const db = fakeDb([['GET', `/employee_profiles?id=eq.${EMP}&select=*`, { data: [EMP_ROW] }]]);
+  const { handleHr } = createHrHandler(deps(db.sbFetch));
+  const res = await handleHr(req('PUT', { basic_salary: 3500000, _updated_at: '2026-09-30T00:00:00.000Z' }), ENV, ORIGIN, `employees/${EMP}`, EMP_MGR);
+  assert.equal(res.status, 409);
+  assert.match(res.message, /diubah orang lain/);
+  assert.equal(db.calls.filter(c => c.method !== 'GET').length, 0);
+}
+
+{
+  // Simpan bersamaan: PATCH bersyarat updated_at → yang kalah 409
+  const db = fakeDb([
+    ['GET', `/employee_profiles?id=eq.${EMP}&select=*`, { data: [EMP_ROW] }],
+    ['PATCH', `/employee_profiles?id=eq.${EMP}`, { data: [] }],
+  ]);
+  const { handleHr } = createHrHandler(deps(db.sbFetch));
+  const res = await handleHr(req('PUT', { basic_salary: 3500000, _updated_at: '2026-10-01T02:00:00.123Z' }), ENV, ORIGIN, `employees/${EMP}`, EMP_MGR);
+  assert.equal(res.status, 409);
+  const patch = db.find('PATCH', '/employee_profiles')[0];
+  assert.match(patch.path, /updated_at=eq\.2026-10-01T02%3A00%3A00\.123456%2B00%3A00/, 'syaratnya updated_at yang dibaca');
+  assert.equal(db.find('GET', '/payrolls').length, 0, 'gaji pokok tidak menandai payroll basi (snapshot finalisasi)');
+}
+
+{
+  // Isi tanggal keluar → payroll final ditandai basi, payroll lunas diberi peringatan,
+  // plus pengingat kasbon / pengajuan pending / akun login
+  const db = fakeDb([
+    ['GET', `/employee_profiles?id=eq.${EMP}&select=*`, { data: [EMP_ROW] }],
+    ['GET', '/payrolls?status=in.(paid,finalized)', { data: [
+      { id: P, status: 'finalized', stale_since: null, pay_cycle: 'monthly', period_start: '2026-11-01', period_end: '2026-11-30' },
+      { id: uid(101), status: 'paid', pay_cycle: 'monthly', period_start: '2026-10-01', period_end: '2026-10-31' },
+    ] }],
+    ['PATCH', `/payrolls?id=in.(${P})`, ({ body }) => ({ data: [{ id: P, status: 'finalized', ...body }] })],
+    ['PATCH', `/employee_profiles?id=eq.${EMP}`, ({ body }) => ({ data: [{ ...EMP_ROW, ...body }] })],
+    ['GET', `/employee_loans?employee_id=eq.${EMP}&status=eq.active`, { data: [{ remaining_amount: 750000 }] }],
+    ['GET', `/leave_requests?employee_id=eq.${EMP}&status=eq.pending`, { data: [{ id: uid(1) }] }],
+    ['GET', `/app_users?id=eq.${uid(98)}`, { data: [{ active: true }] }],
+  ]);
+  const { handleHr } = createHrHandler(deps(db.sbFetch));
+  const res = await handleHr(req('PUT', { exit_date: '2026-10-28', _updated_at: EMP_ROW.updated_at }), ENV, ORIGIN, `employees/${EMP}`, EMP_MGR);
+  assert.equal(res.status, 200, res.message);
+  assert.match(db.find('GET', '/payrolls?status=in.(paid,finalized)')[0].path,
+    /or=\(and\(period_start\.lte\.9999-12-31,period_end\.gte\.2026-10-28\),and\(att_start\.lte\.9999-12-31,att_end\.gte\.2026-10-28\)\)/,
+    'periode gaji ATAU rentang absensi yang beririsan dengan hari yang berubah');
+  assert.equal(db.find('PATCH', `/payrolls?id=in.(${P})`)[0].body.stale_reason, 'Tanggal masuk/keluar karyawan diubah');
+  const w = res.data.warnings.join('\n');
+  assert.match(w, /2026-10-01 s\/d 2026-10-31 sudah dibayar/, 'gaji Oktober sudah dibayar di muka');
+  assert.match(w, /kasbon aktif sisa Rp750\.000/);
+  assert.match(w, /1 cuti berstatus pending/);
+  assert.match(w, /Akun login karyawan ini masih aktif/);
+}
+
+// ── HR: kasbon idempoten, pelunasan, pembatalan ──────────────────────────
+
+{
+  // Pencairan dikirim ulang (respons hilang) → kasbon yang sudah ada, tanpa jurnal kedua
+  const REF = uid(880);
+  const db = fakeDb([
+    mgr(LOAN_MGR),
+    ['GET', `/employee_loans?client_ref=eq.${REF}`, { data: [{ id: uid(701), status: 'active', je_id: uid(702) }] }],
+  ]);
+  const { handleHr } = createHrHandler(deps(db.sbFetch));
+  const res = await handleHr(req('POST', { employee_id: EMP, total_amount: 500000, account_id: ACC, tanggal: '2020-01-10', client_ref: REF }), ENV, ORIGIN, 'loans', LOAN_MGR);
+  assert.equal(res.status, 200, res.message);
+  assert.equal(res.data.duplicate, true);
+  assert.equal(res.data.id, uid(701));
+  assert.equal(db.calls.filter(c => c.method !== 'GET').length, 0);
+}
+
+{
+  // Kiriman kembar bersamaan: INSERT kalah unik (409) → kembalikan kasbon pemenang, tanpa jurnal
+  const REF = uid(881);
+  let lookups = 0;
+  const db = fakeDb([
+    mgr(LOAN_MGR),
+    ['GET', `/employee_loans?client_ref=eq.${REF}`, () => ({ data: lookups++ ? [{ id: uid(703), status: 'active' }] : [] })],
+    ['GET', `/employee_profiles?id=eq.${EMP}`, { data: [loanEmployee(STAFF.userId)] }],
+    ['GET', `/chart_of_accounts?linked_account_id=eq.${ACC}`, { data: [{ id: COA['1-1002'], kode: '1-1002' }] }],
+    ['POST', '/employee_loans', { ok: false, status: 409, data: { code: '23505', message: 'duplicate key value violates unique constraint "employee_loans_client_ref_key"' } }],
+  ]);
+  const { handleHr } = createHrHandler(deps(db.sbFetch));
+  const res = await handleHr(req('POST', { employee_id: EMP, total_amount: 500000, account_id: ACC, tanggal: '2020-01-10', client_ref: REF }), ENV, ORIGIN, 'loans', LOAN_MGR);
+  assert.equal(res.status, 200, res.message);
+  assert.equal(res.data.id, uid(703));
+  assert.equal(db.find('POST', '/employee_loans')[0].body.client_ref, REF);
+  assert.equal(db.find('POST', '/journal_entries').length, 0);
+}
+
+const LOAN_ID = uid(710);
+const LOAN_ROW = {
+  id: LOAN_ID, employee_id: EMP, user_id: STAFF.userId, status: 'active', total_amount: 1000000, remaining_amount: 1000000,
+  je_id: uid(711), created_at: '2020-01-09T20:00:00.000Z', employee_profiles: { id: EMP, user_id: STAFF.userId, nama: 'Penerima' },
+  journal_entries: { tanggal: '2020-01-10' },
+};
+
+{
+  // Pelunasan bertanggal sebelum pencairan → ditolak sebelum jurnal
+  const db = fakeDb([mgr(LOAN_MGR), ['GET', `/employee_loans?id=eq.${LOAN_ID}`, { data: [LOAN_ROW] }]]);
+  const { handleHr } = createHrHandler(deps(db.sbFetch));
+  const res = await handleHr(req('POST', { amount: 100000, tanggal: '2020-01-09', account_id: ACC }), ENV, ORIGIN, `loans/${LOAN_ID}/repay`, LOAN_MGR);
+  assert.equal(res.status, 400);
+  assert.match(res.message, /sebelum tanggal pencairan \(2020-01-10\)/);
+  assert.equal(db.calls.filter(c => c.method !== 'GET').length, 0);
+}
+
+{
+  // Pelunasan dikirim ulang sesudah kasbon lunas → pelunasan yang sudah ada, bukan "tidak aktif"
+  const REF = uid(882);
+  const db = fakeDb([
+    mgr(LOAN_MGR),
+    ['GET', `/employee_loans?id=eq.${LOAN_ID}`, { data: [{ ...LOAN_ROW, status: 'paid_off', remaining_amount: 0 }] }],
+    ['GET', `/employee_loan_repayments?client_ref=eq.${REF}`, { data: [{ id: uid(712), loan_id: LOAN_ID, je_id: uid(713), employee_loans: { remaining_amount: 0 } }] }],
+  ]);
+  const { handleHr } = createHrHandler(deps(db.sbFetch));
+  const res = await handleHr(req('POST', { amount: 1000000, tanggal: '2020-01-20', account_id: ACC, client_ref: REF }), ENV, ORIGIN, `loans/${LOAN_ID}/repay`, LOAN_MGR);
+  assert.equal(res.status, 200, res.message);
+  assert.equal(res.data.duplicate, true);
+  assert.equal(res.data.journal_entry_id, uid(713));
+  assert.equal(db.calls.filter(c => c.method !== 'GET').length, 0);
+}
+
+{
+  // Kembar bersamaan: RPC menolak client_ref (23505) → jurnal milik request ini dihapus, pemenang dikembalikan
+  const REF = uid(883);
+  const JE_REPAY = uid(714);
+  let lookups = 0;
+  const db = fakeDb([
+    mgr(LOAN_MGR),
+    ['GET', `/employee_loans?id=eq.${LOAN_ID}`, { data: [LOAN_ROW] }],
+    ['GET', `/employee_loan_repayments?client_ref=eq.${REF}`, () => ({ data: lookups++ ? [{ id: uid(715), loan_id: LOAN_ID, je_id: uid(716), employee_loans: { remaining_amount: 900000 } }] : [] })],
+    ['GET', `/chart_of_accounts?linked_account_id=eq.${ACC}`, { data: [{ id: COA['1-1002'], kode: '1-1002' }] }],
+    ['GET', '/chart_of_accounts?kode=in.', coaByKode],
+    ['POST', '/journal_entries', { data: [{ id: JE_REPAY }] }],
+    ['POST', '/rpc/hr_loan_apply_repayment', { ok: false, status: 409, data: { code: '23505', message: 'Pelunasan ini sudah tercatat' } }],
+  ]);
+  const { handleHr } = createHrHandler(deps(db.sbFetch));
+  const res = await handleHr(req('POST', { amount: 100000, tanggal: '2020-01-20', account_id: ACC, client_ref: REF }), ENV, ORIGIN, `loans/${LOAN_ID}/repay`, LOAN_MGR);
+  assert.equal(res.status, 200, res.message);
+  assert.equal(res.data.journal_entry_id, uid(716));
+  assert.equal(res.data.remaining_amount, 900000);
+  assert.equal(db.find('POST', '/rpc/hr_loan_apply_repayment')[0].body.p_client_ref, REF, 'overload 8 argumen');
+  assert.equal(db.exact('DELETE', `/journal_entries?id=eq.${JE_REPAY}`).length, 1, 'jurnal dobel dihapus');
+}
+
+{
+  // Pelunasan tanpa client_ref (klien lama) → versi 7 argumen
+  const db = fakeDb([
+    mgr(LOAN_MGR),
+    ['GET', `/employee_loans?id=eq.${LOAN_ID}`, { data: [LOAN_ROW] }],
+    ['GET', `/chart_of_accounts?linked_account_id=eq.${ACC}`, { data: [{ id: COA['1-1002'], kode: '1-1002' }] }],
+    ['GET', '/chart_of_accounts?kode=in.', coaByKode],
+    ['POST', '/journal_entries', { data: [{ id: uid(717) }] }],
+    ['POST', '/rpc/hr_loan_apply_repayment', { data: 900000 }],
+  ]);
+  const { handleHr } = createHrHandler(deps(db.sbFetch));
+  const res = await handleHr(req('POST', { amount: 100000, tanggal: '2020-01-20', account_id: ACC }), ENV, ORIGIN, `loans/${LOAN_ID}/repay`, LOAN_MGR);
+  assert.equal(res.status, 200, res.message);
+  assert.equal('p_client_ref' in db.find('POST', '/rpc/hr_loan_apply_repayment')[0].body, false);
+}
+
+{
+  // Batal kasbon yang tautan jurnalnya kosong: jurnal dicari lewat sumbernya; tidak ada → 422
+  // (dulu dibatalkan TANPA jurnal pembalik)
+  const db = fakeDb([
+    mgr(LOAN_MGR),
+    ['GET', `/employee_loans?id=eq.${LOAN_ID}`, { data: [{ ...LOAN_ROW, je_id: null }] }],
+  ]);
+  const { handleHr } = createHrHandler(deps(db.sbFetch));
+  const res = await handleHr(req('POST', {}), ENV, ORIGIN, `loans/${LOAN_ID}/cancel`, LOAN_MGR);
+  assert.equal(res.status, 422);
+  assert.match(db.find('GET', '/journal_entries?source_type=eq.employee_loan')[0].path, new RegExp(`source_id=eq\\.${LOAN_ID}`));
+  assert.equal(db.calls.filter(c => c.method !== 'GET').length, 0);
+}
+
+{
+  // ...ketemu → dibalik dari jurnal itu
+  const FOUND = uid(718);
+  const db = fakeDb([
+    mgr(LOAN_MGR),
+    ['GET', `/employee_loans?id=eq.${LOAN_ID}`, { data: [{ ...LOAN_ROW, je_id: null }] }],
+    ['GET', '/journal_entries?source_type=eq.employee_loan', { data: [{ id: FOUND }] }],
+    ['GET', `/journal_lines?journal_entry_id=eq.${FOUND}`, { data: [{ coa_id: COA['1-1500'], debit: 1000000, kredit: 0 }, { coa_id: COA['1-1002'], debit: 0, kredit: 1000000 }] }],
+    ['POST', '/journal_entries', { data: [{ id: uid(719) }] }],
+    ['PATCH', `/employee_loans?id=eq.${LOAN_ID}&status=eq.active`, { data: [{ ...LOAN_ROW, status: 'cancelled' }] }],
+  ]);
+  const { handleHr } = createHrHandler(deps(db.sbFetch));
+  const res = await handleHr(req('POST', {}), ENV, ORIGIN, `loans/${LOAN_ID}/cancel`, LOAN_MGR);
+  assert.equal(res.status, 200, res.message);
+  const lines = db.find('POST', '/journal_lines')[0].body;
+  assert.deepEqual(lines.map(l => [l.coa_id, l.debit, l.kredit]), [[COA['1-1500'], 0, 1000000], [COA['1-1002'], 1000000, 0]]);
 }
 
 // ── Absensi: agent & izin ────────────────────────────────────────────────
@@ -871,21 +1363,81 @@ const admsReq = (query, { method = 'GET', body, path = '/iclock/cdata' } = {}) =
 }
 
 {
-  // Device disetujui → log tersimpan, waktu tanpa zona dibaca WIB
+  // Device disetujui → log tersimpan, waktu tanpa zona dibaca WIB. Urutan resmi protokol PUSH
+  // (PIN, waktu, status, verify, workcode — dulu selalu ditolak) dan urutan lama sama-sama diterima.
   const wibStamp = (ms) => new Date(ms + 7 * 3600000).toISOString().slice(0, 19).replace('T', ' ');
   const local = wibStamp(Date.now() - 3600000);
+  const local2 = wibStamp(Date.now() - 1800000);
   const db = fakeDb([
     ['GET', '/attendance_devices?agent_device_id=eq.OK00001', { data: [{ id: uid(830), status: 'online', source: 'adms' }] }],
     ['GET', '/attendance_device_users?agent_device_id=eq.OK00001', { data: [{ device_user_id: '7', employee_id: EMP, app_user_id: null }] }],
-    ['POST', '/attendance_logs', ({ body }) => ({ data: body.map((_, i) => ({ id: uid(840 + i) })) })],
+    ['POST', '/attendance_logs', ({ body }) => ({ data: body.map((r, i) => ({ id: uid(840 + i), punch_time: r.punch_time })) })],
   ]);
-  const res = await adms(db.sbFetch)(admsReq('SN=OK00001&table=ATTLOG', { method: 'POST', body: `7\t1\t${local}\t0\t0\nrusak\n` }), ENV);
+  const body = `7\t${local}\t0\t15\t0\t0\t0\r\n8\t1\t${local2}\t1\t0\r\nrusak\r\n`;
+  const res = await adms(db.sbFetch)(admsReq('SN=OK00001&table=ATTLOG', { method: 'POST', body }), ENV);
   assert.equal(res.status, 200);
-  assert.equal(await res.text(), 'OK: 1');
-  const [log] = db.find('POST', '/attendance_logs')[0].body;
-  assert.equal(log.punch_time, new Date(`${local.replace(' ', 'T')}+07:00`).toISOString());
-  assert.equal(log.employee_id, EMP);
-  assert.equal(log.device_id, uid(830));
+  assert.equal(await res.text(), 'OK: 3', 'jumlah baris yang selesai diproses — baris rusak tidak memancing kirim ulang');
+  const [official, legacy] = db.find('POST', '/attendance_logs')[0].body;
+  assert.equal(official.punch_time, new Date(`${local.replace(' ', 'T')}+07:00`).toISOString());
+  assert.equal(official.employee_id, EMP);
+  assert.equal(official.device_id, uid(830));
+  assert.equal(official.status, '0');
+  assert.equal(official.verify_type, '15');
+  assert.equal(legacy.device_user_id, '8');
+  assert.equal(legacy.punch_time, new Date(`${local2.replace(' ', 'T')}+07:00`).toISOString());
+  assert.equal(legacy.status, '1');
+  const touched = db.find('PATCH', `/attendance_devices?id=eq.${uid(830)}`).at(-1).body;
+  assert.match(touched.last_error, /1 baris ATTLOG ditolak.*rusak/, 'baris yang ditolak terlihat di tab Device');
+  assert.ok(touched.last_sync_at);
+}
+
+{
+  // Handshake: opsi diawali "GET OPTION FROM: <SN>"; kiriman tanpa table=ATTLOG tidak diparse
+  const local = new Date(Date.now() - 3600000 + 7 * 3600000).toISOString().slice(0, 19).replace('T', ' ');
+  const db = fakeDb([['GET', '/attendance_devices?agent_device_id=eq.OK00001', { data: [{ id: uid(830), status: 'online', source: 'adms' }] }]]);
+  const handle = adms(db.sbFetch);
+  const hello = await handle(admsReq('SN=OK00001&options=all'), ENV);
+  assert.equal(hello.status, 200);
+  assert.match(await hello.text(), /^GET OPTION FROM: OK00001\r\nATTLOGStamp=/);
+  for (const q of ['SN=OK00001', 'SN=OK00001&table=OPERLOG']) {
+    const r = await handle(admsReq(q, { method: 'POST', body: `7\t${local}\t0\t1\t0\n` }), ENV);
+    assert.equal(await r.text(), 'OK', q);
+  }
+  assert.equal(db.find('POST', '/attendance_logs').length, 0);
+}
+
+{
+  // PIN yang dipindah ke karyawan lain: log bertanggal sebelum masa berlaku mappingnya tidak
+  // ditautkan ke pemegang baru (datang belakangan, mis. mesin lama offline)
+  const wibStamp = (ms) => new Date(ms + 7 * 3600000).toISOString().slice(0, 19).replace('T', ' ');
+  const old = wibStamp(Date.now() - 3 * 86400000);
+  const fresh = wibStamp(Date.now() - 3600000);
+  const db = fakeDb([
+    ['GET', '/attendance_devices?agent_device_id=eq.OK00001', { data: [{ id: uid(830), status: 'online', source: 'adms' }] }],
+    ['GET', '/attendance_device_users?agent_device_id=eq.OK00001', { data: [{ device_user_id: '7', employee_id: EMP_2, app_user_id: null, valid_from: fresh.slice(0, 10) }] }],
+    ['POST', '/attendance_logs', ({ body }) => ({ data: body.map((r, i) => ({ id: uid(845 + i), punch_time: r.punch_time })) })],
+  ]);
+  const res = await adms(db.sbFetch)(admsReq('SN=OK00001&table=ATTLOG', { method: 'POST', body: `7\t${old}\t0\t1\n7\t${fresh}\t0\t1\n` }), ENV);
+  assert.equal(res.status, 200);
+  const [before, after] = db.find('POST', '/attendance_logs')[0].body;
+  assert.equal(before.employee_id, null, 'tap pemilik lama tidak diwarisi');
+  assert.equal(after.employee_id, EMP_2);
+}
+
+{
+  // Log baru masuk ke rentang absensi payroll yang sudah final → payroll ditandai basi
+  const wibStamp = (ms) => new Date(ms + 7 * 3600000).toISOString().slice(0, 19).replace('T', ' ');
+  const local = wibStamp(Date.now() - 3600000);
+  const day = local.slice(0, 10);
+  const db = fakeDb([
+    ['GET', '/attendance_devices?agent_device_id=eq.OK00001', { data: [{ id: uid(830), status: 'online', source: 'adms' }] }],
+    ['POST', '/attendance_logs', ({ body }) => ({ data: body.map((r, i) => ({ id: uid(846 + i), punch_time: r.punch_time })) })],
+    ['GET', '/payrolls?status=in.(finalized)', { data: [{ id: P, status: 'finalized', stale_since: null, pay_cycle: 'monthly', period_start: day, period_end: day, att_start: day, att_end: day }] }],
+    ['PATCH', `/payrolls?id=in.(${P})`, ({ body }) => ({ data: [{ id: P, ...body }] })],
+  ]);
+  const res = await adms(db.sbFetch)(admsReq('SN=OK00001&table=ATTLOG', { method: 'POST', body: `7\t${local}\t0\t1\n` }), ENV);
+  assert.equal(res.status, 200);
+  assert.match(db.find('PATCH', `/payrolls?id=in.(${P})`)[0].body.stale_reason, /Log mesin absensi baru/);
 }
 
 {
@@ -1033,6 +1585,215 @@ const admsReq = (query, { method = 'GET', body, path = '/iclock/cdata' } = {}) =
   const res = await handleAttendance(req('PATCH', { status: 'online' }, { path: `/attendance/devices/${DEV}` }), ENV, ORIGIN, `devices/${DEV}`, ATT_MGR);
   assert.equal(res.status, 200);
   assert.ok(res.data && typeof res.data === 'object');
+}
+
+// ── Absensi: audit 10 Okt 2026 ───────────────────────────────────────────
+
+{
+  // Kiriman agent terlalu besar → 413 TANPA menandai perangkat online; sebabnya tercatat
+  const secret = 's'.repeat(32);
+  const db = fakeDb();
+  const handleAttendance = createAttendanceHandler(deps(db.sbFetch));
+  const logs = Array.from({ length: 20001 }, () => ({ device_user_id: '1', punch_time: '2020-01-06 08:00:00' }));
+  const res = await handleAttendance(
+    req('POST', { device: { agent_device_id: 'ZK009', ip: '192.168.1.9', status: 'online' }, logs }, { headers: { Authorization: `Bearer ${secret}` } }),
+    { ATTENDANCE_AGENT_TOKEN: secret }, ORIGIN, 'agent/sync', null,
+  );
+  assert.equal(res.status, 413);
+  assert.equal(db.find('POST', '/attendance_devices').length, 0);
+  const patches = db.find('PATCH', '/attendance_devices');
+  assert.equal(patches.length, 1);
+  assert.match(patches[0].path, /agent_device_id=eq\.ZK009&status=neq\.blocked/);
+  assert.deepEqual(Object.keys(patches[0].body).sort(), ['last_error', 'updated_at'], 'status & last_seen tidak disentuh');
+  assert.match(patches[0].body.last_error, /5\.000/);
+}
+
+{
+  // Server gagal menyimpan log agent → last_error di perangkat (dulu hanya di konsol agent)
+  const secret = 's'.repeat(32);
+  const db = fakeDb([
+    ['POST', '/attendance_devices', ({ body }) => ({ data: [{ id: uid(862), ...body }] })],
+    ['POST', '/attendance_logs', fail('disk full')],
+  ]);
+  const handleAttendance = createAttendanceHandler(deps(db.sbFetch));
+  const local = new Date(Date.now() - 3600000 + 7 * 3600000).toISOString().slice(0, 19).replace('T', ' ');
+  const res = await handleAttendance(
+    req('POST', { device: { agent_device_id: 'ZK010', ip: '192.168.1.10' }, logs: [{ device_user_id: '1', punch_time: local }] }, { headers: { Authorization: `Bearer ${secret}` } }),
+    { ATTENDANCE_AGENT_TOKEN: secret }, ORIGIN, 'agent/sync', null,
+  );
+  assert.equal(res.status, 500);
+  const last = db.find('PATCH', `/attendance_devices?id=eq.${uid(862)}`).at(-1)?.body;
+  assert.match(last?.last_error, /Server gagal menyimpan: disk full/);
+  assert.equal(last?.last_sync_at, undefined, 'tidak tercatat "baru sinkron"');
+}
+
+{
+  // Impor XLS non-admin: baris untuk ID mesin milik pengimpor sendiri dilewati; jumlah per PIN diaudit
+  const IMPORTER = { userId: uid(9), permissions: ['absensi:import'] };
+  const local = (h) => new Date(Date.now() - h * 3600000 + 7 * 3600000).toISOString().slice(0, 19).replace('T', ' ');
+  const db = fakeDb([
+    ['GET', '/attendance_devices?agent_device_id=eq.zkteco-xls-import', { data: [{ id: uid(863), source: 'xls', status: 'online' }] }],
+    ['GET', '/attendance_device_users?agent_device_id=eq.zkteco-xls-import', { data: [
+      { device_user_id: '5', employee_id: EMP, app_user_id: IMPORTER.userId },
+      { device_user_id: '6', employee_id: EMP_2, app_user_id: null },
+    ] }],
+    ['GET', `/employee_profiles?user_id=eq.${IMPORTER.userId}`, { data: [{ id: EMP }] }],
+    ['POST', '/attendance_logs', ({ body }) => ({ data: body.map((r, i) => ({ id: uid(864 + i), punch_time: r.punch_time })) })],
+  ]);
+  const handleAttendance = createAttendanceHandler(deps(db.sbFetch));
+  const res = await handleAttendance(req('POST', {
+    agent_device_id: 'zkteco-xls-import',
+    logs: [
+      { device_user_id: '5', punch_time: local(3) }, { device_user_id: '5', punch_time: local(2) },
+      { device_user_id: '6', punch_time: local(3) },
+    ],
+  }, { path: '/attendance/import-xls' }), ENV, ORIGIN, 'import-xls', IMPORTER);
+  assert.equal(res.status, 200, res.message);
+  assert.equal(res.data.own_skipped, 2);
+  assert.deepEqual(db.find('POST', '/attendance_logs')[0].body.map(r => r.device_user_id), ['6']);
+  assert.ok(res.data.warnings.some(w => /ID mesin kamu sendiri/.test(w)));
+  const audit = db.find('POST', '/hr_audit_log').find(c => c.body.action === 'import_xls').body.after;
+  assert.deepEqual(audit.per_pin, { 6: 1 });
+  assert.equal(audit.own_skipped, 2);
+}
+
+{
+  // Bootstrap: nama yang sama untuk dua PIN di satu mesin, atau dua profil bernama sama → tidak ditebak
+  const db = fakeDb([
+    ['GET', '/attendance_device_users?employee_id=is.null', { data: [
+      { id: uid(870), agent_device_id: 'OK00001', device_user_id: '1', name: 'Budi' },
+      { id: uid(871), agent_device_id: 'OK00001', device_user_id: '2', name: 'budi' },
+      { id: uid(872), agent_device_id: 'OK00001', device_user_id: '3', name: 'Sari' },
+      { id: uid(873), agent_device_id: 'OK00002', device_user_id: '9', name: 'Tono' },
+      { id: uid(874), agent_device_id: 'zkteco-xls-import', device_user_id: '9', name: 'Tono' },
+    ] }],
+    ['GET', '/employee_profiles?select=id,user_id,nama', { data: [
+      { id: uid(880), user_id: null, nama: 'Budi' },
+      { id: uid(881), user_id: null, nama: 'Sari' },
+      { id: uid(882), user_id: null, nama: 'Sari' },
+      { id: uid(883), user_id: null, nama: 'Tono' },
+    ] }],
+  ]);
+  const handleAttendance = createAttendanceHandler(deps(db.sbFetch));
+  const res = await handleAttendance(req('POST', {}, { path: '/attendance/bootstrap-employees' }), ENV, ORIGIN, 'bootstrap-employees', ADMIN);
+  assert.equal(res.status, 200, res.message);
+  const mapped = db.find('POST', '/attendance_device_users?on_conflict=id')[0]?.body || [];
+  assert.deepEqual(mapped.map(r => [r.device_user_id, r.employee_id]), [['9', uid(883)], ['9', uid(883)]],
+    'orang yang sama di dua mesin tetap dimapping; Budi (dua PIN) & Sari (dua profil) dilewati');
+  assert.equal(res.data.ambiguous, 3);
+  assert.equal(db.find('POST', '/employee_profiles').length, 0, 'nama dobel tidak dibuatkan profil baru');
+}
+
+{
+  // PIN dipindah ke karyawan lain → berlaku sejak hari ini (atau tanggal backfill);
+  // mapping pertama berlaku untuk semua tanggal
+  const MAP_ID = uid(852);
+  const run = async (mapping, body) => {
+    const db = fakeDb([
+      ['GET', `/attendance_device_users?id=eq.${MAP_ID}`, { data: [{ id: MAP_ID, agent_device_id: 'OK00001', device_user_id: '8', ...mapping }] }],
+      ['GET', `/employee_profiles?id=eq.${EMP_2}`, { data: [{ id: EMP_2, user_id: uid(99) }] }],
+      ['GET', '/attendance_logs?agent_device_id=', { data: [{ punch_time: '2020-01-06T01:00:00.000Z' }] }],
+    ]);
+    const handleAttendance = createAttendanceHandler(deps(db.sbFetch));
+    const res = await handleAttendance(req('PUT', { id: MAP_ID, employee_id: EMP_2, ...body }, { path: '/attendance/mapping' }), ENV, ORIGIN, 'mapping', ATT_MGR);
+    assert.equal(res.status, 200, res.message);
+    return db;
+  };
+  const first = await run({ employee_id: null, app_user_id: null, valid_from: null }, {});
+  assert.equal(first.find('PATCH', `/attendance_device_users?id=eq.${MAP_ID}`)[0].body.valid_from, null);
+  assert.doesNotMatch(first.find('PATCH', '/attendance_logs')[0].path, /punch_time=gte/, 'log yang belum dimapping, semua tanggal');
+
+  const moved = await run({ employee_id: EMP, app_user_id: null, valid_from: null }, {});
+  const vf = moved.find('PATCH', `/attendance_device_users?id=eq.${MAP_ID}`)[0].body.valid_from;
+  assert.match(vf, /^\d{4}-\d{2}-\d{2}$/);
+  assert.match(moved.find('PATCH', '/attendance_logs')[0].path, /employee_id=is\.null&punch_time=gte\./,
+    'log menggantung milik pemilik lama tidak ikut ke pemegang baru');
+
+  const dated = await run({ employee_id: EMP, app_user_id: null, valid_from: null }, { backfill_from: '2020-01-01' });
+  assert.equal(dated.find('PATCH', `/attendance_device_users?id=eq.${MAP_ID}`)[0].body.valid_from, '2020-01-01');
+}
+
+{
+  // Simpan ulang mapping yang sama tanpa log menggantung → payroll tidak disentuh
+  const MAP_ID = uid(853);
+  const db = fakeDb([
+    ['GET', `/attendance_device_users?id=eq.${MAP_ID}`, { data: [{ id: MAP_ID, agent_device_id: 'OK00001', device_user_id: '8', employee_id: EMP_2, app_user_id: uid(99), valid_from: null }] }],
+    ['GET', `/employee_profiles?id=eq.${EMP_2}`, { data: [{ id: EMP_2, user_id: uid(99) }] }],
+  ]);
+  const handleAttendance = createAttendanceHandler(deps(db.sbFetch));
+  const res = await handleAttendance(req('PUT', { id: MAP_ID, employee_id: EMP_2 }, { path: '/attendance/mapping' }), ENV, ORIGIN, 'mapping', ATT_MGR);
+  assert.equal(res.status, 200, res.message);
+  assert.equal(db.find('GET', '/payrolls').length, 0);
+  assert.equal(db.find('PATCH', '/attendance_logs').length, 0);
+}
+
+{
+  // Koreksi: 'leave' tidak lagi tersedia; sakit/izin butuh hr:leave_manage; pulang lewat tengah malam
+  const db = fakeDb([['GET', `/employee_profiles?id=eq.${EMP_2}`, { data: [{ id: EMP_2, user_id: uid(99), nama: 'Orang Lain' }] }]]);
+  const handleAttendance = createAttendanceHandler(deps(db.sbFetch));
+  const adjust = (user, extra) => handleAttendance(
+    req('PUT', { employee_id: EMP_2, attendance_date: '2020-01-06', note: 'koreksi', ...extra }, { path: '/attendance/adjustments' }),
+    ENV, ORIGIN, 'adjustments', user,
+  );
+  const leave = await adjust(ATT_MGR, { status: 'leave' });
+  assert.equal(leave.status, 400);
+  assert.match(leave.message, /Cuti & Izin/);
+  const sick = await adjust(ATT_MGR, { status: 'sick' });
+  assert.equal(sick.status, 403);
+  assert.match(sick.message, /hr:leave_manage/);
+  const BOTH = { userId: uid(17), permissions: ['absensi:edit_clock', 'hr:leave_manage'] };
+  assert.equal((await adjust(BOTH, { status: 'sick' })).status, 200);
+  const night = await adjust(BOTH, { status: 'present', check_in: '20:00', check_out: '02:30' });
+  assert.equal(night.status, 200, night.message);
+  const saved = db.find('POST', '/attendance_day_adjustments').at(-1).body;
+  assert.equal(saved.check_in, '2020-01-06T13:00:00.000Z');
+  assert.equal(saved.check_out, '2020-01-06T19:30:00.000Z', '02.30 = besok paginya (7 Jan 02.30 WIB)');
+  const wrong = await adjust(BOTH, { status: 'present', check_in: '20:00', check_out: '19:00' });
+  assert.equal(wrong.status, 400, 'pulang 19.00 sebelum masuk 20.00 bukan shift malam');
+}
+
+{
+  // Koreksi di periode payroll final → payroll ditandai basi SEBELUM koreksinya disimpan
+  const db = fakeDb([
+    ['GET', `/employee_profiles?id=eq.${EMP_2}`, { data: [{ id: EMP_2, user_id: uid(99), nama: 'Orang Lain' }] }],
+    ['GET', '/payrolls?status=in.(paid,finalized)', { data: [{ id: P, status: 'finalized', stale_since: null, pay_cycle: 'monthly', period_start: '2020-01-01', period_end: '2020-01-31' }] }],
+    ['PATCH', `/payrolls?id=in.(${P})`, ({ body }) => ({ data: [{ id: P, ...body }] })],
+  ]);
+  const handleAttendance = createAttendanceHandler(deps(db.sbFetch));
+  const res = await handleAttendance(
+    req('PUT', { employee_id: EMP_2, attendance_date: '2020-01-06', status: 'absent', note: 'tidak masuk' }, { path: '/attendance/adjustments' }),
+    ENV, ORIGIN, 'adjustments', ATT_MGR,
+  );
+  assert.equal(res.status, 200, res.message);
+  const writes = db.calls.filter(c => c.method !== 'GET').map(c => c.path.split('?')[0]);
+  assert.deepEqual(writes.slice(0, 2), ['/payrolls', '/attendance_day_adjustments']);
+  assert.ok(res.data.warnings.some(w => /hitung ulang/.test(w)));
+}
+
+{
+  // Kalender: payroll final ikut dicek (dulu hanya yang dibayar) → ditandai basi
+  const db = fakeDb([
+    ['GET', '/payrolls?status=in.(paid,finalized)', { data: [{ id: P, status: 'finalized', stale_since: null, pay_cycle: 'monthly', period_start: '2020-01-01', period_end: '2020-01-31' }] }],
+    ['PATCH', `/payrolls?id=in.(${P})`, ({ body }) => ({ data: [{ id: P, ...body }] })],
+  ]);
+  const handleAttendance = createAttendanceHandler(deps(db.sbFetch));
+  const res = await handleAttendance(req('PUT', { calendar_date: '2020-01-06', day_type: 'holiday', name: 'Libur' }, { path: '/attendance/calendar' }), ENV, ORIGIN, 'calendar', ATT_MGR);
+  assert.equal(res.status, 200, res.message);
+  assert.match(db.find('GET', '/payrolls?status=in.(paid,finalized)')[0].path, /or=\(and\(period_start/, 'periode gaji ATAU rentang absensi');
+  assert.equal(db.find('PATCH', `/payrolls?id=in.(${P})`)[0].body.stale_reason, 'Kalender kerja diubah sesudah finalisasi');
+  assert.equal(res.data.warnings.length, 1);
+}
+
+{
+  // Absensi Saya: bukti "mesin hidup" diambil dari log semua orang (tanpa filter karyawan)
+  const db = fakeDb([['GET', `/employee_profiles?user_id=eq.${STAFF.userId}`, { data: [{ id: EMP }] }]]);
+  const handleAttendance = createAttendanceHandler(deps(db.sbFetch));
+  const res = await handleAttendance(req('GET', undefined, { path: '/attendance/me?month=2020-01' }), ENV, ORIGIN, 'me', STAFF);
+  assert.equal(res.status, 200, res.message);
+  const logQueries = db.find('GET', '/attendance_logs?').map(c => c.path);
+  assert.equal(logQueries.length, 2);
+  assert.ok(logQueries.some(q => q.includes(`employee_id=eq.${EMP}`)));
+  assert.ok(logQueries.some(q => !q.includes('employee_id=') && /select=punch_time&/.test(q)));
 }
 
 console.log('HR, payroll, and attendance handler tests passed.');
