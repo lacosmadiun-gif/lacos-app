@@ -656,6 +656,18 @@ out['/finance/neraca'] = await get('neraca', `to=${TO}&from=2026-01-01`);
 out['/finance/sales-expenses'] = await get('sales-expenses', `from=${FROM}&to=${TO}`);
 out['/finance/coa'] = await get('coa');
 out['/finance/accounts'] = await get('accounts');
+// Buku besar (satu akun & semua akun), neraca saldo, komparasi — kunci ber-query dibedakan
+// erp-harness.mjs. Uang Muka = akun bersaldo normal Kredit, Prive = ekuitas bersaldo normal Debit
+// (uji sisi saldo Dr/Kr di layar).
+const GL_AKUN = ['1-1102', '2-1001', '3-2001'];
+for (const kode of GL_AKUN) {
+  const id = coaByKode.get(kode).id;
+  out[`/finance/general-ledger?coa_id=${id}`] = await get('general-ledger', `coa_id=${id}&from=${FROM}&to=${TO}`);
+}
+out['/finance/general-ledger?all=1'] = await get('general-ledger', `all=1&from=${FROM}&to=${TO}`);
+out['/finance/trial-balance'] = await get('trial-balance', `from=${FROM}&to=${TO}`);
+out['/finance/pl-comparative?period1=2026-09&period2=2026-10'] = await get('pl-comparative', 'period1=2026-09&period2=2026-10');
+out['/finance/pl-comparative?period1=2025-10&period2=2026-10'] = await get('pl-comparative', 'period1=2025-10&period2=2026-10');
 out['/products'] = JSON.parse(JSON.stringify(productsResponse));
 out['/materials'] = JSON.parse(JSON.stringify(materialsResponse));
 
@@ -686,6 +698,37 @@ for (const x of nr.liabilitas) chk(x.saldo >= 0, `liab ${x.kode} non-negative ($
 const se = out['/finance/sales-expenses'];
 chk(se.pendapatan + se.nonpenjualan === pl.pendapatan, 'sales-expenses penjualan + nonpenjualan == pl revenue');
 for (const id of trailIds) chk(out[`/finance/order/${id}/journal-trail`].balanced, `trail ${id} balanced`);
+const gla = out['/finance/general-ledger?all=1'];
+chk(Math.abs(gla.total_debit - gla.total_kredit) < 0.01, 'buku besar semua akun: debit = kredit');
+const debitNormal = c => (c.normal_balance ? c.normal_balance === 'debit' : ['asset', 'expense'].includes(c.tipe));
+for (const a of gla.accounts) {
+  const normalDebit = debitNormal(a.coa);
+  const gerak = normalDebit ? a.total_debit - a.total_kredit : a.total_kredit - a.total_debit;
+  chk(Math.abs(a.saldo_awal + gerak - a.saldo_akhir) < 0.01, `buku besar ${a.coa.kode}: awal + mutasi = akhir`);
+}
+for (const kode of GL_AKUN) {
+  const satu = out[`/finance/general-ledger?coa_id=${coaByKode.get(kode).id}`];
+  const dariSemua = gla.accounts.find(a => a.coa.kode === kode);
+  chk(dariSemua && Math.abs(satu.saldo_akhir - dariSemua.saldo_akhir) < 0.01, `buku besar ${kode}: satu akun = semua akun`);
+}
+const glUm = out[`/finance/general-ledger?coa_id=${coaByKode.get('2-1001').id}`];
+chk(glUm.saldo_akhir > 0, 'Uang Muka bersaldo normal (Kredit, positif)');
+const glPrive = out[`/finance/general-ledger?coa_id=${coaByKode.get('3-2001').id}`];
+chk(glPrive.coa.normal_balance === 'debit' && glPrive.saldo_akhir > 0, 'Prive (ekuitas, normal Debit) bersaldo positif');
+// Neraca saldo: saldo_akhir = saldo akhir buku besar; Bank & Uang Muka bermutasi bersih ke sisi
+// seberang bulan ini tapi saldo akhirnya normal (skenario peringatan palsu di check-erp).
+const tb = out['/finance/trial-balance'];
+for (const r of tb.rows) {
+  const g = gla.accounts.find(a => a.coa.kode === r.coa_kode);
+  chk(g && Math.abs(r.saldo_akhir - g.saldo_akhir) < 0.01, `neraca saldo ${r.coa_kode}: saldo_akhir ${r.saldo_akhir} = buku besar ${g?.saldo_akhir}`);
+}
+const tbRow = kode => tb.rows.find(r => r.coa_kode === kode) || {};
+chk(tbRow('1-1102').debit < tbRow('1-1102').kredit && tbRow('1-1102').saldo_akhir > 0, 'neraca saldo: Bank lebih banyak keluar, saldo akhir tetap debit');
+chk(tbRow('2-1001').debit > tbRow('2-1001').kredit && tbRow('2-1001').saldo_akhir > 0, 'neraca saldo: Uang Muka bermutasi debit, saldo akhir tetap kredit');
+const plc = out['/finance/pl-comparative?period1=2026-09&period2=2026-10'];
+chk(Math.abs(sum(plc.rows.filter(x => x.kelompok === 'pendapatan'), x => x.period2) - plc.revenue.period2) < 0.01, 'komparasi: Σ baris pendapatan = total');
+chk(Math.abs(plc.revenue.period2 - pl.pendapatan) < 0.01, 'komparasi Okt = laba rugi Okt');
+chk(out['/finance/pl-comparative?period1=2025-10&period2=2026-10'].ada_data.period1 === false, 'komparasi: Okt 2025 tanpa data');
 
 console.log(JSON.stringify({
   pl: { pendapatan: pl.pendapatan, bebanHPP: pl.bebanHPP, bebanLain: pl.bebanLain, labaBersih: pl.labaBersih },
@@ -695,6 +738,8 @@ console.log(JSON.stringify({
   salesExpenses: { pendapatan: se.pendapatan, totalBeban: se.totalBeban, labaBersih: se.labaBersih, nonpenjualan: se.nonpenjualan, hppDikecualikan: se.hppDikecualikan, akun: se.akun.length, transaksi: se.transaksi.length },
   accounts: accs.map(a => `${a.nama}=${a.saldo}`),
   coa: out['/finance/coa'].length, products: out['/products'].length, materials: out['/materials'].length,
+  bukuBesar: { akun: gla.accounts.length, debit: gla.total_debit, kredit: gla.total_kredit },
+  komparasi: plc.rows.map(x => `${x.kelompok}:${x.kode}=${x.period1}/${x.period2}`),
   productHpp: productsDb.map(p => `${p.kode_produk}:${p.hpp}/${p.harga_jual}`),
   journalEntries: journalEntries.length,
 }, null, 1));

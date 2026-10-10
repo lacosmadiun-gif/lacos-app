@@ -16,7 +16,8 @@ const { postOrderPaymentJournal } = await import('../modules/journal-repost.js')
 const COA = [
   ['1-1101', 'Kas Kecil', 'asset', 'A1'], ['1-1102', 'Bank BCA', 'asset', 'A2'],
   ['1-1200', 'Piutang Usaha', 'asset'], ['1-1300', 'Persediaan', 'asset'],
-  ['2-1001', 'Uang Muka Customer', 'liability'], ['3-3001', 'Laba Ditahan', 'equity'],
+  ['2-1001', 'Uang Muka Customer', 'liability'], ['3-2001', 'Prive', 'equity', null, 'debit'],
+  ['3-3001', 'Laba Ditahan', 'equity'],
   ['4-1003', 'Penjualan Produk', 'revenue'], ['4-1006', 'Retur Penjualan', 'revenue'],
   ['5-1001', 'HPP Penjualan', 'expense'], ['5-3005', 'Beban Lain', 'expense'],
 ];
@@ -30,8 +31,8 @@ const VIEWER = { userId: 'u-view', permissions: ['keuangan:view'] };
 function buatDb({ maxRows = 1000, failOn } = {}) {
   let nomor = 0;
   const tables = {
-    chart_of_accounts: COA.map(([kode, nama, tipe, akun], i) => ({
-      id: coaId(kode), kode, nama, tipe, normal_balance: ['asset', 'expense'].includes(tipe) ? 'debit' : 'kredit',
+    chart_of_accounts: COA.map(([kode, nama, tipe, akun, normal], i) => ({
+      id: coaId(kode), kode, nama, tipe, normal_balance: normal || (['asset', 'expense'].includes(tipe) ? 'debit' : 'kredit'),
       is_header: false, is_system: true, urutan: i, linked_account_id: akun ? `acc-${akun}` : null,
     })),
     accounts: [
@@ -279,4 +280,117 @@ test('jurnal pembayaran: refund membalik sisi, lawan akun ikut waktu selesai ord
   assert.deepEqual(await lawan({ id: 'p3', tipe: 'refund', nominal: -25000, created_at: '2026-08-22T02:00:00Z' }, { nomor_order: 'INV-2', status: 'confirmed' }), { tanggal: '2026-08-22', debit: '2-1001', kredit: '1-1102' });
   // 01.30 WIB 9 Okt = 18.30 UTC 8 Okt → jurnal bertanggal 9 Okt
   assert.equal((await lawan({ id: 'p4', tipe: 'dp', nominal: 1000, created_at: '2026-10-08T18:30:00Z' }, { nomor_order: 'INV-3', status: 'confirmed' })).tanggal, '2026-10-09');
+});
+
+// ── Laporan & ekspor (10 Okt 2026): buku besar semua akun, komparasi per akun ──────────
+
+test('buku besar semua akun: saldo awal kumulatif, akun tanpa saldo/mutasi dilewati, memo jadi keterangan', async () => {
+  const db = buatDb();
+  db.je('2026-08-01', [['1-1101', 5000000, 0], ['3-3001', 0, 5000000]], { memo: 'Saldo awal' });
+  db.je('2026-09-03', [['1-1101', 2000000, 0], ['4-1003', 0, 2000000]], { memo: 'Penjualan INV-1' });
+  db.je('2026-09-10', [['5-3005', 300000, 0], ['1-1101', 0, 300000]], { memo: 'Bayar listrik' });
+  // >1000 jurnal di periode: semuanya ikut (dibaca berhalaman)
+  for (let i = 0; i < 1100; i++) db.je('2026-09-20', [['1-1102', 1000, 0], ['2-1001', 0, 1000]]);
+
+  const r = await db.call('GET', 'general-ledger', 'all=1&from=2026-09-01&to=2026-09-30');
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  const kode = r.data.accounts.map(a => a.coa.kode);
+  assert.deepEqual(kode, ['1-1101', '1-1102', '2-1001', '3-3001', '4-1003', '5-3005'], 'urut kode; tanpa akun kosong (1-1300 dst)');
+  const kas = r.data.accounts.find(a => a.coa.kode === '1-1101');
+  assert.deepEqual([kas.saldo_awal, kas.saldo_akhir, kas.transaksi.length], [5000000, 6700000, 2]);
+  assert.equal(kas.transaksi[0].keterangan, 'Penjualan INV-1', 'keterangan baris kosong → memo jurnal');
+  const modal = r.data.accounts.find(a => a.coa.kode === '3-3001');
+  assert.deepEqual([modal.saldo_awal, modal.transaksi.length], [5000000, 0], 'hanya saldo awal — tetap ikut');
+  assert.equal(r.data.accounts.find(a => a.coa.kode === '1-1102').transaksi.length, 1100);
+  assert.equal(r.data.total_debit, r.data.total_kredit);
+  assert.equal(r.data.total_debit, 2000000 + 300000 + 1100 * 1000);
+
+  // Mode satu akun ikut memakai memo sebagai keterangan; tanpa coa_id & tanpa all → 400
+  const satu = await db.call('GET', 'general-ledger', `coa_id=${coaId('5-3005')}&from=2026-09-01&to=2026-09-30`);
+  assert.equal(satu.data.transaksi[0].keterangan, 'Bayar listrik');
+  assert.equal((await db.call('GET', 'general-ledger', 'from=2026-09-01&to=2026-09-30')).status, 400);
+});
+
+test('komparasi laba rugi: rincian per akun, label bulan, bulan tanpa data, beban bersaldo kredit mengurangi', async () => {
+  const db = buatDb();
+  db.je('2026-09-05', [['1-1101', 2000000, 0], ['4-1003', 0, 2000000]]);
+  db.je('2026-09-06', [['4-1006', 100000, 0], ['1-1101', 0, 100000]]);
+  db.je('2026-09-07', [['5-1001', 800000, 0], ['1-1300', 0, 800000]]);
+  db.je('2026-09-08', [['5-3005', 300000, 0], ['1-1101', 0, 300000]]);
+  db.je('2026-10-05', [['1-1101', 3000000, 0], ['4-1003', 0, 3000000]]);
+  db.je('2026-10-07', [['5-1001', 1000000, 0], ['1-1300', 0, 1000000]]);
+  db.je('2026-10-08', [['1-1101', 50000, 0], ['5-3005', 0, 50000]], { memo: 'Kembalian beban' });
+
+  const r = await db.call('GET', 'pl-comparative', 'period1=2026-09&period2=2026-10');
+  assert.equal(r.status, 200);
+  assert.deepEqual([r.data.label1, r.data.label2], ['September 2026', 'Oktober 2026']);
+  assert.deepEqual(r.data.ada_data, { period1: true, period2: true });
+  assert.deepEqual(r.data.rows.map(x => [x.kelompok, x.kode, x.period1, x.period2, x.variance]), [
+    ['pendapatan', '4-1003', 2000000, 3000000, 1000000],
+    ['pendapatan', '4-1006', -100000, 0, 100000],
+    ['hpp', '5-1001', 800000, 1000000, 200000],
+    ['beban', '5-3005', 300000, -50000, -350000],
+  ]);
+  assert.equal(r.data.rows[0].variance_pct, 50);
+  assert.equal(r.data.beban.period2, -50000, 'beban bersaldo kredit mengurangi, tidak dibuang');
+  assert.equal(r.data.laba_bersih.period2, 3000000 - 1000000 + 50000);
+
+  // /pl dan /pl-aggregate sekarang sama untuk bulan yang sama
+  const pl = await db.call('GET', 'pl', 'from=2026-10-01&to=2026-10-31');
+  const agg = await db.call('GET', 'pl-aggregate', 'from=2026-10-01&to=2026-10-31');
+  const a = agg.data[0];
+  assert.equal(pl.data.labaBersih, a.revenue - a.cogs - a.operating_expense);
+
+  // Bulan sebelum buku dimulai: ditandai tanpa data, persen tidak dikarang
+  const yoy = await db.call('GET', 'pl-comparative', 'period1=2025-10&period2=2026-10');
+  assert.deepEqual(yoy.data.ada_data, { period1: false, period2: true });
+  assert.equal(yoy.data.rows.find(x => x.kode === '4-1003').variance_pct, null);
+});
+
+test('Mutasi Kas: limit=all memuat semua baris; tanpa limit tetap 500; limit rusak tidak mengosongkan', async () => {
+  const { createPembukuanHandler } = await import('../modules/pembukuan-handler.js');
+  const db = buatDb();
+  for (let i = 0; i < 620; i++) db.je(`2026-09-${String(1 + (i % 28)).padStart(2, '0')}`, [['1-1101', 1000, 0], ['4-1003', 0, 1000]]);
+  const kas = createPembukuanHandler({
+    sbFetch: db.sbFetch,
+    ok: (data) => ({ status: 200, data }),
+    err: (message, status) => ({ status, data: { error: message } }),
+    respond: (data, status) => ({ status, data }),
+  });
+  const get = (q) => kas(new Request(`https://api.test/pembukuan?from=2026-09-01&to=2026-09-30${q}`), {}, '', null, ADMIN);
+  assert.equal((await get('&limit=all')).data.length, 620);
+  assert.equal((await get('')).data.length, 500);
+  assert.equal((await get('&limit=abc')).data.length, 500);
+  assert.equal((await get('&limit=10')).data.length, 10);
+});
+
+test('saldo normal dari kolom COA (Prive = debit walau ekuitas) & neraca saldo menilai sisi dari saldo akhir', async () => {
+  const db = buatDb();
+  db.je('2026-08-05', [['1-1102', 10000000, 0], ['3-3001', 0, 10000000]]);
+  db.je('2026-08-10', [['1-1102', 3000000, 0], ['2-1001', 0, 3000000]]);   // DP masuk
+  db.je('2026-08-20', [['3-2001', 500000, 0], ['1-1102', 0, 500000]]);     // prive
+  // September: pendapatan diakui > DP baru (Uang Muka bermutasi bersih debit), bank lebih banyak
+  // keluar daripada masuk — saldo akhir keduanya tetap di sisi normal.
+  db.je('2026-09-05', [['2-1001', 2500000, 0], ['4-1003', 0, 2500000]]);
+  db.je('2026-09-08', [['1-1102', 1000000, 0], ['2-1001', 0, 1000000]]);
+  db.je('2026-09-12', [['5-3005', 4000000, 0], ['1-1102', 0, 4000000]]);
+  db.je('2026-09-20', [['3-2001', 200000, 0], ['1-1102', 0, 200000]]);
+
+  // Buku besar Prive: saldo debit = positif (sisi normalnya) — dulu negatif ("sisi tidak biasa")
+  const gl = await db.call('GET', 'general-ledger', `coa_id=${coaId('3-2001')}&from=2026-09-01&to=2026-09-30`);
+  assert.equal(gl.status, 200);
+  assert.deepEqual([gl.data.coa.normal_balance, gl.data.saldo_awal, gl.data.saldo_akhir], ['debit', 500000, 700000]);
+  const semua = await db.call('GET', 'general-ledger', 'all=1&from=2026-09-01&to=2026-09-30');
+  const prive = semua.data.accounts.find(a => a.coa.kode === '3-2001');
+  assert.deepEqual([prive.saldo_awal, prive.saldo_akhir], [500000, 700000]);
+
+  // Neraca saldo: debit/kredit tetap mutasi periode, saldo_akhir kumulatif (positif = sisi normal)
+  const tb = await db.call('GET', 'trial-balance', 'from=2026-09-01&to=2026-09-30');
+  assert.equal(tb.status, 200);
+  assert.equal(tb.data.balanced, true);
+  const baris = Object.fromEntries(tb.data.rows.map(r => [r.coa_kode, [r.debit, r.kredit, r.saldo_akhir, r.normal_balance]]));
+  assert.deepEqual(baris['2-1001'], [2500000, 1000000, 1500000, 'kredit']);
+  assert.deepEqual(baris['1-1102'], [1000000, 4200000, 9300000, 'debit']);
+  assert.deepEqual(baris['3-2001'], [200000, 0, 700000, 'debit']);
+  assert.deepEqual(baris['4-1003'], [0, 2500000, 2500000, 'kredit']);
 });

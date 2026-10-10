@@ -4960,6 +4960,4119 @@
       "saldo": 33135000
     }
   ],
+  "/finance/general-ledger?coa_id=c0a00000-0000-4000-8000-000000011102": {
+    "coa": {
+      "id": "c0a00000-0000-4000-8000-000000011102",
+      "kode": "1-1102",
+      "nama": "Bank BCA",
+      "tipe": "asset",
+      "normal_balance": "debit"
+    },
+    "period": {
+      "from": "2026-10-01",
+      "to": "2026-10-31"
+    },
+    "saldo_awal": 97475000,
+    "transaksi": [
+      {
+        "tanggal": "2026-10-01",
+        "nomor_je": "JE-202610-001",
+        "debit": 0,
+        "kredit": 24600000,
+        "keterangan": "Pembayaran gaji 2026-09-01 s/d 2026-09-30",
+        "memo": "Pembayaran gaji 2026-09-01 s/d 2026-09-30",
+        "saldo_running": 72875000,
+        "source_type": "payroll",
+        "source_id": "ab100000-0000-4000-8000-000000000009",
+        "je_id": "e1e00000-0000-4000-8000-000000000076"
+      },
+      {
+        "tanggal": "2026-10-01",
+        "nomor_je": "JE-202610-002",
+        "debit": 0,
+        "kredit": 4000000,
+        "keterangan": "Sewa ruko Oktober 2026",
+        "memo": "Sewa ruko Oktober 2026",
+        "saldo_running": 68875000,
+        "source_type": "manual",
+        "source_id": null,
+        "je_id": "e1e00000-0000-4000-8000-000000000077"
+      },
+      {
+        "tanggal": "2026-10-02",
+        "nomor_je": "JE-202610-003",
+        "debit": 4000000,
+        "kredit": 0,
+        "keterangan": "DP #1 - LCS-2610-0047",
+        "memo": "DP #1 - LCS-2610-0047",
+        "saldo_running": 72875000,
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000008",
+        "je_id": "e1e00000-0000-4000-8000-000000000078"
+      },
+      {
+        "tanggal": "2026-10-03",
+        "nomor_je": "JE-202610-005",
+        "debit": 0,
+        "kredit": 9570000,
+        "keterangan": "Pembelian Bahan Baku – CV Sinar Akrilik Surabaya",
+        "memo": "Pembelian Bahan Baku – CV Sinar Akrilik Surabaya",
+        "saldo_running": 63305000,
+        "source_type": "purchase",
+        "source_id": "ab400000-0000-4000-8000-000000000001",
+        "je_id": "e1e00000-0000-4000-8000-000000000080"
+      },
+      {
+        "tanggal": "2026-10-05",
+        "nomor_je": "JE-202610-009",
+        "debit": 0,
+        "kredit": 1350000,
+        "keterangan": "Listrik & PDAM Oktober 2026",
+        "memo": "Listrik & PDAM Oktober 2026",
+        "saldo_running": 61955000,
+        "source_type": "manual",
+        "source_id": null,
+        "je_id": "e1e00000-0000-4000-8000-000000000084"
+      },
+      {
+        "tanggal": "2026-10-05",
+        "nomor_je": "JE-202610-010",
+        "debit": 0,
+        "kredit": 450000,
+        "keterangan": "Tagihan internet kantor Oktober 2026",
+        "memo": "Tagihan internet kantor Oktober 2026",
+        "saldo_running": 61505000,
+        "source_type": "manual",
+        "source_id": null,
+        "je_id": "e1e00000-0000-4000-8000-000000000085"
+      },
+      {
+        "tanggal": "2026-10-05",
+        "nomor_je": "JE-202610-011",
+        "debit": 3225000,
+        "kredit": 0,
+        "keterangan": "DP #1 - LCS-2610-0042",
+        "memo": "DP #1 - LCS-2610-0042",
+        "saldo_running": 64730000,
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000001",
+        "je_id": "e1e00000-0000-4000-8000-000000000086"
+      },
+      {
+        "tanggal": "2026-10-06",
+        "nomor_je": "JE-202610-012",
+        "debit": 2850000,
+        "kredit": 0,
+        "keterangan": "Pelunasan - LCS-2609-0038",
+        "memo": "Pelunasan - LCS-2609-0038",
+        "saldo_running": 67580000,
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000015",
+        "je_id": "e1e00000-0000-4000-8000-000000000087"
+      },
+      {
+        "tanggal": "2026-10-08",
+        "nomor_je": "JE-202610-016",
+        "debit": 1650000,
+        "kredit": 0,
+        "keterangan": "Pelunasan - LCS-2609-0031",
+        "memo": "Pelunasan - LCS-2609-0031",
+        "saldo_running": 69230000,
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000004",
+        "je_id": "e1e00000-0000-4000-8000-000000000091"
+      },
+      {
+        "tanggal": "2026-10-12",
+        "nomor_je": "JE-202610-024",
+        "debit": 0,
+        "kredit": 2180000,
+        "keterangan": "Pembelian Bahan Baku – Toko Listrik Terang",
+        "memo": "Pembelian Bahan Baku – Toko Listrik Terang",
+        "saldo_running": 67050000,
+        "source_type": "purchase",
+        "source_id": "ab400000-0000-4000-8000-000000000003",
+        "je_id": "e1e00000-0000-4000-8000-000000000099"
+      },
+      {
+        "tanggal": "2026-10-13",
+        "nomor_je": "JE-202610-025",
+        "debit": 4000000,
+        "kredit": 0,
+        "keterangan": "DP #1 - LCS-2610-0056",
+        "memo": "DP #1 - LCS-2610-0056",
+        "saldo_running": 71050000,
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000013",
+        "je_id": "e1e00000-0000-4000-8000-000000000100"
+      },
+      {
+        "tanggal": "2026-10-14",
+        "nomor_je": "JE-202610-027",
+        "debit": 10785000,
+        "kredit": 0,
+        "keterangan": "Pelunasan - LCS-2607-0012",
+        "memo": "Pelunasan - LCS-2607-0012",
+        "saldo_running": 81835000,
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000006",
+        "je_id": "e1e00000-0000-4000-8000-000000000102"
+      },
+      {
+        "tanggal": "2026-10-17",
+        "nomor_je": "JE-202610-036",
+        "debit": 3250000,
+        "kredit": 0,
+        "keterangan": "Lunas - LCS-2610-0058",
+        "memo": "Lunas - LCS-2610-0058",
+        "saldo_running": 85085000,
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000016",
+        "je_id": "e1e00000-0000-4000-8000-000000000111"
+      },
+      {
+        "tanggal": "2026-10-19",
+        "nomor_je": "JE-202610-038",
+        "debit": 0,
+        "kredit": 3475000,
+        "keterangan": "Pembelian Bahan Baku – PT Media Grafika Nusantara",
+        "memo": "Pembelian Bahan Baku – PT Media Grafika Nusantara",
+        "saldo_running": 81610000,
+        "source_type": "purchase",
+        "source_id": "ab400000-0000-4000-8000-000000000004",
+        "je_id": "e1e00000-0000-4000-8000-000000000113"
+      },
+      {
+        "tanggal": "2026-10-19",
+        "nomor_je": "JE-202610-039",
+        "debit": 2250000,
+        "kredit": 0,
+        "keterangan": "Pelunasan - LCS-2605-0017",
+        "memo": "Pelunasan - LCS-2605-0017",
+        "saldo_running": 83860000,
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000802",
+        "je_id": "e1e00000-0000-4000-8000-000000000114"
+      },
+      {
+        "tanggal": "2026-10-20",
+        "nomor_je": "JE-202610-042",
+        "debit": 0,
+        "kredit": 6800000,
+        "keterangan": "Bayar Hutang – UD Logam Jaya Madiun",
+        "memo": "Bayar Hutang – UD Logam Jaya Madiun",
+        "saldo_running": 77060000,
+        "source_type": "hutang_payment",
+        "source_id": "ab500000-0000-4000-8000-000000000001",
+        "je_id": "e1e00000-0000-4000-8000-000000000117"
+      },
+      {
+        "tanggal": "2026-10-21",
+        "nomor_je": "JE-202610-044",
+        "debit": 3225000,
+        "kredit": 0,
+        "keterangan": "Pelunasan - LCS-2610-0042",
+        "memo": "Pelunasan - LCS-2610-0042",
+        "saldo_running": 80285000,
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000002",
+        "je_id": "e1e00000-0000-4000-8000-000000000119"
+      },
+      {
+        "tanggal": "2026-10-23",
+        "nomor_je": "JE-202610-048",
+        "debit": 3500000,
+        "kredit": 0,
+        "keterangan": "DP #1 - LCS-2610-0063",
+        "memo": "DP #1 - LCS-2610-0063",
+        "saldo_running": 83785000,
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000021",
+        "je_id": "e1e00000-0000-4000-8000-000000000123"
+      },
+      {
+        "tanggal": "2026-10-25",
+        "nomor_je": "JE-202610-053",
+        "debit": 3000000,
+        "kredit": 0,
+        "keterangan": "Masuk dari Kas Kecil",
+        "memo": "Setor tunai ke BCA",
+        "saldo_running": 86785000,
+        "source_type": "transfer",
+        "source_id": "ab300000-0000-4000-8000-000000000031",
+        "je_id": "e1e00000-0000-4000-8000-000000000128"
+      },
+      {
+        "tanggal": "2026-10-26",
+        "nomor_je": "JE-202610-055",
+        "debit": 7050000,
+        "kredit": 0,
+        "keterangan": "Pelunasan - LCS-2608-0024",
+        "memo": "Pelunasan - LCS-2608-0024",
+        "saldo_running": 93835000,
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000020",
+        "je_id": "e1e00000-0000-4000-8000-000000000130"
+      },
+      {
+        "tanggal": "2026-10-28",
+        "nomor_je": "JE-202610-063",
+        "debit": 0,
+        "kredit": 10000000,
+        "keterangan": "Prive pemilik Oktober 2026",
+        "memo": "Prive pemilik Oktober 2026",
+        "saldo_running": 83835000,
+        "source_type": "manual",
+        "source_id": null,
+        "je_id": "e1e00000-0000-4000-8000-000000000138"
+      },
+      {
+        "tanggal": "2026-10-30",
+        "nomor_je": "JE-202610-068",
+        "debit": 2950000,
+        "kredit": 0,
+        "keterangan": "Pelunasan - LCS-2610-0061",
+        "memo": "Pelunasan - LCS-2610-0061",
+        "saldo_running": 86785000,
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000018",
+        "je_id": "e1e00000-0000-4000-8000-000000000143"
+      },
+      {
+        "tanggal": "2026-10-31",
+        "nomor_je": "JE-202610-071",
+        "debit": 0,
+        "kredit": 25000,
+        "keterangan": "Biaya admin rekening BCA Oktober",
+        "memo": "Biaya admin rekening BCA Oktober",
+        "saldo_running": 86760000,
+        "source_type": "manual",
+        "source_id": null,
+        "je_id": "e1e00000-0000-4000-8000-000000000146"
+      }
+    ],
+    "saldo_akhir": 86760000,
+    "total_debit": 51735000,
+    "total_kredit": 62450000
+  },
+  "/finance/general-ledger?coa_id=c0a00000-0000-4000-8000-000000021001": {
+    "coa": {
+      "id": "c0a00000-0000-4000-8000-000000021001",
+      "kode": "2-1001",
+      "nama": "Uang Muka Customer",
+      "tipe": "liability",
+      "normal_balance": "kredit"
+    },
+    "period": {
+      "from": "2026-10-01",
+      "to": "2026-10-31"
+    },
+    "saldo_awal": 16750000,
+    "transaksi": [
+      {
+        "tanggal": "2026-10-02",
+        "nomor_je": "JE-202610-003",
+        "debit": 0,
+        "kredit": 4000000,
+        "keterangan": "DP #1 - LCS-2610-0047",
+        "memo": "DP #1 - LCS-2610-0047",
+        "saldo_running": 20750000,
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000008",
+        "je_id": "e1e00000-0000-4000-8000-000000000078"
+      },
+      {
+        "tanggal": "2026-10-03",
+        "nomor_je": "JE-202610-004",
+        "debit": 0,
+        "kredit": 1600000,
+        "keterangan": "Lunas - LCS-2610-0045",
+        "memo": "Lunas - LCS-2610-0045",
+        "saldo_running": 22350000,
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000007",
+        "je_id": "e1e00000-0000-4000-8000-000000000079"
+      },
+      {
+        "tanggal": "2026-10-03",
+        "nomor_je": "JE-202610-006",
+        "debit": 1600000,
+        "kredit": 0,
+        "keterangan": "Pengakuan Pendapatan — LCS-2610-0045",
+        "memo": "Pengakuan Pendapatan — LCS-2610-0045",
+        "saldo_running": 20750000,
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000904",
+        "je_id": "e1e00000-0000-4000-8000-000000000081"
+      },
+      {
+        "tanggal": "2026-10-05",
+        "nomor_je": "JE-202610-011",
+        "debit": 0,
+        "kredit": 3225000,
+        "keterangan": "DP #1 - LCS-2610-0042",
+        "memo": "DP #1 - LCS-2610-0042",
+        "saldo_running": 23975000,
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000001",
+        "je_id": "e1e00000-0000-4000-8000-000000000086"
+      },
+      {
+        "tanggal": "2026-10-06",
+        "nomor_je": "JE-202610-012",
+        "debit": 0,
+        "kredit": 2850000,
+        "keterangan": "Pelunasan - LCS-2609-0038",
+        "memo": "Pelunasan - LCS-2609-0038",
+        "saldo_running": 26825000,
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000015",
+        "je_id": "e1e00000-0000-4000-8000-000000000087"
+      },
+      {
+        "tanggal": "2026-10-07",
+        "nomor_je": "JE-202610-013",
+        "debit": 4850000,
+        "kredit": 0,
+        "keterangan": "Pengakuan Pendapatan — LCS-2609-0038",
+        "memo": "Pengakuan Pendapatan — LCS-2609-0038",
+        "saldo_running": 21975000,
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000909",
+        "je_id": "e1e00000-0000-4000-8000-000000000088"
+      },
+      {
+        "tanggal": "2026-10-08",
+        "nomor_je": "JE-202610-016",
+        "debit": 0,
+        "kredit": 1650000,
+        "keterangan": "Pelunasan - LCS-2609-0031",
+        "memo": "Pelunasan - LCS-2609-0031",
+        "saldo_running": 23625000,
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000004",
+        "je_id": "e1e00000-0000-4000-8000-000000000091"
+      },
+      {
+        "tanggal": "2026-10-09",
+        "nomor_je": "JE-202610-018",
+        "debit": 3150000,
+        "kredit": 0,
+        "keterangan": "Pengakuan Pendapatan — LCS-2609-0031",
+        "memo": "Pengakuan Pendapatan — LCS-2609-0031",
+        "saldo_running": 20475000,
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000902",
+        "je_id": "e1e00000-0000-4000-8000-000000000093"
+      },
+      {
+        "tanggal": "2026-10-10",
+        "nomor_je": "JE-202610-021",
+        "debit": 0,
+        "kredit": 2200000,
+        "keterangan": "Lunas - LCS-2610-0051",
+        "memo": "Lunas - LCS-2610-0051",
+        "saldo_running": 22675000,
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000010",
+        "je_id": "e1e00000-0000-4000-8000-000000000096"
+      },
+      {
+        "tanggal": "2026-10-12",
+        "nomor_je": "JE-202610-023",
+        "debit": 0,
+        "kredit": 1500000,
+        "keterangan": "DP #1 - LCS-2610-0053",
+        "memo": "DP #1 - LCS-2610-0053",
+        "saldo_running": 24175000,
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000011",
+        "je_id": "e1e00000-0000-4000-8000-000000000098"
+      },
+      {
+        "tanggal": "2026-10-13",
+        "nomor_je": "JE-202610-025",
+        "debit": 0,
+        "kredit": 4000000,
+        "keterangan": "DP #1 - LCS-2610-0056",
+        "memo": "DP #1 - LCS-2610-0056",
+        "saldo_running": 28175000,
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000013",
+        "je_id": "e1e00000-0000-4000-8000-000000000100"
+      },
+      {
+        "tanggal": "2026-10-14",
+        "nomor_je": "JE-202610-027",
+        "debit": 0,
+        "kredit": 10785000,
+        "keterangan": "Pelunasan - LCS-2607-0012",
+        "memo": "Pelunasan - LCS-2607-0012",
+        "saldo_running": 38960000,
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000006",
+        "je_id": "e1e00000-0000-4000-8000-000000000102"
+      },
+      {
+        "tanggal": "2026-10-15",
+        "nomor_je": "JE-202610-028",
+        "debit": 0,
+        "kredit": 3000000,
+        "keterangan": "DP #1 - LCS-2610-0061",
+        "memo": "DP #1 - LCS-2610-0061",
+        "saldo_running": 41960000,
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000017",
+        "je_id": "e1e00000-0000-4000-8000-000000000103"
+      },
+      {
+        "tanggal": "2026-10-15",
+        "nomor_je": "JE-202610-029",
+        "debit": 14350000,
+        "kredit": 0,
+        "keterangan": "Pengakuan Pendapatan — LCS-2607-0012",
+        "memo": "Pengakuan Pendapatan — LCS-2607-0012",
+        "saldo_running": 27610000,
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000903",
+        "je_id": "e1e00000-0000-4000-8000-000000000104"
+      },
+      {
+        "tanggal": "2026-10-15",
+        "nomor_je": "JE-202610-031",
+        "debit": 1435000,
+        "kredit": 0,
+        "keterangan": "PPN 12% — LCS-2607-0012",
+        "memo": "PPN 12% — LCS-2607-0012",
+        "saldo_running": 26175000,
+        "source_type": "order_ppn",
+        "source_id": "00000000-0000-4000-8000-000000000903",
+        "je_id": "e1e00000-0000-4000-8000-000000000106"
+      },
+      {
+        "tanggal": "2026-10-15",
+        "nomor_je": "JE-202610-032",
+        "debit": 0,
+        "kredit": 287000,
+        "keterangan": "PPh 23 2% — LCS-2607-0012",
+        "memo": "PPh 23 2% — LCS-2607-0012",
+        "saldo_running": 26462000,
+        "source_type": "order_pph",
+        "source_id": "00000000-0000-4000-8000-000000000903",
+        "je_id": "e1e00000-0000-4000-8000-000000000107"
+      },
+      {
+        "tanggal": "2026-10-16",
+        "nomor_je": "JE-202610-034",
+        "debit": 2200000,
+        "kredit": 0,
+        "keterangan": "Pengakuan Pendapatan — LCS-2610-0051",
+        "memo": "Pengakuan Pendapatan — LCS-2610-0051",
+        "saldo_running": 24262000,
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000906",
+        "je_id": "e1e00000-0000-4000-8000-000000000109"
+      },
+      {
+        "tanggal": "2026-10-17",
+        "nomor_je": "JE-202610-036",
+        "debit": 0,
+        "kredit": 3250000,
+        "keterangan": "Lunas - LCS-2610-0058",
+        "memo": "Lunas - LCS-2610-0058",
+        "saldo_running": 27512000,
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000016",
+        "je_id": "e1e00000-0000-4000-8000-000000000111"
+      },
+      {
+        "tanggal": "2026-10-20",
+        "nomor_je": "JE-202610-040",
+        "debit": 3250000,
+        "kredit": 0,
+        "keterangan": "Pengakuan Pendapatan — LCS-2610-0058",
+        "memo": "Pengakuan Pendapatan — LCS-2610-0058",
+        "saldo_running": 24262000,
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000910",
+        "je_id": "e1e00000-0000-4000-8000-000000000115"
+      },
+      {
+        "tanggal": "2026-10-21",
+        "nomor_je": "JE-202610-044",
+        "debit": 0,
+        "kredit": 3225000,
+        "keterangan": "Pelunasan - LCS-2610-0042",
+        "memo": "Pelunasan - LCS-2610-0042",
+        "saldo_running": 27487000,
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000002",
+        "je_id": "e1e00000-0000-4000-8000-000000000119"
+      },
+      {
+        "tanggal": "2026-10-22",
+        "nomor_je": "JE-202610-045",
+        "debit": 6450000,
+        "kredit": 0,
+        "keterangan": "Pengakuan Pendapatan — LCS-2610-0042",
+        "memo": "Pengakuan Pendapatan — LCS-2610-0042",
+        "saldo_running": 21037000,
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000901",
+        "je_id": "e1e00000-0000-4000-8000-000000000120"
+      },
+      {
+        "tanggal": "2026-10-23",
+        "nomor_je": "JE-202610-048",
+        "debit": 0,
+        "kredit": 3500000,
+        "keterangan": "DP #1 - LCS-2610-0063",
+        "memo": "DP #1 - LCS-2610-0063",
+        "saldo_running": 24537000,
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000021",
+        "je_id": "e1e00000-0000-4000-8000-000000000123"
+      },
+      {
+        "tanggal": "2026-10-24",
+        "nomor_je": "JE-202610-050",
+        "debit": 0,
+        "kredit": 1650000,
+        "keterangan": "Pelunasan - LCS-2610-0053",
+        "memo": "Pelunasan - LCS-2610-0053",
+        "saldo_running": 26187000,
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000012",
+        "je_id": "e1e00000-0000-4000-8000-000000000125"
+      },
+      {
+        "tanggal": "2026-10-24",
+        "nomor_je": "JE-202610-051",
+        "debit": 3150000,
+        "kredit": 0,
+        "keterangan": "Pengakuan Pendapatan — LCS-2610-0053",
+        "memo": "Pengakuan Pendapatan — LCS-2610-0053",
+        "saldo_running": 23037000,
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000907",
+        "je_id": "e1e00000-0000-4000-8000-000000000126"
+      },
+      {
+        "tanggal": "2026-10-26",
+        "nomor_je": "JE-202610-055",
+        "debit": 0,
+        "kredit": 7050000,
+        "keterangan": "Pelunasan - LCS-2608-0024",
+        "memo": "Pelunasan - LCS-2608-0024",
+        "saldo_running": 30087000,
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000020",
+        "je_id": "e1e00000-0000-4000-8000-000000000130"
+      },
+      {
+        "tanggal": "2026-10-27",
+        "nomor_je": "JE-202610-056",
+        "debit": 14050000,
+        "kredit": 0,
+        "keterangan": "Pengakuan Pendapatan — LCS-2608-0024",
+        "memo": "Pengakuan Pendapatan — LCS-2608-0024",
+        "saldo_running": 16037000,
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000912",
+        "je_id": "e1e00000-0000-4000-8000-000000000131"
+      },
+      {
+        "tanggal": "2026-10-27",
+        "nomor_je": "JE-202610-058",
+        "debit": 0,
+        "kredit": 5250000,
+        "keterangan": "Pelunasan - LCS-2610-0047",
+        "memo": "Pelunasan - LCS-2610-0047",
+        "saldo_running": 21287000,
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000009",
+        "je_id": "e1e00000-0000-4000-8000-000000000133"
+      },
+      {
+        "tanggal": "2026-10-28",
+        "nomor_je": "JE-202610-059",
+        "debit": 9250000,
+        "kredit": 0,
+        "keterangan": "Pengakuan Pendapatan — LCS-2610-0047",
+        "memo": "Pengakuan Pendapatan — LCS-2610-0047",
+        "saldo_running": 12037000,
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000905",
+        "je_id": "e1e00000-0000-4000-8000-000000000134"
+      },
+      {
+        "tanggal": "2026-10-28",
+        "nomor_je": "JE-202610-062",
+        "debit": 0,
+        "kredit": 1200000,
+        "keterangan": "DP #1 - LCS-2610-0066",
+        "memo": "DP #1 - LCS-2610-0066",
+        "saldo_running": 13237000,
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000022",
+        "je_id": "e1e00000-0000-4000-8000-000000000137"
+      },
+      {
+        "tanggal": "2026-10-29",
+        "nomor_je": "JE-202610-064",
+        "debit": 4000000,
+        "kredit": 0,
+        "keterangan": "Pengakuan Pendapatan — LCS-2610-0056",
+        "memo": "Pengakuan Pendapatan — LCS-2610-0056",
+        "saldo_running": 9237000,
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000908",
+        "je_id": "e1e00000-0000-4000-8000-000000000139"
+      },
+      {
+        "tanggal": "2026-10-30",
+        "nomor_je": "JE-202610-067",
+        "debit": 0,
+        "kredit": 5000000,
+        "keterangan": "DP #1 - LCS-2610-0068",
+        "memo": "DP #1 - LCS-2610-0068",
+        "saldo_running": 14237000,
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000023",
+        "je_id": "e1e00000-0000-4000-8000-000000000142"
+      },
+      {
+        "tanggal": "2026-10-30",
+        "nomor_je": "JE-202610-068",
+        "debit": 0,
+        "kredit": 2950000,
+        "keterangan": "Pelunasan - LCS-2610-0061",
+        "memo": "Pelunasan - LCS-2610-0061",
+        "saldo_running": 17187000,
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000018",
+        "je_id": "e1e00000-0000-4000-8000-000000000143"
+      },
+      {
+        "tanggal": "2026-10-30",
+        "nomor_je": "JE-202610-069",
+        "debit": 5950000,
+        "kredit": 0,
+        "keterangan": "Pengakuan Pendapatan — LCS-2610-0061",
+        "memo": "Pengakuan Pendapatan — LCS-2610-0061",
+        "saldo_running": 11237000,
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000911",
+        "je_id": "e1e00000-0000-4000-8000-000000000144"
+      }
+    ],
+    "saldo_akhir": 11237000,
+    "total_debit": 73685000,
+    "total_kredit": 68172000
+  },
+  "/finance/general-ledger?coa_id=c0a00000-0000-4000-8000-000000032001": {
+    "coa": {
+      "id": "c0a00000-0000-4000-8000-000000032001",
+      "kode": "3-2001",
+      "nama": "Prive",
+      "tipe": "equity",
+      "normal_balance": "debit"
+    },
+    "period": {
+      "from": "2026-10-01",
+      "to": "2026-10-31"
+    },
+    "saldo_awal": 40000000,
+    "transaksi": [
+      {
+        "tanggal": "2026-10-28",
+        "nomor_je": "JE-202610-063",
+        "debit": 10000000,
+        "kredit": 0,
+        "keterangan": "Prive pemilik Oktober 2026",
+        "memo": "Prive pemilik Oktober 2026",
+        "saldo_running": 50000000,
+        "source_type": "manual",
+        "source_id": null,
+        "je_id": "e1e00000-0000-4000-8000-000000000138"
+      }
+    ],
+    "saldo_akhir": 50000000,
+    "total_debit": 10000000,
+    "total_kredit": 0
+  },
+  "/finance/general-ledger?all=1": {
+    "period": {
+      "from": "2026-10-01",
+      "to": "2026-10-31"
+    },
+    "accounts": [
+      {
+        "coa": {
+          "id": "c0a00000-0000-4000-8000-000000011101",
+          "kode": "1-1101",
+          "nama": "Kas Kecil",
+          "tipe": "asset",
+          "normal_balance": "debit"
+        },
+        "period": {
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        },
+        "saldo_awal": 1665000,
+        "transaksi": [
+          {
+            "tanggal": "2026-10-03",
+            "nomor_je": "JE-202610-004",
+            "debit": 1600000,
+            "kredit": 0,
+            "keterangan": "Lunas - LCS-2610-0045",
+            "memo": "Lunas - LCS-2610-0045",
+            "saldo_running": 3265000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000007",
+            "je_id": "e1e00000-0000-4000-8000-000000000079"
+          },
+          {
+            "tanggal": "2026-10-04",
+            "nomor_je": "JE-202610-008",
+            "debit": 0,
+            "kredit": 400000,
+            "keterangan": "BBM mobil pasang Ponorogo",
+            "memo": "BBM mobil pasang Ponorogo",
+            "saldo_running": 2865000,
+            "source_type": "manual",
+            "source_id": null,
+            "je_id": "e1e00000-0000-4000-8000-000000000083"
+          },
+          {
+            "tanggal": "2026-10-08",
+            "nomor_je": "JE-202610-017",
+            "debit": 0,
+            "kredit": 380000,
+            "keterangan": "Konsumsi lembur produksi",
+            "memo": "Konsumsi lembur produksi",
+            "saldo_running": 2485000,
+            "source_type": "manual",
+            "source_id": null,
+            "je_id": "e1e00000-0000-4000-8000-000000000092"
+          },
+          {
+            "tanggal": "2026-10-09",
+            "nomor_je": "JE-202610-020",
+            "debit": 0,
+            "kredit": 1000000,
+            "keterangan": "Pencairan kasbon Andi Saputra",
+            "memo": "Pencairan kasbon Andi Saputra",
+            "saldo_running": 1485000,
+            "source_type": "employee_loan",
+            "source_id": "ab200000-0000-4000-8000-000000000010",
+            "je_id": "e1e00000-0000-4000-8000-000000000095"
+          },
+          {
+            "tanggal": "2026-10-11",
+            "nomor_je": "JE-202610-022",
+            "debit": 0,
+            "kredit": 275000,
+            "keterangan": "Ongkir kirim neon box ke Ngawi",
+            "memo": "Ongkir kirim neon box ke Ngawi",
+            "saldo_running": 1210000,
+            "source_type": "manual",
+            "source_id": null,
+            "je_id": "e1e00000-0000-4000-8000-000000000097"
+          },
+          {
+            "tanggal": "2026-10-12",
+            "nomor_je": "JE-202610-023",
+            "debit": 1500000,
+            "kredit": 0,
+            "keterangan": "DP #1 - LCS-2610-0053",
+            "memo": "DP #1 - LCS-2610-0053",
+            "saldo_running": 2710000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000011",
+            "je_id": "e1e00000-0000-4000-8000-000000000098"
+          },
+          {
+            "tanggal": "2026-10-14",
+            "nomor_je": "JE-202610-026",
+            "debit": 0,
+            "kredit": 450000,
+            "keterangan": "BBM & tol pengiriman Madiun–Nganjuk",
+            "memo": "BBM & tol pengiriman Madiun–Nganjuk",
+            "saldo_running": 2260000,
+            "source_type": "manual",
+            "source_id": null,
+            "je_id": "e1e00000-0000-4000-8000-000000000101"
+          },
+          {
+            "tanggal": "2026-10-15",
+            "nomor_je": "JE-202610-028",
+            "debit": 3000000,
+            "kredit": 0,
+            "keterangan": "DP #1 - LCS-2610-0061",
+            "memo": "DP #1 - LCS-2610-0061",
+            "saldo_running": 5260000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000017",
+            "je_id": "e1e00000-0000-4000-8000-000000000103"
+          },
+          {
+            "tanggal": "2026-10-16",
+            "nomor_je": "JE-202610-033",
+            "debit": 0,
+            "kredit": 165000,
+            "keterangan": "Pembelian ATK & tinta printer",
+            "memo": "Pembelian ATK & tinta printer",
+            "saldo_running": 5095000,
+            "source_type": "manual",
+            "source_id": null,
+            "je_id": "e1e00000-0000-4000-8000-000000000108"
+          },
+          {
+            "tanggal": "2026-10-18",
+            "nomor_je": "JE-202610-037",
+            "debit": 0,
+            "kredit": 550000,
+            "keterangan": "Servis rutin mobil pick-up",
+            "memo": "Servis rutin mobil pick-up",
+            "saldo_running": 4545000,
+            "source_type": "manual",
+            "source_id": null,
+            "je_id": "e1e00000-0000-4000-8000-000000000112"
+          },
+          {
+            "tanggal": "2026-10-21",
+            "nomor_je": "JE-202610-043",
+            "debit": 0,
+            "kredit": 420000,
+            "keterangan": "Pembelian Bahan Penolong & Kimia – Toko Baut Sumber Rejeki",
+            "memo": "Pembelian Bahan Penolong & Kimia – Toko Baut Sumber Rejeki",
+            "saldo_running": 4125000,
+            "source_type": "purchase",
+            "source_id": "ab400000-0000-4000-8000-000000000005",
+            "je_id": "e1e00000-0000-4000-8000-000000000118"
+          },
+          {
+            "tanggal": "2026-10-22",
+            "nomor_je": "JE-202610-047",
+            "debit": 175000,
+            "kredit": 0,
+            "keterangan": "Penjualan sisa potongan akrilik",
+            "memo": "Penjualan sisa potongan akrilik",
+            "saldo_running": 4300000,
+            "source_type": "manual",
+            "source_id": null,
+            "je_id": "e1e00000-0000-4000-8000-000000000122"
+          },
+          {
+            "tanggal": "2026-10-24",
+            "nomor_je": "JE-202610-050",
+            "debit": 1650000,
+            "kredit": 0,
+            "keterangan": "Pelunasan - LCS-2610-0053",
+            "memo": "Pelunasan - LCS-2610-0053",
+            "saldo_running": 5950000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000012",
+            "je_id": "e1e00000-0000-4000-8000-000000000125"
+          },
+          {
+            "tanggal": "2026-10-25",
+            "nomor_je": "JE-202610-053",
+            "debit": 0,
+            "kredit": 3000000,
+            "keterangan": "Keluar ke Bank BCA",
+            "memo": "Setor tunai ke BCA",
+            "saldo_running": 2950000,
+            "source_type": "transfer",
+            "source_id": "ab300000-0000-4000-8000-000000000031",
+            "je_id": "e1e00000-0000-4000-8000-000000000128"
+          },
+          {
+            "tanggal": "2026-10-26",
+            "nomor_je": "JE-202610-054",
+            "debit": 0,
+            "kredit": 350000,
+            "keterangan": "BBM operasional pasang Caruban",
+            "memo": "BBM operasional pasang Caruban",
+            "saldo_running": 2600000,
+            "source_type": "manual",
+            "source_id": null,
+            "je_id": "e1e00000-0000-4000-8000-000000000129"
+          },
+          {
+            "tanggal": "2026-10-28",
+            "nomor_je": "JE-202610-062",
+            "debit": 1200000,
+            "kredit": 0,
+            "keterangan": "DP #1 - LCS-2610-0066",
+            "memo": "DP #1 - LCS-2610-0066",
+            "saldo_running": 3800000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000022",
+            "je_id": "e1e00000-0000-4000-8000-000000000137"
+          },
+          {
+            "tanggal": "2026-10-29",
+            "nomor_je": "JE-202610-066",
+            "debit": 0,
+            "kredit": 1200000,
+            "keterangan": "Upah tukang lepas pasang huruf timbul Hotel Merdeka",
+            "memo": "Upah tukang lepas pasang huruf timbul Hotel Merdeka",
+            "saldo_running": 2600000,
+            "source_type": "manual",
+            "source_id": null,
+            "je_id": "e1e00000-0000-4000-8000-000000000141"
+          }
+        ],
+        "saldo_akhir": 2600000,
+        "total_debit": 9125000,
+        "total_kredit": 8190000
+      },
+      {
+        "coa": {
+          "id": "c0a00000-0000-4000-8000-000000011102",
+          "kode": "1-1102",
+          "nama": "Bank BCA",
+          "tipe": "asset",
+          "normal_balance": "debit"
+        },
+        "period": {
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        },
+        "saldo_awal": 97475000,
+        "transaksi": [
+          {
+            "tanggal": "2026-10-01",
+            "nomor_je": "JE-202610-001",
+            "debit": 0,
+            "kredit": 24600000,
+            "keterangan": "Pembayaran gaji 2026-09-01 s/d 2026-09-30",
+            "memo": "Pembayaran gaji 2026-09-01 s/d 2026-09-30",
+            "saldo_running": 72875000,
+            "source_type": "payroll",
+            "source_id": "ab100000-0000-4000-8000-000000000009",
+            "je_id": "e1e00000-0000-4000-8000-000000000076"
+          },
+          {
+            "tanggal": "2026-10-01",
+            "nomor_je": "JE-202610-002",
+            "debit": 0,
+            "kredit": 4000000,
+            "keterangan": "Sewa ruko Oktober 2026",
+            "memo": "Sewa ruko Oktober 2026",
+            "saldo_running": 68875000,
+            "source_type": "manual",
+            "source_id": null,
+            "je_id": "e1e00000-0000-4000-8000-000000000077"
+          },
+          {
+            "tanggal": "2026-10-02",
+            "nomor_je": "JE-202610-003",
+            "debit": 4000000,
+            "kredit": 0,
+            "keterangan": "DP #1 - LCS-2610-0047",
+            "memo": "DP #1 - LCS-2610-0047",
+            "saldo_running": 72875000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000008",
+            "je_id": "e1e00000-0000-4000-8000-000000000078"
+          },
+          {
+            "tanggal": "2026-10-03",
+            "nomor_je": "JE-202610-005",
+            "debit": 0,
+            "kredit": 9570000,
+            "keterangan": "Pembelian Bahan Baku – CV Sinar Akrilik Surabaya",
+            "memo": "Pembelian Bahan Baku – CV Sinar Akrilik Surabaya",
+            "saldo_running": 63305000,
+            "source_type": "purchase",
+            "source_id": "ab400000-0000-4000-8000-000000000001",
+            "je_id": "e1e00000-0000-4000-8000-000000000080"
+          },
+          {
+            "tanggal": "2026-10-05",
+            "nomor_je": "JE-202610-009",
+            "debit": 0,
+            "kredit": 1350000,
+            "keterangan": "Listrik & PDAM Oktober 2026",
+            "memo": "Listrik & PDAM Oktober 2026",
+            "saldo_running": 61955000,
+            "source_type": "manual",
+            "source_id": null,
+            "je_id": "e1e00000-0000-4000-8000-000000000084"
+          },
+          {
+            "tanggal": "2026-10-05",
+            "nomor_je": "JE-202610-010",
+            "debit": 0,
+            "kredit": 450000,
+            "keterangan": "Tagihan internet kantor Oktober 2026",
+            "memo": "Tagihan internet kantor Oktober 2026",
+            "saldo_running": 61505000,
+            "source_type": "manual",
+            "source_id": null,
+            "je_id": "e1e00000-0000-4000-8000-000000000085"
+          },
+          {
+            "tanggal": "2026-10-05",
+            "nomor_je": "JE-202610-011",
+            "debit": 3225000,
+            "kredit": 0,
+            "keterangan": "DP #1 - LCS-2610-0042",
+            "memo": "DP #1 - LCS-2610-0042",
+            "saldo_running": 64730000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000001",
+            "je_id": "e1e00000-0000-4000-8000-000000000086"
+          },
+          {
+            "tanggal": "2026-10-06",
+            "nomor_je": "JE-202610-012",
+            "debit": 2850000,
+            "kredit": 0,
+            "keterangan": "Pelunasan - LCS-2609-0038",
+            "memo": "Pelunasan - LCS-2609-0038",
+            "saldo_running": 67580000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000015",
+            "je_id": "e1e00000-0000-4000-8000-000000000087"
+          },
+          {
+            "tanggal": "2026-10-08",
+            "nomor_je": "JE-202610-016",
+            "debit": 1650000,
+            "kredit": 0,
+            "keterangan": "Pelunasan - LCS-2609-0031",
+            "memo": "Pelunasan - LCS-2609-0031",
+            "saldo_running": 69230000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000004",
+            "je_id": "e1e00000-0000-4000-8000-000000000091"
+          },
+          {
+            "tanggal": "2026-10-12",
+            "nomor_je": "JE-202610-024",
+            "debit": 0,
+            "kredit": 2180000,
+            "keterangan": "Pembelian Bahan Baku – Toko Listrik Terang",
+            "memo": "Pembelian Bahan Baku – Toko Listrik Terang",
+            "saldo_running": 67050000,
+            "source_type": "purchase",
+            "source_id": "ab400000-0000-4000-8000-000000000003",
+            "je_id": "e1e00000-0000-4000-8000-000000000099"
+          },
+          {
+            "tanggal": "2026-10-13",
+            "nomor_je": "JE-202610-025",
+            "debit": 4000000,
+            "kredit": 0,
+            "keterangan": "DP #1 - LCS-2610-0056",
+            "memo": "DP #1 - LCS-2610-0056",
+            "saldo_running": 71050000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000013",
+            "je_id": "e1e00000-0000-4000-8000-000000000100"
+          },
+          {
+            "tanggal": "2026-10-14",
+            "nomor_je": "JE-202610-027",
+            "debit": 10785000,
+            "kredit": 0,
+            "keterangan": "Pelunasan - LCS-2607-0012",
+            "memo": "Pelunasan - LCS-2607-0012",
+            "saldo_running": 81835000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000006",
+            "je_id": "e1e00000-0000-4000-8000-000000000102"
+          },
+          {
+            "tanggal": "2026-10-17",
+            "nomor_je": "JE-202610-036",
+            "debit": 3250000,
+            "kredit": 0,
+            "keterangan": "Lunas - LCS-2610-0058",
+            "memo": "Lunas - LCS-2610-0058",
+            "saldo_running": 85085000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000016",
+            "je_id": "e1e00000-0000-4000-8000-000000000111"
+          },
+          {
+            "tanggal": "2026-10-19",
+            "nomor_je": "JE-202610-038",
+            "debit": 0,
+            "kredit": 3475000,
+            "keterangan": "Pembelian Bahan Baku – PT Media Grafika Nusantara",
+            "memo": "Pembelian Bahan Baku – PT Media Grafika Nusantara",
+            "saldo_running": 81610000,
+            "source_type": "purchase",
+            "source_id": "ab400000-0000-4000-8000-000000000004",
+            "je_id": "e1e00000-0000-4000-8000-000000000113"
+          },
+          {
+            "tanggal": "2026-10-19",
+            "nomor_je": "JE-202610-039",
+            "debit": 2250000,
+            "kredit": 0,
+            "keterangan": "Pelunasan - LCS-2605-0017",
+            "memo": "Pelunasan - LCS-2605-0017",
+            "saldo_running": 83860000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000802",
+            "je_id": "e1e00000-0000-4000-8000-000000000114"
+          },
+          {
+            "tanggal": "2026-10-20",
+            "nomor_je": "JE-202610-042",
+            "debit": 0,
+            "kredit": 6800000,
+            "keterangan": "Bayar Hutang – UD Logam Jaya Madiun",
+            "memo": "Bayar Hutang – UD Logam Jaya Madiun",
+            "saldo_running": 77060000,
+            "source_type": "hutang_payment",
+            "source_id": "ab500000-0000-4000-8000-000000000001",
+            "je_id": "e1e00000-0000-4000-8000-000000000117"
+          },
+          {
+            "tanggal": "2026-10-21",
+            "nomor_je": "JE-202610-044",
+            "debit": 3225000,
+            "kredit": 0,
+            "keterangan": "Pelunasan - LCS-2610-0042",
+            "memo": "Pelunasan - LCS-2610-0042",
+            "saldo_running": 80285000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000002",
+            "je_id": "e1e00000-0000-4000-8000-000000000119"
+          },
+          {
+            "tanggal": "2026-10-23",
+            "nomor_je": "JE-202610-048",
+            "debit": 3500000,
+            "kredit": 0,
+            "keterangan": "DP #1 - LCS-2610-0063",
+            "memo": "DP #1 - LCS-2610-0063",
+            "saldo_running": 83785000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000021",
+            "je_id": "e1e00000-0000-4000-8000-000000000123"
+          },
+          {
+            "tanggal": "2026-10-25",
+            "nomor_je": "JE-202610-053",
+            "debit": 3000000,
+            "kredit": 0,
+            "keterangan": "Masuk dari Kas Kecil",
+            "memo": "Setor tunai ke BCA",
+            "saldo_running": 86785000,
+            "source_type": "transfer",
+            "source_id": "ab300000-0000-4000-8000-000000000031",
+            "je_id": "e1e00000-0000-4000-8000-000000000128"
+          },
+          {
+            "tanggal": "2026-10-26",
+            "nomor_je": "JE-202610-055",
+            "debit": 7050000,
+            "kredit": 0,
+            "keterangan": "Pelunasan - LCS-2608-0024",
+            "memo": "Pelunasan - LCS-2608-0024",
+            "saldo_running": 93835000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000020",
+            "je_id": "e1e00000-0000-4000-8000-000000000130"
+          },
+          {
+            "tanggal": "2026-10-28",
+            "nomor_je": "JE-202610-063",
+            "debit": 0,
+            "kredit": 10000000,
+            "keterangan": "Prive pemilik Oktober 2026",
+            "memo": "Prive pemilik Oktober 2026",
+            "saldo_running": 83835000,
+            "source_type": "manual",
+            "source_id": null,
+            "je_id": "e1e00000-0000-4000-8000-000000000138"
+          },
+          {
+            "tanggal": "2026-10-30",
+            "nomor_je": "JE-202610-068",
+            "debit": 2950000,
+            "kredit": 0,
+            "keterangan": "Pelunasan - LCS-2610-0061",
+            "memo": "Pelunasan - LCS-2610-0061",
+            "saldo_running": 86785000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000018",
+            "je_id": "e1e00000-0000-4000-8000-000000000143"
+          },
+          {
+            "tanggal": "2026-10-31",
+            "nomor_je": "JE-202610-071",
+            "debit": 0,
+            "kredit": 25000,
+            "keterangan": "Biaya admin rekening BCA Oktober",
+            "memo": "Biaya admin rekening BCA Oktober",
+            "saldo_running": 86760000,
+            "source_type": "manual",
+            "source_id": null,
+            "je_id": "e1e00000-0000-4000-8000-000000000146"
+          }
+        ],
+        "saldo_akhir": 86760000,
+        "total_debit": 51735000,
+        "total_kredit": 62450000
+      },
+      {
+        "coa": {
+          "id": "c0a00000-0000-4000-8000-000000011103",
+          "kode": "1-1103",
+          "nama": "Bank BRI",
+          "tipe": "asset",
+          "normal_balance": "debit"
+        },
+        "period": {
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        },
+        "saldo_awal": 20700000,
+        "transaksi": [
+          {
+            "tanggal": "2026-10-10",
+            "nomor_je": "JE-202610-021",
+            "debit": 2200000,
+            "kredit": 0,
+            "keterangan": "Lunas - LCS-2610-0051",
+            "memo": "Lunas - LCS-2610-0051",
+            "saldo_running": 22900000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000010",
+            "je_id": "e1e00000-0000-4000-8000-000000000096"
+          },
+          {
+            "tanggal": "2026-10-27",
+            "nomor_je": "JE-202610-058",
+            "debit": 5250000,
+            "kredit": 0,
+            "keterangan": "Pelunasan - LCS-2610-0047",
+            "memo": "Pelunasan - LCS-2610-0047",
+            "saldo_running": 28150000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000009",
+            "je_id": "e1e00000-0000-4000-8000-000000000133"
+          },
+          {
+            "tanggal": "2026-10-30",
+            "nomor_je": "JE-202610-067",
+            "debit": 5000000,
+            "kredit": 0,
+            "keterangan": "DP #1 - LCS-2610-0068",
+            "memo": "DP #1 - LCS-2610-0068",
+            "saldo_running": 33150000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000023",
+            "je_id": "e1e00000-0000-4000-8000-000000000142"
+          },
+          {
+            "tanggal": "2026-10-31",
+            "nomor_je": "JE-202610-072",
+            "debit": 0,
+            "kredit": 15000,
+            "keterangan": "Biaya admin rekening BRI Oktober",
+            "memo": "Biaya admin rekening BRI Oktober",
+            "saldo_running": 33135000,
+            "source_type": "manual",
+            "source_id": null,
+            "je_id": "e1e00000-0000-4000-8000-000000000147"
+          }
+        ],
+        "saldo_akhir": 33135000,
+        "total_debit": 12450000,
+        "total_kredit": 15000
+      },
+      {
+        "coa": {
+          "id": "c0a00000-0000-4000-8000-000000011200",
+          "kode": "1-1200",
+          "nama": "Piutang Usaha",
+          "tipe": "asset",
+          "normal_balance": "debit"
+        },
+        "period": {
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        },
+        "saldo_awal": 2250000,
+        "transaksi": [
+          {
+            "tanggal": "2026-10-15",
+            "nomor_je": "JE-202610-031",
+            "debit": 287000,
+            "kredit": 0,
+            "keterangan": "PPN 12% — LCS-2607-0012",
+            "memo": "PPN 12% — LCS-2607-0012",
+            "saldo_running": 2537000,
+            "source_type": "order_ppn",
+            "source_id": "00000000-0000-4000-8000-000000000903",
+            "je_id": "e1e00000-0000-4000-8000-000000000106"
+          },
+          {
+            "tanggal": "2026-10-19",
+            "nomor_je": "JE-202610-039",
+            "debit": 0,
+            "kredit": 2250000,
+            "keterangan": "Pelunasan - LCS-2605-0017",
+            "memo": "Pelunasan - LCS-2605-0017",
+            "saldo_running": 287000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000802",
+            "je_id": "e1e00000-0000-4000-8000-000000000114"
+          },
+          {
+            "tanggal": "2026-10-29",
+            "nomor_je": "JE-202610-064",
+            "debit": 4050000,
+            "kredit": 0,
+            "keterangan": "Pengakuan Pendapatan — LCS-2610-0056",
+            "memo": "Pengakuan Pendapatan — LCS-2610-0056",
+            "saldo_running": 4337000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000908",
+            "je_id": "e1e00000-0000-4000-8000-000000000139"
+          }
+        ],
+        "saldo_akhir": 4337000,
+        "total_debit": 4337000,
+        "total_kredit": 2250000
+      },
+      {
+        "coa": {
+          "id": "c0a00000-0000-4000-8000-000000011300",
+          "kode": "1-1300",
+          "nama": "Persediaan Bahan Baku",
+          "tipe": "asset",
+          "normal_balance": "debit"
+        },
+        "period": {
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        },
+        "saldo_awal": 30650000,
+        "transaksi": [
+          {
+            "tanggal": "2026-10-03",
+            "nomor_je": "JE-202610-005",
+            "debit": 9570000,
+            "kredit": 0,
+            "keterangan": "Pembelian Bahan Baku – CV Sinar Akrilik Surabaya",
+            "memo": "Pembelian Bahan Baku – CV Sinar Akrilik Surabaya",
+            "saldo_running": 40220000,
+            "source_type": "purchase",
+            "source_id": "ab400000-0000-4000-8000-000000000001",
+            "je_id": "e1e00000-0000-4000-8000-000000000080"
+          },
+          {
+            "tanggal": "2026-10-03",
+            "nomor_je": "JE-202610-007",
+            "debit": 0,
+            "kredit": 301636,
+            "keterangan": "HPP Penjualan — LCS-2610-0045",
+            "memo": "HPP Penjualan — LCS-2610-0045",
+            "saldo_running": 39918364,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000904",
+            "je_id": "e1e00000-0000-4000-8000-000000000082"
+          },
+          {
+            "tanggal": "2026-10-07",
+            "nomor_je": "JE-202610-014",
+            "debit": 0,
+            "kredit": 1645609,
+            "keterangan": "HPP Penjualan — LCS-2609-0038",
+            "memo": "HPP Penjualan — LCS-2609-0038",
+            "saldo_running": 38272755,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000909",
+            "je_id": "e1e00000-0000-4000-8000-000000000089"
+          },
+          {
+            "tanggal": "2026-10-07",
+            "nomor_je": "JE-202610-015",
+            "debit": 3825000,
+            "kredit": 0,
+            "keterangan": "Pembelian Kredit (Bahan Baku) – UD Logam Jaya Madiun",
+            "memo": "Pembelian Kredit (Bahan Baku) – UD Logam Jaya Madiun",
+            "saldo_running": 42097755,
+            "source_type": "purchase",
+            "source_id": "ab400000-0000-4000-8000-000000000002",
+            "je_id": "e1e00000-0000-4000-8000-000000000090"
+          },
+          {
+            "tanggal": "2026-10-09",
+            "nomor_je": "JE-202610-019",
+            "debit": 0,
+            "kredit": 570115,
+            "keterangan": "HPP Penjualan — LCS-2609-0031",
+            "memo": "HPP Penjualan — LCS-2609-0031",
+            "saldo_running": 41527640,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000902",
+            "je_id": "e1e00000-0000-4000-8000-000000000094"
+          },
+          {
+            "tanggal": "2026-10-12",
+            "nomor_je": "JE-202610-024",
+            "debit": 2180000,
+            "kredit": 0,
+            "keterangan": "Pembelian Bahan Baku – Toko Listrik Terang",
+            "memo": "Pembelian Bahan Baku – Toko Listrik Terang",
+            "saldo_running": 43707640,
+            "source_type": "purchase",
+            "source_id": "ab400000-0000-4000-8000-000000000003",
+            "je_id": "e1e00000-0000-4000-8000-000000000099"
+          },
+          {
+            "tanggal": "2026-10-15",
+            "nomor_je": "JE-202610-030",
+            "debit": 0,
+            "kredit": 3609600,
+            "keterangan": "HPP Penjualan — LCS-2607-0012",
+            "memo": "HPP Penjualan — LCS-2607-0012",
+            "saldo_running": 40098040,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000903",
+            "je_id": "e1e00000-0000-4000-8000-000000000105"
+          },
+          {
+            "tanggal": "2026-10-16",
+            "nomor_je": "JE-202610-035",
+            "debit": 0,
+            "kredit": 303820,
+            "keterangan": "HPP Penjualan — LCS-2610-0051",
+            "memo": "HPP Penjualan — LCS-2610-0051",
+            "saldo_running": 39794220,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000906",
+            "je_id": "e1e00000-0000-4000-8000-000000000110"
+          },
+          {
+            "tanggal": "2026-10-19",
+            "nomor_je": "JE-202610-038",
+            "debit": 3475000,
+            "kredit": 0,
+            "keterangan": "Pembelian Bahan Baku – PT Media Grafika Nusantara",
+            "memo": "Pembelian Bahan Baku – PT Media Grafika Nusantara",
+            "saldo_running": 43269220,
+            "source_type": "purchase",
+            "source_id": "ab400000-0000-4000-8000-000000000004",
+            "je_id": "e1e00000-0000-4000-8000-000000000113"
+          },
+          {
+            "tanggal": "2026-10-20",
+            "nomor_je": "JE-202610-041",
+            "debit": 0,
+            "kredit": 520773,
+            "keterangan": "HPP Penjualan — LCS-2610-0058",
+            "memo": "HPP Penjualan — LCS-2610-0058",
+            "saldo_running": 42748447,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000910",
+            "je_id": "e1e00000-0000-4000-8000-000000000116"
+          },
+          {
+            "tanggal": "2026-10-22",
+            "nomor_je": "JE-202610-046",
+            "debit": 0,
+            "kredit": 1704805,
+            "keterangan": "HPP Penjualan — LCS-2610-0042",
+            "memo": "HPP Penjualan — LCS-2610-0042",
+            "saldo_running": 41043642,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000901",
+            "je_id": "e1e00000-0000-4000-8000-000000000121"
+          },
+          {
+            "tanggal": "2026-10-23",
+            "nomor_je": "JE-202610-049",
+            "debit": 4450000,
+            "kredit": 0,
+            "keterangan": "Pembelian Kredit (Bahan Baku) – CV Sinar Akrilik Surabaya",
+            "memo": "Pembelian Kredit (Bahan Baku) – CV Sinar Akrilik Surabaya",
+            "saldo_running": 45493642,
+            "source_type": "purchase",
+            "source_id": "ab400000-0000-4000-8000-000000000006",
+            "je_id": "e1e00000-0000-4000-8000-000000000124"
+          },
+          {
+            "tanggal": "2026-10-24",
+            "nomor_je": "JE-202610-052",
+            "debit": 0,
+            "kredit": 677343,
+            "keterangan": "HPP Penjualan — LCS-2610-0053",
+            "memo": "HPP Penjualan — LCS-2610-0053",
+            "saldo_running": 44816299,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000907",
+            "je_id": "e1e00000-0000-4000-8000-000000000127"
+          },
+          {
+            "tanggal": "2026-10-27",
+            "nomor_je": "JE-202610-057",
+            "debit": 0,
+            "kredit": 3924414,
+            "keterangan": "HPP Penjualan — LCS-2608-0024",
+            "memo": "HPP Penjualan — LCS-2608-0024",
+            "saldo_running": 40891885,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000912",
+            "je_id": "e1e00000-0000-4000-8000-000000000132"
+          },
+          {
+            "tanggal": "2026-10-28",
+            "nomor_je": "JE-202610-060",
+            "debit": 0,
+            "kredit": 2380000,
+            "keterangan": "HPP Penjualan — LCS-2610-0047",
+            "memo": "HPP Penjualan — LCS-2610-0047",
+            "saldo_running": 38511885,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000905",
+            "je_id": "e1e00000-0000-4000-8000-000000000135"
+          },
+          {
+            "tanggal": "2026-10-29",
+            "nomor_je": "JE-202610-065",
+            "debit": 0,
+            "kredit": 1840153,
+            "keterangan": "HPP Penjualan — LCS-2610-0056",
+            "memo": "HPP Penjualan — LCS-2610-0056",
+            "saldo_running": 36671732,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000908",
+            "je_id": "e1e00000-0000-4000-8000-000000000140"
+          },
+          {
+            "tanggal": "2026-10-30",
+            "nomor_je": "JE-202610-070",
+            "debit": 0,
+            "kredit": 1354686,
+            "keterangan": "HPP Penjualan — LCS-2610-0061",
+            "memo": "HPP Penjualan — LCS-2610-0061",
+            "saldo_running": 35317046,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000911",
+            "je_id": "e1e00000-0000-4000-8000-000000000145"
+          }
+        ],
+        "saldo_akhir": 35317046,
+        "total_debit": 23500000,
+        "total_kredit": 18832954
+      },
+      {
+        "coa": {
+          "id": "c0a00000-0000-4000-8000-000000011400",
+          "kode": "1-1400",
+          "nama": "Kredit Pajak PPh 23",
+          "tipe": "asset",
+          "normal_balance": "debit"
+        },
+        "period": {
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        },
+        "saldo_awal": 0,
+        "transaksi": [
+          {
+            "tanggal": "2026-10-15",
+            "nomor_je": "JE-202610-032",
+            "debit": 287000,
+            "kredit": 0,
+            "keterangan": "PPh 23 2% — LCS-2607-0012",
+            "memo": "PPh 23 2% — LCS-2607-0012",
+            "saldo_running": 287000,
+            "source_type": "order_pph",
+            "source_id": "00000000-0000-4000-8000-000000000903",
+            "je_id": "e1e00000-0000-4000-8000-000000000107"
+          }
+        ],
+        "saldo_akhir": 287000,
+        "total_debit": 287000,
+        "total_kredit": 0
+      },
+      {
+        "coa": {
+          "id": "c0a00000-0000-4000-8000-000000011500",
+          "kode": "1-1500",
+          "nama": "Piutang Kasbon Karyawan",
+          "tipe": "asset",
+          "normal_balance": "debit"
+        },
+        "period": {
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        },
+        "saldo_awal": 500000,
+        "transaksi": [
+          {
+            "tanggal": "2026-10-09",
+            "nomor_je": "JE-202610-020",
+            "debit": 1000000,
+            "kredit": 0,
+            "keterangan": "Pencairan kasbon Andi Saputra",
+            "memo": "Pencairan kasbon Andi Saputra",
+            "saldo_running": 1500000,
+            "source_type": "employee_loan",
+            "source_id": "ab200000-0000-4000-8000-000000000010",
+            "je_id": "e1e00000-0000-4000-8000-000000000095"
+          },
+          {
+            "tanggal": "2026-10-31",
+            "nomor_je": "JE-202610-073",
+            "debit": 0,
+            "kredit": 750000,
+            "keterangan": "Payroll bulanan 2026-10-01 s/d 2026-10-31",
+            "memo": "Payroll bulanan 2026-10-01 s/d 2026-10-31",
+            "saldo_running": 750000,
+            "source_type": "payroll",
+            "source_id": "ab100000-0000-4000-8000-000000000010",
+            "je_id": "e1e00000-0000-4000-8000-000000000148"
+          }
+        ],
+        "saldo_akhir": 750000,
+        "total_debit": 1000000,
+        "total_kredit": 750000
+      },
+      {
+        "coa": {
+          "id": "c0a00000-0000-4000-8000-000000021001",
+          "kode": "2-1001",
+          "nama": "Uang Muka Customer",
+          "tipe": "liability",
+          "normal_balance": "kredit"
+        },
+        "period": {
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        },
+        "saldo_awal": 16750000,
+        "transaksi": [
+          {
+            "tanggal": "2026-10-02",
+            "nomor_je": "JE-202610-003",
+            "debit": 0,
+            "kredit": 4000000,
+            "keterangan": "DP #1 - LCS-2610-0047",
+            "memo": "DP #1 - LCS-2610-0047",
+            "saldo_running": 20750000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000008",
+            "je_id": "e1e00000-0000-4000-8000-000000000078"
+          },
+          {
+            "tanggal": "2026-10-03",
+            "nomor_je": "JE-202610-004",
+            "debit": 0,
+            "kredit": 1600000,
+            "keterangan": "Lunas - LCS-2610-0045",
+            "memo": "Lunas - LCS-2610-0045",
+            "saldo_running": 22350000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000007",
+            "je_id": "e1e00000-0000-4000-8000-000000000079"
+          },
+          {
+            "tanggal": "2026-10-03",
+            "nomor_je": "JE-202610-006",
+            "debit": 1600000,
+            "kredit": 0,
+            "keterangan": "Pengakuan Pendapatan — LCS-2610-0045",
+            "memo": "Pengakuan Pendapatan — LCS-2610-0045",
+            "saldo_running": 20750000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000904",
+            "je_id": "e1e00000-0000-4000-8000-000000000081"
+          },
+          {
+            "tanggal": "2026-10-05",
+            "nomor_je": "JE-202610-011",
+            "debit": 0,
+            "kredit": 3225000,
+            "keterangan": "DP #1 - LCS-2610-0042",
+            "memo": "DP #1 - LCS-2610-0042",
+            "saldo_running": 23975000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000001",
+            "je_id": "e1e00000-0000-4000-8000-000000000086"
+          },
+          {
+            "tanggal": "2026-10-06",
+            "nomor_je": "JE-202610-012",
+            "debit": 0,
+            "kredit": 2850000,
+            "keterangan": "Pelunasan - LCS-2609-0038",
+            "memo": "Pelunasan - LCS-2609-0038",
+            "saldo_running": 26825000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000015",
+            "je_id": "e1e00000-0000-4000-8000-000000000087"
+          },
+          {
+            "tanggal": "2026-10-07",
+            "nomor_je": "JE-202610-013",
+            "debit": 4850000,
+            "kredit": 0,
+            "keterangan": "Pengakuan Pendapatan — LCS-2609-0038",
+            "memo": "Pengakuan Pendapatan — LCS-2609-0038",
+            "saldo_running": 21975000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000909",
+            "je_id": "e1e00000-0000-4000-8000-000000000088"
+          },
+          {
+            "tanggal": "2026-10-08",
+            "nomor_je": "JE-202610-016",
+            "debit": 0,
+            "kredit": 1650000,
+            "keterangan": "Pelunasan - LCS-2609-0031",
+            "memo": "Pelunasan - LCS-2609-0031",
+            "saldo_running": 23625000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000004",
+            "je_id": "e1e00000-0000-4000-8000-000000000091"
+          },
+          {
+            "tanggal": "2026-10-09",
+            "nomor_je": "JE-202610-018",
+            "debit": 3150000,
+            "kredit": 0,
+            "keterangan": "Pengakuan Pendapatan — LCS-2609-0031",
+            "memo": "Pengakuan Pendapatan — LCS-2609-0031",
+            "saldo_running": 20475000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000902",
+            "je_id": "e1e00000-0000-4000-8000-000000000093"
+          },
+          {
+            "tanggal": "2026-10-10",
+            "nomor_je": "JE-202610-021",
+            "debit": 0,
+            "kredit": 2200000,
+            "keterangan": "Lunas - LCS-2610-0051",
+            "memo": "Lunas - LCS-2610-0051",
+            "saldo_running": 22675000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000010",
+            "je_id": "e1e00000-0000-4000-8000-000000000096"
+          },
+          {
+            "tanggal": "2026-10-12",
+            "nomor_je": "JE-202610-023",
+            "debit": 0,
+            "kredit": 1500000,
+            "keterangan": "DP #1 - LCS-2610-0053",
+            "memo": "DP #1 - LCS-2610-0053",
+            "saldo_running": 24175000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000011",
+            "je_id": "e1e00000-0000-4000-8000-000000000098"
+          },
+          {
+            "tanggal": "2026-10-13",
+            "nomor_je": "JE-202610-025",
+            "debit": 0,
+            "kredit": 4000000,
+            "keterangan": "DP #1 - LCS-2610-0056",
+            "memo": "DP #1 - LCS-2610-0056",
+            "saldo_running": 28175000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000013",
+            "je_id": "e1e00000-0000-4000-8000-000000000100"
+          },
+          {
+            "tanggal": "2026-10-14",
+            "nomor_je": "JE-202610-027",
+            "debit": 0,
+            "kredit": 10785000,
+            "keterangan": "Pelunasan - LCS-2607-0012",
+            "memo": "Pelunasan - LCS-2607-0012",
+            "saldo_running": 38960000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000006",
+            "je_id": "e1e00000-0000-4000-8000-000000000102"
+          },
+          {
+            "tanggal": "2026-10-15",
+            "nomor_je": "JE-202610-028",
+            "debit": 0,
+            "kredit": 3000000,
+            "keterangan": "DP #1 - LCS-2610-0061",
+            "memo": "DP #1 - LCS-2610-0061",
+            "saldo_running": 41960000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000017",
+            "je_id": "e1e00000-0000-4000-8000-000000000103"
+          },
+          {
+            "tanggal": "2026-10-15",
+            "nomor_je": "JE-202610-029",
+            "debit": 14350000,
+            "kredit": 0,
+            "keterangan": "Pengakuan Pendapatan — LCS-2607-0012",
+            "memo": "Pengakuan Pendapatan — LCS-2607-0012",
+            "saldo_running": 27610000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000903",
+            "je_id": "e1e00000-0000-4000-8000-000000000104"
+          },
+          {
+            "tanggal": "2026-10-15",
+            "nomor_je": "JE-202610-031",
+            "debit": 1435000,
+            "kredit": 0,
+            "keterangan": "PPN 12% — LCS-2607-0012",
+            "memo": "PPN 12% — LCS-2607-0012",
+            "saldo_running": 26175000,
+            "source_type": "order_ppn",
+            "source_id": "00000000-0000-4000-8000-000000000903",
+            "je_id": "e1e00000-0000-4000-8000-000000000106"
+          },
+          {
+            "tanggal": "2026-10-15",
+            "nomor_je": "JE-202610-032",
+            "debit": 0,
+            "kredit": 287000,
+            "keterangan": "PPh 23 2% — LCS-2607-0012",
+            "memo": "PPh 23 2% — LCS-2607-0012",
+            "saldo_running": 26462000,
+            "source_type": "order_pph",
+            "source_id": "00000000-0000-4000-8000-000000000903",
+            "je_id": "e1e00000-0000-4000-8000-000000000107"
+          },
+          {
+            "tanggal": "2026-10-16",
+            "nomor_je": "JE-202610-034",
+            "debit": 2200000,
+            "kredit": 0,
+            "keterangan": "Pengakuan Pendapatan — LCS-2610-0051",
+            "memo": "Pengakuan Pendapatan — LCS-2610-0051",
+            "saldo_running": 24262000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000906",
+            "je_id": "e1e00000-0000-4000-8000-000000000109"
+          },
+          {
+            "tanggal": "2026-10-17",
+            "nomor_je": "JE-202610-036",
+            "debit": 0,
+            "kredit": 3250000,
+            "keterangan": "Lunas - LCS-2610-0058",
+            "memo": "Lunas - LCS-2610-0058",
+            "saldo_running": 27512000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000016",
+            "je_id": "e1e00000-0000-4000-8000-000000000111"
+          },
+          {
+            "tanggal": "2026-10-20",
+            "nomor_je": "JE-202610-040",
+            "debit": 3250000,
+            "kredit": 0,
+            "keterangan": "Pengakuan Pendapatan — LCS-2610-0058",
+            "memo": "Pengakuan Pendapatan — LCS-2610-0058",
+            "saldo_running": 24262000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000910",
+            "je_id": "e1e00000-0000-4000-8000-000000000115"
+          },
+          {
+            "tanggal": "2026-10-21",
+            "nomor_je": "JE-202610-044",
+            "debit": 0,
+            "kredit": 3225000,
+            "keterangan": "Pelunasan - LCS-2610-0042",
+            "memo": "Pelunasan - LCS-2610-0042",
+            "saldo_running": 27487000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000002",
+            "je_id": "e1e00000-0000-4000-8000-000000000119"
+          },
+          {
+            "tanggal": "2026-10-22",
+            "nomor_je": "JE-202610-045",
+            "debit": 6450000,
+            "kredit": 0,
+            "keterangan": "Pengakuan Pendapatan — LCS-2610-0042",
+            "memo": "Pengakuan Pendapatan — LCS-2610-0042",
+            "saldo_running": 21037000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000901",
+            "je_id": "e1e00000-0000-4000-8000-000000000120"
+          },
+          {
+            "tanggal": "2026-10-23",
+            "nomor_je": "JE-202610-048",
+            "debit": 0,
+            "kredit": 3500000,
+            "keterangan": "DP #1 - LCS-2610-0063",
+            "memo": "DP #1 - LCS-2610-0063",
+            "saldo_running": 24537000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000021",
+            "je_id": "e1e00000-0000-4000-8000-000000000123"
+          },
+          {
+            "tanggal": "2026-10-24",
+            "nomor_je": "JE-202610-050",
+            "debit": 0,
+            "kredit": 1650000,
+            "keterangan": "Pelunasan - LCS-2610-0053",
+            "memo": "Pelunasan - LCS-2610-0053",
+            "saldo_running": 26187000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000012",
+            "je_id": "e1e00000-0000-4000-8000-000000000125"
+          },
+          {
+            "tanggal": "2026-10-24",
+            "nomor_je": "JE-202610-051",
+            "debit": 3150000,
+            "kredit": 0,
+            "keterangan": "Pengakuan Pendapatan — LCS-2610-0053",
+            "memo": "Pengakuan Pendapatan — LCS-2610-0053",
+            "saldo_running": 23037000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000907",
+            "je_id": "e1e00000-0000-4000-8000-000000000126"
+          },
+          {
+            "tanggal": "2026-10-26",
+            "nomor_je": "JE-202610-055",
+            "debit": 0,
+            "kredit": 7050000,
+            "keterangan": "Pelunasan - LCS-2608-0024",
+            "memo": "Pelunasan - LCS-2608-0024",
+            "saldo_running": 30087000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000020",
+            "je_id": "e1e00000-0000-4000-8000-000000000130"
+          },
+          {
+            "tanggal": "2026-10-27",
+            "nomor_je": "JE-202610-056",
+            "debit": 14050000,
+            "kredit": 0,
+            "keterangan": "Pengakuan Pendapatan — LCS-2608-0024",
+            "memo": "Pengakuan Pendapatan — LCS-2608-0024",
+            "saldo_running": 16037000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000912",
+            "je_id": "e1e00000-0000-4000-8000-000000000131"
+          },
+          {
+            "tanggal": "2026-10-27",
+            "nomor_je": "JE-202610-058",
+            "debit": 0,
+            "kredit": 5250000,
+            "keterangan": "Pelunasan - LCS-2610-0047",
+            "memo": "Pelunasan - LCS-2610-0047",
+            "saldo_running": 21287000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000009",
+            "je_id": "e1e00000-0000-4000-8000-000000000133"
+          },
+          {
+            "tanggal": "2026-10-28",
+            "nomor_je": "JE-202610-059",
+            "debit": 9250000,
+            "kredit": 0,
+            "keterangan": "Pengakuan Pendapatan — LCS-2610-0047",
+            "memo": "Pengakuan Pendapatan — LCS-2610-0047",
+            "saldo_running": 12037000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000905",
+            "je_id": "e1e00000-0000-4000-8000-000000000134"
+          },
+          {
+            "tanggal": "2026-10-28",
+            "nomor_je": "JE-202610-062",
+            "debit": 0,
+            "kredit": 1200000,
+            "keterangan": "DP #1 - LCS-2610-0066",
+            "memo": "DP #1 - LCS-2610-0066",
+            "saldo_running": 13237000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000022",
+            "je_id": "e1e00000-0000-4000-8000-000000000137"
+          },
+          {
+            "tanggal": "2026-10-29",
+            "nomor_je": "JE-202610-064",
+            "debit": 4000000,
+            "kredit": 0,
+            "keterangan": "Pengakuan Pendapatan — LCS-2610-0056",
+            "memo": "Pengakuan Pendapatan — LCS-2610-0056",
+            "saldo_running": 9237000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000908",
+            "je_id": "e1e00000-0000-4000-8000-000000000139"
+          },
+          {
+            "tanggal": "2026-10-30",
+            "nomor_je": "JE-202610-067",
+            "debit": 0,
+            "kredit": 5000000,
+            "keterangan": "DP #1 - LCS-2610-0068",
+            "memo": "DP #1 - LCS-2610-0068",
+            "saldo_running": 14237000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000023",
+            "je_id": "e1e00000-0000-4000-8000-000000000142"
+          },
+          {
+            "tanggal": "2026-10-30",
+            "nomor_je": "JE-202610-068",
+            "debit": 0,
+            "kredit": 2950000,
+            "keterangan": "Pelunasan - LCS-2610-0061",
+            "memo": "Pelunasan - LCS-2610-0061",
+            "saldo_running": 17187000,
+            "source_type": "order_payment",
+            "source_id": "9a900000-0000-4000-8000-000000000018",
+            "je_id": "e1e00000-0000-4000-8000-000000000143"
+          },
+          {
+            "tanggal": "2026-10-30",
+            "nomor_je": "JE-202610-069",
+            "debit": 5950000,
+            "kredit": 0,
+            "keterangan": "Pengakuan Pendapatan — LCS-2610-0061",
+            "memo": "Pengakuan Pendapatan — LCS-2610-0061",
+            "saldo_running": 11237000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000911",
+            "je_id": "e1e00000-0000-4000-8000-000000000144"
+          }
+        ],
+        "saldo_akhir": 11237000,
+        "total_debit": 73685000,
+        "total_kredit": 68172000
+      },
+      {
+        "coa": {
+          "id": "c0a00000-0000-4000-8000-000000021002",
+          "kode": "2-1002",
+          "nama": "Hutang Usaha",
+          "tipe": "liability",
+          "normal_balance": "kredit"
+        },
+        "period": {
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        },
+        "saldo_awal": 6500000,
+        "transaksi": [
+          {
+            "tanggal": "2026-10-07",
+            "nomor_je": "JE-202610-015",
+            "debit": 0,
+            "kredit": 3825000,
+            "keterangan": "Pembelian Kredit (Bahan Baku) – UD Logam Jaya Madiun",
+            "memo": "Pembelian Kredit (Bahan Baku) – UD Logam Jaya Madiun",
+            "saldo_running": 10325000,
+            "source_type": "purchase",
+            "source_id": "ab400000-0000-4000-8000-000000000002",
+            "je_id": "e1e00000-0000-4000-8000-000000000090"
+          },
+          {
+            "tanggal": "2026-10-20",
+            "nomor_je": "JE-202610-042",
+            "debit": 6800000,
+            "kredit": 0,
+            "keterangan": "Bayar Hutang – UD Logam Jaya Madiun",
+            "memo": "Bayar Hutang – UD Logam Jaya Madiun",
+            "saldo_running": 3525000,
+            "source_type": "hutang_payment",
+            "source_id": "ab500000-0000-4000-8000-000000000001",
+            "je_id": "e1e00000-0000-4000-8000-000000000117"
+          },
+          {
+            "tanggal": "2026-10-23",
+            "nomor_je": "JE-202610-049",
+            "debit": 0,
+            "kredit": 4450000,
+            "keterangan": "Pembelian Kredit (Bahan Baku) – CV Sinar Akrilik Surabaya",
+            "memo": "Pembelian Kredit (Bahan Baku) – CV Sinar Akrilik Surabaya",
+            "saldo_running": 7975000,
+            "source_type": "purchase",
+            "source_id": "ab400000-0000-4000-8000-000000000006",
+            "je_id": "e1e00000-0000-4000-8000-000000000124"
+          },
+          {
+            "tanggal": "2026-10-28",
+            "nomor_je": "JE-202610-061",
+            "debit": 0,
+            "kredit": 750000,
+            "keterangan": "Biaya Jasa Vendor — LCS-2610-0047",
+            "memo": "Biaya Jasa Vendor — LCS-2610-0047",
+            "saldo_running": 8725000,
+            "source_type": "order_vendor_jasa",
+            "source_id": "00000000-0000-4000-8000-000000000905",
+            "je_id": "e1e00000-0000-4000-8000-000000000136"
+          }
+        ],
+        "saldo_akhir": 8725000,
+        "total_debit": 6800000,
+        "total_kredit": 9025000
+      },
+      {
+        "coa": {
+          "id": "c0a00000-0000-4000-8000-000000021003",
+          "kode": "2-1003",
+          "nama": "Hutang PPN",
+          "tipe": "liability",
+          "normal_balance": "kredit"
+        },
+        "period": {
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        },
+        "saldo_awal": 0,
+        "transaksi": [
+          {
+            "tanggal": "2026-10-15",
+            "nomor_je": "JE-202610-031",
+            "debit": 0,
+            "kredit": 1722000,
+            "keterangan": "PPN 12% — LCS-2607-0012",
+            "memo": "PPN 12% — LCS-2607-0012",
+            "saldo_running": 1722000,
+            "source_type": "order_ppn",
+            "source_id": "00000000-0000-4000-8000-000000000903",
+            "je_id": "e1e00000-0000-4000-8000-000000000106"
+          }
+        ],
+        "saldo_akhir": 1722000,
+        "total_debit": 0,
+        "total_kredit": 1722000
+      },
+      {
+        "coa": {
+          "id": "c0a00000-0000-4000-8000-000000021004",
+          "kode": "2-1004",
+          "nama": "Hutang Gaji",
+          "tipe": "liability",
+          "normal_balance": "kredit"
+        },
+        "period": {
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        },
+        "saldo_awal": 24600000,
+        "transaksi": [
+          {
+            "tanggal": "2026-10-01",
+            "nomor_je": "JE-202610-001",
+            "debit": 24600000,
+            "kredit": 0,
+            "keterangan": "Pembayaran gaji 2026-09-01 s/d 2026-09-30",
+            "memo": "Pembayaran gaji 2026-09-01 s/d 2026-09-30",
+            "saldo_running": 0,
+            "source_type": "payroll",
+            "source_id": "ab100000-0000-4000-8000-000000000009",
+            "je_id": "e1e00000-0000-4000-8000-000000000076"
+          },
+          {
+            "tanggal": "2026-10-31",
+            "nomor_je": "JE-202610-073",
+            "debit": 0,
+            "kredit": 25050000,
+            "keterangan": "Payroll bulanan 2026-10-01 s/d 2026-10-31",
+            "memo": "Payroll bulanan 2026-10-01 s/d 2026-10-31",
+            "saldo_running": 25050000,
+            "source_type": "payroll",
+            "source_id": "ab100000-0000-4000-8000-000000000010",
+            "je_id": "e1e00000-0000-4000-8000-000000000148"
+          }
+        ],
+        "saldo_akhir": 25050000,
+        "total_debit": 24600000,
+        "total_kredit": 25050000
+      },
+      {
+        "coa": {
+          "id": "c0a00000-0000-4000-8000-000000031001",
+          "kode": "3-1001",
+          "nama": "Modal Pemilik",
+          "tipe": "equity",
+          "normal_balance": "kredit"
+        },
+        "period": {
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        },
+        "saldo_awal": 50000000,
+        "transaksi": [],
+        "saldo_akhir": 50000000,
+        "total_debit": 0,
+        "total_kredit": 0
+      },
+      {
+        "coa": {
+          "id": "c0a00000-0000-4000-8000-000000032001",
+          "kode": "3-2001",
+          "nama": "Prive",
+          "tipe": "equity",
+          "normal_balance": "debit"
+        },
+        "period": {
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        },
+        "saldo_awal": 40000000,
+        "transaksi": [
+          {
+            "tanggal": "2026-10-28",
+            "nomor_je": "JE-202610-063",
+            "debit": 10000000,
+            "kredit": 0,
+            "keterangan": "Prive pemilik Oktober 2026",
+            "memo": "Prive pemilik Oktober 2026",
+            "saldo_running": 50000000,
+            "source_type": "manual",
+            "source_id": null,
+            "je_id": "e1e00000-0000-4000-8000-000000000138"
+          }
+        ],
+        "saldo_akhir": 50000000,
+        "total_debit": 10000000,
+        "total_kredit": 0
+      },
+      {
+        "coa": {
+          "id": "c0a00000-0000-4000-8000-000000033001",
+          "kode": "3-3001",
+          "nama": "Laba Ditahan",
+          "tipe": "equity",
+          "normal_balance": "kredit"
+        },
+        "period": {
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        },
+        "saldo_awal": 18750000,
+        "transaksi": [],
+        "saldo_akhir": 18750000,
+        "total_debit": 0,
+        "total_kredit": 0
+      },
+      {
+        "coa": {
+          "id": "c0a00000-0000-4000-8000-000000041001",
+          "kode": "4-1001",
+          "nama": "Pendapatan Retail",
+          "tipe": "revenue",
+          "normal_balance": "kredit"
+        },
+        "period": {
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        },
+        "saldo_awal": 61600000,
+        "transaksi": [],
+        "saldo_akhir": 61600000,
+        "total_debit": 0,
+        "total_kredit": 0
+      },
+      {
+        "coa": {
+          "id": "c0a00000-0000-4000-8000-000000041002",
+          "kode": "4-1002",
+          "nama": "Pendapatan Project",
+          "tipe": "revenue",
+          "normal_balance": "kredit"
+        },
+        "period": {
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        },
+        "saldo_awal": 116100000,
+        "transaksi": [],
+        "saldo_akhir": 116100000,
+        "total_debit": 0,
+        "total_kredit": 0
+      },
+      {
+        "coa": {
+          "id": "c0a00000-0000-4000-8000-000000041003",
+          "kode": "4-1003",
+          "nama": "Penjualan Produk",
+          "tipe": "revenue",
+          "normal_balance": "kredit"
+        },
+        "period": {
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        },
+        "saldo_awal": 89800000,
+        "transaksi": [
+          {
+            "tanggal": "2026-10-03",
+            "nomor_je": "JE-202610-006",
+            "debit": 0,
+            "kredit": 1450000,
+            "keterangan": "Signage",
+            "memo": "Pengakuan Pendapatan — LCS-2610-0045",
+            "saldo_running": 91250000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000904",
+            "je_id": "e1e00000-0000-4000-8000-000000000081"
+          },
+          {
+            "tanggal": "2026-10-03",
+            "nomor_je": "JE-202610-006",
+            "debit": 0,
+            "kredit": 150000,
+            "keterangan": "Digital Printing",
+            "memo": "Pengakuan Pendapatan — LCS-2610-0045",
+            "saldo_running": 91400000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000904",
+            "je_id": "e1e00000-0000-4000-8000-000000000081"
+          },
+          {
+            "tanggal": "2026-10-07",
+            "nomor_je": "JE-202610-013",
+            "debit": 0,
+            "kredit": 3700000,
+            "keterangan": "Neon Box",
+            "memo": "Pengakuan Pendapatan — LCS-2609-0038",
+            "saldo_running": 95100000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000909",
+            "je_id": "e1e00000-0000-4000-8000-000000000088"
+          },
+          {
+            "tanggal": "2026-10-07",
+            "nomor_je": "JE-202610-013",
+            "debit": 0,
+            "kredit": 500000,
+            "keterangan": "Digital Printing",
+            "memo": "Pengakuan Pendapatan — LCS-2609-0038",
+            "saldo_running": 95600000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000909",
+            "je_id": "e1e00000-0000-4000-8000-000000000088"
+          },
+          {
+            "tanggal": "2026-10-09",
+            "nomor_je": "JE-202610-018",
+            "debit": 0,
+            "kredit": 2850000,
+            "keterangan": "Signage",
+            "memo": "Pengakuan Pendapatan — LCS-2609-0031",
+            "saldo_running": 98450000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000902",
+            "je_id": "e1e00000-0000-4000-8000-000000000093"
+          },
+          {
+            "tanggal": "2026-10-09",
+            "nomor_je": "JE-202610-018",
+            "debit": 0,
+            "kredit": 300000,
+            "keterangan": "Digital Printing",
+            "memo": "Pengakuan Pendapatan — LCS-2609-0031",
+            "saldo_running": 98750000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000902",
+            "je_id": "e1e00000-0000-4000-8000-000000000093"
+          },
+          {
+            "tanggal": "2026-10-15",
+            "nomor_je": "JE-202610-029",
+            "debit": 0,
+            "kredit": 11100000,
+            "keterangan": "Neon Box",
+            "memo": "Pengakuan Pendapatan — LCS-2607-0012",
+            "saldo_running": 109850000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000903",
+            "je_id": "e1e00000-0000-4000-8000-000000000104"
+          },
+          {
+            "tanggal": "2026-10-15",
+            "nomor_je": "JE-202610-029",
+            "debit": 0,
+            "kredit": 2900000,
+            "keterangan": "Signage",
+            "memo": "Pengakuan Pendapatan — LCS-2607-0012",
+            "saldo_running": 112750000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000903",
+            "je_id": "e1e00000-0000-4000-8000-000000000104"
+          },
+          {
+            "tanggal": "2026-10-15",
+            "nomor_je": "JE-202610-029",
+            "debit": 0,
+            "kredit": 350000,
+            "keterangan": "Jasa",
+            "memo": "Pengakuan Pendapatan — LCS-2607-0012",
+            "saldo_running": 113100000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000903",
+            "je_id": "e1e00000-0000-4000-8000-000000000104"
+          },
+          {
+            "tanggal": "2026-10-16",
+            "nomor_je": "JE-202610-034",
+            "debit": 0,
+            "kredit": 1350000,
+            "keterangan": "Nametag",
+            "memo": "Pengakuan Pendapatan — LCS-2610-0051",
+            "saldo_running": 114450000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000906",
+            "je_id": "e1e00000-0000-4000-8000-000000000109"
+          },
+          {
+            "tanggal": "2026-10-16",
+            "nomor_je": "JE-202610-034",
+            "debit": 0,
+            "kredit": 850000,
+            "keterangan": "Akrilik Custom",
+            "memo": "Pengakuan Pendapatan — LCS-2610-0051",
+            "saldo_running": 115300000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000906",
+            "je_id": "e1e00000-0000-4000-8000-000000000109"
+          },
+          {
+            "tanggal": "2026-10-20",
+            "nomor_je": "JE-202610-040",
+            "debit": 0,
+            "kredit": 2900000,
+            "keterangan": "Signage",
+            "memo": "Pengakuan Pendapatan — LCS-2610-0058",
+            "saldo_running": 118200000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000910",
+            "je_id": "e1e00000-0000-4000-8000-000000000115"
+          },
+          {
+            "tanggal": "2026-10-20",
+            "nomor_je": "JE-202610-040",
+            "debit": 0,
+            "kredit": 350000,
+            "keterangan": "Jasa",
+            "memo": "Pengakuan Pendapatan — LCS-2610-0058",
+            "saldo_running": 118550000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000910",
+            "je_id": "e1e00000-0000-4000-8000-000000000115"
+          },
+          {
+            "tanggal": "2026-10-22",
+            "nomor_je": "JE-202610-045",
+            "debit": 0,
+            "kredit": 4250000,
+            "keterangan": "Huruf Timbul",
+            "memo": "Pengakuan Pendapatan — LCS-2610-0042",
+            "saldo_running": 122800000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000901",
+            "je_id": "e1e00000-0000-4000-8000-000000000120"
+          },
+          {
+            "tanggal": "2026-10-22",
+            "nomor_je": "JE-202610-045",
+            "debit": 0,
+            "kredit": 1850000,
+            "keterangan": "Neon Box",
+            "memo": "Pengakuan Pendapatan — LCS-2610-0042",
+            "saldo_running": 124650000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000901",
+            "je_id": "e1e00000-0000-4000-8000-000000000120"
+          },
+          {
+            "tanggal": "2026-10-24",
+            "nomor_je": "JE-202610-051",
+            "debit": 0,
+            "kredit": 1850000,
+            "keterangan": "Neon Box",
+            "memo": "Pengakuan Pendapatan — LCS-2610-0053",
+            "saldo_running": 126500000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000907",
+            "je_id": "e1e00000-0000-4000-8000-000000000126"
+          },
+          {
+            "tanggal": "2026-10-24",
+            "nomor_je": "JE-202610-051",
+            "debit": 0,
+            "kredit": 950000,
+            "keterangan": "Signage",
+            "memo": "Pengakuan Pendapatan — LCS-2610-0053",
+            "saldo_running": 127450000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000907",
+            "je_id": "e1e00000-0000-4000-8000-000000000126"
+          },
+          {
+            "tanggal": "2026-10-27",
+            "nomor_je": "JE-202610-056",
+            "debit": 0,
+            "kredit": 8500000,
+            "keterangan": "Huruf Timbul",
+            "memo": "Pengakuan Pendapatan — LCS-2608-0024",
+            "saldo_running": 135950000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000912",
+            "je_id": "e1e00000-0000-4000-8000-000000000131"
+          },
+          {
+            "tanggal": "2026-10-27",
+            "nomor_je": "JE-202610-056",
+            "debit": 0,
+            "kredit": 5550000,
+            "keterangan": "Neon Box",
+            "memo": "Pengakuan Pendapatan — LCS-2608-0024",
+            "saldo_running": 141500000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000912",
+            "je_id": "e1e00000-0000-4000-8000-000000000131"
+          },
+          {
+            "tanggal": "2026-10-28",
+            "nomor_je": "JE-202610-059",
+            "debit": 0,
+            "kredit": 8500000,
+            "keterangan": "Huruf Timbul",
+            "memo": "Pengakuan Pendapatan — LCS-2610-0047",
+            "saldo_running": 150000000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000905",
+            "je_id": "e1e00000-0000-4000-8000-000000000134"
+          },
+          {
+            "tanggal": "2026-10-28",
+            "nomor_je": "JE-202610-059",
+            "debit": 0,
+            "kredit": 750000,
+            "keterangan": "Jasa",
+            "memo": "Pengakuan Pendapatan — LCS-2610-0047",
+            "saldo_running": 150750000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000905",
+            "je_id": "e1e00000-0000-4000-8000-000000000134"
+          },
+          {
+            "tanggal": "2026-10-29",
+            "nomor_je": "JE-202610-064",
+            "debit": 0,
+            "kredit": 4250000,
+            "keterangan": "Huruf Timbul",
+            "memo": "Pengakuan Pendapatan — LCS-2610-0056",
+            "saldo_running": 155000000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000908",
+            "je_id": "e1e00000-0000-4000-8000-000000000139"
+          },
+          {
+            "tanggal": "2026-10-29",
+            "nomor_je": "JE-202610-064",
+            "debit": 0,
+            "kredit": 3800000,
+            "keterangan": "Signage",
+            "memo": "Pengakuan Pendapatan — LCS-2610-0056",
+            "saldo_running": 158800000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000908",
+            "je_id": "e1e00000-0000-4000-8000-000000000139"
+          },
+          {
+            "tanggal": "2026-10-30",
+            "nomor_je": "JE-202610-069",
+            "debit": 0,
+            "kredit": 3700000,
+            "keterangan": "Neon Box",
+            "memo": "Pengakuan Pendapatan — LCS-2610-0061",
+            "saldo_running": 162500000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000911",
+            "je_id": "e1e00000-0000-4000-8000-000000000144"
+          },
+          {
+            "tanggal": "2026-10-30",
+            "nomor_je": "JE-202610-069",
+            "debit": 0,
+            "kredit": 1900000,
+            "keterangan": "Signage",
+            "memo": "Pengakuan Pendapatan — LCS-2610-0061",
+            "saldo_running": 164400000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000911",
+            "je_id": "e1e00000-0000-4000-8000-000000000144"
+          }
+        ],
+        "saldo_akhir": 164400000,
+        "total_debit": 0,
+        "total_kredit": 74600000
+      },
+      {
+        "coa": {
+          "id": "c0a00000-0000-4000-8000-000000041004",
+          "kode": "4-1004",
+          "nama": "Penjualan Bahan",
+          "tipe": "revenue",
+          "normal_balance": "kredit"
+        },
+        "period": {
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        },
+        "saldo_awal": 5100000,
+        "transaksi": [
+          {
+            "tanggal": "2026-10-07",
+            "nomor_je": "JE-202610-013",
+            "debit": 0,
+            "kredit": 650000,
+            "keterangan": "Pengakuan Pendapatan — LCS-2609-0038",
+            "memo": "Pengakuan Pendapatan — LCS-2609-0038",
+            "saldo_running": 5750000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000909",
+            "je_id": "e1e00000-0000-4000-8000-000000000088"
+          }
+        ],
+        "saldo_akhir": 5750000,
+        "total_debit": 0,
+        "total_kredit": 650000
+      },
+      {
+        "coa": {
+          "id": "c0a00000-0000-4000-8000-000000041005",
+          "kode": "4-1005",
+          "nama": "Pendapatan Jasa",
+          "tipe": "revenue",
+          "normal_balance": "kredit"
+        },
+        "period": {
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        },
+        "saldo_awal": 7150000,
+        "transaksi": [
+          {
+            "tanggal": "2026-10-22",
+            "nomor_je": "JE-202610-045",
+            "debit": 0,
+            "kredit": 350000,
+            "keterangan": "Pengakuan Pendapatan — LCS-2610-0042",
+            "memo": "Pengakuan Pendapatan — LCS-2610-0042",
+            "saldo_running": 7500000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000901",
+            "je_id": "e1e00000-0000-4000-8000-000000000120"
+          },
+          {
+            "tanggal": "2026-10-24",
+            "nomor_je": "JE-202610-051",
+            "debit": 0,
+            "kredit": 350000,
+            "keterangan": "Pengakuan Pendapatan — LCS-2610-0053",
+            "memo": "Pengakuan Pendapatan — LCS-2610-0053",
+            "saldo_running": 7850000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000907",
+            "je_id": "e1e00000-0000-4000-8000-000000000126"
+          },
+          {
+            "tanggal": "2026-10-30",
+            "nomor_je": "JE-202610-069",
+            "debit": 0,
+            "kredit": 350000,
+            "keterangan": "Pengakuan Pendapatan — LCS-2610-0061",
+            "memo": "Pengakuan Pendapatan — LCS-2610-0061",
+            "saldo_running": 8200000,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000911",
+            "je_id": "e1e00000-0000-4000-8000-000000000144"
+          }
+        ],
+        "saldo_akhir": 8200000,
+        "total_debit": 0,
+        "total_kredit": 1050000
+      },
+      {
+        "coa": {
+          "id": "c0a00000-0000-4000-8000-000000049001",
+          "kode": "4-9001",
+          "nama": "Pendapatan Lain-lain",
+          "tipe": "revenue",
+          "normal_balance": "kredit"
+        },
+        "period": {
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        },
+        "saldo_awal": 0,
+        "transaksi": [
+          {
+            "tanggal": "2026-10-22",
+            "nomor_je": "JE-202610-047",
+            "debit": 0,
+            "kredit": 175000,
+            "keterangan": "Penjualan sisa potongan akrilik",
+            "memo": "Penjualan sisa potongan akrilik",
+            "saldo_running": 175000,
+            "source_type": "manual",
+            "source_id": null,
+            "je_id": "e1e00000-0000-4000-8000-000000000122"
+          }
+        ],
+        "saldo_akhir": 175000,
+        "total_debit": 0,
+        "total_kredit": 175000
+      },
+      {
+        "coa": {
+          "id": "c0a00000-0000-4000-8000-000000051001",
+          "kode": "5-1001",
+          "nama": "HPP Penjualan",
+          "tipe": "expense",
+          "normal_balance": "debit"
+        },
+        "period": {
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        },
+        "saldo_awal": 68500000,
+        "transaksi": [
+          {
+            "tanggal": "2026-10-03",
+            "nomor_je": "JE-202610-007",
+            "debit": 301636,
+            "kredit": 0,
+            "keterangan": "HPP Penjualan — LCS-2610-0045",
+            "memo": "HPP Penjualan — LCS-2610-0045",
+            "saldo_running": 68801636,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000904",
+            "je_id": "e1e00000-0000-4000-8000-000000000082"
+          },
+          {
+            "tanggal": "2026-10-07",
+            "nomor_je": "JE-202610-014",
+            "debit": 1645609,
+            "kredit": 0,
+            "keterangan": "HPP Penjualan — LCS-2609-0038",
+            "memo": "HPP Penjualan — LCS-2609-0038",
+            "saldo_running": 70447245,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000909",
+            "je_id": "e1e00000-0000-4000-8000-000000000089"
+          },
+          {
+            "tanggal": "2026-10-09",
+            "nomor_je": "JE-202610-019",
+            "debit": 570115,
+            "kredit": 0,
+            "keterangan": "HPP Penjualan — LCS-2609-0031",
+            "memo": "HPP Penjualan — LCS-2609-0031",
+            "saldo_running": 71017360,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000902",
+            "je_id": "e1e00000-0000-4000-8000-000000000094"
+          },
+          {
+            "tanggal": "2026-10-15",
+            "nomor_je": "JE-202610-030",
+            "debit": 3609600,
+            "kredit": 0,
+            "keterangan": "HPP Penjualan — LCS-2607-0012",
+            "memo": "HPP Penjualan — LCS-2607-0012",
+            "saldo_running": 74626960,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000903",
+            "je_id": "e1e00000-0000-4000-8000-000000000105"
+          },
+          {
+            "tanggal": "2026-10-16",
+            "nomor_je": "JE-202610-035",
+            "debit": 303820,
+            "kredit": 0,
+            "keterangan": "HPP Penjualan — LCS-2610-0051",
+            "memo": "HPP Penjualan — LCS-2610-0051",
+            "saldo_running": 74930780,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000906",
+            "je_id": "e1e00000-0000-4000-8000-000000000110"
+          },
+          {
+            "tanggal": "2026-10-20",
+            "nomor_je": "JE-202610-041",
+            "debit": 520773,
+            "kredit": 0,
+            "keterangan": "HPP Penjualan — LCS-2610-0058",
+            "memo": "HPP Penjualan — LCS-2610-0058",
+            "saldo_running": 75451553,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000910",
+            "je_id": "e1e00000-0000-4000-8000-000000000116"
+          },
+          {
+            "tanggal": "2026-10-22",
+            "nomor_je": "JE-202610-046",
+            "debit": 1704805,
+            "kredit": 0,
+            "keterangan": "HPP Penjualan — LCS-2610-0042",
+            "memo": "HPP Penjualan — LCS-2610-0042",
+            "saldo_running": 77156358,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000901",
+            "je_id": "e1e00000-0000-4000-8000-000000000121"
+          },
+          {
+            "tanggal": "2026-10-24",
+            "nomor_je": "JE-202610-052",
+            "debit": 677343,
+            "kredit": 0,
+            "keterangan": "HPP Penjualan — LCS-2610-0053",
+            "memo": "HPP Penjualan — LCS-2610-0053",
+            "saldo_running": 77833701,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000907",
+            "je_id": "e1e00000-0000-4000-8000-000000000127"
+          },
+          {
+            "tanggal": "2026-10-27",
+            "nomor_je": "JE-202610-057",
+            "debit": 3924414,
+            "kredit": 0,
+            "keterangan": "HPP Penjualan — LCS-2608-0024",
+            "memo": "HPP Penjualan — LCS-2608-0024",
+            "saldo_running": 81758115,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000912",
+            "je_id": "e1e00000-0000-4000-8000-000000000132"
+          },
+          {
+            "tanggal": "2026-10-28",
+            "nomor_je": "JE-202610-060",
+            "debit": 2380000,
+            "kredit": 0,
+            "keterangan": "HPP Penjualan — LCS-2610-0047",
+            "memo": "HPP Penjualan — LCS-2610-0047",
+            "saldo_running": 84138115,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000905",
+            "je_id": "e1e00000-0000-4000-8000-000000000135"
+          },
+          {
+            "tanggal": "2026-10-29",
+            "nomor_je": "JE-202610-065",
+            "debit": 1840153,
+            "kredit": 0,
+            "keterangan": "HPP Penjualan — LCS-2610-0056",
+            "memo": "HPP Penjualan — LCS-2610-0056",
+            "saldo_running": 85978268,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000908",
+            "je_id": "e1e00000-0000-4000-8000-000000000140"
+          },
+          {
+            "tanggal": "2026-10-30",
+            "nomor_je": "JE-202610-070",
+            "debit": 1354686,
+            "kredit": 0,
+            "keterangan": "HPP Penjualan — LCS-2610-0061",
+            "memo": "HPP Penjualan — LCS-2610-0061",
+            "saldo_running": 87332954,
+            "source_type": "order_done",
+            "source_id": "00000000-0000-4000-8000-000000000911",
+            "je_id": "e1e00000-0000-4000-8000-000000000145"
+          }
+        ],
+        "saldo_akhir": 87332954,
+        "total_debit": 18832954,
+        "total_kredit": 0
+      },
+      {
+        "coa": {
+          "id": "c0a00000-0000-4000-8000-000000052002",
+          "kode": "5-2002",
+          "nama": "Biaya Tenaga Kerja Lepas",
+          "tipe": "expense",
+          "normal_balance": "debit"
+        },
+        "period": {
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        },
+        "saldo_awal": 5600000,
+        "transaksi": [
+          {
+            "tanggal": "2026-10-29",
+            "nomor_je": "JE-202610-066",
+            "debit": 1200000,
+            "kredit": 0,
+            "keterangan": "Upah tukang lepas pasang huruf timbul Hotel Merdeka",
+            "memo": "Upah tukang lepas pasang huruf timbul Hotel Merdeka",
+            "saldo_running": 6800000,
+            "source_type": "manual",
+            "source_id": null,
+            "je_id": "e1e00000-0000-4000-8000-000000000141"
+          }
+        ],
+        "saldo_akhir": 6800000,
+        "total_debit": 1200000,
+        "total_kredit": 0
+      },
+      {
+        "coa": {
+          "id": "c0a00000-0000-4000-8000-000000052003",
+          "kode": "5-2003",
+          "nama": "Barang Habis Pakai",
+          "tipe": "expense",
+          "normal_balance": "debit"
+        },
+        "period": {
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        },
+        "saldo_awal": 0,
+        "transaksi": [
+          {
+            "tanggal": "2026-10-21",
+            "nomor_je": "JE-202610-043",
+            "debit": 420000,
+            "kredit": 0,
+            "keterangan": "Pembelian Bahan Penolong & Kimia – Toko Baut Sumber Rejeki",
+            "memo": "Pembelian Bahan Penolong & Kimia – Toko Baut Sumber Rejeki",
+            "saldo_running": 420000,
+            "source_type": "purchase",
+            "source_id": "ab400000-0000-4000-8000-000000000005",
+            "je_id": "e1e00000-0000-4000-8000-000000000118"
+          }
+        ],
+        "saldo_akhir": 420000,
+        "total_debit": 420000,
+        "total_kredit": 0
+      },
+      {
+        "coa": {
+          "id": "c0a00000-0000-4000-8000-000000052004",
+          "kode": "5-2004",
+          "nama": "Biaya Jasa Vendor",
+          "tipe": "expense",
+          "normal_balance": "debit"
+        },
+        "period": {
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        },
+        "saldo_awal": 0,
+        "transaksi": [
+          {
+            "tanggal": "2026-10-28",
+            "nomor_je": "JE-202610-061",
+            "debit": 750000,
+            "kredit": 0,
+            "keterangan": "Biaya Jasa Vendor — LCS-2610-0047",
+            "memo": "Biaya Jasa Vendor — LCS-2610-0047",
+            "saldo_running": 750000,
+            "source_type": "order_vendor_jasa",
+            "source_id": "00000000-0000-4000-8000-000000000905",
+            "je_id": "e1e00000-0000-4000-8000-000000000136"
+          }
+        ],
+        "saldo_akhir": 750000,
+        "total_debit": 750000,
+        "total_kredit": 0
+      },
+      {
+        "coa": {
+          "id": "c0a00000-0000-4000-8000-000000053001",
+          "kode": "5-3001",
+          "nama": "Konsumsi & Pengobatan",
+          "tipe": "expense",
+          "normal_balance": "debit"
+        },
+        "period": {
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        },
+        "saldo_awal": 1590000,
+        "transaksi": [
+          {
+            "tanggal": "2026-10-08",
+            "nomor_je": "JE-202610-017",
+            "debit": 380000,
+            "kredit": 0,
+            "keterangan": "Konsumsi lembur produksi",
+            "memo": "Konsumsi lembur produksi",
+            "saldo_running": 1970000,
+            "source_type": "manual",
+            "source_id": null,
+            "je_id": "e1e00000-0000-4000-8000-000000000092"
+          }
+        ],
+        "saldo_akhir": 1970000,
+        "total_debit": 380000,
+        "total_kredit": 0
+      },
+      {
+        "coa": {
+          "id": "c0a00000-0000-4000-8000-000000053004",
+          "kode": "5-3004",
+          "nama": "Biaya BBM, Tol & Parkir",
+          "tipe": "expense",
+          "normal_balance": "debit"
+        },
+        "period": {
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        },
+        "saldo_awal": 4445000,
+        "transaksi": [
+          {
+            "tanggal": "2026-10-04",
+            "nomor_je": "JE-202610-008",
+            "debit": 400000,
+            "kredit": 0,
+            "keterangan": "BBM mobil pasang Ponorogo",
+            "memo": "BBM mobil pasang Ponorogo",
+            "saldo_running": 4845000,
+            "source_type": "manual",
+            "source_id": null,
+            "je_id": "e1e00000-0000-4000-8000-000000000083"
+          },
+          {
+            "tanggal": "2026-10-14",
+            "nomor_je": "JE-202610-026",
+            "debit": 450000,
+            "kredit": 0,
+            "keterangan": "BBM & tol pengiriman Madiun–Nganjuk",
+            "memo": "BBM & tol pengiriman Madiun–Nganjuk",
+            "saldo_running": 5295000,
+            "source_type": "manual",
+            "source_id": null,
+            "je_id": "e1e00000-0000-4000-8000-000000000101"
+          },
+          {
+            "tanggal": "2026-10-26",
+            "nomor_je": "JE-202610-054",
+            "debit": 350000,
+            "kredit": 0,
+            "keterangan": "BBM operasional pasang Caruban",
+            "memo": "BBM operasional pasang Caruban",
+            "saldo_running": 5645000,
+            "source_type": "manual",
+            "source_id": null,
+            "je_id": "e1e00000-0000-4000-8000-000000000129"
+          }
+        ],
+        "saldo_akhir": 5645000,
+        "total_debit": 1200000,
+        "total_kredit": 0
+      },
+      {
+        "coa": {
+          "id": "c0a00000-0000-4000-8000-000000053005",
+          "kode": "5-3005",
+          "nama": "Biaya Sewa",
+          "tipe": "expense",
+          "normal_balance": "debit"
+        },
+        "period": {
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        },
+        "saldo_awal": 16000000,
+        "transaksi": [
+          {
+            "tanggal": "2026-10-01",
+            "nomor_je": "JE-202610-002",
+            "debit": 4000000,
+            "kredit": 0,
+            "keterangan": "Sewa ruko Oktober 2026",
+            "memo": "Sewa ruko Oktober 2026",
+            "saldo_running": 20000000,
+            "source_type": "manual",
+            "source_id": null,
+            "je_id": "e1e00000-0000-4000-8000-000000000077"
+          }
+        ],
+        "saldo_akhir": 20000000,
+        "total_debit": 4000000,
+        "total_kredit": 0
+      },
+      {
+        "coa": {
+          "id": "c0a00000-0000-4000-8000-000000053006",
+          "kode": "5-3006",
+          "nama": "Listrik & PDAM",
+          "tipe": "expense",
+          "normal_balance": "debit"
+        },
+        "period": {
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        },
+        "saldo_awal": 5275000,
+        "transaksi": [
+          {
+            "tanggal": "2026-10-05",
+            "nomor_je": "JE-202610-009",
+            "debit": 1350000,
+            "kredit": 0,
+            "keterangan": "Listrik & PDAM Oktober 2026",
+            "memo": "Listrik & PDAM Oktober 2026",
+            "saldo_running": 6625000,
+            "source_type": "manual",
+            "source_id": null,
+            "je_id": "e1e00000-0000-4000-8000-000000000084"
+          }
+        ],
+        "saldo_akhir": 6625000,
+        "total_debit": 1350000,
+        "total_kredit": 0
+      },
+      {
+        "coa": {
+          "id": "c0a00000-0000-4000-8000-000000053007",
+          "kode": "5-3007",
+          "nama": "Biaya Internet",
+          "tipe": "expense",
+          "normal_balance": "debit"
+        },
+        "period": {
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        },
+        "saldo_awal": 1800000,
+        "transaksi": [
+          {
+            "tanggal": "2026-10-05",
+            "nomor_je": "JE-202610-010",
+            "debit": 450000,
+            "kredit": 0,
+            "keterangan": "Tagihan internet kantor Oktober 2026",
+            "memo": "Tagihan internet kantor Oktober 2026",
+            "saldo_running": 2250000,
+            "source_type": "manual",
+            "source_id": null,
+            "je_id": "e1e00000-0000-4000-8000-000000000085"
+          }
+        ],
+        "saldo_akhir": 2250000,
+        "total_debit": 450000,
+        "total_kredit": 0
+      },
+      {
+        "coa": {
+          "id": "c0a00000-0000-4000-8000-000000053009",
+          "kode": "5-3009",
+          "nama": "Pemakaian ATK",
+          "tipe": "expense",
+          "normal_balance": "debit"
+        },
+        "period": {
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        },
+        "saldo_awal": 0,
+        "transaksi": [
+          {
+            "tanggal": "2026-10-16",
+            "nomor_je": "JE-202610-033",
+            "debit": 165000,
+            "kredit": 0,
+            "keterangan": "Pembelian ATK & tinta printer",
+            "memo": "Pembelian ATK & tinta printer",
+            "saldo_running": 165000,
+            "source_type": "manual",
+            "source_id": null,
+            "je_id": "e1e00000-0000-4000-8000-000000000108"
+          }
+        ],
+        "saldo_akhir": 165000,
+        "total_debit": 165000,
+        "total_kredit": 0
+      },
+      {
+        "coa": {
+          "id": "c0a00000-0000-4000-8000-000000053011",
+          "kode": "5-3011",
+          "nama": "Biaya Pengiriman",
+          "tipe": "expense",
+          "normal_balance": "debit"
+        },
+        "period": {
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        },
+        "saldo_awal": 0,
+        "transaksi": [
+          {
+            "tanggal": "2026-10-11",
+            "nomor_je": "JE-202610-022",
+            "debit": 275000,
+            "kredit": 0,
+            "keterangan": "Ongkir kirim neon box ke Ngawi",
+            "memo": "Ongkir kirim neon box ke Ngawi",
+            "saldo_running": 275000,
+            "source_type": "manual",
+            "source_id": null,
+            "je_id": "e1e00000-0000-4000-8000-000000000097"
+          }
+        ],
+        "saldo_akhir": 275000,
+        "total_debit": 275000,
+        "total_kredit": 0
+      },
+      {
+        "coa": {
+          "id": "c0a00000-0000-4000-8000-000000054001",
+          "kode": "5-4001",
+          "nama": "Biaya Gaji",
+          "tipe": "expense",
+          "normal_balance": "debit"
+        },
+        "period": {
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        },
+        "saldo_awal": 99900000,
+        "transaksi": [
+          {
+            "tanggal": "2026-10-31",
+            "nomor_je": "JE-202610-073",
+            "debit": 25800000,
+            "kredit": 0,
+            "keterangan": "Payroll bulanan 2026-10-01 s/d 2026-10-31",
+            "memo": "Payroll bulanan 2026-10-01 s/d 2026-10-31",
+            "saldo_running": 125700000,
+            "source_type": "payroll",
+            "source_id": "ab100000-0000-4000-8000-000000000010",
+            "je_id": "e1e00000-0000-4000-8000-000000000148"
+          }
+        ],
+        "saldo_akhir": 125700000,
+        "total_debit": 25800000,
+        "total_kredit": 0
+      },
+      {
+        "coa": {
+          "id": "c0a00000-0000-4000-8000-000000055003",
+          "kode": "5-5003",
+          "nama": "Perawatan Kendaraan",
+          "tipe": "expense",
+          "normal_balance": "debit"
+        },
+        "period": {
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        },
+        "saldo_awal": 0,
+        "transaksi": [
+          {
+            "tanggal": "2026-10-18",
+            "nomor_je": "JE-202610-037",
+            "debit": 550000,
+            "kredit": 0,
+            "keterangan": "Servis rutin mobil pick-up",
+            "memo": "Servis rutin mobil pick-up",
+            "saldo_running": 550000,
+            "source_type": "manual",
+            "source_id": null,
+            "je_id": "e1e00000-0000-4000-8000-000000000112"
+          }
+        ],
+        "saldo_akhir": 550000,
+        "total_debit": 550000,
+        "total_kredit": 0
+      },
+      {
+        "coa": {
+          "id": "c0a00000-0000-4000-8000-000000057001",
+          "kode": "5-7001",
+          "nama": "Admin Bank",
+          "tipe": "expense",
+          "normal_balance": "debit"
+        },
+        "period": {
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        },
+        "saldo_awal": 0,
+        "transaksi": [
+          {
+            "tanggal": "2026-10-31",
+            "nomor_je": "JE-202610-071",
+            "debit": 25000,
+            "kredit": 0,
+            "keterangan": "Biaya admin rekening BCA Oktober",
+            "memo": "Biaya admin rekening BCA Oktober",
+            "saldo_running": 25000,
+            "source_type": "manual",
+            "source_id": null,
+            "je_id": "e1e00000-0000-4000-8000-000000000146"
+          },
+          {
+            "tanggal": "2026-10-31",
+            "nomor_je": "JE-202610-072",
+            "debit": 15000,
+            "kredit": 0,
+            "keterangan": "Biaya admin rekening BRI Oktober",
+            "memo": "Biaya admin rekening BRI Oktober",
+            "saldo_running": 40000,
+            "source_type": "manual",
+            "source_id": null,
+            "je_id": "e1e00000-0000-4000-8000-000000000147"
+          }
+        ],
+        "saldo_akhir": 40000,
+        "total_debit": 40000,
+        "total_kredit": 0
+      }
+    ],
+    "total_debit": 272931954,
+    "total_kredit": 272931954
+  },
+  "/finance/trial-balance": {
+    "period": {
+      "from": "2026-10-01",
+      "to": "2026-10-31"
+    },
+    "rows": [
+      {
+        "coa_id": "c0a00000-0000-4000-8000-000000011101",
+        "coa_kode": "1-1101",
+        "coa_nama": "Kas Kecil",
+        "coa_tipe": "asset",
+        "normal_balance": "debit",
+        "debit": 9125000,
+        "kredit": 8190000,
+        "saldo_akhir": 2600000
+      },
+      {
+        "coa_id": "c0a00000-0000-4000-8000-000000011102",
+        "coa_kode": "1-1102",
+        "coa_nama": "Bank BCA",
+        "coa_tipe": "asset",
+        "normal_balance": "debit",
+        "debit": 51735000,
+        "kredit": 62450000,
+        "saldo_akhir": 86760000
+      },
+      {
+        "coa_id": "c0a00000-0000-4000-8000-000000011103",
+        "coa_kode": "1-1103",
+        "coa_nama": "Bank BRI",
+        "coa_tipe": "asset",
+        "normal_balance": "debit",
+        "debit": 12450000,
+        "kredit": 15000,
+        "saldo_akhir": 33135000
+      },
+      {
+        "coa_id": "c0a00000-0000-4000-8000-000000011200",
+        "coa_kode": "1-1200",
+        "coa_nama": "Piutang Usaha",
+        "coa_tipe": "asset",
+        "normal_balance": "debit",
+        "debit": 4337000,
+        "kredit": 2250000,
+        "saldo_akhir": 4337000
+      },
+      {
+        "coa_id": "c0a00000-0000-4000-8000-000000011300",
+        "coa_kode": "1-1300",
+        "coa_nama": "Persediaan Bahan Baku",
+        "coa_tipe": "asset",
+        "normal_balance": "debit",
+        "debit": 23500000,
+        "kredit": 18832954,
+        "saldo_akhir": 35317046
+      },
+      {
+        "coa_id": "c0a00000-0000-4000-8000-000000011400",
+        "coa_kode": "1-1400",
+        "coa_nama": "Kredit Pajak PPh 23",
+        "coa_tipe": "asset",
+        "normal_balance": "debit",
+        "debit": 287000,
+        "kredit": 0,
+        "saldo_akhir": 287000
+      },
+      {
+        "coa_id": "c0a00000-0000-4000-8000-000000011500",
+        "coa_kode": "1-1500",
+        "coa_nama": "Piutang Kasbon Karyawan",
+        "coa_tipe": "asset",
+        "normal_balance": "debit",
+        "debit": 1000000,
+        "kredit": 750000,
+        "saldo_akhir": 750000
+      },
+      {
+        "coa_id": "c0a00000-0000-4000-8000-000000021001",
+        "coa_kode": "2-1001",
+        "coa_nama": "Uang Muka Customer",
+        "coa_tipe": "liability",
+        "normal_balance": "kredit",
+        "debit": 73685000,
+        "kredit": 68172000,
+        "saldo_akhir": 11237000
+      },
+      {
+        "coa_id": "c0a00000-0000-4000-8000-000000021002",
+        "coa_kode": "2-1002",
+        "coa_nama": "Hutang Usaha",
+        "coa_tipe": "liability",
+        "normal_balance": "kredit",
+        "debit": 6800000,
+        "kredit": 9025000,
+        "saldo_akhir": 8725000
+      },
+      {
+        "coa_id": "c0a00000-0000-4000-8000-000000021003",
+        "coa_kode": "2-1003",
+        "coa_nama": "Hutang PPN",
+        "coa_tipe": "liability",
+        "normal_balance": "kredit",
+        "debit": 0,
+        "kredit": 1722000,
+        "saldo_akhir": 1722000
+      },
+      {
+        "coa_id": "c0a00000-0000-4000-8000-000000021004",
+        "coa_kode": "2-1004",
+        "coa_nama": "Hutang Gaji",
+        "coa_tipe": "liability",
+        "normal_balance": "kredit",
+        "debit": 24600000,
+        "kredit": 25050000,
+        "saldo_akhir": 25050000
+      },
+      {
+        "coa_id": "c0a00000-0000-4000-8000-000000032001",
+        "coa_kode": "3-2001",
+        "coa_nama": "Prive",
+        "coa_tipe": "equity",
+        "normal_balance": "debit",
+        "debit": 10000000,
+        "kredit": 0,
+        "saldo_akhir": 50000000
+      },
+      {
+        "coa_id": "c0a00000-0000-4000-8000-000000041003",
+        "coa_kode": "4-1003",
+        "coa_nama": "Penjualan Produk",
+        "coa_tipe": "revenue",
+        "normal_balance": "kredit",
+        "debit": 0,
+        "kredit": 74600000,
+        "saldo_akhir": 164400000
+      },
+      {
+        "coa_id": "c0a00000-0000-4000-8000-000000041004",
+        "coa_kode": "4-1004",
+        "coa_nama": "Penjualan Bahan",
+        "coa_tipe": "revenue",
+        "normal_balance": "kredit",
+        "debit": 0,
+        "kredit": 650000,
+        "saldo_akhir": 5750000
+      },
+      {
+        "coa_id": "c0a00000-0000-4000-8000-000000041005",
+        "coa_kode": "4-1005",
+        "coa_nama": "Pendapatan Jasa",
+        "coa_tipe": "revenue",
+        "normal_balance": "kredit",
+        "debit": 0,
+        "kredit": 1050000,
+        "saldo_akhir": 8200000
+      },
+      {
+        "coa_id": "c0a00000-0000-4000-8000-000000049001",
+        "coa_kode": "4-9001",
+        "coa_nama": "Pendapatan Lain-lain",
+        "coa_tipe": "revenue",
+        "normal_balance": "kredit",
+        "debit": 0,
+        "kredit": 175000,
+        "saldo_akhir": 175000
+      },
+      {
+        "coa_id": "c0a00000-0000-4000-8000-000000051001",
+        "coa_kode": "5-1001",
+        "coa_nama": "HPP Penjualan",
+        "coa_tipe": "expense",
+        "normal_balance": "debit",
+        "debit": 18832954,
+        "kredit": 0,
+        "saldo_akhir": 87332954
+      },
+      {
+        "coa_id": "c0a00000-0000-4000-8000-000000052002",
+        "coa_kode": "5-2002",
+        "coa_nama": "Biaya Tenaga Kerja Lepas",
+        "coa_tipe": "expense",
+        "normal_balance": "debit",
+        "debit": 1200000,
+        "kredit": 0,
+        "saldo_akhir": 6800000
+      },
+      {
+        "coa_id": "c0a00000-0000-4000-8000-000000052003",
+        "coa_kode": "5-2003",
+        "coa_nama": "Barang Habis Pakai",
+        "coa_tipe": "expense",
+        "normal_balance": "debit",
+        "debit": 420000,
+        "kredit": 0,
+        "saldo_akhir": 420000
+      },
+      {
+        "coa_id": "c0a00000-0000-4000-8000-000000052004",
+        "coa_kode": "5-2004",
+        "coa_nama": "Biaya Jasa Vendor",
+        "coa_tipe": "expense",
+        "normal_balance": "debit",
+        "debit": 750000,
+        "kredit": 0,
+        "saldo_akhir": 750000
+      },
+      {
+        "coa_id": "c0a00000-0000-4000-8000-000000053001",
+        "coa_kode": "5-3001",
+        "coa_nama": "Konsumsi & Pengobatan",
+        "coa_tipe": "expense",
+        "normal_balance": "debit",
+        "debit": 380000,
+        "kredit": 0,
+        "saldo_akhir": 1970000
+      },
+      {
+        "coa_id": "c0a00000-0000-4000-8000-000000053004",
+        "coa_kode": "5-3004",
+        "coa_nama": "Biaya BBM, Tol & Parkir",
+        "coa_tipe": "expense",
+        "normal_balance": "debit",
+        "debit": 1200000,
+        "kredit": 0,
+        "saldo_akhir": 5645000
+      },
+      {
+        "coa_id": "c0a00000-0000-4000-8000-000000053005",
+        "coa_kode": "5-3005",
+        "coa_nama": "Biaya Sewa",
+        "coa_tipe": "expense",
+        "normal_balance": "debit",
+        "debit": 4000000,
+        "kredit": 0,
+        "saldo_akhir": 20000000
+      },
+      {
+        "coa_id": "c0a00000-0000-4000-8000-000000053006",
+        "coa_kode": "5-3006",
+        "coa_nama": "Listrik & PDAM",
+        "coa_tipe": "expense",
+        "normal_balance": "debit",
+        "debit": 1350000,
+        "kredit": 0,
+        "saldo_akhir": 6625000
+      },
+      {
+        "coa_id": "c0a00000-0000-4000-8000-000000053007",
+        "coa_kode": "5-3007",
+        "coa_nama": "Biaya Internet",
+        "coa_tipe": "expense",
+        "normal_balance": "debit",
+        "debit": 450000,
+        "kredit": 0,
+        "saldo_akhir": 2250000
+      },
+      {
+        "coa_id": "c0a00000-0000-4000-8000-000000053009",
+        "coa_kode": "5-3009",
+        "coa_nama": "Pemakaian ATK",
+        "coa_tipe": "expense",
+        "normal_balance": "debit",
+        "debit": 165000,
+        "kredit": 0,
+        "saldo_akhir": 165000
+      },
+      {
+        "coa_id": "c0a00000-0000-4000-8000-000000053011",
+        "coa_kode": "5-3011",
+        "coa_nama": "Biaya Pengiriman",
+        "coa_tipe": "expense",
+        "normal_balance": "debit",
+        "debit": 275000,
+        "kredit": 0,
+        "saldo_akhir": 275000
+      },
+      {
+        "coa_id": "c0a00000-0000-4000-8000-000000054001",
+        "coa_kode": "5-4001",
+        "coa_nama": "Biaya Gaji",
+        "coa_tipe": "expense",
+        "normal_balance": "debit",
+        "debit": 25800000,
+        "kredit": 0,
+        "saldo_akhir": 125700000
+      },
+      {
+        "coa_id": "c0a00000-0000-4000-8000-000000055003",
+        "coa_kode": "5-5003",
+        "coa_nama": "Perawatan Kendaraan",
+        "coa_tipe": "expense",
+        "normal_balance": "debit",
+        "debit": 550000,
+        "kredit": 0,
+        "saldo_akhir": 550000
+      },
+      {
+        "coa_id": "c0a00000-0000-4000-8000-000000057001",
+        "coa_kode": "5-7001",
+        "coa_nama": "Admin Bank",
+        "coa_tipe": "expense",
+        "normal_balance": "debit",
+        "debit": 40000,
+        "kredit": 0,
+        "saldo_akhir": 40000
+      }
+    ],
+    "totalDebit": 272931954,
+    "totalKredit": 272931954,
+    "selisih": 0,
+    "balanced": true
+  },
+  "/finance/pl-comparative?period1=2026-09&period2=2026-10": {
+    "period1": "2026-09",
+    "period2": "2026-10",
+    "label1": "September 2026",
+    "label2": "Oktober 2026",
+    "revenue": {
+      "period1": 70150000,
+      "period2": 76475000,
+      "variance": 6325000,
+      "variance_pct": 9.01639344262295
+    },
+    "hpp": {
+      "period1": 17600000,
+      "period2": 18832954,
+      "variance": 1232954,
+      "variance_pct": 7.0054204545454555
+    },
+    "laba_kotor": {
+      "period1": 52550000,
+      "period2": 57642046,
+      "variance": 5092046,
+      "variance_pct": 9.68990675547098
+    },
+    "beban": {
+      "period1": 33895000,
+      "period2": 36580000,
+      "variance": 2685000,
+      "variance_pct": 7.921522348428972
+    },
+    "laba_bersih": {
+      "period1": 18655000,
+      "period2": 21062046,
+      "variance": 2407046,
+      "variance_pct": 12.902953631734121
+    },
+    "margin_pct": {
+      "period1": 26.59301496792587,
+      "period2": 27.541086629617524
+    },
+    "rows": [
+      {
+        "kode": "4-1003",
+        "nama": "Penjualan Produk",
+        "kelompok": "pendapatan",
+        "period1": 62300000,
+        "period2": 74600000,
+        "variance": 12300000,
+        "variance_pct": 19.743178170144464
+      },
+      {
+        "kode": "4-1004",
+        "nama": "Penjualan Bahan",
+        "kelompok": "pendapatan",
+        "period1": 3450000,
+        "period2": 650000,
+        "variance": -2800000,
+        "variance_pct": -81.15942028985508
+      },
+      {
+        "kode": "4-1005",
+        "nama": "Pendapatan Jasa",
+        "kelompok": "pendapatan",
+        "period1": 4400000,
+        "period2": 1050000,
+        "variance": -3350000,
+        "variance_pct": -76.13636363636364
+      },
+      {
+        "kode": "4-9001",
+        "nama": "Pendapatan Lain-lain",
+        "kelompok": "pendapatan",
+        "period1": 0,
+        "period2": 175000,
+        "variance": 175000,
+        "variance_pct": null
+      },
+      {
+        "kode": "5-1001",
+        "nama": "HPP Penjualan",
+        "kelompok": "hpp",
+        "period1": 17600000,
+        "period2": 18832954,
+        "variance": 1232954,
+        "variance_pct": 7.0054204545454555
+      },
+      {
+        "kode": "5-2002",
+        "nama": "Biaya Tenaga Kerja Lepas",
+        "kelompok": "beban",
+        "period1": 1400000,
+        "period2": 1200000,
+        "variance": -200000,
+        "variance_pct": -14.285714285714285
+      },
+      {
+        "kode": "5-2003",
+        "nama": "Barang Habis Pakai",
+        "kelompok": "beban",
+        "period1": 0,
+        "period2": 420000,
+        "variance": 420000,
+        "variance_pct": null
+      },
+      {
+        "kode": "5-2004",
+        "nama": "Biaya Jasa Vendor",
+        "kelompok": "beban",
+        "period1": 0,
+        "period2": 750000,
+        "variance": 750000,
+        "variance_pct": null
+      },
+      {
+        "kode": "5-3001",
+        "nama": "Konsumsi & Pengobatan",
+        "kelompok": "beban",
+        "period1": 420000,
+        "period2": 380000,
+        "variance": -40000,
+        "variance_pct": -9.523809523809524
+      },
+      {
+        "kode": "5-3004",
+        "nama": "Biaya BBM, Tol & Parkir",
+        "kelompok": "beban",
+        "period1": 1095000,
+        "period2": 1200000,
+        "variance": 105000,
+        "variance_pct": 9.58904109589041
+      },
+      {
+        "kode": "5-3005",
+        "nama": "Biaya Sewa",
+        "kelompok": "beban",
+        "period1": 4000000,
+        "period2": 4000000,
+        "variance": 0,
+        "variance_pct": 0
+      },
+      {
+        "kode": "5-3006",
+        "nama": "Listrik & PDAM",
+        "kelompok": "beban",
+        "period1": 1330000,
+        "period2": 1350000,
+        "variance": 20000,
+        "variance_pct": 1.5037593984962405
+      },
+      {
+        "kode": "5-3007",
+        "nama": "Biaya Internet",
+        "kelompok": "beban",
+        "period1": 450000,
+        "period2": 450000,
+        "variance": 0,
+        "variance_pct": 0
+      },
+      {
+        "kode": "5-3009",
+        "nama": "Pemakaian ATK",
+        "kelompok": "beban",
+        "period1": 0,
+        "period2": 165000,
+        "variance": 165000,
+        "variance_pct": null
+      },
+      {
+        "kode": "5-3011",
+        "nama": "Biaya Pengiriman",
+        "kelompok": "beban",
+        "period1": 0,
+        "period2": 275000,
+        "variance": 275000,
+        "variance_pct": null
+      },
+      {
+        "kode": "5-4001",
+        "nama": "Biaya Gaji",
+        "kelompok": "beban",
+        "period1": 25200000,
+        "period2": 25800000,
+        "variance": 600000,
+        "variance_pct": 2.380952380952381
+      },
+      {
+        "kode": "5-5003",
+        "nama": "Perawatan Kendaraan",
+        "kelompok": "beban",
+        "period1": 0,
+        "period2": 550000,
+        "variance": 550000,
+        "variance_pct": null
+      },
+      {
+        "kode": "5-7001",
+        "nama": "Admin Bank",
+        "kelompok": "beban",
+        "period1": 0,
+        "period2": 40000,
+        "variance": 40000,
+        "variance_pct": null
+      }
+    ],
+    "ada_data": {
+      "period1": true,
+      "period2": true
+    }
+  },
+  "/finance/pl-comparative?period1=2025-10&period2=2026-10": {
+    "period1": "2025-10",
+    "period2": "2026-10",
+    "label1": "Oktober 2025",
+    "label2": "Oktober 2026",
+    "revenue": {
+      "period1": 0,
+      "period2": 76475000,
+      "variance": 76475000,
+      "variance_pct": null
+    },
+    "hpp": {
+      "period1": 0,
+      "period2": 18832954,
+      "variance": 18832954,
+      "variance_pct": null
+    },
+    "laba_kotor": {
+      "period1": 0,
+      "period2": 57642046,
+      "variance": 57642046,
+      "variance_pct": null
+    },
+    "beban": {
+      "period1": 0,
+      "period2": 36580000,
+      "variance": 36580000,
+      "variance_pct": null
+    },
+    "laba_bersih": {
+      "period1": 0,
+      "period2": 21062046,
+      "variance": 21062046,
+      "variance_pct": null
+    },
+    "margin_pct": {
+      "period1": 0,
+      "period2": 27.541086629617524
+    },
+    "rows": [
+      {
+        "kode": "4-1003",
+        "nama": "Penjualan Produk",
+        "kelompok": "pendapatan",
+        "period1": 0,
+        "period2": 74600000,
+        "variance": 74600000,
+        "variance_pct": null
+      },
+      {
+        "kode": "4-1004",
+        "nama": "Penjualan Bahan",
+        "kelompok": "pendapatan",
+        "period1": 0,
+        "period2": 650000,
+        "variance": 650000,
+        "variance_pct": null
+      },
+      {
+        "kode": "4-1005",
+        "nama": "Pendapatan Jasa",
+        "kelompok": "pendapatan",
+        "period1": 0,
+        "period2": 1050000,
+        "variance": 1050000,
+        "variance_pct": null
+      },
+      {
+        "kode": "4-9001",
+        "nama": "Pendapatan Lain-lain",
+        "kelompok": "pendapatan",
+        "period1": 0,
+        "period2": 175000,
+        "variance": 175000,
+        "variance_pct": null
+      },
+      {
+        "kode": "5-1001",
+        "nama": "HPP Penjualan",
+        "kelompok": "hpp",
+        "period1": 0,
+        "period2": 18832954,
+        "variance": 18832954,
+        "variance_pct": null
+      },
+      {
+        "kode": "5-2002",
+        "nama": "Biaya Tenaga Kerja Lepas",
+        "kelompok": "beban",
+        "period1": 0,
+        "period2": 1200000,
+        "variance": 1200000,
+        "variance_pct": null
+      },
+      {
+        "kode": "5-2003",
+        "nama": "Barang Habis Pakai",
+        "kelompok": "beban",
+        "period1": 0,
+        "period2": 420000,
+        "variance": 420000,
+        "variance_pct": null
+      },
+      {
+        "kode": "5-2004",
+        "nama": "Biaya Jasa Vendor",
+        "kelompok": "beban",
+        "period1": 0,
+        "period2": 750000,
+        "variance": 750000,
+        "variance_pct": null
+      },
+      {
+        "kode": "5-3001",
+        "nama": "Konsumsi & Pengobatan",
+        "kelompok": "beban",
+        "period1": 0,
+        "period2": 380000,
+        "variance": 380000,
+        "variance_pct": null
+      },
+      {
+        "kode": "5-3004",
+        "nama": "Biaya BBM, Tol & Parkir",
+        "kelompok": "beban",
+        "period1": 0,
+        "period2": 1200000,
+        "variance": 1200000,
+        "variance_pct": null
+      },
+      {
+        "kode": "5-3005",
+        "nama": "Biaya Sewa",
+        "kelompok": "beban",
+        "period1": 0,
+        "period2": 4000000,
+        "variance": 4000000,
+        "variance_pct": null
+      },
+      {
+        "kode": "5-3006",
+        "nama": "Listrik & PDAM",
+        "kelompok": "beban",
+        "period1": 0,
+        "period2": 1350000,
+        "variance": 1350000,
+        "variance_pct": null
+      },
+      {
+        "kode": "5-3007",
+        "nama": "Biaya Internet",
+        "kelompok": "beban",
+        "period1": 0,
+        "period2": 450000,
+        "variance": 450000,
+        "variance_pct": null
+      },
+      {
+        "kode": "5-3009",
+        "nama": "Pemakaian ATK",
+        "kelompok": "beban",
+        "period1": 0,
+        "period2": 165000,
+        "variance": 165000,
+        "variance_pct": null
+      },
+      {
+        "kode": "5-3011",
+        "nama": "Biaya Pengiriman",
+        "kelompok": "beban",
+        "period1": 0,
+        "period2": 275000,
+        "variance": 275000,
+        "variance_pct": null
+      },
+      {
+        "kode": "5-4001",
+        "nama": "Biaya Gaji",
+        "kelompok": "beban",
+        "period1": 0,
+        "period2": 25800000,
+        "variance": 25800000,
+        "variance_pct": null
+      },
+      {
+        "kode": "5-5003",
+        "nama": "Perawatan Kendaraan",
+        "kelompok": "beban",
+        "period1": 0,
+        "period2": 550000,
+        "variance": 550000,
+        "variance_pct": null
+      },
+      {
+        "kode": "5-7001",
+        "nama": "Admin Bank",
+        "kelompok": "beban",
+        "period1": 0,
+        "period2": 40000,
+        "variance": 40000,
+        "variance_pct": null
+      }
+    ],
+    "ada_data": {
+      "period1": false,
+      "period2": true
+    }
+  },
   "/products": [
     {
       "id": "b2b00000-0000-4000-8000-000000000009",
