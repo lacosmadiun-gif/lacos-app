@@ -981,8 +981,13 @@
               const totD = rows.reduce((s, x) => s + _xlsNum(x.debit), 0);
               const totK = rows.reduce((s, x) => s + _xlsNum(x.kredit), 0);
 
-              const ws = _xlsSheetBaru(wb, 'Saldo Akun', 5);
-              const KA = new Set([3, 4]);
+              // Saldo awal/akhir sebagai angka positif + kolom D/K, sama dengan layar (glSisiSaldo).
+              const saldo = (x, kunci) => (typeof x[kunci] === 'number' ? Math.abs(x[kunci]) : null);
+              const sisi = (x, kunci) => (typeof x[kunci] === 'number'
+                ? _xlsSisi(x[kunci], { tipe: x.coa_tipe, normal_balance: x.normal_balance }) : '');
+
+              const ws = _xlsSheetBaru(wb, 'Saldo Akun', 9);
+              const KA = new Set([3, 5, 6, 7]);
               let r = _xlsKop(ws, 'DAFTAR SALDO AKUN (NERACA SALDO)', periode);
               r = _xlsKpi(ws, r, [
                 { label: 'TOTAL DEBIT', nilai: totD },
@@ -990,17 +995,21 @@
                 { label: 'JUMLAH AKUN', nilai: rows.length },
                 { label: 'STATUS KESEIMBANGAN', nilai: totD - totK, tegas: totD === totK },
               ]);
-              r = _xlsKepalaTabel(ws, r, ['KODE', 'NAMA AKUN', 'TIPE', 'DEBIT (Rp)', 'KREDIT (Rp)'], KA);
+              r = _xlsKepalaTabel(ws, r, [
+                'KODE', 'NAMA AKUN', 'TIPE', 'SALDO AWAL (Rp)', 'D/K', 'DEBIT (Rp)', 'KREDIT (Rp)', 'SALDO AKHIR (Rp)', 'D/K',
+              ], KA);
 
               for (const x of rows) {
                 r = _xlsBaris(ws, r, [
                   x.coa_kode || '', x.coa_nama || '', TIPE[x.coa_tipe] || x.coa_tipe || '',
+                  saldo(x, 'saldo_awal'), sisi(x, 'saldo_awal'),
                   _xlsNum(x.debit), _xlsNum(x.kredit),
+                  saldo(x, 'saldo_akhir'), sisi(x, 'saldo_akhir'),
                 ], KA, 'item');
               }
-              r = _xlsBaris(ws, r, ['', 'TOTAL', '', totD, totK], KA, 'total');
+              r = _xlsBaris(ws, r, ['', 'TOTAL MUTASI', '', null, '', totD, totK, null, ''], KA, 'total');
 
-              _xlsTutup(ws, r, [14, 40, 14, 18, 18], { filter: true, beku: true });
+              _xlsTutup(ws, r, [12, 36, 12, 18, 6, 18, 18, 18, 6], { filter: true, beku: true });
             },
           };
 
@@ -1165,6 +1174,7 @@
               return `laba-rugi-${FIN_PL_COMPARATIVE.period1}-vs-${FIN_PL_COMPARATIVE.period2}.xlsx`;
             }
             if (tab === 'transaksi') return `mutasi-kas-${rentang}.xlsx`;
+            if (tab === 'trial-balance') return `saldo-akun-${rentang}.xlsx`;
             return `laporan-${tab}-${_xlsHariIniWib()}.xlsx`;
           }
 
