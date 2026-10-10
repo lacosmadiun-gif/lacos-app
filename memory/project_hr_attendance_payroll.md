@@ -88,6 +88,9 @@ Pemilik memutuskan: perbaiki semua temuan; gaji bulanan = bulan kalender, **diba
   karyawan + nominal di Kas Keluar/Masuk akun gaji (wajib, kecuali "belum punya profil"),
   tombol Tautkan/pecah untuk baris lama, "Riwayat gaji" di riwayat karyawan, peringatan bayar
   dobel saat hitung/finalisasi payroll. Detail: CLAUDE.md "Gaji manual → HR".
+- Per 10 Okt (sore): 9 profil karyawan pertama dibuat dari keterangan Gaji Manual lama
+  (`…_profil_dari_gaji_manual.sql`) — gaji pokok, status kerja, tanggal masuk, akun login, dan
+  mapping PIN belum diisi; payroll melewati profil bergaji pokok 0 sampai diisi.
 
 ## Belum diimplementasikan
 
