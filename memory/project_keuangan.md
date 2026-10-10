@@ -118,7 +118,7 @@ Aturan lengkapnya di CLAUDE.md ("Audit keuangan — aturan sejak 2026-10-09"). R
 | CF1 | HIGH | Arus Kas menghitung outflow non-kas (`hpp_penjualan`) dan inflow tanpa akun, sehingga tidak selaras dengan mutasi kas/bank | ✅ DONE 2026-05-25 |
 | K6 | MEDIUM | Export Excel buku besar — Laporan → Buku Besar: "Excel akun ini" + "Excel semua akun" (`GET /finance/general-ledger?all=1`, sheet Ringkasan + Buku Besar); Mutasi Kas (tab Transaksi) Excel sesuai filter layar + `GET /pembukuan?limit=all` (dulu diam-diam 500 baris); sisi saldo D/K buku besar mengikuti saldo normal akun | ✅ DONE 2026-10-10 |
 | K8 | LOW | Komparasi laba rugi per akun: vs bulan sebelumnya (bawaan) / vs bulan sama tahun lalu (spanduk kalau bulan pembanding belum ada jurnal — data mulai Agt 2026), label bulan Indonesia, Excel | ✅ DONE 2026-10-10 |
-| K16 | MEDIUM | Peringatan "sisi salah" palsu: Saldo Akun menilai dari mutasi bulan itu (bank yang lebih banyak keluar, Uang Muka yang pengakuannya > DP baru) dan buku besar/Saldo Akun menebak sisi normal dari `tipe` (Prive = ekuitas tapi normal debit). Kini sisi normal dari `normal_balance`, akun neraca dari `saldo_akhir` kumulatif (`/finance/trial-balance`) | ✅ DONE 2026-10-10 |
+| K16 | MEDIUM | Peringatan "sisi salah" palsu: Saldo Akun menilai dari mutasi bulan itu (bank yang lebih banyak keluar, Uang Muka yang pengakuannya > DP baru) dan buku besar/Saldo Akun menebak sisi normal dari `tipe` (Prive = ekuitas tapi normal debit). Kini sisi normal dari `normal_balance`, sisi saldo dari `saldo_akhir` kumulatif; Saldo Akun berkolom Saldo Awal \| Debit \| Kredit \| Saldo Akhir dan memuat akun bersaldo tanpa mutasi (`/finance/trial-balance`) | ✅ DONE 2026-10-10 |
 
 ## Gap Yang Belum Dikerjakan
 

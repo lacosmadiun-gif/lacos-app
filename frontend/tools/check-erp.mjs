@@ -602,28 +602,29 @@ for (const [who, adminSaja] of [['admin', true], ['gaji', false]]) {
   }
 }
 
+// Unduhan → { nama, zip, sheets: [{ nama, baris: [[teks sel…]…] }] } dibaca balik dengan ExcelJS di halaman
+const unduhExcel = async (page, klik) => {
+  const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), klik()]);
+  const buf = fs.readFileSync(await dl.path());
+  const sheets = await page.evaluate(async (b64) => {
+    const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(bytes.buffer);
+    const teks = v => (v && typeof v === 'object') ? (v.richText ? v.richText.map(t => t.text).join('') : String(v.result ?? v.text ?? '')) : (v ?? '');
+    return wb.worksheets.map(ws => {
+      const baris = [];
+      ws.eachRow(row => baris.push(row.values.slice(1).map(teks)));
+      return { nama: ws.name, baris };
+    });
+  }, buf.toString('base64'));
+  return { nama: dl.suggestedFilename(), zip: buf.subarray(0, 2).toString() === 'PK', sheets };
+};
+const adaBaris = (sheet, ...isi) => sheet?.baris.some(b => isi.every(x => b.some(sel => String(sel) === String(x))));
+
 // 14. Laporan & ekspor keuangan: buku besar (sisi saldo, pemilih COA, Excel akun ini & semua akun),
 //     Mutasi Kas Excel sesuai filter (+ limit=all), Komparasi per akun (+ tahun lalu tanpa data) & Excel
 {
   const { ctx, page, log } = await open({ label: 'laporan-ekspor' });
-  // Unduhan → { nama, zip, sheets: [{ nama, baris: [[teks sel…]…] }] } dibaca balik dengan ExcelJS di halaman
-  const unduh = async (klik) => {
-    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), klik()]);
-    const buf = fs.readFileSync(await dl.path());
-    const sheets = await page.evaluate(async (b64) => {
-      const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-      const wb = new ExcelJS.Workbook();
-      await wb.xlsx.load(bytes.buffer);
-      const teks = v => (v && typeof v === 'object') ? (v.richText ? v.richText.map(t => t.text).join('') : String(v.result ?? v.text ?? '')) : (v ?? '');
-      return wb.worksheets.map(ws => {
-        const baris = [];
-        ws.eachRow(row => baris.push(row.values.slice(1).map(teks)));
-        return { nama: ws.name, baris };
-      });
-    }, buf.toString('base64'));
-    return { nama: dl.suggestedFilename(), zip: buf.subarray(0, 2).toString() === 'PK', sheets };
-  };
-  const adaBaris = (sheet, ...isi) => sheet?.baris.some(b => isi.every(x => b.some(sel => String(sel) === String(x))));
 
   await go(page, 'keuangan', 1200);
   const rentang = await page.evaluate(() => `${document.getElementById('fin-from').value}_${document.getElementById('fin-to').value}`);
@@ -641,11 +642,11 @@ for (const [who, adminSaja] of [['admin', true], ['gaji', false]]) {
     sisi.join(','));
   await shot(page, 'buku-besar-uang-muka.png');
 
-  const satu = await unduh(() => page.click('#keu-btn-xls'));
+  const satu = await unduhExcel(page, () => page.click('#keu-btn-xls'));
   check('Excel buku besar akun ini: nama file & isi', satu.zip && satu.nama === `buku-besar-2-1001-${rentang}.xlsx`
     && satu.sheets[0]?.nama === 'Buku Besar 2-1001' && adaBaris(satu.sheets[0], 'Saldo akhir', 'Kr'), `${satu.nama} ${JSON.stringify(satu.sheets.map(x => x.nama))}`);
 
-  const semua = await unduh(() => page.click('#laporan-cont .gl-semua'));
+  const semua = await unduhExcel(page, () => page.click('#laporan-cont .gl-semua'));
   const akunSemua = FINANCE['/finance/general-ledger?all=1'].accounts;
   const ringkas = semua.sheets.find(x => x.nama === 'Ringkasan');
   check('Excel buku besar semua akun: sheet Ringkasan + Buku Besar, setiap akun ada',
@@ -664,7 +665,7 @@ for (const [who, adminSaja] of [['admin', true], ['gaji', false]]) {
   await page.evaluate(() => switchKeuTab('transaksi')); await page.waitForTimeout(900);
   check('Mutasi Kas meminta semua baris (limit=all)', log.some(l => l.startsWith('GET /pembukuan?') && l.includes('limit=all')), log.filter(l => l.includes('/pembukuan')).join(' | '));
   await page.evaluate(() => setPbFilter('outflow', document.querySelector('#pb-tabs [data-filter="outflow"]'))); await page.waitForTimeout(300);
-  const kas = await unduh(() => page.click('#pb-btn-xls'));
+  const kas = await unduhExcel(page, () => page.click('#pb-btn-xls'));
   const kasSheet = kas.sheets[0];
   check('Excel Mutasi Kas: sesuai filter Pengeluaran (2 baris, tanpa pemasukan), tanpa kolom saldo',
     kas.zip && kas.nama === `mutasi-kas-${rentang}.xlsx` && kasSheet?.nama === 'Mutasi Kas'
@@ -682,31 +683,52 @@ for (const [who, adminSaja] of [['admin', true], ['gaji', false]]) {
   await shot(page, 'komparasi-laba-rugi.png', { fullPage: true });
   await page.evaluate(() => setPlCompPreset('yoy')); await page.waitForTimeout(700);
   check('Komparasi vs tahun lalu: Oktober 2025 diberi tahu belum ada data', (await text(page, '#laporan-cont .plc-info')).includes('Oktober 2025'));
-  const kx = await unduh(() => page.click('#keu-btn-xls'));
+  const kx = await unduhExcel(page, () => page.click('#keu-btn-xls'));
   check('Excel Komparasi: nama file & sheet', kx.zip && kx.nama === 'laba-rugi-2025-10-vs-2026-10.xlsx'
     && kx.sheets[0]?.nama === 'Komparasi Laba Rugi' && adaBaris(kx.sheets[0], '', 'LABA BERSIH'), `${kx.nama} ${JSON.stringify(kx.sheets.map(x => x.nama))}`);
   await ctx.close();
 }
 
-// 14c. Saldo Akun: akun neraca dinilai dari saldo akhir, bukan mutasi bulan ini (bank yang lebih banyak
-//      keluar tetap bersaldo debit); Prive bersaldo normal Debit; catatan Uang Muka = saldo akhir
+// 14c. Saldo Akun: kolom Saldo Awal | Debit | Kredit | Saldo Akhir, akun bersaldo tanpa mutasi bulan ini
+//      ikut; "sisi tidak biasa" dari saldo akhir, bukan mutasi bulan ini (bank yang lebih banyak keluar
+//      tetap bersaldo debit); Prive bersaldo normal Debit; catatan Uang Muka = saldo akhir; Excel
 {
   const { ctx, page } = await open({ label: 'saldo-akun' });
   await go(page, 'keuangan', 1200);
   await page.evaluate(() => { switchKeuTab('laporan'); switchLaporanTab('trial-balance', document.querySelector('#laporan-tabs .laporan-tab[data-tab="trial-balance"]')); });
   await page.waitForTimeout(900);
   const rp = n => `Rp ${Math.round(n).toLocaleString('id-ID')}`;
-  const um = FINANCE['/finance/trial-balance'].rows.find(r => r.coa_kode === '2-1001');
+  const tbRows = FINANCE['/finance/trial-balance'].rows;
+  const um = tbRows.find(r => r.coa_kode === '2-1001');
   const t1 = await text(page, '#laporan-cont');
-  check('Saldo Akun: Bank & Uang Muka (mutasi bulan ini ke sisi seberang) dan Prive tidak ditandai "Sisi Salah"',
-    t1.includes('Bank') && !t1.includes('Sisi Salah') && !t1.includes('sisi yang salah'), t1.slice(-300));
+  const kepala = await page.locator('#laporan-cont thead th').allTextContents();
+  check('Saldo Akun: kolom Saldo Awal, Debit, Kredit, Saldo Akhir',
+    JSON.stringify(kepala.map(x => x.trim())) === JSON.stringify(['Kode', 'Nama Akun', 'Saldo Awal', 'Debit', 'Kredit', 'Saldo Akhir']), kepala.join('|'));
+  const baris = kode => page.locator('#laporan-cont tr.tb-baris', { hasText: kode }).first().locator('td').allTextContents();
+  const bank = tbRows.find(r => r.coa_kode === '1-1102');
+  const bankSel = (await baris('1-1102')).map(x => x.replace(/\s+/g, ' ').trim());
+  check('Saldo Akun: Bank — saldo awal & akhir Debit, mutasi bulan ini di tengah',
+    bankSel[2] === `${rp(bank.saldo_awal)} Dr` && bankSel[3] === rp(bank.debit) && bankSel[4] === rp(bank.kredit) && bankSel[5] === `${rp(bank.saldo_akhir)} Dr`, bankSel.join(' | '));
+  const modal = tbRows.find(r => r.coa_kode === '3-1001');
+  const modalSel = (await baris('3-1001')).map(x => x.replace(/\s+/g, ' ').trim());
+  check('Saldo Akun: akun bersaldo tanpa mutasi bulan ini (Modal) ikut tampil',
+    !modal.debit && !modal.kredit && modalSel[2] === `${rp(modal.saldo_awal)} Kr` && modalSel[5] === `${rp(modal.saldo_akhir)} Kr`, modalSel.join(' | '));
+  check('Saldo Akun: Bank & Uang Muka (mutasi bulan ini ke sisi seberang) dan Prive tidak ditandai',
+    t1.includes('Bank') && !t1.includes('tidak biasa') && !t1.includes('Sisi Salah'), t1.slice(-300));
   check('Saldo Akun: catatan Uang Muka memakai saldo akhir', t1.includes(`masih ada saldo ${rp(um.saldo_akhir)}`), rp(um.saldo_akhir));
   await shot(page, 'saldo-akun.png');
   // Akun neraca yang saldo akhirnya memang di sisi seberang tetap ditandai
   await page.evaluate(() => { FIN_TRIAL_BALANCE.find(r => r.coa_kode === '1-1300').saldo_akhir = -1250000; rFinTrialBalance(); });
   const t2 = await text(page, '#laporan-cont');
   check('Saldo Akun: Persediaan bersaldo akhir kredit tetap ditandai',
-    t2.includes('Sisi Salah') && t2.includes(`saldo akhir di sisi kredit ${rp(1250000)}`), t2.slice(-300));
+    t2.includes('Sisi tidak biasa') && t2.includes(`saldo akhir di sisi kredit ${rp(1250000)}`), t2.slice(-300));
+  const rentangTb = await page.evaluate(() => `${document.getElementById('fin-from').value}_${document.getElementById('fin-to').value}`);
+  const xt = await unduhExcel(page, () => page.click('#keu-btn-xls'));
+  const sheetTb = xt.sheets[0];
+  check('Excel Saldo Akun: kolom saldo awal & akhir dengan D/K',
+    xt.zip && xt.nama === `saldo-akun-${rentangTb}.xlsx` && sheetTb?.nama === 'Saldo Akun'
+    && adaBaris(sheetTb, 'SALDO AWAL (Rp)', 'SALDO AKHIR (Rp)') && adaBaris(sheetTb, '1-1102', bank.saldo_awal, 'Dr', bank.saldo_akhir)
+    && adaBaris(sheetTb, '3-1001', modal.saldo_akhir, 'Kr'), `${xt.nama} ${JSON.stringify(sheetTb?.baris.slice(6, 9))}`);
   await ctx.close();
 }
 
