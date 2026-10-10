@@ -533,6 +533,8 @@
                 opening_balance:      'Saldo Awal',
                 closing:              'Jurnal Penutup',
                 manual:               'Jurnal Manual',
+                payroll:              'Payroll',
+                employee_loan:        'Kasbon',
               };
 
               function _klasifikasiJurnal(je) {
@@ -662,7 +664,9 @@
                 purchase: 'Pembelian',
                 hutang_payment: 'Bayar Hutang',
                 subscription: 'Langganan',
-                manual: 'Manual'
+                manual: 'Manual',
+                payroll: 'Payroll',
+                employee_loan: 'Kasbon'
               };
 
               const sorted = list.sort((a, b) => {

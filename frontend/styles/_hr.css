@@ -187,6 +187,13 @@
 .hr-cell-neg { color: var(--danger); }
 .hr-cell-mut { color: var(--text3); }
 
+/* Tab Gaji Manual — ringkasan di atas tabel */
+.hr-gm-ringkas {
+  padding: var(--space-8) var(--space-12) 0;
+  font-size: var(--fs-11);
+  color: var(--text3);
+}
+
 .hr-row-actions {
   display: flex;
   gap: var(--space-4);
@@ -650,7 +657,7 @@
 /* ── 9. Tambahan audit HR 30 Sep 2026 ──────────────────────────────────────
    Mobile-first seperti bagian lain file ini: base = HP, min-width untuk naik. */
 
-/* Lima tab tidak muat di layar 360px — digeser, bukan dipotong */
+/* Tab HR (sampai enam) tidak muat di layar 360px — digeser, bukan dipotong */
 #hr-tabs {
   overflow-x: auto;
   scrollbar-width: none;

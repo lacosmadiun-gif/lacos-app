@@ -31,6 +31,14 @@ const LEAVE_TYPES = ['annual', 'sick', 'permission', 'unpaid'];
 const MAX_LEAVE_SPAN_DAYS = 90;
 const MAX_OVERTIME_AHEAD_DAYS = 31;
 
+// Memo jurnal kasbon sengaja TANPA nama: memo jurnal terbaca semua akun yang
+// login di Keuangan. Siapa orangnya ada di employee_loans (source_id jurnal).
+const MEMO_KASBON = {
+  cair:  'Pencairan kasbon karyawan',
+  batal: 'Pembatalan kasbon karyawan',
+  lunas: 'Pelunasan kasbon karyawan',
+};
+
 /** Kolom sensitif yang hanya dilihat pengelola data karyawan (dan pemiliknya) */
 const SENSITIVE_FIELDS = ['ktp_no', 'address', 'emergency_contact', 'bank_name', 'bank_account', 'basic_salary', 'allowance', 'exit_reason'];
 /**
@@ -661,7 +669,7 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
         try {
           jeId = await createJournalEntry(sbFetch, env, {
             tanggal,
-            memo: `Pencairan kasbon ${employee.nama || 'karyawan'}`,
+            memo: MEMO_KASBON.cair,
             source_type: 'employee_loan',
             source_id: loan.id,
             created_by: actor,
@@ -753,7 +761,7 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
           try {
             reversalJe = await createJournalEntry(sbFetch, env, {
               tanggal,
-              memo: `Pembatalan kasbon ${loanEmployee?.nama || 'karyawan'}`,
+              memo: MEMO_KASBON.batal,
               source_type: 'employee_loan',
               source_id: id,
               created_by: actor,
@@ -801,7 +809,7 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
         try {
           jeId = await createJournalEntry(sbFetch, env, {
             tanggal,
-            memo: `Pelunasan kasbon ${loanEmployee?.nama || 'karyawan'}`,
+            memo: MEMO_KASBON.lunas,
             source_type: 'employee_loan',
             source_id: id,
             created_by: actor,

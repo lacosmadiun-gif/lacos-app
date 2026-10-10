@@ -189,3 +189,13 @@ test('pengingat: hanya jam kerja, hanya tim keuangan, sekali per tagihan', async
   assert.equal(lagi.notified, 0);
   assert.deepEqual(lagi.errors, []);
 });
+
+test('langganan tidak bisa memakai akun gaji — gaji hanya lewat jalur berizin payroll', async () => {
+  const { sbFetch, calls } = fakeSb([]);
+  const { handleSubscriptions } = createSubscriptionsHandler({ sbFetch, ok, err, respond, hasPermission });
+  const body = { nama: 'Gaji', next_due: '2026-10-25', nominal: 1000000, account_id: ACC_BCA, coa_kode: '5-4001' };
+  const res = await handleSubscriptions(req('POST', body), {}, '', null, null, ADMIN);
+  assert.equal(res.status, 400);
+  assert.match(res.data.error, /Akun gaji/);
+  assert.equal(calls.length, 0);
+});

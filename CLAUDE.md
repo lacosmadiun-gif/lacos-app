@@ -103,6 +103,31 @@ menahan potongan; hanya `unpaid` yang memotong.
 lagi dari saldo yang sudah berkurang. Periode berstatus `paid` tidak bisa
 difinalisasi ulang.
 
+### Gaji manual → HR (2026-10-10)
+
+Sampai Okt 2026 gaji dicatat lewat Keuangan → Kas Keluar (Dr 5-4001 / Cr kas), satu
+jurnal per orang dengan nama di memo — terbaca SEMUA akun yang login (Mutasi Kas, Jurnal,
+Buku Besar, ekspor), dan CS (modul `keuangan`) bisa mencatat/menghapusnya. Keputusan
+pemilik: Keuangan cukup tahu TOTAL; untuk siapa berapa ada di HR.
+
+- **Akun dijaga** (`worker/modules/gaji-manual.js`, `AKUN_GAJI`): `5-4001` Biaya Gaji,
+  `1-1500` Piutang Kasbon, `2-1004` Hutang Gaji. Menulis/menghapus jurnal yang
+  menyentuhnya lewat `/pembukuan` (Kas Keluar/Masuk) atau `/finance/journal` butuh izin
+  EKSAK `hr:payroll_process` — modul `keuangan` saja TIDAK cukup. Langganan tidak boleh
+  memakai akun ini. Upah harian/borongan **5-2001/5-2002 tidak termasuk** (tetap di Keuangan).
+- **Memo generik:** jurnalnya bermemo `Gaji karyawan — rincian di HR`, keterangan baris
+  dikosongkan. Teks yang diketik (wajib — 422 kalau kosong) disimpan di
+  `payroll_manual_entries` (service_role saja; `nominal` = debit − kredit di akun itu),
+  sinkron: rincian gagal → jurnalnya dibatalkan. Jurnal dihapus → rincian ikut (FK CASCADE).
+- **Dibaca** lewat `GET /hr/payroll/manual?from&to` (`hr:payroll_view`) → tab HR **Gaji Manual**.
+- **Memo kasbon** dari HR juga tanpa nama (`Pencairan/Pembatalan/Pelunasan kasbon karyawan`);
+  orangnya ada di `employee_loans` (`source_id` jurnal).
+- **Data lama:** migrasi `…_gaji_manual_ke_hr.sql` (dijalankan pemilik di SQL Editor, SESUDAH
+  Worker ini online) menggabung jurnal per orang jadi satu jurnal per tanggal bayar,
+  memindahkan memo asli ke rincian HR (`sumber='migrasi'`), mengarsip jurnal asal ke
+  `journal_gaji_arsip_20261010`, dan membatalkan diri kalau saldo (akun, tanggal) mana pun
+  bergeser. Repo ini tidak memuat nama/angka gaji — tes memakai data sintetis.
+
 ### Langganan — pengeluaran berulang (2026-10-08)
 
 Keuangan → tab **Langganan**: Google Drive, ChatGPT, Claude, CapCut, domain, dsb.
@@ -230,10 +255,12 @@ Tes: `npm --prefix worker run test:keuangan` — memakai emulator PostgREST bers
 | reopen-period, POST repost-missing-journals | Admin (`all`) |
 | settings/hpp (PUT) | `settings:manage` (tetap) |
 | `/pembukuan` POST inflow / outflow, DELETE | `cash_in` / `cash_out` (atau `transactions_create`) |
+| …dan jurnal yang menyentuh 5-4001 / 1-1500 / 2-1004 (pembukuan & journal) | **ditambah** `hr:payroll_process` (2026-10-10) |
 | `/orders/:id/payments` bayar / refund | `penjualan:payments` / `penjualan:refund` |
 
   Per 9 Okt 2026: Admin (`all`) dan Customer Service (modul `keuangan` + `penjualan`) bisa
-  semuanya; Designer, Production, Digital Marketing tidak punya izin keuangan.
+  semuanya — kecuali akun gaji/kasbon/hutang gaji sejak 10 Okt (CS tidak punya
+  `hr:payroll_process`); Designer, Production, Digital Marketing tidak punya izin keuangan.
 
 **`PUT /settings` dijaga per kolom (2026-10-09)** — `worker/modules/settings-guard.js`.
 Sebelumnya cukup "sudah login": akun mana pun bisa mengubah margin harga, PPN, metode
@@ -265,7 +292,7 @@ mana pun bisa membacanya.
 | `POST /hr/leaves`, `/hr/overtime` | siapa saja, tapi `user_id` **dipaksa** ke pemilik sesi |
 | `PUT /hr/leaves/:id`, `/hr/overtime/:id` | `hr:leave_manage` / `hr:overtime_manage` |
 | `GET/POST /hr/loans` | `hr:loan_manage` — pencairan uang bukan self-service; tanpa izin GET = kasbon sendiri (`hr:view` saja TIDAK cukup, 2026-10-09) |
-| `/hr/payroll/calculate`, `/settings` (GET) | `hr:payroll_view` |
+| `/hr/payroll/calculate`, `/settings` (GET), `GET /hr/payroll/manual` | `hr:payroll_view` |
 | `/hr/payroll/finalize`, `/:id/pay`, `/settings` (PUT) | `hr:payroll_process` |
 | `POST /attendance/import-xls` | `absensi:import` (CS) atau `absensi:manage_all` |
 | rute `/attendance/*` lain (device, mapping, koreksi, kalender, laporan) | `absensi:manage_all` |

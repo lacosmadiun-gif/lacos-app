@@ -21,6 +21,7 @@
 import { validateDeps } from './contracts.js';
 import { createJournalEntry } from './journal-helper.js';
 import { sendPushToMany } from './web-push.js';
+import { isAkunGaji } from './gaji-manual.js';
 import {
   asArray, cleanText, closedPeriodMessage, findClosedPeriod, isIsoDate, isUuid,
   resolveCashCoa, sbErrorMessage, sbRpc, toAmount, todayWib,
@@ -185,6 +186,8 @@ export function createSubscriptionsHandler({ sbFetch, ok, err, respond, hasPermi
 
   async function validateRefs(env, row) {
     if (row.coa_kode) {
+      // Gaji/kasbon hanya lewat jalur yang dijaga izin payroll (gaji-manual.js).
+      if (isAkunGaji(row.coa_kode)) return 'Akun gaji tidak bisa dipakai untuk langganan — catat gaji lewat Kas Keluar oleh pemegang izin payroll';
       const { data } = await sbFetch(env, `/chart_of_accounts?kode=eq.${encodeURIComponent(row.coa_kode)}&select=tipe,is_header&limit=1`);
       const coa = asArray(data)[0];
       if (!coa || coa.tipe !== 'expense' || coa.is_header) return 'Akun beban tidak ditemukan atau bukan akun beban';

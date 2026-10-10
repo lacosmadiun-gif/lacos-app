@@ -191,7 +191,7 @@
               if (r.kategori) {
                 keteranganCell += `<span style="margin-left:6px;font-size:10px;color:var(--text3);background:var(--card2);border:1px solid var(--border);border-radius:4px;padding:1px 6px">${esc(r.kategori)}</span>`;
               }
-              const _srcBadgeLabel = { order_payment:'Penjualan', refund:'Refund', purchase:'Pembelian', hutang_payment:'Bayar Hutang', subscription:'Langganan', manual:'Manual' };
+              const _srcBadgeLabel = { order_payment:'Penjualan', refund:'Refund', purchase:'Pembelian', hutang_payment:'Bayar Hutang', subscription:'Langganan', manual:'Manual', payroll:'Payroll', employee_loan:'Kasbon' };
               const _srcKey = r.source_type === 'order_payment' && !isInflow ? 'refund' : r.source_type;
               const _srcBadgeColor = r.source_type === 'manual' ? 'var(--text3)' : _srcKey === 'refund' ? 'var(--danger-soft)' : 'var(--success-bright)';
               const sourceBadge = `<span style="margin-left:6px;font-size:10px;color:${_srcBadgeColor};background:var(--card2);border:1px solid var(--border);border-radius:4px;padding:1px 6px">${esc(_srcBadgeLabel[_srcKey] || r.source_type || 'Manual')}</span>`;
@@ -329,12 +329,13 @@
             csSetVal('of-account', '');
             csSetVal('of-coa', '');
             csSetOptions('of-coa', [
-              ...COA_EXPENSE.map(c => ({ val: c.kode, label: `${c.kode} — ${c.nama}` })),
+              ..._akunBebanBoleh().map(c => ({ val: c.kode, label: `${c.kode} — ${c.nama}${isAkunGaji(c.kode) ? ' (rincian ke HR)' : ''}` })),
               ...COA_REVENUE.map(c => ({ val: c.kode, label: `${c.kode} — ${c.nama} (koreksi/retur pendapatan)` })),
               ...COA_PRIVE.map(c => ({ val: c.kode, label: `${c.kode} — ${c.nama} (pengambilan pemilik, bukan beban)` })),
             ], '');
             csSetOptions('of-mat-id', M.map(m => ({ val: m.id, label: `${m.n}${m.u ? ' · ' + m.u : ''}` })), '');
             CSEL_ONCHANGE['of-mat-id'] = () => calcKerugianNominal();
+            _petunjukGaji('of');
             oModal('mo-outflow');
           }
 
@@ -345,6 +346,7 @@
             const coa_kode = csVal('of-coa') || null;
             if (!coa_kode) { toast('Pilih akun tujuan'); return; }
             const keterangan = document.getElementById('of-keterangan').value.trim() || null;
+            if (isAkunGaji(coa_kode) && !keterangan) { toast('Tulis untuk siapa gaji ini di keterangan — disimpan di HR', 'warn'); return; }
             const account_id = csVal('of-account') || null;
             // Tanggal dikirim apa adanya (YYYY-MM-DD). Dulu digabung jam sekarang lalu
             // diubah ke ISO UTC — input pukul 00.00–06.59 WIB tercatat sehari sebelumnya.
@@ -368,7 +370,8 @@
               PEMBUKUAN.sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal));
               cModal('mo-outflow');
               rPembukuan();
-              toast(isKerugian ? 'Kerugian material dicatat + stok dikurangi' : 'Pengeluaran dicatat');
+              toast(isKerugian ? 'Kerugian material dicatat + stok dikurangi'
+                : saved?.rincian_hr ? 'Gaji dicatat — rinciannya di HR → Gaji Manual' : 'Pengeluaran dicatat');
             } catch (e) { toast('Gagal simpan: ' + (e.message || '')); }
           }
 
@@ -384,8 +387,9 @@
             csSetVal('if-coa', '');
             csSetOptions('if-coa', [
               ...COA_REVENUE.map(c => ({ val: c.kode, label: `${c.kode} — ${c.nama}` })),
-              ...COA_EXPENSE.map(c => ({ val: c.kode, label: `${c.kode} — ${c.nama} (koreksi/kembalian beban)` })),
+              ..._akunBebanBoleh().map(c => ({ val: c.kode, label: `${c.kode} — ${c.nama} (koreksi/kembalian beban${isAkunGaji(c.kode) ? ', rincian ke HR' : ''})` })),
             ], '');
+            _petunjukGaji('if');
             oModal('mo-inflow');
           }
 
@@ -395,6 +399,7 @@
             if (!nominal || nominal <= 0) { toast('Nominal harus diisi'); return; }
             const coa_kode = csVal('if-coa') || null;
             const keterangan = document.getElementById('if-keterangan').value.trim() || null;
+            if (isAkunGaji(coa_kode) && !keterangan) { toast('Tulis untuk siapa / alasan pengembalian gaji ini — disimpan di HR', 'warn'); return; }
             const account_id = csVal('if-account') || null;
             const tanggal = document.getElementById('if-tanggal').value || dateInputLocal(new Date());
             try {
@@ -403,8 +408,24 @@
               PEMBUKUAN.sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal));
               cModal('mo-inflow');
               rPembukuan();
-              toast('Pemasukan dicatat');
+              toast(saved?.rincian_hr ? 'Dicatat — rinciannya di HR → Gaji Manual' : 'Pemasukan dicatat');
             } catch (e) { toast('Gagal simpan pemasukan: ' + (e?.message || ''), 'error'); }
+          }
+
+          // Akun gaji (5-4001) hanya ditawarkan ke pemegang izin payroll — Worker menolak
+          // yang lain (gaji-manual.js). Upah harian 5-2001/5-2002 tetap untuk semua.
+          function _akunBebanBoleh() {
+            const boleh = bolehAkunGaji();
+            return COA_EXPENSE.filter(c => boleh || !isAkunGaji(c.kode));
+          }
+
+          // Petunjuk di bawah keterangan: muncul hanya saat akun gaji dipilih.
+          function _petunjukGaji(prefix) {
+            const help = document.getElementById(`${prefix}-gaji-help`);
+            if (help) help.hidden = true;
+            CSEL_ONCHANGE[`${prefix}-coa`] = () => {
+              if (help) help.hidden = !isAkunGaji(csVal(`${prefix}-coa`));
+            };
           }
 
           // ── COA ───────────────────────────────────────────────────────────────────

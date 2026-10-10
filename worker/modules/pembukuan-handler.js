@@ -1,6 +1,10 @@
 import { validateDeps } from './contracts.js';
 import { createJournalEntry } from './journal-helper.js';
-import { sbFetchAll, hasExactPerm, todayWib } from './hr-common.js';
+import { sbFetchAll, hasExactPerm, todayWib, cleanText } from './hr-common.js';
+import {
+  isAkunGaji, bolehAkunGaji, pembuat, akunGajiDiJurnal, simpanRincianGaji, batalkanJurnalGaji,
+  MEMO_GAJI, PESAN_IZIN_GAJI, PESAN_KETERANGAN_GAJI,
+} from './gaji-manual.js';
 
 // Resolve COA kode for a kas/bank account (same pattern as other handlers)
 async function resolveAccountCoa(sbFetch, env, accountId) {
@@ -157,10 +161,20 @@ export function createPembukuanHandler({ sbFetch, ok, err, respond, hasPermissio
       if (!bolehTulis(user, tipeBody === 'inflow' ? IZIN_KAS_MASUK : IZIN_KAS_KELUAR)) {
         return err(`Butuh izin input kas ${tipeBody === 'inflow' ? 'masuk' : 'keluar'}`, 403, origin);
       }
+      const contraCoa = String(body.coa_kode || '').trim() || (tipeBody === 'inflow' ? '4-9001' : '5-3004');
+      // Gaji/kasbon/hutang gaji: hanya pemegang izin payroll, dan teks aslinya
+      // (biasanya nama penerima) disimpan di HR, bukan di memo jurnal — gaji-manual.js.
+      const gaji = isAkunGaji(contraCoa);
+      if (gaji && hasPermission && !bolehAkunGaji(user)) return err(PESAN_IZIN_GAJI, 403, origin);
 
-      const nominal    = Number(body.nominal) || 0;
+      // Dibulatkan seperti baris jurnalnya — rincian HR dan jurnal harus sama persis.
+      const nominal    = Math.round(Number(body.nominal) || 0);
       if (!(nominal > 0)) return err('Nominal wajib lebih dari 0', 422, origin);
-      const keterangan = body.keterangan || (tipeBody === 'inflow' ? 'Penerimaan kas manual' : 'Pengeluaran kas manual');
+      const ketGaji    = gaji ? cleanText(body.keterangan, 1000) : null;
+      if (gaji && !ketGaji) return err(PESAN_KETERANGAN_GAJI, 422, origin);
+      const keterangan = gaji
+        ? MEMO_GAJI
+        : (body.keterangan || (tipeBody === 'inflow' ? 'Penerimaan kas manual' : 'Pengeluaran kas manual'));
       // Tanggal WIB: dengan UTC, input pukul 00.00–06.59 WIB tercatat kemarin.
       const tanggal    = body.tanggal ? String(body.tanggal).slice(0, 10) : todayWib();
       if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggal)) return err('tanggal wajib format YYYY-MM-DD', 400, origin);
@@ -169,7 +183,6 @@ export function createPembukuanHandler({ sbFetch, ok, err, respond, hasPermissio
       if (tertutup) return err('Tanggal ini ada di periode yang sudah ditutup', 422, origin);
 
       const kasKode   = await resolveAccountCoa(sbFetch, env, body.account_id || null);
-      const contraCoa = body.coa_kode || (tipeBody === 'inflow' ? '4-9001' : '5-3004');
       const lines     = tipeBody === 'inflow'
         ? [{ coa_kode: kasKode,   debit: nominal, kredit: 0 }, { coa_kode: contraCoa, debit: 0, kredit: nominal }]
         : [{ coa_kode: contraCoa, debit: nominal, kredit: 0 }, { coa_kode: kasKode,   debit: 0, kredit: nominal }];
@@ -188,6 +201,23 @@ export function createPembukuanHandler({ sbFetch, ok, err, respond, hasPermissio
         return err(e.message || 'Gagal mencatat kas', 500, origin);
       }
 
+      if (gaji) {
+        try {
+          await simpanRincianGaji(sbFetch, env, [{
+            je_id:      jeId,
+            tanggal,
+            coa_kode:   contraCoa,
+            nominal:    tipeBody === 'outflow' ? nominal : -nominal,
+            kas_kode:   kasKode,
+            keterangan: ketGaji,
+            sumber:     tipeBody === 'outflow' ? 'kas_keluar' : 'kas_masuk',
+            created_by: pembuat(user),
+          }]);
+        } catch (e) {
+          return err(await batalkanJurnalGaji(sbFetch, env, jeId, e.message), 500, origin);
+        }
+      }
+
       return respond({
         id:          jeId,
         tanggal,
@@ -198,6 +228,7 @@ export function createPembukuanHandler({ sbFetch, ok, err, respond, hasPermissio
         ref_id:      null,
         source_type: 'manual',
         kategori:    null,
+        ...(gaji ? { rincian_hr: true } : {}),
       }, 201, origin);
     }
 
@@ -210,6 +241,11 @@ export function createPembukuanHandler({ sbFetch, ok, err, respond, hasPermissio
       const je = Array.isArray(jeRows) ? jeRows[0] : null;
       if (!je) return err('Entry tidak ditemukan', 404, origin);
       if (je.source_type !== 'manual') return err('Entry linked ke sumber – hapus dari sumbernya', 400, origin);
+      // Jurnal gaji/kasbon: rinciannya di HR ikut terhapus (FK CASCADE), jadi
+      // penghapusnya harus pemegang izin payroll juga.
+      const akunGaji = await akunGajiDiJurnal(sbFetch, env, id);
+      if (akunGaji === null) return err('Gagal memeriksa akun jurnal — coba lagi', 503, origin);
+      if (akunGaji.length && hasPermission && !bolehAkunGaji(user)) return err(PESAN_IZIN_GAJI, 403, origin);
       const tertutup = await periodeTertutup(env, String(je.tanggal).slice(0, 10));
       if (tertutup === null) return err('Gagal memeriksa periode tutup buku — coba lagi', 503, origin);
       if (tertutup) return err('Entry ini ada di periode yang sudah ditutup — tidak bisa dihapus', 422, origin);

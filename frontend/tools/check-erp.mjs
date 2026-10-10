@@ -8,7 +8,8 @@
 // (P&L, P&L per order, arus kas, neraca), katalog produk, gerbang izin HR, dan bell
 // notifikasi (desainer: klik membuka order, tandai semua, logout membersihkan), dan
 // nota retail sebagai PNG (unduh/salin di laptop, lembar bagikan di HP), refund &
-// konfirmasi hapus pembayaran, serta tutup buku (tanggal default, Buka Kembali = Admin).
+// konfirmasi hapus pembayaran, tutup buku (tanggal default, Buka Kembali = Admin), serta
+// gaji per orang di HR (akun gaji hanya untuk izin payroll, tab HR Gaji Manual).
 // Keluar dengan kode 1 kalau ada FAIL atau error console di luar ALLOWED_ERRORS
 // (erp-harness.mjs). Kerangka, fixture, dan aturan jaringan ada di erp-harness.mjs.
 import fs from 'node:fs';
@@ -129,12 +130,17 @@ for (const width of [1440, 390]) for (const theme of ['dark', 'light']) {
   await ctx.close();
 }
 
-// 6. Gerbang izin HR
-for (const [who, expect] of [['admin', ['Karyawan', 'Payroll & Gaji']], ['staf', ['Profil Saya', 'Slip Gaji Saya']], ['gaji', ['Profil Saya', 'Payroll & Gaji']]]) {
-  const { ctx, page } = await open({ user: USERS[who], label: `hr-${who}` });
+// 6. Gerbang izin HR — Gaji Manual hanya untuk pemegang izin payroll
+for (const [who, expect, tanpa] of [
+  ['admin', ['Karyawan', 'Payroll & Gaji', 'Gaji Manual'], []],
+  ['staf', ['Profil Saya', 'Slip Gaji Saya'], ['Karyawan', 'Gaji Manual']],
+  ['gaji', ['Profil Saya', 'Payroll & Gaji', 'Gaji Manual'], ['Karyawan']],
+]) {
+  const { ctx, page, log } = await open({ user: USERS[who], label: `hr-${who}` });
   await go(page, 'hr', 1500);
   const tabs = await page.locator('#hr-tabs .ord-tab').allTextContents().then(t => t.map(s => s.replace(/\d+$/, '').trim()));
-  check(`HR ${who}: tab ${expect.join(' + ')}`, expect.every(e => tabs.includes(e)) && !(who !== 'admin' && tabs.includes('Karyawan')), tabs.join(', '));
+  check(`HR ${who}: tab ${expect.join(' + ')}`, expect.every(e => tabs.includes(e)) && !tanpa.some(e => tabs.includes(e)), tabs.join(', '));
+  if (tanpa.includes('Gaji Manual')) check(`HR ${who}: tanpa request /hr/payroll/manual`, !log.some(l => l.includes('/hr/payroll/manual')));
   await ctx.close();
 }
 
@@ -386,6 +392,65 @@ for (const [who, adminSaja] of [['admin', true], ['gaji', false]]) {
   const reopen = await page.locator('#laporan-cont button', { hasText: 'Buka Kembali' }).count();
   check(`tutup buku (${who}): tombol Buka Kembali ${adminSaja ? 'tampil' : 'tersembunyi'}`, adminSaja ? reopen === 1 : reopen === 0);
   await ctx.close();
+}
+
+// 13. Gaji per orang di HR: akun gaji hanya untuk pemegang izin payroll; nama tidak ke memo jurnal
+{
+  const opsiKas = (page, idInput) => page.evaluate((i) => [...document.getElementById(i).closest('.csel').querySelectorAll('.csel-item')]
+    .map(e => ({ val: e.dataset.val, label: e.textContent.trim() })), idInput);
+  const pilih = (page, idInput, val) => page.evaluate(([i, v]) => {
+    csPick([...document.getElementById(i).closest('.csel').querySelectorAll('.csel-item')].find(e => e.dataset.val === v));
+  }, [idInput, val]);
+
+  // Bagian gaji (keuangan + hr:payroll_view, tanpa payroll_process): lihat rincian, tidak bisa mencatat
+  {
+    const { ctx, page } = await open({ user: USERS.gaji, label: 'gaji-view' });
+    await go(page, 'keuangan', 1200);
+    await page.evaluate(() => openAddOutflow()); await page.waitForTimeout(600);
+    const keluar = await opsiKas(page, 'of-coa');
+    check('Kas Keluar tanpa izin payroll: 5-4001 tidak ditawarkan, upah harian 5-2001 tetap', keluar.length > 5 && !keluar.some(o => o.val === '5-4001') && keluar.some(o => o.val === '5-2001'), keluar.map(o => o.val).join(','));
+    await page.evaluate(() => { cModal('mo-outflow'); openAddInflow(); }); await page.waitForTimeout(600);
+    check('Kas Masuk tanpa izin payroll: 5-4001 tidak ditawarkan', !(await opsiKas(page, 'if-coa')).some(o => o.val === '5-4001'));
+    await page.evaluate(() => { cModal('mo-inflow'); openManualJournal(); }); await page.waitForTimeout(600);
+    const akunJurnal = await page.locator('#jm-lines tr >> nth=0').locator('.csel-item').allTextContents();
+    check('Jurnal Manual tanpa izin payroll: akun gaji/kasbon/hutang gaji tidak ditawarkan',
+      akunJurnal.length > 20 && !akunJurnal.some(t => /^(5-4001|1-1500|2-1004)/.test(t.trim())), `${akunJurnal.length} akun`);
+    await page.evaluate(() => closeManualJournal());
+    await go(page, 'hr', 1500);
+    await page.evaluate(() => switchHrTab('gajimanual')); await page.waitForTimeout(400);
+    const isi = await text(page, '#hr-body');
+    check('HR Gaji Manual: rincian tampil (untuk siapa, akun, jurnal)', isi.includes('Gaji Karyawan Sintetis A') && isi.includes('JU-202610-0042') && isi.includes('2 catatan'), isi.slice(0, 200));
+    await page.fill('#hr-search-inp', 'Sintetis B'); await page.waitForTimeout(200);
+    const cari = await text(page, '#hr-list');
+    check('HR Gaji Manual: pencarian menyaring keterangan', cari.includes('Sintetis B') && !cari.includes('Sintetis A') && cari.includes('1 catatan'), cari.slice(0, 160));
+    await ctx.close();
+  }
+
+  // Admin: akun gaji ditawarkan + petunjuk; keterangan wajib; memo jurnal generik
+  {
+    const { ctx, page, log, bodies } = await open({ user: USERS.admin, label: 'gaji-admin' });
+    await go(page, 'keuangan', 1200);
+    await page.evaluate(() => openAddOutflow()); await page.waitForTimeout(600);
+    const gaji = (await opsiKas(page, 'of-coa')).find(o => o.val === '5-4001');
+    check('Kas Keluar Admin: 5-4001 ditawarkan dengan tanda "rincian ke HR"', !!gaji && gaji.label.includes('rincian ke HR'), JSON.stringify(gaji));
+    const help = () => page.evaluate(() => document.getElementById('of-gaji-help').hidden);
+    check('Kas Keluar: petunjuk gaji tersembunyi sebelum akun dipilih', await help());
+    await pilih(page, 'of-coa', '5-4001');
+    check('Kas Keluar: pilih akun gaji → petunjuk "rincian di HR" muncul', !(await help()) && (await text(page, '#of-gaji-help')).includes('HR'));
+    await pilih(page, 'of-coa', '5-3004');
+    check('Kas Keluar: ganti ke akun lain → petunjuk hilang', await help());
+    await pilih(page, 'of-coa', '5-4001');
+    await page.fill('#of-nominal', '1500000');
+    await page.evaluate(() => saveOutflow()); await page.waitForTimeout(400);
+    check('Kas Keluar gaji tanpa keterangan: ditolak di form, tanpa POST', (await text(page, '#toast')).includes('Tulis untuk siapa') && !log.some(l => l === 'POST /pembukuan'));
+    await page.fill('#of-keterangan', 'Gaji Karyawan Sintetis C');
+    await page.evaluate(() => saveOutflow()); await page.waitForTimeout(800);
+    const kirim = bodies.find(b => b.p === '/pembukuan')?.body || {};
+    check('Kas Keluar gaji: terkirim dengan keterangan asli (Worker yang memindahkannya ke HR)', kirim.coa_kode === '5-4001' && kirim.keterangan === 'Gaji Karyawan Sintetis C', JSON.stringify(kirim));
+    check('Kas Keluar gaji: toast menunjuk HR → Gaji Manual', (await text(page, '#toast')).includes('HR → Gaji Manual'));
+    await shot(page, 'gaji-kas-keluar.png');
+    await ctx.close();
+  }
 }
 
 await browser.close();

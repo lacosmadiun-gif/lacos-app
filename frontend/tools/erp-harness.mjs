@@ -105,6 +105,12 @@ const STATUS_TAB = {
   done: s => s === 'done', cancelled: s => s === 'cancelled', all: () => true,
 };
 
+// GET /hr/payroll/manual — bentuk respons Worker (payroll-handler.js)
+const GAJI_MANUAL = [
+  { id: 'gm-2', tanggal: '2026-10-07', coa_kode: '5-4001', nominal: 900000, kas_kode: '1-1101', keterangan: 'Gaji Karyawan Sintetis B — minggu 1 Okt', sumber: 'kas_keluar', je_id: 'je-gm-2', created_at: '2026-10-07T07:00:00Z', nomor_jurnal: 'JU-202610-0051' },
+  { id: 'gm-1', tanggal: '2026-10-03', coa_kode: '5-4001', nominal: 1250000, kas_kode: '1-1102', keterangan: 'Gaji Karyawan Sintetis A — minggu 4 Sep', sumber: 'migrasi', je_id: 'je-gm-1', created_at: '2026-10-03T07:00:00Z', nomor_jurnal: 'JU-202610-0042' },
+];
+
 export const USERS = {
   admin: { userId: 'u-admin', email: 'admin@lacos.test', nama: 'Admin Uji', role: 'admin', permissions: ['all'] },
   // Staf produksi tanpa izin HR: halaman HR jadi portal karyawan
@@ -202,7 +208,18 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs }) {
     // ── HR ──
     if (p === '/hr/employees') return json(user.permissions.includes('all') || user.permissions.includes('hr:view') ? db.employees : db.employees.filter(e => e.user_id === user.userId));
     if (p === '/hr/loans' && m === 'GET') return json(user.permissions.includes('all') || user.permissions.includes('hr:loan_manage') ? db.loans : db.loans.filter(l => l.user_id === user.userId));
+    // Rincian gaji manual (izin payroll) — nama & nominal sintetis
+    if (p === '/hr/payroll/manual' && m === 'GET') {
+      const boleh = ['all', 'hr', 'hr:payroll_view', 'hr:payroll_process'].some(k => user.permissions.includes(k));
+      return boleh ? json(GAJI_MANUAL) : json({ error: 'Forbidden — butuh izin hr:payroll_view' }, 403);
+    }
     if (p.startsWith('/hr/')) return json([]);
+    // Kas Keluar/Masuk: akun gaji → memo generik + rincian_hr, seperti Worker (gaji-manual.js)
+    if (p === '/pembukuan' && m === 'POST') {
+      let b = {}; try { b = JSON.parse(req.postData() || '{}'); } catch { }
+      const gaji = ['5-4001', '1-1500', '2-1004'].includes(b.coa_kode);
+      return json({ id: `je-kas-${bodies.length}`, tanggal: b.tanggal, keterangan: gaji ? 'Gaji karyawan — rincian di HR' : b.keterangan, tipe: b.tipe, nominal: b.nominal, account_id: b.account_id || null, ref_id: null, source_type: 'manual', kategori: null, ...(gaji ? { rincian_hr: true } : {}) }, 201);
+    }
     // ── keuangan & produk (fixture sintetis) ──
     if (p === '/finance/cashflow' && q.get('granularity') === 'day' && FINANCE['/finance/cashflow?granularity=day']) return json(FINANCE['/finance/cashflow?granularity=day']);
     if (/^\/finance\/order\/[^/]+\/journal-trail$/.test(p) && FINANCE['/finance/order/:id/journal-trail']) return json(FINANCE['/finance/order/:id/journal-trail']);

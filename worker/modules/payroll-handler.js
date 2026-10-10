@@ -246,6 +246,25 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
       return ok(asArray(fb.data), origin);
     }
 
+    // ── GAJI MANUAL — rincian dari Keuangan (gaji-manual.js) ──────────────────
+    // Gaji yang dicatat lewat Kas Keluar / Kas Masuk / Jurnal Manual: jurnalnya
+    // bermemo generik, teks aslinya (untuk siapa, periode apa) hanya di sini.
+    if (sub === 'manual') {
+      if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
+      if (!hr.payrollView) return deny(origin, 'hr:payroll_view');
+      const url = new URL(request.url);
+      const from = url.searchParams.get('from');
+      const to = url.searchParams.get('to');
+      if ((from && !isIsoDate(from)) || (to && !isIsoDate(to))) return err('from/to wajib format YYYY-MM-DD', 400, origin);
+      let q = '/payroll_manual_entries?select=id,tanggal,coa_kode,nominal,kas_kode,keterangan,sumber,je_id,created_at,journal_entries(nomor)'
+        + '&order=tanggal.desc,created_at.desc,id.desc';
+      if (from) q += `&tanggal=gte.${from}`;
+      if (to) q += `&tanggal=lte.${to}`;
+      const res = await sbFetchAll(sbFetch, env, q);
+      if (!res.ok) return err(res.error || 'Gagal memuat rincian gaji manual', 502, origin);
+      return ok(res.data.map(({ journal_entries: je, ...r }) => ({ ...r, nomor_jurnal: je?.nomor || null })), origin);
+    }
+
     // ── HITUNG (preview, tidak menulis apa pun) ───────────────────────────────
     if (method === 'POST' && sub === 'calculate') {
       if (!hr.payrollView) return deny(origin, 'hr:payroll_view');

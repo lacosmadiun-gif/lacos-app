@@ -169,6 +169,14 @@
           }
           window.hasExactPermission = hasExactPermission;
 
+          // Akun gaji, piutang kasbon, hutang gaji: hanya pemegang izin payroll yang boleh
+          // mencatat, dan teks aslinya (nama penerima) disimpan di HR, bukan di memo jurnal
+          // — cermin worker/modules/gaji-manual.js. Upah harian (5-2001/5-2002) tidak termasuk.
+          const AKUN_GAJI = ['5-4001', '1-1500', '2-1004'];
+          window.AKUN_GAJI = AKUN_GAJI;
+          window.isAkunGaji = (kode) => AKUN_GAJI.includes(String(kode || ''));
+          window.bolehAkunGaji = () => hasExactPermission('hr:payroll_process');
+
           function applyPermissions(scope = document) {
             if (!scope || typeof scope.querySelectorAll !== 'function') return;
             scope.querySelectorAll('[data-perm]').forEach(el => {
