@@ -560,6 +560,22 @@ const loanEmployee = (owner) => ({ id: EMP, user_id: owner, nama: 'Penerima', jo
 }
 
 {
+  // Memo jurnal kasbon TANPA nama karyawan — memo jurnal terbaca semua akun di Keuangan
+  const db = fakeDb([
+    ['GET', `/employee_profiles?id=eq.${EMP}`, { data: [loanEmployee(STAFF.userId)] }],
+    ['GET', `/chart_of_accounts?linked_account_id=eq.${ACC}`, { data: [{ id: COA['1-1002'], kode: '1-1002' }] }],
+    ['GET', '/chart_of_accounts?kode=in.', coaByKode],
+    ['POST', '/employee_loans', { data: [{ id: uid(701), status: 'active' }] }],
+    ['POST', '/journal_entries', { data: [{ id: uid(702) }] }],
+  ]);
+  const { handleHr } = createHrHandler(deps(db.sbFetch));
+  const res = await handleHr(req('POST', { employee_id: EMP, total_amount: 500000, account_id: ACC, tanggal: '2020-01-10' }), ENV, ORIGIN, 'loans', LOAN_MGR);
+  assert.equal(res.status, 201, res.message);
+  assert.equal(db.exact('POST', '/journal_entries')[0].body.memo, 'Pencairan kasbon karyawan');
+  assert.doesNotMatch(JSON.stringify(db.find('POST', '/journal_')), /Penerima/);
+}
+
+{
   // Daftar kasbon: hr:view saja = kasbon sendiri; hr:loan_manage = semua (CLAUDE.md)
   const HR_VIEWER = { userId: uid(10), permissions: ['hr:view'] };
   const db = fakeDb([['GET', `/employee_profiles?user_id=eq.${HR_VIEWER.userId}`, { data: [{ id: EMP_2 }] }]]);

@@ -66,6 +66,8 @@
             opening_balance:      'Saldo Awal',
             closing:              'Jurnal Penutup',
             manual:               'Manual',
+            payroll:              'Payroll',
+            employee_loan:        'Kasbon',
           };
           const _jeSrcColor = {
             order_payment:        'var(--success)',
@@ -81,6 +83,8 @@
             opening_balance:      'var(--text3)',
             closing:              'var(--danger)',
             manual:               'var(--accent)',
+            payroll:              'var(--info)',
+            employee_loan:        'var(--info)',
           };
 
           function rJurnal(entries) {
@@ -104,7 +108,9 @@
                 '<td class="je-dtl-td je-r je-kredit">'+(l.kredit>0?finRp(l.kredit):'')+'</td>'+
                 '</tr>'
               ).join('');
-              const delBtn = je.source_type==='manual' ? '<div class="je-delwrap"><button class="btn je-delbtn" onclick="event.stopPropagation();deleteJournal(\''+esc(je.id)+'\')">Hapus Jurnal</button></div>' : '';
+              // Jurnal gaji/kasbon hanya bisa dihapus pemegang izin payroll (Worker menolak yang lain).
+              const bolehHapus = je.source_type==='manual' && (bolehAkunGaji() || !lines.some(l => isAkunGaji(l.chart_of_accounts?.kode)));
+              const delBtn = bolehHapus ? '<div class="je-delwrap"><button class="btn je-delbtn" onclick="event.stopPropagation();deleteJournal(\''+esc(je.id)+'\')">Hapus Jurnal</button></div>' : '';
               return '<tr class="je-row" onclick="toggleJeRow(\''+rowId+'\')">'+
                 '<td class="je-td je-td-tgl">'+esc(je.tanggal||'-')+'</td>'+
                 '<td class="je-td je-td-nomor">'+esc(je.nomor||'-')+'</td>'+
@@ -170,7 +176,9 @@
           const _coaTipeOrder = ['asset','liability','equity','revenue','expense'];
 
           function _buildJmCoaDropdown(id) {
-            const sorted = [...(_coaList||[])].filter(c => !c.is_header).sort((a,b) => a.kode.localeCompare(b.kode));
+            // Akun gaji/kasbon/hutang gaji hanya untuk pemegang izin payroll (gaji-manual.js di Worker).
+            const bolehGaji = bolehAkunGaji();
+            const sorted = [...(_coaList||[])].filter(c => !c.is_header && (bolehGaji || !isAkunGaji(c.kode))).sort((a,b) => a.kode.localeCompare(b.kode));
             const all    = [...(_coaList||[])].sort((a,b) => a.kode.localeCompare(b.kode));
             const getDepth = c => { let d=0,x=c; while(x.parent_id){x=all.find(a=>a.id===x.parent_id)||{};d++;if(d>6)break;} return d; };
             const chev = `<svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -259,8 +267,8 @@
             const tk = lines.reduce((s,l)=>s+l.kredit,0);
             if (td !== tk) { toast('Debit dan kredit harus seimbang', 'error'); return; }
             try {
-              await api('POST', '/finance/journal', { tanggal, memo: memo||null, lines });
-              toast('Jurnal manual tersimpan', 'success');
+              const saved = await api('POST', '/finance/journal', { tanggal, memo: memo||null, lines });
+              toast(saved?.rincian_hr ? 'Jurnal tersimpan — memo & keterangan gaji dipindah ke HR → Gaji Manual' : 'Jurnal manual tersimpan', 'success');
               closeManualJournal(); loadJurnal();
             } catch(e) { toast('Gagal simpan: ' + (e?.message||e), 'error'); }
           }

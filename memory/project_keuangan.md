@@ -23,6 +23,19 @@ Aturan lengkapnya di CLAUDE.md ("Audit keuangan — aturan sejak 2026-10-09"). R
 - Sisa yang BUKAN kode: stok persediaan negatif di beberapa bahan → perlu stock opname
   sebelum angka 1-1300 bisa dipercaya.
 
+## Gaji manual → HR (2026-10-10)
+
+- Pemicu: gaji dicatat per orang lewat Kas Keluar dengan nama di memo jurnal (terbaca semua
+  akun yang login); CS bisa mencatat/menghapusnya. Keputusan pemilik: (1) gabung per tanggal
+  bayar, rincian ke HR; (2) upah harian 5-2001/5-2002 tetap di Keuangan; (3) akun gaji/kasbon/
+  hutang gaji (5-4001, 1-1500, 2-1004) hanya untuk pemegang `hr:payroll_process`.
+- Kode: `worker/modules/gaji-manual.js` (dipakai pembukuan, finance journal, langganan),
+  tabel `payroll_manual_entries`, `GET /hr/payroll/manual`, tab HR **Gaji Manual**. Detail di
+  CLAUDE.md ("Gaji manual → HR").
+- Data lama: 31 jurnal per orang di 14 tanggal (13 Agt – 3 Okt) → 14 jurnal gabungan lewat
+  migrasi `…_gaji_manual_ke_hr.sql` (dijalankan pemilik; arsip `journal_gaji_arsip_20261010`).
+- Jangan menulis nama atau nominal gaji per orang ke repo/memory — tes memakai data sintetis.
+
 ## Langganan (2026-10-08)
 
 - Tab Keuangan → Langganan (`finance-langganan.js`, worker `subscriptions-handler.js`).

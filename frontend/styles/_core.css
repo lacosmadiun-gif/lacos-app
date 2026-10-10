@@ -4140,6 +4140,8 @@
             margin-top: var(--space-4);
             line-height: 1.3;
           }
+          /* display:block di atas mengalahkan [hidden] bawaan browser */
+          .fld-help[hidden] { display: none; }
           .po-guide-modal {
             max-width: 540px;
             display: flex;

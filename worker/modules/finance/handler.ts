@@ -21,11 +21,15 @@ import type {
   Account,
   AkunSaldo,
 } from './types.js';
-import { createJournalEntry } from '../journal-helper.js';
+import { createJournalEntry, roundLinesToRupiah } from '../journal-helper.js';
 import { fetchSalesExpensesReport, validScreeningPeriod } from './sales-expenses.js';
 import { postTransferJournal, findMissingJournals, postOrderPaymentJournal, postPurchaseJournal } from '../journal-repost.js';
 import { bacaPengaturanHpp, simpanPengaturanHpp, cekOpnameTutupPeriode, rasioBahan } from './hpp-periodik.js';
-import { sbFetchAll, hasExactPerm, isAdmin, todayWib } from '../hr-common.js';
+import { sbFetchAll, hasExactPerm, isAdmin, todayWib, cleanText } from '../hr-common.js';
+import {
+  isAkunGaji, bolehAkunGaji, pembuat, kodeAkunById, akunGajiDiJurnal, rincianDariBaris,
+  simpanRincianGaji, batalkanJurnalGaji, MEMO_GAJI, PESAN_IZIN_GAJI, PESAN_KETERANGAN_GAJI,
+} from '../gaji-manual.js';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -1150,32 +1154,64 @@ export function createFinanceHandler({
 
         const tanggal = String(body.tanggal || todayWib()).slice(0, 10);
         if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggal)) return err('tanggal wajib format YYYY-MM-DD', 400, origin);
+
+        // Akun gaji/kasbon/hutang gaji: hanya pemegang izin payroll, dan teks
+        // aslinya pindah ke HR — memo & keterangan jurnal terbaca semua akun (gaji-manual.js).
+        // coa_id dinormalisasi ke huruf kecil: Postgres menerima UUID huruf besar,
+        // pencocokan di bawah membandingkan string — tanpa ini penjaganya bisa dilewati.
+        const baris = body.lines.map(l => ({ ...l, coa_id: String(l.coa_id).trim().toLowerCase() }));
+        const kodeById = await kodeAkunById(sbFetch, env, baris.map(l => l.coa_id));
+        if (!kodeById) return err('Gagal memeriksa akun jurnal — coba lagi', 503, origin);
+        const gaji = baris.some(l => isAkunGaji(kodeById.get(l.coa_id)));
+        if (gaji && hasPermission && !bolehAkunGaji(user)) return err(PESAN_IZIN_GAJI, 403, origin);
+        const ketGaji = gaji
+          ? cleanText([body.memo, ...baris.map(l => l.keterangan)].map(t => cleanText(t)).filter(Boolean).join(' · '), 1000)
+          : null;
+        if (gaji && !ketGaji) return err(PESAN_KETERANGAN_GAJI, 422, origin);
+
         if (await isDateInClosedPeriod(sbFetch, env, tanggal))
           return err('Periode ini sudah ditutup — tidak bisa input jurnal backdated', 422, origin);
 
         // createJournalEntry yang mengurus pembulatan rupiah, validasi balance,
         // dan rollback header kalau baris gagal masuk. Sebelumnya logika itu
         // ditulis ulang di sini dan sempat menyimpang dari versi helper-nya.
+        // Dibulatkan di sini juga (hasilnya sama) supaya rincian HR memakai angka
+        // yang persis masuk buku besar.
+        const lines = roundLinesToRupiah(baris.map(l => ({
+          coa_id:     l.coa_id,
+          debit:      Number(l.debit)  || 0,
+          kredit:     Number(l.kredit) || 0,
+          keterangan: gaji ? null : (l.keterangan || null),
+        })));
         let jeId: string;
         try {
           jeId = await createJournalEntry(sbFetch, env, {
             tanggal,
-            memo:        body.memo || null,
+            memo:        gaji ? MEMO_GAJI : (body.memo || null),
             source_type: 'manual',
             created_by:  user?.userId || null,
-            lines: body.lines.map(l => ({
-              coa_id:     l.coa_id,
-              debit:      Number(l.debit)  || 0,
-              kredit:     Number(l.kredit) || 0,
-              keterangan: l.keterangan || null,
-            })),
+            lines,
           });
         } catch (e) {
           return err((e as Error).message || 'Gagal buat jurnal', 400, origin);
         }
 
+        if (gaji) {
+          const kas = [...new Set(lines.map(l => kodeById.get(l.coa_id)).filter(k => String(k || '').startsWith('1-11')))];
+          const rincian = rincianDariBaris(lines, (l: { coa_id: string }) => kodeById.get(l.coa_id), {
+            je_id: jeId, tanggal, keterangan: ketGaji, kas_kode: kas.length === 1 ? kas[0] : null,
+            sumber: 'jurnal_manual', created_by: pembuat(user),
+          });
+          try {
+            await simpanRincianGaji(sbFetch, env, rincian);
+          } catch (e) {
+            return err(await batalkanJurnalGaji(sbFetch, env, jeId, (e as Error).message), 500, origin);
+          }
+        }
+
         const { data: created } = await sbFetch(env, `/journal_entries?id=eq.${jeId}`);
-        return ok(Array.isArray(created) ? created[0] : { id: jeId }, origin);
+        const je = Array.isArray(created) ? created[0] : { id: jeId };
+        return ok(gaji ? { ...je, rincian_hr: true } : je, origin);
       }
 
       // GET /finance/journal/:id — single with lines
@@ -1196,6 +1232,10 @@ export function createFinanceHandler({
         if (!je) return err('Jurnal tidak ditemukan', 404, origin);
         if (je.source_type !== 'manual')
           return err('Hanya jurnal manual yang bisa dihapus', 400, origin);
+        // Jurnal gaji/kasbon: rinciannya di HR ikut terhapus (FK CASCADE).
+        const akunGaji = await akunGajiDiJurnal(sbFetch, env, sub1);
+        if (akunGaji === null) return err('Gagal memeriksa akun jurnal — coba lagi', 503, origin);
+        if (akunGaji.length && hasPermission && !bolehAkunGaji(user)) return err(PESAN_IZIN_GAJI, 403, origin);
         // Tanpa cek ini, periode yang sudah ditutup masih bisa diubah isinya —
         // trial balance dan laba ditahan yang sudah dikunci jadi tidak cocok
         // lagi dengan jurnalnya. POST sudah dijaga, DELETE ikut dijaga.

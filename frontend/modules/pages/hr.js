@@ -14,6 +14,7 @@ let _hrOvertimes = [];
 let _hrLoans = [];
 let _hrPayrolls = [];
 let _hrMySlips = [];
+let _hrGajiManual = [];
 let _hrAccountUsers = null;
 let _hrLoadErrors = {};
 let _hrActiveTab = null;
@@ -303,6 +304,7 @@ function hrTabs() {
   const tabs = [];
   tabs.push(c.view ? ['employees', 'Karyawan'] : ['profile', 'Profil Saya']);
   tabs.push(c.payrollView ? ['payroll', 'Payroll & Gaji'] : ['myslips', 'Slip Gaji Saya']);
+  if (c.payrollView) tabs.push(['gajimanual', 'Gaji Manual']);
   tabs.push(['leaves', 'Cuti & Izin'], ['overtime', 'SPKL Lembur'], ['loans', 'Kasbon']);
   return tabs;
 }
@@ -366,6 +368,7 @@ async function loadHrData() {
     loans: hrApi('GET', '/hr/loans'),
     payroll: c.payrollView ? hrApi('GET', '/hr/payroll') : Promise.resolve([]),
     myslips: c.payrollView ? Promise.resolve({ slips: [] }) : hrApi('GET', '/hr/payroll/my'),
+    gajimanual: c.payrollView ? hrApi('GET', '/hr/payroll/manual') : Promise.resolve([]),
   };
   const keys = Object.keys(jobs);
   const results = await Promise.allSettled(keys.map(k => jobs[k]));
@@ -382,6 +385,7 @@ async function loadHrData() {
   _hrLoans     = Array.isArray(val.loans) ? val.loans : [];
   _hrPayrolls  = Array.isArray(val.payroll) ? val.payroll : [];
   _hrMySlips   = Array.isArray(val.myslips?.slips) ? val.myslips.slips : [];
+  _hrGajiManual = Array.isArray(val.gajimanual) ? val.gajimanual : [];
 
   renderHrTabs();
   renderHrKPIs();
@@ -544,12 +548,13 @@ const HR_SEARCH_PLACEHOLDER = {
   leaves:    'Cari nama karyawan...',
   overtime:  'Cari nama atau nomor order...',
   loans:     'Cari nama karyawan...',
+  gajimanual: 'Cari keterangan atau nomor jurnal...',
 };
 
 /** Sumber data tiap tab — dipakai untuk menampilkan error muat per tab */
 const HR_TAB_SOURCE = {
   employees: 'employees', profile: 'employees', payroll: 'payroll', myslips: 'myslips',
-  leaves: 'leaves', overtime: 'overtime', loans: 'loans',
+  leaves: 'leaves', overtime: 'overtime', loans: 'loans', gajimanual: 'gajimanual',
 };
 
 // Toolbar dirender sekali per tab dan daftar dirender ke #hr-list. Kalau
@@ -650,6 +655,7 @@ function renderHrList() {
     leaves:    renderLeavesTable,
     overtime:  renderOvertimeTable,
     loans:     renderLoansTable,
+    gajimanual: renderGajiManualTable,
   };
   (renderers[_hrActiveTab] || renderMyProfile)(list);
 }
@@ -1861,6 +1867,77 @@ function renderLoansTable(list) {
             ${actions ? `<div class="mcard-foot"><div class="mcard-total">${idr(l.status === 'cancelled' ? 0 : sisa)}<small>Sisa kasbon</small></div></div><div class="hr-mcard-actions">${actions}</div>` : ''}
           </div>`;
         }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+// ── GAJI MANUAL ───────────────────────────────────────────────────────────
+// Gaji yang dicatat lewat Keuangan (Kas Keluar / Kas Masuk / Jurnal Manual). Di
+// Keuangan jurnalnya hanya bertuliskan "Gaji karyawan"; untuk siapa dan periode
+// apa hanya ada di sini (worker/modules/gaji-manual.js, izin hr:payroll_view).
+
+const HR_GM_AKUN = { '5-4001': 'Gaji', '1-1500': 'Kasbon', '2-1004': 'Hutang gaji' };
+const HR_GM_KAS = { '1-1101': 'Kas Kecil', '1-1102': 'Bank' };
+const HR_GM_SUMBER = {
+  kas_keluar:    'Kas Keluar',
+  kas_masuk:     'Kas Masuk',
+  jurnal_manual: 'Jurnal Manual',
+  migrasi:       'Dipindah dari jurnal Keuangan',
+};
+
+function renderGajiManualTable(list) {
+  if (!_hrGajiManual.length) {
+    return hrEmpty(list, 'Belum ada gaji yang dicatat manual',
+      'Gaji yang dicatat lewat Keuangan → Kas Keluar (akun 5-4001) muncul di sini lengkap dengan untuk siapa. Di Keuangan jurnalnya hanya bertuliskan "Gaji karyawan".');
+  }
+  const rows = _hrGajiManual.filter(r => hrMatch(`${r.keterangan || ''} ${r.nomor_jurnal || ''} ${hrDate(r.tanggal)}`));
+  if (!rows.length) return hrEmpty(list, 'Tidak ada yang cocok', 'Coba ubah kata kunci.');
+
+  const total = rows.reduce((s, r) => s + (Number(r.nominal) || 0), 0);
+  const akun = (r) => HR_GM_AKUN[r.coa_kode] || r.coa_kode || '—';
+  const kas = (r) => HR_GM_KAS[r.kas_kode] || r.kas_kode || '—';
+  const nominal = (r) => `<span class="${Number(r.nominal) < 0 ? 'hr-cell-neg' : ''}">${idr(r.nominal)}</span>`;
+  list.innerHTML = `
+    <div class="hr-gm-ringkas">${rows.length} catatan · total ${idr(total)}</div>
+    <div class="has-mcards">
+      <div class="tw">
+        <table>
+          <thead>
+            <tr>
+              <th>Tanggal</th>
+              <th>Keterangan</th>
+              <th>Akun</th>
+              <th>Dibayar dari</th>
+              <th class="tdr">Nominal</th>
+              <th>Jurnal</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(r => `
+            <tr>
+              <td>${esc(hrDate(r.tanggal))}</td>
+              <td class="tdn">
+                <div class="u-t13">${esc(r.keterangan || '—')}</div>
+                <div class="hr-cell-sub">${esc(HR_GM_SUMBER[r.sumber] || r.sumber || '')}</div>
+              </td>
+              <td>${esc(akun(r))}</td>
+              <td>${esc(kas(r))}</td>
+              <td class="tdr u-fw600">${nominal(r)}</td>
+              <td class="hr-cell-mut">${esc(r.nomor_jurnal || '—')}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+      <div class="mcard-list">
+        ${rows.map(r => `
+        <div class="mcard">
+          <div class="mcard-row1">
+            <div class="mcard-cust">${esc(r.keterangan || '—')}<span class="mcard-ono">${esc(hrDate(r.tanggal))} · ${esc(r.nomor_jurnal || '—')}</span></div>
+          </div>
+          <div class="mcard-kv"><span class="k">${esc(akun(r))}</span><span class="v num">${nominal(r)}</span></div>
+          <div class="mcard-kv"><span class="k">Dibayar dari</span><span class="v">${esc(kas(r))}</span></div>
+        </div>`).join('')}
       </div>
     </div>
   `;
