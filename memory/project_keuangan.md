@@ -9,7 +9,7 @@ Aturan lengkapnya di CLAUDE.md ("Audit keuangan — aturan sejak 2026-10-09"). R
   kini dipaging; repost tidak lagi menggandakan jurnal ke-1001+.
 - **Keputusan pemilik:** tulis keuangan butuh izin keuangan (Admin & CS); buka kembali
   periode = Admin; laporan tetap terbuka untuk semua yang login.
-- **Koreksi saldo** (migrasi `20261009150100`): (a) 13 pembayaran / 12 order Rp2.110.000
+- **Koreksi saldo** (migrasi `20261010004331`, diterapkan 10 Okt 2026 — 21 jurnal): (a) 13 pembayaran / 12 order Rp2.110.000
   dibukukan repost 20 Agt ke Piutang padahal dibayar sebelum order selesai → reklas ke Uang
   Muka, satu jurnal manual per order bertanggal 20 Agt; (b) 13 order Juli yang sudah dihapus
   meninggalkan Uang Muka −Rp16.851.063 & Piutang −Rp751.797 (pembayaran Juli tidak pernah

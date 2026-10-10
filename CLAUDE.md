@@ -186,7 +186,7 @@ skema `supabase/migrations/20261008140852_langganan.sql`.
   `toISOString().slice(0,10)` memberi tanggal UTC: pukul 00.00–06.59 WIB jatuh ke kemarin.
 - **Jurnal pembayaran:** lawan 1-1200 hanya kalau order SUDAH selesai SAAT pembayaran.
   Repost membaca waktu selesai dari `order_timeline` — repost 20 Agt memakai status
-  sekarang dan salah membukukan 13 pembayaran (dikoreksi migrasi `…150100_keuangan_koreksi_saldo`).
+  sekarang dan salah membukukan 13 pembayaran (dikoreksi migrasi `…004331_keuangan_koreksi_saldo`).
 - **Order → done di periode tertutup** ditolak SEBELUM klaim status (dulu sesudah klaim
   + potong stok → order 'done' tanpa jurnal). Idempotensi pendapatan memeriksa memo
   `Pengakuan Pendapatan*`, bukan sembarang `order_done`. PPN+PPh: piutang terbuka = DPP +
