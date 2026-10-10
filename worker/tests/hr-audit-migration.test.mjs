@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 
-const SQL = await readFile(new URL('../../supabase/migrations/20261010130000_hr_audit_okt.sql', import.meta.url), 'utf8');
+const SQL = await readFile(new URL('../../supabase/migrations/20261010070157_hr_audit_okt.sql', import.meta.url), 'utf8');
 // Versi 7 argumen yang sudah ada di produksi (worker lama memanggilnya selama jendela deploy).
 const FITUR = await readFile(new URL('../../supabase/migrations/20260930100200_hr_payroll_fitur.sql', import.meta.url), 'utf8');
 const OLD_REPAY = FITUR.slice(FITUR.indexOf('CREATE OR REPLACE FUNCTION public.hr_loan_apply_repayment('),

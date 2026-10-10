@@ -1059,7 +1059,7 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
           p_loan_id: id, p_amount: Math.round(amount), p_tanggal: tanggal, p_account_id: body.account_id,
           p_je_id: jeId, p_note: cleanText(body.note, 300), p_actor: actor,
         };
-        // Overload 8 argumen (migrasi 20261010130000): client_ref dobel ditolak di transaksi yang
+        // Overload 8 argumen (migrasi 20261010070157): client_ref dobel ditolak di transaksi yang
         // sama dengan pemotongan sisa. Tanpa client_ref (klien lama) → versi 7 argumen.
         if (clientRef) args.p_client_ref = clientRef;
         try {

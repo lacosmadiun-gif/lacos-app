@@ -68,7 +68,7 @@ ber-izin `hr:*`/`absensi:*` selain admin). Agent pernah sinkron 278× (Mei & Agu
 - UI: date picker tidak lagi membawa tanggal modal sebelumnya (`dpInitFromEl`, global), tanggal
   kasbon dari jurnal, peringatan payroll di dialog.
 
-## Audit 10 Okt 2026 (branch `claude/hr-audit-okt`, migrasi `20261010130000_hr_audit_okt`)
+## Audit 10 Okt 2026 (branch `claude/hr-audit-okt`, migrasi `20261010070157_hr_audit_okt`)
 
 Status produksi saat audit: 0 profil karyawan, 0 payroll, 0 log; gaji masih dicatat manual
 (Keuangan → Kas Keluar, rinciannya di HR → Gaji Manual: 31 baris dari 14 jurnal, Agt–3 Okt).
