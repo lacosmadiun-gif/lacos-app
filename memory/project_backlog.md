@@ -21,9 +21,9 @@ Item audit lama yang sudah tidak menjadi gap:
 
 Belum dikerjakan dari sesi audit:
 - **P8 RESOLVED**: `order_type` DB mismatch sudah dikonfirmasi — DB constraint punya 4 nilai (`design_prod/file_prod/retail/direct`), tapi **UI modal hanya expose 2**: `design_prod` (Produksi) dan `direct`. `file_prod`/`retail` ada di DB tapi tidak diekspos di frontend. Keputusan: biarkan begitu, cukup dokumentasi.
-- **K6**: Export Excel buku besar (tab Transaksi)
+- **K6 DONE 2026-10-10**: Excel buku besar (akun ini / semua akun) + Mutasi Kas sesuai filter. Lihat `project_keuangan.md`.
 - **K7**: `deleteAkun` pakai `confirmAction()` bukan `showConfirm()`
-- **K8**: Komparasi YoY Laba Rugi
+- **K8 DONE 2026-10-10**: Komparasi laba rugi per akun (vs bulan lalu / tahun lalu) + Excel.
 - **TL4**: `tlQuickAction` untuk `done` masih N+1 — defer sampai ada aggregate endpoint
 - **Tax Antisipasi**: NPWP/PKP customer & supplier, `tax_withholding`, tab Pajak order detail, dan tab Pajak Keuangan masih planned. Lihat `memory/project_tax_antisipasi.md`.
 - **User Manager RBAC**: refresh permission dari DB, route permission map, delegation rules. Lihat `memory/project_user_manager_permission_plan.md`.

@@ -130,6 +130,21 @@ const PAYROLLS = [{
   }],
 }];
 
+// GET /pembukuan — bentuk respons pembukuan-handler.js; akun dari fixture /finance/accounts.
+function mutasiKas() {
+  const akun = (FINANCE['/finance/accounts'] || []).map(a => a.id);
+  const row = (n, tanggal, tipe, nominal, keterangan, acc, extra = {}) => ({
+    id: `pb-${n}`, tanggal, created_at: `${tanggal}T0${n}:00:00Z`, keterangan, tipe, nominal,
+    account_id: akun[acc] || null, ref_id: null, source_type: 'manual', kategori: null, ...extra,
+  });
+  return [
+    row(4, '2026-10-06', 'inflow', 900000, 'Pelunasan LCS-2609-0031', 1, { source_type: 'order_payment' }),
+    row(3, '2026-10-05', 'outflow', 1350000, 'Bayar listrik & PDAM', 0),
+    row(2, '2026-10-03', 'outflow', 750000, 'Beli akrilik 3 mm', 1, { source_type: 'purchase', kategori: 'pembelian_bahan_baku' }),
+    row(1, '2026-10-02', 'inflow', 2500000, 'DP order Senja Coffee', 0, { source_type: 'order_payment' }),
+  ];
+}
+
 export const USERS = {
   admin: { userId: 'u-admin', email: 'admin@lacos.test', nama: 'Admin Uji', role: 'admin', permissions: ['all'] },
   // Staf produksi tanpa izin HR: halaman HR jadi portal karyawan
@@ -160,7 +175,8 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs }) {
     const req = route.request(), u = new URL(req.url()), p = u.pathname, m = req.method(), q = u.searchParams;
     const cors = { 'access-control-allow-origin': ORIGIN, 'access-control-allow-credentials': 'true' };
     if (m === 'OPTIONS') return route.fulfill({ status: 204, headers: { ...cors, 'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE', 'access-control-allow-headers': 'Content-Type,Authorization,X-Requested-With' } });
-    log.push(`${m} ${p}`);
+    // GET /pembukuan dicatat dengan query-nya (uji: Mutasi Kas meminta limit=all)
+    log.push(`${m} ${p}${p === '/pembukuan' && m === 'GET' ? u.search : ''}`);
     if (m !== 'GET' && req.postData()) { try { bodies.push({ m, p, body: JSON.parse(req.postData()) }); } catch { } }
     const json = (body, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
     if (p === '/auth/me') return session ? json(user) : json({ error: 'Unauthorized' }, 401);
@@ -265,6 +281,17 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs }) {
       return json({ id: `je-kas-${bodies.length}`, tanggal: b.tanggal, keterangan: gaji ? 'Gaji karyawan — rincian di HR' : b.keterangan, tipe: b.tipe, nominal: b.nominal, account_id: b.account_id || null, ref_id: null, source_type: 'manual', kategori: null, ...(gaji ? { rincian_hr: true } : {}) }, 201);
     }
     // ── keuangan & produk (fixture sintetis) ──
+    // Buku besar & komparasi: fixture per query (scripts/gen-erp-fixtures.mjs)
+    if (p === '/finance/general-ledger' && m === 'GET') {
+      const key = q.get('all') === '1' ? '/finance/general-ledger?all=1' : `/finance/general-ledger?coa_id=${q.get('coa_id')}`;
+      return FINANCE[key] ? json(FINANCE[key]) : json({ error: 'COA tidak ditemukan' }, 404);
+    }
+    if (p === '/finance/pl-comparative' && m === 'GET') {
+      const key = `/finance/pl-comparative?period1=${q.get('period1')}&period2=${q.get('period2')}`;
+      return FINANCE[key] ? json(FINANCE[key]) : json({ error: `fixture ${key} belum ada` }, 404);
+    }
+    // Mutasi Kas (GET /pembukuan) — sintetis; ekspor Excel memakai baris yang lolos filter layar
+    if (p === '/pembukuan' && m === 'GET') return json(mutasiKas());
     if (p === '/finance/cashflow' && q.get('granularity') === 'day' && FINANCE['/finance/cashflow?granularity=day']) return json(FINANCE['/finance/cashflow?granularity=day']);
     if (/^\/finance\/order\/[^/]+\/journal-trail$/.test(p) && FINANCE['/finance/order/:id/journal-trail']) return json(FINANCE['/finance/order/:id/journal-trail']);
     if (FINANCE[p] !== undefined && m === 'GET') return json(FINANCE[p]);

@@ -20,9 +20,9 @@
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./assets/app.css?v=20261010-gaji-karyawan">
-  <script src="./modules/order-workflow.js?v=20261010-gaji-karyawan"></script>
-  <script src="./modules/core/app-state.js?v=20261010-gaji-karyawan"></script>
+  <link rel="stylesheet" href="./assets/app.css?v=20261010-laporan-ekspor">
+  <script src="./modules/order-workflow.js?v=20261010-laporan-ekspor"></script>
+  <script src="./modules/core/app-state.js?v=20261010-laporan-ekspor"></script>
 </head>
 
 <body>
@@ -695,6 +695,7 @@
             <button class="keu-tab" data-view="laporan" onclick="switchKeuTab('laporan',this)">Laporan</button>
             <div class="keu-nav-spacer"></div>
             <div class="keu-nav-actions" id="nav-act-transaksi">
+              <button class="btn btn-ghost keu-export-btn" id="pb-btn-xls" onclick="_finTab='transaksi';exportLaporanExcel()" title="Baris yang sedang tampil (sesuai filter) ke Excel">Export Excel</button>
               <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px" onclick="openAddInflow()">+ Pemasukan</button>
               <button class="btn btn-acc" style="font-size:11px;padding:6px 12px" onclick="openAddOutflow()">+ Pengeluaran</button>
             </div>
@@ -4228,8 +4229,8 @@
           </div>
         </div>
 
-        <script src="./modules/module-manifest.js?v=20261010-gaji-karyawan"></script>
-        <script src="./modules/module-loader.js?v=20261010-gaji-karyawan"></script>
+        <script src="./modules/module-manifest.js?v=20261010-laporan-ekspor"></script>
+        <script src="./modules/module-loader.js?v=20261010-laporan-ekspor"></script>
 
 </body>
 

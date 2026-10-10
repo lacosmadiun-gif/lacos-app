@@ -13,6 +13,8 @@
                 params.set('to', to);
               }
               params.set('sort', 'desc');
+              // Semua baris periode — tanpa ini Worker memotong ke 500 baris terbaru tanpa tanda.
+              params.set('limit', 'all');
               const q = `?${params.toString()}`;
               const d = await api('GET', `/pembukuan${q}`);
               PEMBUKUAN = Array.isArray(d) ? d : [];
@@ -70,7 +72,16 @@
             }
           }
 
-          function rPembukuan() {
+          const _PB_KATEGORI_LABEL = {
+            'semua': 'Semua Kategori',
+            'pembelian_bahan_baku': 'Pembelian Bahan',
+            'bayar_hutang': 'Bayar Hutang',
+            'hpp_penjualan': 'HPP Penjualan',
+            'lainnya': 'Lainnya',
+          };
+
+          /** Baris Mutasi Kas yang lolos filter layar (tipe, kategori, akun, kata kunci). Dipakai ekspor Excel juga. */
+          function _pbBarisTersaring() {
             let list = _pbFilter === 'semua' ? PEMBUKUAN
               : PEMBUKUAN.filter(r => r.tipe === _pbFilter);
 
@@ -92,6 +103,22 @@
               const q = _pbQ.trim().toLowerCase();
               list = list.filter(r => (r.keterangan || '').toLowerCase().includes(q));
             }
+            return list;
+          }
+
+          /** Uraian filter aktif untuk judul ekspor, mis. "Pengeluaran · Akun BCA · kata kunci "listrik"". */
+          function _pbUraianFilter() {
+            const bagian = [];
+            if (_pbFilter === 'inflow') bagian.push('Pemasukan');
+            if (_pbFilter === 'outflow') bagian.push('Pengeluaran');
+            if (_pbKategoriFilter !== 'semua' && _pbFilter !== 'inflow') bagian.push(_PB_KATEGORI_LABEL[_pbKategoriFilter] || _pbKategoriFilter);
+            if (_pbAccountFilter !== 'semua') bagian.push(`Akun ${(ACCOUNTS || []).find(a => a.id === _pbAccountFilter)?.nama || '-'}`);
+            if (_pbQ.trim()) bagian.push(`kata kunci "${_pbQ.trim()}"`);
+            return bagian.join(' · ');
+          }
+
+          function rPembukuan() {
+            let list = _pbBarisTersaring();
 
             const pbDateKey = row => String(row.tanggal || row.created_at || '').slice(0, 10);
             const pbTimeMs = row => row.created_at
@@ -108,15 +135,8 @@
             if (katTabs) {
               if (_pbFilter === 'outflow') {
                 const kategoriList = ['semua', 'pembelian_bahan_baku', 'bayar_hutang', 'hpp_penjualan', 'lainnya'];
-                const kategoriLabel = {
-                  'semua': 'Semua Kategori',
-                  'pembelian_bahan_baku': 'Pembelian Bahan',
-                  'bayar_hutang': 'Bayar Hutang',
-                  'hpp_penjualan': 'HPP Penjualan',
-                  'lainnya': 'Lainnya'
-                };
                 katTabs.innerHTML = kategoriList.map(k =>
-                  `<button class="ord-tab${_pbKategoriFilter === k ? ' on' : ''}" onclick="setPbKategoriFilter('${k}')" style="font-size:12px">${kategoriLabel[k]}</button>`
+                  `<button class="ord-tab${_pbKategoriFilter === k ? ' on' : ''}" onclick="setPbKategoriFilter('${k}')" style="font-size:12px">${_PB_KATEGORI_LABEL[k]}</button>`
                 ).join('');
               } else {
                 katTabs.innerHTML = '';
