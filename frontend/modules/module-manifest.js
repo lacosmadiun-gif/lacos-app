@@ -1,5 +1,5 @@
 (function attachModuleManifest(globalScope) {
-  globalScope.APP_MODULE_VERSION = '20261010-closing-harian';
+  globalScope.APP_MODULE_VERSION = '20261011-finalisasi';
 
   globalScope.APP_CDN_LIBS = {
     XLSX:       'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
@@ -52,6 +52,7 @@
     'pages/orders-meta.js',
     'pages/orders-attachments.js',
     'pages/orders-actions.js',
+    'pages/orders-finalisasi.js',
     'pages/order-documents.js',
     'core/header-search.js',
     'pages/data-dump.js',

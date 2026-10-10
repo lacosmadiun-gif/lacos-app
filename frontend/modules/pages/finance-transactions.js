@@ -380,21 +380,38 @@
             if (isKerugian && (!kerugianMatId || kerugianQty <= 0)) {
               toast('Pilih material dan qty rusak'); return;
             }
+            // Stok tidak boleh minus lewat kerugian (Worker menolak) — cek sebelum jurnal dibuat
+            const matRugi = isKerugian ? M.find(m => m.id === kerugianMatId) : null;
+            if (matRugi && Number(matRugi.sq || 0) < kerugianQty) {
+              toast(`Stok ${matRugi.n} tinggal ${Number(matRugi.sq || 0)} ${matRugi.u || ''} — kurangi qty rusak atau koreksi stok dulu`, 'warn');
+              return;
+            }
 
+            let saved;
             try {
-              const saved = await api('POST', '/pembukuan', { tipe: 'outflow', nominal, coa_kode, keterangan, tanggal, account_id, ...gaji.extra });
-              if (isKerugian && kerugianMatId) {
-                await api('POST', '/stok-mutasi', { material_id: kerugianMatId, qty_delta: -kerugianQty, tipe: 'kerugian', keterangan: keterangan || 'Kerugian material' });
-                const mat = M.find(m => m.id === kerugianMatId);
-                if (mat) mat.sq = Math.max(0, mat.sq - kerugianQty);
+              saved = await api('POST', '/pembukuan', { tipe: 'outflow', nominal, coa_kode, keterangan, tanggal, account_id, ...gaji.extra });
+            } catch (e) { toast('Gagal simpan: ' + (e.message || '')); return; }
+            PEMBUKUAN.unshift({ ...saved, tipe: 'outflow' });
+            PEMBUKUAN.sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal));
+            // Jurnal kas keluar SUDAH tersimpan. Modal ditutup apa pun hasil langkah stok:
+            // dulu kegagalan di sini membiarkan modal terbuka, dan Simpan ulang membuat
+            // jurnal kas keluar kedua.
+            cModal('mo-outflow');
+            rPembukuan();
+            if (isKerugian && kerugianMatId) {
+              try {
+                const mut = await api('POST', '/stok-mutasi', {
+                  material_id: kerugianMatId, qty_delta: -kerugianQty, tipe: 'koreksi',
+                  keterangan: `Kerugian material: ${keterangan || '-'}`,
+                });
+                if (matRugi) matRugi.sq = Number(mut?.stok_qty_baru ?? (Number(matRugi.sq || 0) - kerugianQty));
+                toast('Kerugian material dicatat + stok dikurangi');
+              } catch {
+                toast('Kas keluar tersimpan, tapi stok belum dikurangi — kurangi lewat Bahan (Stok Opname)', 'warn');
               }
-              PEMBUKUAN.unshift({ ...saved, tipe: 'outflow' });
-              PEMBUKUAN.sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal));
-              cModal('mo-outflow');
-              rPembukuan();
-              toast(isKerugian ? 'Kerugian material dicatat + stok dikurangi'
-                : saved?.rincian_hr ? 'Gaji dicatat — rinciannya di HR → Gaji Manual' : 'Pengeluaran dicatat');
-            } catch (e) { toast('Gagal simpan: ' + (e.message || '')); }
+              return;
+            }
+            toast(saved?.rincian_hr ? 'Gaji dicatat — rinciannya di HR → Gaji Manual' : 'Pengeluaran dicatat');
           }
 
           // ── INFLOW ────────────────────────────────────────────────────────────────

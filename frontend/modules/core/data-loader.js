@@ -68,11 +68,9 @@
             try {
               const ordPayload = await api('GET', '/orders?tab=all&page=1&limit=2000&counts=0&sort=created_at&dir=desc');
               ORDERS = setState('ORDERS', Array.isArray(ordPayload) ? ordPayload : (ordPayload?.data || []));
-              // Overdue dari orders.deadline (deadline tunggal) — order lewat tenggat & belum selesai
-              const _today = new Date(); _today.setHours(0, 0, 0, 0);
-              _ordOverdueSet = new Set(
-                ORDERS.filter(o => o.deadline && !['done', 'cancelled'].includes(o.status) && new Date(o.deadline) < _today).map(o => o.id)
-              );
+              // Order lewat tenggat & belum selesai — aturan tunggal di order-workflow.js (sadar jam)
+              const _now = new Date();
+              _ordOverdueSet = new Set(ORDERS.filter(o => window.AppWorkflow.isOrderOverdue(o, _now)).map(o => o.id));
               ORDERS.forEach(o => {
                 o._total = Number(o._total) || 0;
                 o._paid = Number(o._paid) || 0;

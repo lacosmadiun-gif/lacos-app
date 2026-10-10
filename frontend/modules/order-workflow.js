@@ -33,27 +33,32 @@
     cancelled: { label: 'Dibatalkan', color: 'var(--accent2)', bg: 'rgba(232,41,58,.13)' },
   };
 
+  // Tahap Finalisasi = satu langkah ke `done` lewat sheet Selesaikan (orders-finalisasi.js):
+  // klik Finalisasi bertahap (siap diserahkan → diambil → selesai) selalu beruntun dalam
+  // 2 menit oleh CS (data Agt–Okt 2026). Status bertahap lama tetap diselesaikan dari sini.
+  const SELESAIKAN = { label: 'Selesaikan', next: 'done', finalisasi: true };
+
   const ORDER_NEXT_MAP = {
     cs: {
       draft: { label: 'Konfirmasi Order', next: 'confirmed' },
       negotiation: { label: 'Konfirmasi Order', next: 'confirmed' },
       design_review: { label: 'Setujui Desain', next: 'design_approved' },
-      production_done: { label: 'Mulai Finalisasi', next: 'handover_pending' },
-      handover_pending: { label: 'Diambil Customer', next: 'picked_up' },
-      installation_scheduled: { label: 'Pemasangan Selesai', next: 'installation_done' },
-      picked_up: { label: 'Tutup Order', next: 'done' },
-      installation_done: { label: 'Tutup Order', next: 'done' },
+      production_done: { ...SELESAIKAN },
+      handover_pending: { ...SELESAIKAN },
+      installation_scheduled: { ...SELESAIKAN },
+      picked_up: { ...SELESAIKAN },
+      installation_done: { ...SELESAIKAN },
     },
     cs_direct: {
       draft:                  { label: 'Konfirmasi Order',   next: 'confirmed' },
       negotiation:            { label: 'Konfirmasi Order',   next: 'confirmed' },
       confirmed:              { label: 'Tandai Selesai',     next: 'done' },
       design_review:          { label: 'Setujui Desain',     next: 'design_approved' },
-      production_done:        { label: 'Mulai Finalisasi',   next: 'handover_pending' },
-      handover_pending:       { label: 'Diambil Customer',   next: 'picked_up' },
-      installation_scheduled: { label: 'Pemasangan Selesai', next: 'installation_done' },
-      picked_up:              { label: 'Tutup Order',        next: 'done' },
-      installation_done:      { label: 'Tutup Order',        next: 'done' },
+      production_done:        { ...SELESAIKAN },
+      handover_pending:       { ...SELESAIKAN },
+      installation_scheduled: { ...SELESAIKAN },
+      picked_up:              { ...SELESAIKAN },
+      installation_done:      { ...SELESAIKAN },
     },
     design: {
       confirmed: { label: 'Mulai Desain', next: 'design_in_progress' },
@@ -76,11 +81,11 @@
       design_approved:        { label: 'Kirim File ke Produksi',next: 'ready_for_production' },
       ready_for_production:   { label: 'Mulai Produksi',        next: 'in_production' },
       in_production:          { label: 'Selesai Produksi',      next: 'production_done' },
-      production_done:        { label: 'Mulai Finalisasi',      next: 'handover_pending' },
-      handover_pending:       { label: 'Diambil Customer',      next: 'picked_up' },
-      installation_scheduled: { label: 'Pemasangan Selesai',    next: 'installation_done' },
-      picked_up:              { label: 'Tutup Order',           next: 'done' },
-      installation_done:      { label: 'Tutup Order',           next: 'done' },
+      production_done:        { ...SELESAIKAN },
+      handover_pending:       { ...SELESAIKAN },
+      installation_scheduled: { ...SELESAIKAN },
+      picked_up:              { ...SELESAIKAN },
+      installation_done:      { ...SELESAIKAN },
     },
   };
 
@@ -103,12 +108,100 @@
     return r || 'cs';
   };
 
+  const isAdminLike = (userRole = '') => {
+    const r = String(userRole || '').toLowerCase();
+    const hp = typeof globalScope.hasPermission === 'function' ? globalScope.hasPermission : null;
+    return r === 'admin' || r === 'owner' || r === 'owner_admin' || !!(hp && hp('all'));
+  };
+
+  // Aksi status berikutnya untuk pengguna ini — kartu Timeline, seret kartu, modal order.
+  // CS order direct punya peta sendiri (penjualan langsung: Dikonfirmasi → Selesai).
+  const nextAction = (o, { roleCategory = null, userRole = '' } = {}) => {
+    if (!o) return null;
+    const admin = isAdminLike(userRole);
+    const eff = getEffectiveRole(roleCategory, admin, userRole);
+    const key = eff === 'cs' && o.order_type === 'direct' ? 'cs_direct' : eff;
+    const map = ORDER_NEXT_MAP[key] || ORDER_NEXT_MAP[eff] || (admin ? ORDER_NEXT_MAP.admin : {});
+    return map[o.status] || null;
+  };
+
+  // ── Tenggat — SATU aturan untuk Timeline, Penjualan, Dashboard ─────────────
+  // Deadline dengan jam: telat begitu jamnya lewat. Tanpa jam: berlaku sampai 23.59 hari
+  // itu. Dulu tiap halaman menghitung sendiri (sebagian mengabaikan jam, sebagian membaca
+  // tanggal sebagai UTC), dan daftar Penjualan menimpa hitungan Dashboard dengan
+  // hitungan satu halaman saja.
+  const jatuhTempo = (o) => {
+    if (!o?.deadline) return null;
+    const d = new Date(String(o.deadline).slice(0, 10) + 'T00:00:00');
+    if (Number.isNaN(d.getTime())) return null;
+    const jam = String(o.deadline_time || '').slice(0, 5);
+    if (jam) {
+      const [h, m] = jam.split(':').map(Number);
+      d.setHours(h || 0, m || 0, 0, 0);
+    } else {
+      d.setHours(23, 59, 59, 999);
+    }
+    return d;
+  };
+  const isOrderOverdue = (o, now = new Date()) => {
+    if (!o || o.status === 'done' || o.status === 'cancelled') return false;
+    const jt = jatuhTempo(o);
+    return !!jt && jt < now;
+  };
+
+  // Order tidak berpindah status selama ≥ STALE_DAYS hari → "Diam N hari" di Timeline.
+  // `status_sejak` dari GET /timeline-orders (riwayat terakhir yang masuk ke status itu).
+  const STALE_DAYS = 14;
+  const penandaOrder = (o, now = new Date()) => {
+    const telat = isOrderOverdue(o, now);
+    const sejak = o?.status_sejak ? new Date(o.status_sejak) : null;
+    const hari = sejak && !Number.isNaN(sejak.getTime())
+      ? Math.max(0, Math.floor((now - sejak) / 86400000))
+      : null;
+    const aktif = !!o && o.status !== 'done' && o.status !== 'cancelled';
+    return { telat, diam: aktif && hari != null && hari >= STALE_DAYS, hari };
+  };
+
+  // Tagihan order — satu rumus untuk modal order dan sheet Selesaikan. Dibulatkan ke
+  // rupiah penuh tiap langkah supaya sisa desimal (harga satuan hasil hitung P×L) tidak
+  // merembes ke form pembayaran. discMode = mode diskon yang sedang dipakai modal
+  // ('flat' | 'pct'); tanpa itu: flat kalau order punya diskon nominal.
+  const hitungTagihan = ({ order, items, pays, ppnRate, discMode }) => {
+    const o = order || {};
+    const sub = Math.round((items || []).reduce((a, it) => a + it.qty * it.harga_satuan, 0));
+    const discPct = o.diskon || 0;
+    const discFlat = Number(o.diskon_flat) || 0;
+    const mode = discMode || (discFlat > 0 ? 'flat' : 'pct');
+    const discNom = mode === 'flat' ? Math.round(Math.min(discFlat, sub)) : Math.round(sub * discPct / 100);
+    const dpp = sub - discNom;
+    const taxPpn = !!(o.tax_ppn);
+    const taxPph = !!(o.tax_pph);
+    const ppnAmount = taxPpn ? Math.round(dpp * ppnRate) : 0;
+    const pphAmount = taxPph ? Math.round(dpp * 0.02) : 0;
+    const total = dpp + ppnAmount - pphAmount;
+    const paid = (pays || []).reduce((a, p) => a + (Number(p.nominal) || 0), 0);
+    const sisa = Math.round(total - paid);
+    const pct = total > 0 ? Math.round(paid / total * 100) : 0;
+    return { sub, discPct, discFlat, discMode: mode, discNom, dpp, taxPpn, taxPph, ppnAmount, pphAmount, total, paid, sisa, pct };
+  };
+
+  // Cara order diserahkan saat diselesaikan — dicatat Worker di riwayat (workflow.js).
+  const CARA_SERAH = { diambil: 'Diambil pelanggan', dipasang: 'Sudah dipasang' };
+
   globalScope.stColor = stc; // dipakai timeline.js / orders-list.js untuk warna status token
   globalScope.AppWorkflow = {
     ...(globalScope.AppWorkflow || {}),
     ORDER_STATUS_META,
     ORDER_NEXT_MAP,
     getEffectiveRole,
+    isAdminLike,
+    nextAction,
+    jatuhTempo,
+    isOrderOverdue,
+    STALE_DAYS,
+    penandaOrder,
+    hitungTagihan,
+    CARA_SERAH,
     stColor: stc,
   };
 })(window);

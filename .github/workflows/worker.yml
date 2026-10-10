@@ -76,6 +76,13 @@ jobs:
         working-directory: worker
         run: npm run test:crm
 
+      # Status order: klaim atomik (tap ganda), Finalisasi satu langkah ber-cara serah,
+      # stok bahan dipotong SEKALI per order (dulu order direct dua kali), status_sejak
+      # Timeline melewati max_rows, dan kerugian material dari Kas Keluar.
+      - name: Tes order dan stok
+        working-directory: worker
+        run: npm run test:order
+
       # HPP: jasa tidak boleh ikut jadi HPP resep; jurnal HPP, laporan per order, dan
       # potong stok membaca resep dengan cara sama; posting opname atomik; laporan
       # Penjualan & Expenses (dashboard) memakai biaya bahan yang benar per metode.

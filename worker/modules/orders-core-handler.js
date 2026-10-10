@@ -8,27 +8,10 @@ import {
   convertQtyToBase, isJasaUnit, isJasaMaterial, resolveBomRow, bomMaterialCostPerUnit,
 } from './bom-cost.js';
 import { getHppMethod, isPeriodicOn } from './hpp-method.js';
+import {
+  aksiStatus, caraSerahBawaan, caraSerahSah, FINALISASI_STATUSES, ORDER_TABS, VALID_TRANSITIONS,
+} from './workflow.js';
 
-const STATUS_ACTIONS = {
-  'draft→negotiation': 'Order masuk tahap negosiasi',
-  'negotiation→confirmed': 'Negosiasi selesai, order dikonfirmasi',
-  'draft→confirmed': 'Order dikonfirmasi',
-  'confirmed→design_in_progress': 'Desain dimulai',
-  'design_in_progress→design_review': 'Desain selesai, menunggu approval',
-  'design_review→design_approved': 'Desain disetujui customer',
-  'design_review→revision_requested': 'Revisi diminta',
-  'revision_requested→design_in_progress': 'Revisi dimulai',
-  'design_approved→ready_for_production': 'File dikirim ke produksi',
-  'ready_for_production→in_production': 'Mulai produksi',
-  'in_production→production_done': 'Produksi selesai',
-  'production_done→handover_pending': 'Produk siap serah terima',
-  'handover_pending→picked_up': 'Produk diambil customer',
-  'handover_pending→installation_scheduled': 'Pemasangan dijadwalkan',
-  'installation_scheduled→installation_done': 'Pemasangan selesai',
-  'picked_up→done': 'Order selesai',
-  'installation_done→done': 'Order selesai',
-  'confirmed→done': 'Order direct selesai',
-};
 
 const PHONE_REQUIRED_MSG = 'Isi nomor WhatsApp pelanggan sebelum order dikonfirmasi.';
 
@@ -50,24 +33,6 @@ async function confirmationPhone(sbFetch, env, id, body) {
   return normalizeWhatsapp(telepon) ? { copyToOrder: telepon } : null;
 }
 
-const VALID_TRANSITIONS = {
-  draft: ['negotiation', 'confirmed', 'cancelled'],
-  negotiation: ['confirmed', 'cancelled'],
-  confirmed: ['design_in_progress', 'cancelled'],
-  design_in_progress: ['design_review', 'cancelled'],
-  design_review: ['design_approved', 'revision_requested', 'cancelled'],
-  revision_requested: ['design_in_progress', 'cancelled'],
-  design_approved: ['ready_for_production', 'cancelled'],
-  ready_for_production: ['in_production', 'cancelled'],
-  in_production: ['production_done', 'cancelled'],
-  production_done: ['handover_pending'],
-  handover_pending: ['picked_up', 'installation_scheduled'],
-  picked_up: ['done'],
-  installation_scheduled: ['installation_done'],
-  installation_done: ['done'],
-  done: [],
-  cancelled: [],
-};
 
 async function generateOrderNumber(sbFetch, env) {
   const today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
@@ -131,9 +96,9 @@ function ordersStatusFilter(tab) {
     draft: 'status=eq.draft',
     negotiation: 'status=eq.negotiation',
     confirmed: 'status=eq.confirmed',
-    design: 'status=in.(design_in_progress,design_review,revision_requested,design_approved)',
-    produksi: 'status=in.(ready_for_production,in_production,production_done)',
-    serah: 'status=in.(handover_pending,picked_up,installation_scheduled,installation_done)',
+    design: `status=in.(${ORDER_TABS.design.join(',')})`,
+    produksi: `status=in.(${ORDER_TABS.produksi.join(',')})`,
+    serah: `status=in.(${ORDER_TABS.serah.join(',')})`,
     done: 'status=eq.done',
     cancelled: 'status=eq.cancelled',
     all: null,
@@ -297,6 +262,11 @@ export function createOrdersCoreHandler({
       const newStatus = body.status;
       const catatanTimeline = String(body.catatan_timeline || '').trim() || null;
       delete body.catatan_timeline;
+      // Cara serah (diambil/dipasang) saat order diselesaikan dari Finalisasi — dicatat di
+      // riwayat, bukan kolom tabel: wajib dibuang dari body sebelum PATCH ke PostgREST.
+      const caraSerahKirim = body.cara_serah == null || body.cara_serah === '' ? null : String(body.cara_serah);
+      delete body.cara_serah;
+      if (caraSerahKirim && !caraSerahSah(caraSerahKirim)) return err('Cara serah tidak dikenal — pilih diambil atau dipasang', 422, origin);
       if (newStatus === 'revision_requested' && !catatanTimeline) {
         return err('Brief revisi wajib diisi sebelum mengirim revisi ke designer.', 422, origin);
       }
@@ -347,6 +317,14 @@ export function createOrdersCoreHandler({
         if (!allowed.includes(newStatus) && !directDone) {
           return err(`Transisi status tidak valid: ${oldStatus} → ${newStatus}`, 422, origin);
         }
+      }
+
+      // Selesai dari Finalisasi: cara serah tercatat di riwayat. Dari "siap diserahkan" wajib
+      // dipilih; dari jalur bertahap lama (diambil / jadwal & selesai pasang) tersirat.
+      let caraSerah = null;
+      if (newStatus === 'done' && oldStatus !== 'done' && FINALISASI_STATUSES.includes(oldStatus)) {
+        caraSerah = caraSerahKirim || caraSerahBawaan(oldStatus);
+        if (!caraSerah) return err('Pilih cara serah: diambil pelanggan atau dipasang', 422, origin);
       }
 
       // Pre-confirmed: wajib ada minimal 1 item
@@ -442,6 +420,21 @@ export function createOrdersCoreHandler({
         }
       }
 
+      // 1.46 Potong stok bahan SEKALI per order: saat produksi selesai, atau saat order direct
+      // diselesaikan langsung dari "Dikonfirmasi" (penjualan di toko, tanpa produksi). Dulu
+      // `done` order direct SELALU memotong lagi, padahal order direct yang lewat produksi
+      // sudah dipotong di production_done — 79 potongan ganda Agt–Okt 2026 (dikoreksi migrasi
+      // …_koreksi_potong_stok_ganda). Penjaga sebelum klaim juga menutup potong ulang saat
+      // request diulang sesudah PATCH body gagal (stok sudah terpotong, status dikembalikan).
+      const potongStok = (newStatus === 'production_done' && !!oldStatus && oldStatus !== 'production_done')
+        || (newStatus === 'done' && oldStatus === 'confirmed');
+      let sudahDipotong = false;
+      if (potongStok) {
+        const cekMutasi = await sbFetch(env, `/stok_mutasi?ref_id=eq.${id}&tipe=eq.penjualan&select=id&limit=1`);
+        if (!cekMutasi.ok) return err('Gagal memeriksa mutasi stok order — coba lagi', 503, origin);
+        sudahDipotong = Array.isArray(cekMutasi.data) && cekMutasi.data.length > 0;
+      }
+
       let statusClaimed = false;
       if (newStatus && oldStatus && oldStatus !== newStatus) {
         const claim = await sbFetch(env, `/orders?id=eq.${id}&status=eq.${encodeURIComponent(oldStatus)}`, {
@@ -469,15 +462,14 @@ export function createOrdersCoreHandler({
       };
       const revertOnThrow = async (e) => { await revertStatusClaim(); throw e; };
 
-      const willDeductStock =
-        (newStatus === 'production_done' && oldStatus && oldStatus !== 'production_done') ||
-        (newStatus === 'done' && oldStatus !== 'done' && (oldOrderType === 'direct' || body.order_type === 'direct'));
+      const willDeductStock = statusClaimed && potongStok && !sudahDipotong;
       const stockNeeds = willDeductStock ? await collectOrderStockNeeds(id).catch(revertOnThrow) : [];
 
       // 1.5 Deduct stock SEBELUM patch status agar rollback bisa dilakukan jika gagal
       // Stok boleh minus — dicatat sebagai hutang material yang perlu diselesaikan
       // via audit koreksi (Sebab A: BOM meleset) atau pencatatan beli susulan (Sebab B: lupa input).
       const warnings = [];
+      if (potongStok && sudahDipotong) warnings.push('Stok bahan order ini sudah pernah dipotong — tidak dipotong lagi');
       const deductErrors = []; // error teknis saat deduct — pisah dari info warnings
       const willGoNegative = stockNeeds.filter(n => (Number(n.mat.stok_qty) || 0) - n.qtyBase < 0);
       if (willGoNegative.length) {
@@ -571,8 +563,7 @@ export function createOrdersCoreHandler({
 
       if (newStatus && oldStatus !== newStatus && user) {
         const fromStatus = oldStatus || null;
-        const actionKey = `${fromStatus || 'unknown'}→${newStatus}`;
-        const action = STATUS_ACTIONS[actionKey] || `Status berubah: ${fromStatus || 'unknown'} → ${newStatus}`;
+        const action = aksiStatus(fromStatus, newStatus, caraSerah);
         const tl = await insertTimeline(sbFetch, env, id, user, action, fromStatus, newStatus, catatanTimeline);
         if (!tl.ok) warnings.push('Riwayat status gagal dicatat');
       }

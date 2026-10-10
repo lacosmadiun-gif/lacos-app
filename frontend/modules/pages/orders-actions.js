@@ -117,10 +117,10 @@
               }
             }
 
-            // Pre-warn: cek stok minus sebelum production_done atau direct done
-            const willDeductStock =
-              next === 'production_done' ||
-              (next === 'done' && (_oj.order_type === 'direct'));
+            // Pre-warn stok minus — hanya langkah yang memang memotong stok (sama dengan
+            // Worker): produksi selesai, atau penjualan langsung Dikonfirmasi → Selesai.
+            // Order direct yang lewat produksi sudah dipotong saat produksi selesai.
+            const willDeductStock = next === 'production_done' || (next === 'done' && _oj.status === 'confirmed');
             if (willDeductStock) {
               const negItems = await _checkWillGoNegative();
               if (negItems.length) {
@@ -145,8 +145,8 @@
               _ojTimeline = await api('GET', `/orders/${_oj.id}/timeline`) || [];
               _oj.status = next;
               syncOrdRowPatch(_oj.id, { status: next, updated_at: res?.updated_at || _oj.updated_at });
-              // Reload stok di M array jika ada deduct
-              if (next === 'production_done' || (next === 'done' && _oj.order_type === 'direct')) loadAll().catch(() => { });
+              // Reload stok di M array kalau langkah ini memotong stok
+              if (willDeductStock) loadAll().catch(() => { });
               // Tampilkan warning stok kurang
               if (res?.warnings?.length) {
                 res.warnings.forEach(w => toast(w, 'warn'));
