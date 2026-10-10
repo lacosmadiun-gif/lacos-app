@@ -5,6 +5,7 @@ import {
   attendanceWindow,
 } from './payroll-helper.js';
 import { computePayrollItems, payrollAccrualLines } from './payroll-compute.js';
+import { validasiRincianKaryawan, rupiah } from './gaji-manual.js';
 import { trackedSinceMap, wibDay } from './attendance-policy.js';
 import {
   asArray, hrCaps, isUuid, isIsoDate, todayWib, wibDayStartUtc, addDays, monthBounds,
@@ -186,11 +187,40 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
   async function buildPayrollItems(env, period, opts) {
     const { currentSettings, snapWarnings, rawEmployees, ...inputs } = await loadInputs(env, period, opts);
     const result = computePayrollItems({ period, today: todayWib(), ...inputs });
+    const manual = await manualPaymentWarnings(env, period, inputs.attendance, result.items);
     return {
       ...result,
-      warnings: [...snapWarnings, ...result.warnings],
+      warnings: [...snapWarnings, ...manual, ...result.warnings],
       settings: inputs.settings, currentSettings, rawEmployees,
     };
+  }
+
+  /**
+   * Masa transisi dari gaji manual (Kas Keluar akun 5-4001, per karyawan sejak 10 Okt 2026) ke
+   * payroll: karyawan yang sudah dibayar manual di rentang gaji ∪ absensi periode ini diberi
+   * peringatan — tidak memblokir (bisa saja bonus atau kekurangan bulan lalu).
+   */
+  async function manualPaymentWarnings(env, period, att, items) {
+    const ids = [...new Set(items.map(it => it.employee_id).filter(isUuid))];
+    if (!ids.length) return [];
+    const from = att?.from && att.from < period.period_start ? att.from : period.period_start;
+    const to = att?.to && att.to > period.period_end ? att.to : period.period_end;
+    const res = await sbFetchAll(
+      sbFetch, env,
+      `/payroll_manual_entries?employee_id=in.(${ids.join(',')})&coa_kode=eq.5-4001&tanggal=gte.${from}&tanggal=lte.${to}`
+        + '&select=id,employee_id,tanggal,nominal&order=tanggal.asc,id.asc',
+    );
+    if (!res.ok) return ['Gagal memeriksa gaji yang dicatat manual lewat Kas Keluar — pastikan tidak ada yang dibayar dua kali.'];
+    const per = new Map();
+    for (const r of res.data) {
+      const x = per.get(r.employee_id) || { total: 0, dates: new Set() };
+      x.total += Number(r.nominal) || 0;
+      x.dates.add(String(r.tanggal).slice(0, 10));
+      per.set(r.employee_id, x);
+    }
+    const nama = new Map(items.map(it => [it.employee_id, it.nama || 'Karyawan']));
+    return [...per].filter(([, x]) => x.total > 0).map(([id, x]) =>
+      `${nama.get(id)}: sudah dibayar manual ${rupiah(x.total)} lewat Kas Keluar (${[...x.dates].join(', ')}) di rentang ${from} s/d ${to} — pastikan bukan gaji yang sama sebelum finalisasi.`);
   }
 
   /**
@@ -324,14 +354,92 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
       const url = new URL(request.url);
       const from = url.searchParams.get('from');
       const to = url.searchParams.get('to');
+      const employeeId = url.searchParams.get('employee_id');
       if ((from && !isIsoDate(from)) || (to && !isIsoDate(to))) return err('from/to wajib format YYYY-MM-DD', 400, origin);
-      let q = '/payroll_manual_entries?select=id,tanggal,coa_kode,nominal,kas_kode,keterangan,sumber,je_id,created_at,journal_entries(nomor)'
+      if (employeeId && !isUuid(employeeId)) return err('employee_id tidak valid', 400, origin);
+      let q = '/payroll_manual_entries?select=id,tanggal,coa_kode,nominal,kas_kode,keterangan,sumber,je_id,created_at,'
+        + 'employee_id,employee_profiles(id,nama),journal_entries(nomor)'
         + '&order=tanggal.desc,created_at.desc,id.desc';
       if (from) q += `&tanggal=gte.${from}`;
       if (to) q += `&tanggal=lte.${to}`;
+      if (employeeId) q += `&employee_id=eq.${employeeId}`;
       const res = await sbFetchAll(sbFetch, env, q);
       if (!res.ok) return err(res.error || 'Gagal memuat rincian gaji manual', 502, origin);
       return ok(res.data.map(({ journal_entries: je, ...r }) => ({ ...r, nomor_jurnal: je?.nomor || null })), origin);
+    }
+
+    // ── GAJI MANUAL: tautkan / pecah per karyawan ─────────────────────────────
+    // Baris lama (teks bebas) ditautkan ke profil karyawan, atau dipecah per orang. Hanya
+    // rincian HR yang berubah — jurnalnya (total, tanggal, akun) tidak disentuh, jadi tidak ada
+    // pemeriksaan tutup buku. Σ rincian baru = nominal baris asal, tanda sama.
+    const manualMatch = sub.match(/^manual\/([0-9a-f-]{36})$/i);
+    if (manualMatch) {
+      if (method !== 'PUT') return err('Method tidak diizinkan', 405, origin);
+      if (!hr.payrollProcess) return deny(origin, 'hr:payroll_process');
+      const entryId = manualMatch[1].toLowerCase();
+      if (!isUuid(entryId)) return err('ID rincian tidak valid', 400, origin);
+      let body;
+      try { body = await request.json(); } catch { return err('Body tidak valid', 400, origin); }
+      const curRes = await sbFetch(env, `/payroll_manual_entries?id=eq.${entryId}&select=*&limit=1`);
+      if (!curRes.ok) return err('Gagal memuat rincian gaji — coba lagi', 503, origin);
+      const cur = asArray(curRes.data)[0];
+      if (!cur) return err('Rincian gaji tidak ditemukan', 404, origin);
+      const asal = Number(cur.nominal);
+      const tanda = asal < 0 ? -1 : 1;
+      const v = await validasiRincianKaryawan(sbFetch, env, body?.rincian, Math.abs(asal), { bolehKosong: true });
+      if (v.error) return err(v.error, v.status || 422, origin);
+      if (v.rows.length > 1 && v.rows.some(r => !r.employee_id)) return err('Saat memecah, setiap baris harus punya karyawan', 422, origin);
+
+      const [first, ...rest] = v.rows;
+      // Bersyarat pada nilai yang dibaca: dua pengelola yang memecah bersamaan tidak menggandakan.
+      const guard = `id=eq.${entryId}&nominal=eq.${cur.nominal}&employee_id=${cur.employee_id ? `eq.${cur.employee_id}` : 'is.null'}`;
+      const claim = await sbFetch(env, `/payroll_manual_entries?${guard}`, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify({ employee_id: first.employee_id, nominal: tanda * first.nominal }),
+      });
+      if (!claim.ok) return err(sbErrorMessage(claim, 'Gagal menyimpan tautan karyawan'), 500, origin);
+      if (!asArray(claim.data).length) return err('Rincian ini baru saja diubah orang lain — muat ulang', 409, origin);
+
+      let added = [];
+      if (rest.length) {
+        const dasar = {
+          je_id: cur.je_id, tanggal: cur.tanggal, coa_kode: cur.coa_kode, kas_kode: cur.kas_kode ?? null,
+          keterangan: cur.keterangan ?? null, sumber: cur.sumber, sumber_je_id: cur.sumber_je_id ?? null, created_by: cur.created_by ?? null,
+        };
+        const ins = await sbFetch(env, '/payroll_manual_entries', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify(rest.map(r => ({ ...dasar, employee_id: r.employee_id, nominal: tanda * r.nominal }))),
+        });
+        if (!ins.ok) {
+          // Baris asal dikembalikan supaya total di HR tetap sama dengan jurnalnya.
+          const back = await sbFetch(env, `/payroll_manual_entries?id=eq.${entryId}`, {
+            method: 'PATCH',
+            headers: { Prefer: 'return=minimal' },
+            body: JSON.stringify({ employee_id: cur.employee_id ?? null, nominal: cur.nominal }),
+          });
+          const sisa = back.ok ? '' : ' Baris asal GAGAL dikembalikan — total di tab Gaji Manual kini kurang dari jurnalnya, ulangi pemecahan.';
+          return err(`${sbErrorMessage(ins, 'Gagal memecah rincian gaji')}.${sisa}`, 500, origin);
+        }
+        added = asArray(ins.data);
+      }
+      // Satu catatan audit per karyawan yang terlibat (pemegang lama & penerima baru), supaya
+      // muncul di riwayat masing-masing. Tanpa nama di catatan — cukup tanggal & nominal.
+      const aksi = rest.length ? 'split' : (first.employee_id ? 'link' : 'unlink');
+      const note = `Gaji manual ${String(cur.tanggal).slice(0, 10)} ${rupiah(asal)}`
+        + (rest.length ? ` dipecah ke ${v.rows.length} karyawan: ${v.rows.map(r => rupiah(r.nominal)).join(' + ')}` : '')
+        + ' — jurnal tidak berubah';
+      const terlibat = [...new Set([cur.employee_id, ...v.rows.map(r => r.employee_id)].filter(Boolean))];
+      await Promise.all(terlibat.map(employeeId => {
+        const bagian = v.rows.find(r => r.employee_id === employeeId);
+        return logHrAudit(sbFetch, env, {
+          entity: 'payroll_manual', entityId: entryId, employeeId, action: aksi, actorId: actor, note,
+          before: { employee_id: cur.employee_id ?? null, nominal: asal },
+          after: { employee_id: bagian ? employeeId : null, nominal: bagian ? tanda * bagian.nominal : 0 },
+        });
+      }));
+      return ok({ rows: [...asArray(claim.data), ...added] }, origin);
     }
 
     // ── HITUNG (preview, tidak menulis apa pun) ───────────────────────────────
