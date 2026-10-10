@@ -113,11 +113,13 @@ test('production_done → done tanpa cara serah → 422, tanpa tulis apa pun', a
 });
 
 test('cara serah tak dikenal → 422, tanpa tulis apa pun', async () => {
-  const s = setup({ status: 'production_done', mutasi: SUDAH_DIPOTONG });
-  const r = await s.put({ status: 'done', cara_serah: 'dikirim' });
-  assert.equal(r.status, 422);
-  assert.match(r.body.error, /Cara serah tidak dikenal/);
-  assert.equal(s.tulis().length, 0);
+  for (const cara of ['dikirim', 'constructor', 'toString']) {
+    const s = setup({ status: 'production_done', mutasi: SUDAH_DIPOTONG });
+    const r = await s.put({ status: 'done', cara_serah: cara });
+    assert.equal(r.status, 422, cara);
+    assert.match(r.body.error, /Cara serah tidak dikenal/);
+    assert.equal(s.tulis().length, 0);
+  }
 });
 
 test('production_done → done (diambil): satu langkah, riwayat bercara serah, jurnal, tanpa potong stok', async () => {

@@ -9,7 +9,7 @@ import {
 } from './bom-cost.js';
 import { getHppMethod, isPeriodicOn } from './hpp-method.js';
 import {
-  aksiStatus, CARA_SERAH, caraSerahBawaan, FINALISASI_STATUSES, ORDER_TABS, VALID_TRANSITIONS,
+  aksiStatus, caraSerahBawaan, caraSerahSah, FINALISASI_STATUSES, ORDER_TABS, VALID_TRANSITIONS,
 } from './workflow.js';
 
 
@@ -266,7 +266,7 @@ export function createOrdersCoreHandler({
       // riwayat, bukan kolom tabel: wajib dibuang dari body sebelum PATCH ke PostgREST.
       const caraSerahKirim = body.cara_serah == null || body.cara_serah === '' ? null : String(body.cara_serah);
       delete body.cara_serah;
-      if (caraSerahKirim && !CARA_SERAH[caraSerahKirim]) return err('Cara serah tidak dikenal — pilih diambil atau dipasang', 422, origin);
+      if (caraSerahKirim && !caraSerahSah(caraSerahKirim)) return err('Cara serah tidak dikenal — pilih diambil atau dipasang', 422, origin);
       if (newStatus === 'revision_requested' && !catatanTimeline) {
         return err('Brief revisi wajib diisi sebelum mengirim revisi ke designer.', 422, origin);
       }

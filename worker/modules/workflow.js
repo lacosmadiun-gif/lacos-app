@@ -56,6 +56,11 @@ export const CARA_SERAH = {
   dipasang: 'dipasang',
 };
 
+/** Nilai cara_serah yang sah — hanya kunci CARA_SERAH sendiri (bukan 'constructor' dsb.). */
+export function caraSerahSah(cara) {
+  return typeof cara === 'string' && Object.hasOwn(CARA_SERAH, cara);
+}
+
 // Cara serah yang tersirat dari status lama (jalur bertahap); null = wajib dipilih.
 export function caraSerahBawaan(statusLama) {
   if (statusLama === 'picked_up') return 'diambil';
@@ -87,7 +92,7 @@ export const STATUS_ACTIONS = {
 
 /** Teks riwayat untuk satu perpindahan status; selesai dari Finalisasi menyebut cara serah. */
 export function aksiStatus(dari, ke, caraSerah = null) {
-  if (ke === 'done' && CARA_SERAH[caraSerah]) return `Order selesai — ${CARA_SERAH[caraSerah]}`;
+  if (ke === 'done' && caraSerahSah(caraSerah)) return `Order selesai — ${CARA_SERAH[caraSerah]}`;
   return STATUS_ACTIONS[`${dari || 'unknown'}→${ke}`] || `Status berubah: ${dari || 'unknown'} → ${ke}`;
 }
 

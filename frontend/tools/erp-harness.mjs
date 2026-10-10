@@ -23,7 +23,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PW || 'playwright');
 // Aturan status order DARI Worker (satu sumber) — PUT /orders/:id di mock divalidasi persis sama.
 import {
-  aksiStatus, CARA_SERAH, caraSerahBawaan, FINALISASI_STATUSES, ORDER_TABS, TIMELINE_ACTIVE_STATUSES, VALID_TRANSITIONS,
+  aksiStatus, caraSerahBawaan, caraSerahSah, FINALISASI_STATUSES, ORDER_TABS, TIMELINE_ACTIVE_STATUSES, VALID_TRANSITIONS,
 } from '../../worker/modules/workflow.js';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
@@ -270,7 +270,7 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs, closing = {}
       if (ke && ke !== dari) {
         const directDone = dari === 'confirmed' && ke === 'done' && o.order_type === 'direct';
         if (!(VALID_TRANSITIONS[dari] || []).includes(ke) && !directDone) return json({ error: `Transisi status tidak valid: ${dari} → ${ke}` }, 422);
-        if (caraKirim && !CARA_SERAH[caraKirim]) return json({ error: 'Cara serah tidak dikenal — pilih diambil atau dipasang' }, 422);
+        if (caraKirim && !caraSerahSah(caraKirim)) return json({ error: 'Cara serah tidak dikenal — pilih diambil atau dipasang' }, 422);
         if (ke === 'done' && FINALISASI_STATUSES.includes(dari)) {
           cara = caraKirim || caraSerahBawaan(dari);
           if (!cara) return json({ error: 'Pilih cara serah: diambil pelanggan atau dipasang' }, 422);
