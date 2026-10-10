@@ -15,8 +15,9 @@
 - **Inventory reconciliation** — `/finance/inventory-reconciliation?as_of=YYYY-MM-DD` compare journal vs operational stock value
 
 ### Key Endpoints
-- `GET /finance/trial-balance?from=X&to=Y` — mutasi per akun di periode (debit=kredit) + per baris
-  `normal_balance` dan `saldo_akhir` (kumulatif s/d `to`, positif = sisi normal)
+- `GET /finance/trial-balance?from=X&to=Y` — per akun: `saldo_awal`, mutasi periode (`debit`/`kredit`,
+  totalnya debit=kredit), `saldo_akhir` (kumulatif, positif = sisi normal) dan `normal_balance`; akun
+  bersaldo tanpa mutasi periode ikut
 - `GET /finance/general-ledger?coa_id=X&from=X&to=Y` — per-COA running balance; saldo bertanda
   menurut saldo normal akun (positif = sisi normal), `keterangan` kosong → memo jurnal
 - `GET /finance/general-ledger?all=1&from=X&to=Y` — semua akun non-header yang punya saldo awal
@@ -51,10 +52,12 @@ Angka ditulis sebagai angka, subtotal dijumlah dari barisnya sendiri, persen seb
 - **Sisi normal = kolom `chart_of_accounts.normal_balance`**, bukan tebakan dari `tipe`
   (`isDebitNormalCoa` di `engine.ts`, `glSisiNormal` di UI). Satu-satunya pengecualian per Okt 2026:
   **3-2001 Prive** — ekuitas bersaldo normal debit; dulu buku besar/Saldo Akun menandainya "sisi salah".
-- **Saldo Akun**: "Sisi Salah" akun aset/liabilitas/ekuitas dinilai dari `saldo_akhir`, akun
-  pendapatan/beban dari mutasi periode. Dulu semuanya dari mutasi bulan itu → bank yang sebulan lebih
-  banyak keluar, atau Uang Muka yang pengakuannya melebihi DP baru, ditandai salah sisi (2 peringatan
-  palsu per bulan di Sep–Okt 2026). Catatan Uang Muka = saldo akhir, bukan total kredit periode.
+- **Saldo Akun**: kolom Saldo Awal | Debit | Kredit | Saldo Akhir (saldo dengan tanda Dr/Kr; dulu satu
+  kolom "Saldo" berisi selisih mutasi bulan itu). "Sisi tidak biasa" = saldo akhir di seberang saldo
+  normalnya — dulu dinilai dari mutasi bulan itu, sehingga bank yang sebulan lebih banyak keluar atau
+  Uang Muka yang pengakuannya melebihi DP baru ditandai "sisi salah" (2 palsu per bulan, Sep–Okt 2026).
+  Akun pendapatan/beban bersaldo kumulatif sejak tutup buku terakhir (per Okt 2026: Juli). Catatan
+  Uang Muka = saldo akhir, bukan total kredit periode.
 
 ### COA Kode Penting
 - `1-1101` Kas Kecil, `1-1102` Bank, `1-1300` Persediaan, `1-1400` PPh Dibayar Dimuka

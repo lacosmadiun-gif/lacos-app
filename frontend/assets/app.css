@@ -10540,6 +10540,74 @@
 @media (min-width: 560.02px) {
   .plc-kepala { grid-template-columns: 1fr 1fr; }
 }
+
+/* ── Saldo Akun / neraca saldo (Laporan → Saldo Akun) ──────────────────────
+   Dulu seluruhnya style inline + hover lewat onmouseenter. Kolom: Saldo Awal | Debit | Kredit |
+   Saldo Akhir; tabel digeser di bingkainya (.fin-scroll) di layar sempit. */
+.tb-wrap { padding: var(--space-20); }
+.tb-tabel table { min-width: 720px; }
+.tb-tabel thead th { background: var(--card2); border-bottom: 2px solid var(--border2); }
+.tb-kode { font-family: var(--mono); font-size: var(--fs-11); font-weight: 600; color: var(--text3); white-space: nowrap; }
+.tb-baris { cursor: pointer; }
+.tb-grup td { background: var(--card); }
+.tb-pil {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 10px;
+  font-size: var(--fs-11);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.tb-pil--revenue { color: var(--success-bright); background: color-mix(in srgb, var(--success-bright) 13%, transparent); }
+.tb-pil--expense { color: var(--danger-soft); background: color-mix(in srgb, var(--danger-soft) 13%, transparent); }
+.tb-pil--asset { color: var(--info); background: color-mix(in srgb, var(--info) 13%, transparent); }
+.tb-pil--liability { color: var(--warning); background: color-mix(in srgb, var(--warning) 13%, transparent); }
+.tb-pil--equity { color: var(--accent); background: color-mix(in srgb, var(--accent) 13%, transparent); }
+.tb-saldo { font-weight: 700; color: var(--text); white-space: nowrap; }
+.tb-tidak-biasa td { background: color-mix(in srgb, var(--danger) 6%, transparent); }
+.tb-tidak-biasa .tb-saldo { color: var(--danger-soft); }
+.tb-lencana {
+  margin-left: var(--space-6);
+  padding: 2px 7px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger-soft);
+  font-size: var(--fs-10);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.tb-total td { background: var(--card2); color: var(--text); font-weight: 700; border-top: 2px solid var(--border2); }
+.tb-status {
+  margin-top: var(--space-16);
+  padding: var(--space-12) var(--space-14);
+  background: var(--card);
+  border-radius: var(--r-sm);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  justify-content: space-between;
+  align-items: center;
+}
+.tb-seimbang, .tb-timpang { font-size: var(--fs-14); font-weight: 700; }
+.tb-seimbang { color: var(--success-bright); }
+.tb-timpang { color: var(--danger-soft); }
+.tb-catatan {
+  margin-top: var(--space-10);
+  padding: var(--space-10) var(--space-14);
+  border-left: 3px solid var(--border2);
+  border-radius: var(--r-xs);
+  font-size: var(--fs-13);
+  color: var(--text2);
+}
+.tb-catatan ul { margin: var(--space-6) 0 0; padding-left: 18px; }
+.tb-catatan li { margin: var(--space-4) 0; }
+.tb-catatan--bahaya { background: color-mix(in srgb, var(--danger) 6%, transparent); border-left-color: var(--danger-soft); }
+.tb-catatan--peringatan { background: color-mix(in srgb, var(--warning) 8%, transparent); border-left-color: var(--warning); }
+.tb-catatan--bahaya > b:first-child, .tb-catatan--bahaya .tb-tautan { color: var(--danger-soft); }
+.tb-catatan--peringatan > b:first-child, .tb-catatan--peringatan .tb-tautan { color: var(--warning); }
+.tb-tautan { cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.tb-tautan-akun { font-weight: 600; }
+.tb-tautan-kecil { margin-left: var(--space-8); font-size: var(--fs-11); }
 /* ══════════════════════════════════════════════════════════════
    LAPISAN UTILITY
    ══════════════════════════════════════════════════════════════

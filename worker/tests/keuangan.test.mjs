@@ -384,13 +384,20 @@ test('saldo normal dari kolom COA (Prive = debit walau ekuitas) & neraca saldo m
   const prive = semua.data.accounts.find(a => a.coa.kode === '3-2001');
   assert.deepEqual([prive.saldo_awal, prive.saldo_akhir], [500000, 700000]);
 
-  // Neraca saldo: debit/kredit tetap mutasi periode, saldo_akhir kumulatif (positif = sisi normal)
+  // Neraca saldo: debit/kredit = mutasi periode, saldo_awal/saldo_akhir kumulatif (positif = sisi
+  // normal); akun bersaldo tanpa mutasi bulan ini (Laba Ditahan) ikut tampil
   const tb = await db.call('GET', 'trial-balance', 'from=2026-09-01&to=2026-09-30');
   assert.equal(tb.status, 200);
-  assert.equal(tb.data.balanced, true);
-  const baris = Object.fromEntries(tb.data.rows.map(r => [r.coa_kode, [r.debit, r.kredit, r.saldo_akhir, r.normal_balance]]));
-  assert.deepEqual(baris['2-1001'], [2500000, 1000000, 1500000, 'kredit']);
-  assert.deepEqual(baris['1-1102'], [1000000, 4200000, 9300000, 'debit']);
-  assert.deepEqual(baris['3-2001'], [200000, 0, 700000, 'debit']);
-  assert.deepEqual(baris['4-1003'], [0, 2500000, 2500000, 'kredit']);
+  assert.deepEqual([tb.data.totalDebit, tb.data.totalKredit, tb.data.balanced], [7700000, 7700000, true]);
+  const baris = Object.fromEntries(tb.data.rows.map(r => [r.coa_kode, [r.saldo_awal, r.debit, r.kredit, r.saldo_akhir, r.normal_balance]]));
+  assert.deepEqual(Object.keys(baris), ['1-1102', '2-1001', '3-2001', '3-3001', '4-1003', '5-3005']);
+  assert.deepEqual(baris['1-1102'], [12500000, 1000000, 4200000, 9300000, 'debit']);
+  assert.deepEqual(baris['2-1001'], [3000000, 2500000, 1000000, 1500000, 'kredit']);
+  assert.deepEqual(baris['3-2001'], [500000, 200000, 0, 700000, 'debit']);
+  assert.deepEqual(baris['3-3001'], [10000000, 0, 0, 10000000, 'kredit']);
+  assert.deepEqual(baris['4-1003'], [0, 0, 2500000, 2500000, 'kredit']);
+  assert.deepEqual(baris['5-3005'], [0, 4000000, 0, 4000000, 'debit']);
+  // Saldo akhir semua akun berimbang (dijumlah sebagai debit − kredit)
+  const netAkhir = tb.data.rows.reduce((t, r) => t + (r.normal_balance === 'debit' ? r.saldo_akhir : -r.saldo_akhir), 0);
+  assert.equal(netAkhir, 0);
 });

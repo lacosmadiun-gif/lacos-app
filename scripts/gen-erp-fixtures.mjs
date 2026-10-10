@@ -718,10 +718,14 @@ chk(glPrive.coa.normal_balance === 'debit' && glPrive.saldo_akhir > 0, 'Prive (e
 // Neraca saldo: saldo_akhir = saldo akhir buku besar; Bank & Uang Muka bermutasi bersih ke sisi
 // seberang bulan ini tapi saldo akhirnya normal (skenario peringatan palsu di check-erp).
 const tb = out['/finance/trial-balance'];
+chk(JSON.stringify(tb.rows.map(r => r.coa_kode)) === JSON.stringify(gla.accounts.map(a => a.coa.kode)),
+  'neraca saldo memuat akun yang sama dengan buku besar semua akun (termasuk yang bersaldo tanpa mutasi)');
 for (const r of tb.rows) {
   const g = gla.accounts.find(a => a.coa.kode === r.coa_kode);
-  chk(g && Math.abs(r.saldo_akhir - g.saldo_akhir) < 0.01, `neraca saldo ${r.coa_kode}: saldo_akhir ${r.saldo_akhir} = buku besar ${g?.saldo_akhir}`);
+  chk(g && Math.abs(r.saldo_awal - g.saldo_awal) < 0.01 && Math.abs(r.saldo_akhir - g.saldo_akhir) < 0.01,
+    `neraca saldo ${r.coa_kode}: saldo awal/akhir ${r.saldo_awal}/${r.saldo_akhir} = buku besar ${g?.saldo_awal}/${g?.saldo_akhir}`);
 }
+chk(Math.abs(sum(tb.rows, r => (r.normal_balance === 'debit' ? r.saldo_akhir : -r.saldo_akhir))) < 0.01, 'neraca saldo: saldo akhir berimbang');
 const tbRow = kode => tb.rows.find(r => r.coa_kode === kode) || {};
 chk(tbRow('1-1102').debit < tbRow('1-1102').kredit && tbRow('1-1102').saldo_akhir > 0, 'neraca saldo: Bank lebih banyak keluar, saldo akhir tetap debit');
 chk(tbRow('2-1001').debit > tbRow('2-1001').kredit && tbRow('2-1001').saldo_akhir > 0, 'neraca saldo: Uang Muka bermutasi debit, saldo akhir tetap kredit');

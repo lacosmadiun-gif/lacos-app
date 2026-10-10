@@ -210,6 +210,8 @@ export interface TrialBalanceRow {
   coa_nama:        string;
   coa_tipe:        string;
   normal_balance:  'debit' | 'kredit';
+  /** Saldo kumulatif sebelum periode, positif = sisi normal */
+  saldo_awal:      number | null;
   /** Mutasi periode */
   debit:           number;
   kredit:          number;
