@@ -3,7 +3,7 @@ import { createJournalEntry } from './journal-helper.js';
 import { sbFetchAll, hasExactPerm, todayWib, cleanText } from './hr-common.js';
 import {
   isAkunGaji, bolehAkunGaji, pembuat, akunGajiDiJurnal, simpanRincianGaji, batalkanJurnalGaji,
-  MEMO_GAJI, PESAN_IZIN_GAJI, PESAN_KETERANGAN_GAJI,
+  MEMO_GAJI, PESAN_IZIN_GAJI, PESAN_KETERANGAN_GAJI, PESAN_PILIH_KARYAWAN, validasiRincianKaryawan,
 } from './gaji-manual.js';
 
 // Resolve COA kode for a kas/bank account (same pattern as other handlers)
@@ -171,7 +171,21 @@ export function createPembukuanHandler({ sbFetch, ok, err, respond, hasPermissio
       const nominal    = Math.round(Number(body.nominal) || 0);
       if (!(nominal > 0)) return err('Nominal wajib lebih dari 0', 422, origin);
       const ketGaji    = gaji ? cleanText(body.keterangan, 1000) : null;
-      if (gaji && !ketGaji) return err(PESAN_KETERANGAN_GAJI, 422, origin);
+      // Penerima wajib dipilih dari profil karyawan (keputusan pemilik 10 Okt 2026) — keterangan
+      // jadi catatan periode. Kecuali ditandai belum punya profil: nama tetap diketik di keterangan.
+      let perKaryawan = null;
+      if (gaji) {
+        const daftar = Array.isArray(body.karyawan) ? body.karyawan : [];
+        if (daftar.length) {
+          const v = await validasiRincianKaryawan(sbFetch, env, daftar, nominal);
+          if (v.error) return err(v.error, v.status || 422, origin);
+          perKaryawan = v.rows;
+        } else if (body.tanpa_profil === true) {
+          if (!ketGaji) return err(PESAN_KETERANGAN_GAJI, 422, origin);
+        } else {
+          return err(PESAN_PILIH_KARYAWAN, 422, origin);
+        }
+      }
       const keterangan = gaji
         ? MEMO_GAJI
         : (body.keterangan || (tipeBody === 'inflow' ? 'Penerimaan kas manual' : 'Pengeluaran kas manual'));
@@ -202,17 +216,22 @@ export function createPembukuanHandler({ sbFetch, ok, err, respond, hasPermissio
       }
 
       if (gaji) {
+        const dasar = {
+          je_id:      jeId,
+          tanggal,
+          coa_kode:   contraCoa,
+          kas_kode:   kasKode,
+          keterangan: ketGaji,
+          sumber:     tipeBody === 'outflow' ? 'kas_keluar' : 'kas_masuk',
+          created_by: pembuat(user),
+        };
+        const tanda = tipeBody === 'outflow' ? 1 : -1;
+        // Satu jurnal, satu baris rincian per karyawan (semua baris berkunci sama — bulk insert).
+        const baris = perKaryawan
+          ? perKaryawan.map(k => ({ ...dasar, employee_id: k.employee_id, nominal: tanda * k.nominal }))
+          : [{ ...dasar, nominal: tanda * nominal }];
         try {
-          await simpanRincianGaji(sbFetch, env, [{
-            je_id:      jeId,
-            tanggal,
-            coa_kode:   contraCoa,
-            nominal:    tipeBody === 'outflow' ? nominal : -nominal,
-            kas_kode:   kasKode,
-            keterangan: ketGaji,
-            sumber:     tipeBody === 'outflow' ? 'kas_keluar' : 'kas_masuk',
-            created_by: pembuat(user),
-          }]);
+          await simpanRincianGaji(sbFetch, env, baris);
         } catch (e) {
           return err(await batalkanJurnalGaji(sbFetch, env, jeId, e.message), 500, origin);
         }

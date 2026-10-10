@@ -84,9 +84,10 @@ Pemilik memutuskan: perbaiki semua temuan; gaji bulanan = bulan kalender, **diba
 - Absensi: ADMS urutan kolom resmi; `valid_from` mapping PIN; impor XLS lewati PIN pengimpor +
   jumlah per PIN di audit log; bootstrap lewati nama dobel; koreksi tanpa `leave`, sakit/izin
   butuh `hr:leave_manage`; XLS jam angka Excel & AM/PM; CSV injection `- tab CR`.
-- Lanjutan yang sudah diputuskan (PR terpisah): gaji manual ditautkan per karyawan (pilih
-  karyawan + nominal di Kas Keluar akun gaji, tombol Tautkan untuk baris lama, peringatan bayar
-  dobel di payroll).
+- Lanjutan (PR terpisah `claude/gaji-manual-karyawan`): gaji manual per karyawan — pilih
+  karyawan + nominal di Kas Keluar/Masuk akun gaji (wajib, kecuali "belum punya profil"),
+  tombol Tautkan/pecah untuk baris lama, "Riwayat gaji" di riwayat karyawan, peringatan bayar
+  dobel saat hitung/finalisasi payroll. Detail: CLAUDE.md "Gaji manual → HR".
 
 ## Belum diimplementasikan
 

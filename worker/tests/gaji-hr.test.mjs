@@ -27,11 +27,16 @@ const PAYROLL = { userId: uid(3), permissions: ['hr:payroll_process', 'keuangan:
 const PAYROLL_VIEW = { userId: uid(4), permissions: ['hr:payroll_view'] };
 const STAF = { userId: uid(5), permissions: ['dashboard'] };
 
-function setup({ failOn } = {}) {
+const EMP_A = uid(101);
+const EMP_B = uid(102);
+
+/** `intercept(method, path, tables)` dijalankan sebelum tiap request — meniru perubahan bersamaan. */
+function setup({ failOn, intercept } = {}) {
   let nomor = 0;
   const tables = {
     chart_of_accounts: COA.map(([kode, tipe, akun]) => ({ id: coaId(kode), kode, tipe, is_header: false, linked_account_id: akun || null })),
-    journal_entries: [], journal_lines: [], closed_periods: [], payroll_manual_entries: [],
+    journal_entries: [], journal_lines: [], closed_periods: [], payroll_manual_entries: [], hr_audit_log: [],
+    employee_profiles: [{ id: EMP_A, nama: 'Karyawan Sintetis A' }, { id: EMP_B, nama: 'Karyawan Sintetis B' }],
   };
   const emu = createPostgrestEmulator({
     tables,
@@ -39,7 +44,10 @@ function setup({ failOn } = {}) {
     relations: {
       journal_entries: { journal_lines: { table: 'journal_lines', many: true, fk: 'journal_entry_id' } },
       journal_lines: { chart_of_accounts: { table: 'chart_of_accounts', many: false, local: 'coa_id' } },
-      payroll_manual_entries: { journal_entries: { table: 'journal_entries', many: false, local: 'je_id' } },
+      payroll_manual_entries: {
+        journal_entries: { table: 'journal_entries', many: false, local: 'je_id' },
+        employee_profiles: { table: 'employee_profiles', many: false, local: 'employee_id' },
+      },
     },
     cascades: { journal_entries: [['journal_lines', 'journal_entry_id'], ['payroll_manual_entries', 'je_id']] },
     beforeWrite: ({ method, table, row }) => {
@@ -51,11 +59,16 @@ function setup({ failOn } = {}) {
         if (!(Number(row.nominal) !== 0)) tolak('payroll_manual_entries_nominal_check');
         if (!['kas_keluar', 'kas_masuk', 'jurnal_manual', 'migrasi'].includes(row.sumber)) tolak('payroll_manual_entries_sumber_check');
         if (!tables.journal_entries.some(j => j.id === row.je_id)) tolak('payroll_manual_entries_je_id_fkey');
+        // FK migrasi 20261010084545_gaji_manual_karyawan.sql
+        if (row.employee_id && !tables.employee_profiles.some(e => e.id === row.employee_id)) tolak('payroll_manual_entries_employee_id_fkey');
       }
     },
   });
   const base = {
-    sbFetch: emu.sbFetch,
+    sbFetch: async (env, path, opts = {}) => {
+      await intercept?.(String(opts.method || 'GET').toUpperCase(), path, tables);
+      return emu.sbFetch(env, path, opts);
+    },
     ok: (data) => ({ status: 200, data }),
     err: (message, status) => ({ status, data: { error: message } }),
     respond: (data, status) => ({ status, data }),
@@ -72,11 +85,18 @@ function setup({ failOn } = {}) {
     pembukuan: (method, { id = null, body, user = ADMIN } = {}) => kas(req(method, `/pembukuan${id ? `/${id}` : ''}`, body), {}, '', id, user),
     jurnal: (method, { id = null, body, user = ADMIN } = {}) => finance(req(method, `/finance/journal${id ? `/${id}` : ''}`, body), {}, '', id ? `journal/${id}` : 'journal', user),
     rincian: (user, query = '') => handlePayroll(req('GET', `/hr/payroll/manual${query}`), {}, '', 'manual', user),
+    tautkan: (id, rincian, user = ADMIN) => handlePayroll(req('PUT', `/hr/payroll/manual/${id}`, { rincian }), {}, '', `manual/${id}`, user),
     tulis: () => emu.calls.filter(c => c.method !== 'GET'),
   };
 }
 
-const GAJI = { tipe: 'outflow', nominal: 1500000.4, coa_kode: '5-4001', keterangan: 'Gaji Karyawan A minggu 2', tanggal: '2026-10-09', account_id: 'acc-bca' };
+// Jalur teks bebas = penerima ditandai belum punya profil karyawan (tanpa_profil).
+const GAJI = { tipe: 'outflow', nominal: 1500000.4, coa_kode: '5-4001', keterangan: 'Gaji Karyawan A minggu 2', tanggal: '2026-10-09', account_id: 'acc-bca', tanpa_profil: true };
+// Jalur utama sejak 10 Okt 2026: penerima dipilih dari profil karyawan.
+const GAJI_KARYAWAN = {
+  tipe: 'outflow', nominal: 1500000, coa_kode: '5-4001', keterangan: 'Minggu 2 Oktober', tanggal: '2026-10-09', account_id: 'acc-bca',
+  karyawan: [{ employee_id: EMP_A, nominal: 1000000 }, { employee_id: EMP_B, nominal: 500000 }],
+};
 
 test('CS tidak bisa mencatat gaji lewat Kas Keluar / Kas Masuk — ditolak sebelum menulis apa pun', async () => {
   const s = setup();
@@ -227,4 +247,149 @@ test('GET /hr/payroll/manual: hanya pemegang izin payroll, lengkap dengan nomor 
   const okt = await s.rincian(PAYROLL_VIEW, '?from=2026-10-01&to=2026-10-31');
   assert.deepEqual(okt.data.map(x => x.keterangan), ['Gaji Karyawan A minggu 2']);
   assert.equal((await s.rincian(PAYROLL_VIEW, '?from=Oktober')).status, 400);
+});
+
+// ── Per karyawan (10 Okt 2026): penerima dipilih dari profil, wajib kecuali ditandai ──────
+
+test('akun gaji tanpa karyawan & tanpa tanda "belum punya profil" → 422, tidak menulis apa pun', async () => {
+  const s = setup();
+  const { tanpa_profil, ...lama } = GAJI;
+  const r = await s.pembukuan('POST', { body: lama });
+  assert.equal(r.status, 422);
+  assert.match(r.data.error, /Pilih karyawan penerima/);
+  assert.equal(s.tulis().length, 0);
+});
+
+test('rincian karyawan tidak valid → 422 sebelum jurnal dibuat', async () => {
+  const s = setup();
+  const salah = [
+    [{ employee_id: EMP_A, nominal: 1000000 }],                                               // Σ ≠ nominal
+    [{ employee_id: EMP_A, nominal: 1000000 }, { employee_id: EMP_A, nominal: 500000 }],       // dobel
+    [{ employee_id: uid(999), nominal: 1500000 }],                                            // profil tidak ada
+    [{ employee_id: EMP_A, nominal: 1499999.5 }, { employee_id: EMP_B, nominal: 0.5 }],        // bukan bilangan bulat
+    [{ employee_id: 'bukan-uuid', nominal: 1500000 }],
+  ];
+  for (const karyawan of salah) {
+    const r = await s.pembukuan('POST', { body: { ...GAJI_KARYAWAN, karyawan } });
+    assert.equal(r.status, 422, JSON.stringify(karyawan));
+  }
+  assert.equal(s.tulis().length, 0);
+});
+
+test('gaji per karyawan: satu jurnal bermemo generik, satu rincian per karyawan, tanpa nama di Keuangan', async () => {
+  const s = setup();
+  const r = await s.pembukuan('POST', { body: GAJI_KARYAWAN });
+  assert.equal(r.status, 201, JSON.stringify(r.data));
+  assert.equal(r.data.rincian_hr, true);
+  assert.equal(s.tables.journal_entries.length, 1);
+  assert.equal(s.tables.journal_entries[0].memo, MEMO_GAJI);
+  const lines = s.tables.journal_lines.map(l => [l.coa_id, l.debit, l.kredit]);
+  assert.deepEqual(lines, [[coaId('5-4001'), 1500000, 0], [coaId('1-1102'), 0, 1500000]]);
+  assert.deepEqual(s.tables.payroll_manual_entries.map(x => [x.employee_id, x.nominal, x.keterangan, x.sumber]), [
+    [EMP_A, 1000000, 'Minggu 2 Oktober', 'kas_keluar'],
+    [EMP_B, 500000, 'Minggu 2 Oktober', 'kas_keluar'],
+  ]);
+  const mutasi = await s.pembukuan('GET', { user: CS });
+  assert.doesNotMatch(JSON.stringify(mutasi.data), /Sintetis/);
+
+  // Catatan periode opsional saat karyawan dipilih
+  const tanpaCatatan = await s.pembukuan('POST', { body: { ...GAJI_KARYAWAN, keterangan: '' } });
+  assert.equal(tanpaCatatan.status, 201);
+  assert.equal(s.tables.payroll_manual_entries.at(-1).keterangan, null);
+});
+
+test('Kas Masuk per karyawan (gaji dikembalikan) → rincian negatif per orang', async () => {
+  const s = setup();
+  const r = await s.pembukuan('POST', { body: { ...GAJI_KARYAWAN, tipe: 'inflow', nominal: 300000, karyawan: [{ employee_id: EMP_B, nominal: 300000 }] } });
+  assert.equal(r.status, 201);
+  assert.deepEqual(s.tables.payroll_manual_entries.map(x => [x.employee_id, x.nominal, x.sumber]), [[EMP_B, -300000, 'kas_masuk']]);
+});
+
+test('rincian per karyawan gagal tersimpan → jurnalnya dibatalkan', async () => {
+  const s = setup({ failOn: (method, path) => method === 'POST' && path === '/payroll_manual_entries' });
+  const r = await s.pembukuan('POST', { body: GAJI_KARYAWAN });
+  assert.equal(r.status, 500);
+  assert.equal(s.tables.journal_entries.length, 0);
+});
+
+test('GET /hr/payroll/manual: nama karyawan tertaut + filter per karyawan', async () => {
+  const s = setup();
+  await s.pembukuan('POST', { body: GAJI_KARYAWAN });
+  await s.pembukuan('POST', { body: { ...GAJI, tanggal: '2026-10-08' } });
+  const semua = await s.rincian(PAYROLL_VIEW);
+  assert.equal(semua.status, 200);
+  // Dua baris satu jurnal bertanggal & berwaktu sama — urutan di antara keduanya tidak dijamin
+  assert.deepEqual(semua.data.map(x => x.employee_profiles?.nama || '(belum ditautkan)').sort(),
+    ['(belum ditautkan)', 'Karyawan Sintetis A', 'Karyawan Sintetis B']);
+  assert.equal(semua.data.at(-1).employee_id, null, 'tanggal lebih awal di bawah');
+  const b = await s.rincian(PAYROLL_VIEW, `?employee_id=${EMP_B}`);
+  assert.deepEqual(b.data.map(x => x.nominal), [500000]);
+  assert.equal((await s.rincian(PAYROLL_VIEW, '?employee_id=bukan')).status, 400);
+});
+
+test('Tautkan: baris teks bebas → satu karyawan; Pecah: Σ sama, tanda ikut baris asal; Lepas', async () => {
+  const s = setup();
+  await s.pembukuan('POST', { body: GAJI });                                                    // 1.500.000, belum ditautkan
+  await s.pembukuan('POST', { body: { ...GAJI, tipe: 'inflow', nominal: 200000, keterangan: 'Kembalian' } }); // -200.000
+  const [gaji, kembali] = s.tables.payroll_manual_entries;
+
+  for (const user of [PAYROLL_VIEW, CS]) assert.equal((await s.tautkan(gaji.id, [{ employee_id: EMP_A, nominal: 1500000 }], user)).status, 403);
+  assert.equal((await s.tautkan(gaji.id, [{ employee_id: EMP_A, nominal: 1000000 }])).status, 422, 'Σ harus sama');
+  assert.equal((await s.tautkan(gaji.id, [{ employee_id: null, nominal: 1000000 }, { employee_id: EMP_A, nominal: 500000 }])).status, 422,
+    'memecah ke "belum ditautkan" tidak berarti');
+
+  const link = await s.tautkan(gaji.id, [{ employee_id: EMP_A, nominal: 1500000 }]);
+  assert.equal(link.status, 200, JSON.stringify(link.data));
+  assert.equal(s.tables.payroll_manual_entries.find(x => x.id === gaji.id).employee_id, EMP_A);
+
+  const split = await s.tautkan(gaji.id, [{ employee_id: EMP_A, nominal: 900000 }, { employee_id: EMP_B, nominal: 600000 }]);
+  assert.equal(split.status, 200, JSON.stringify(split.data));
+  const baris = s.tables.payroll_manual_entries.filter(x => x.je_id === gaji.je_id);
+  assert.deepEqual(baris.map(x => [x.employee_id, x.nominal, x.keterangan, x.sumber, x.tanggal]), [
+    [EMP_A, 900000, 'Gaji Karyawan A minggu 2', 'kas_keluar', '2026-10-09'],
+    [EMP_B, 600000, 'Gaji Karyawan A minggu 2', 'kas_keluar', '2026-10-09'],
+  ]);
+  assert.equal(s.tables.journal_lines.filter(l => l.journal_entry_id === gaji.je_id && l.debit > 0)[0].debit, 1500000, 'jurnal tidak disentuh');
+
+  const neg = await s.tautkan(kembali.id, [{ employee_id: EMP_B, nominal: 200000 }]);
+  assert.equal(neg.status, 200);
+  assert.equal(s.tables.payroll_manual_entries.find(x => x.id === kembali.id).nominal, -200000);
+
+  const lepas = await s.tautkan(kembali.id, [{ employee_id: null, nominal: 200000 }]);
+  assert.equal(lepas.status, 200);
+  assert.equal(s.tables.payroll_manual_entries.find(x => x.id === kembali.id).employee_id, null);
+  // Satu catatan per karyawan terlibat: tautkan (A), pecah (A & B), tautkan (B), lepas (B)
+  assert.deepEqual(s.tables.hr_audit_log.map(x => [x.action, x.employee_id]).sort(), [
+    ['link', EMP_A], ['link', EMP_B], ['split', EMP_A], ['split', EMP_B], ['unlink', EMP_B],
+  ].sort());
+  const pecahB = s.tables.hr_audit_log.find(x => x.action === 'split' && x.employee_id === EMP_B);
+  assert.deepEqual([pecahB.before, pecahB.after], [{ employee_id: EMP_A, nominal: 1500000 }, { employee_id: EMP_B, nominal: 600000 }]);
+  assert.match(pecahB.note, /dipecah ke 2 karyawan: Rp900\.000 \+ Rp600\.000/);
+  assert.doesNotMatch(pecahB.note, /Sintetis/, 'catatan audit tanpa nama');
+});
+
+test('Tautkan bersamaan: baris berubah sejak dibaca → 409; pecah gagal → baris asal dipulihkan', async () => {
+  let ubah = false;
+  const s = setup({
+    intercept: (method, path, tables) => {
+      // Pengelola lain menautkan baris ini tepat sebelum klaim kita
+      if (ubah && method === 'PATCH' && path.startsWith('/payroll_manual_entries?id=eq.')) {
+        tables.payroll_manual_entries[0].employee_id = EMP_B;
+        ubah = false;
+      }
+    },
+  });
+  await s.pembukuan('POST', { body: GAJI });
+  const [row] = s.tables.payroll_manual_entries;
+  ubah = true;
+  const kalah = await s.tautkan(row.id, [{ employee_id: EMP_A, nominal: 1500000 }]);
+  assert.equal(kalah.status, 409);
+  assert.equal(row.employee_id, EMP_B, 'tautan orang lain tidak ditimpa');
+
+  const s2 = setup({ failOn: (method, path) => method === 'POST' && path === '/payroll_manual_entries' });
+  s2.tables.journal_entries.push({ id: uid(500), tanggal: '2026-10-09', memo: MEMO_GAJI });
+  s2.tables.payroll_manual_entries.push({ id: uid(501), je_id: uid(500), tanggal: '2026-10-09', coa_kode: '5-4001', nominal: 1500000, kas_kode: '1-1102', keterangan: 'lama', sumber: 'migrasi', employee_id: null });
+  const gagal = await s2.tautkan(uid(501), [{ employee_id: EMP_A, nominal: 1000000 }, { employee_id: EMP_B, nominal: 500000 }]);
+  assert.equal(gagal.status, 500);
+  assert.deepEqual(s2.tables.payroll_manual_entries.map(x => [x.employee_id, x.nominal]), [[null, 1500000]], 'total di HR tetap sama dengan jurnal');
 });

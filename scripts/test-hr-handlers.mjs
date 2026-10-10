@@ -438,6 +438,28 @@ const cutoffRoutes = () => [
 }
 
 {
+  // Masa transisi: karyawan yang sudah dibayar manual (Kas Keluar, per karyawan) di rentang
+  // gaji ∪ absensi → peringatan sebelum finalisasi (tidak memblokir)
+  const db = fakeDb([
+    ...cutoffRoutes(),
+    ['GET', '/payroll_manual_entries?employee_id=in.', { data: [
+      { id: uid(610), employee_id: EMP, tanggal: '2026-10-04', nominal: 1000000 },
+      { id: uid(611), employee_id: EMP, tanggal: '2026-10-11', nominal: 500000 },
+    ] }],
+  ]);
+  const { handlePayroll } = createPayrollHandler(deps(db.sbFetch));
+  const res = await atTime('2026-10-25T03:00:00Z', () => handlePayroll(req('POST', OKT_2026), ENV, ORIGIN, 'calculate', PAYROLL_VIEWER));
+  assert.equal(res.status, 200, res.message);
+  const q = db.find('GET', '/payroll_manual_entries')[0].path;
+  assert.match(q, new RegExp(`employee_id=in\\.\\(${EMP}\\)&coa_kode=eq\\.5-4001&tanggal=gte\\.2026-09-26&tanggal=lte\\.2026-10-31`),
+    'rentang = awal absensi (26 Sep) s/d akhir periode gaji (31 Okt)');
+  const w = res.data.warnings.find(x => /sudah dibayar manual/.test(x));
+  assert.ok(w, res.data.warnings.join(' | '));
+  assert.match(w, /Rp1\.500\.000/);
+  assert.match(w, /2026-10-04, 2026-10-11/);
+}
+
+{
   // 25 Okt: finalisasi → jurnal beban bertanggal hari ini (bukan 31 Okt), rentang absensi & snapshot disimpan
   const db = fakeDb([
     ...cutoffRoutes(),

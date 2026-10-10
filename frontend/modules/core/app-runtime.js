@@ -177,6 +177,91 @@
           window.isAkunGaji = (kode) => AKUN_GAJI.includes(String(kode || ''));
           window.bolehAkunGaji = () => hasExactPermission('hr:payroll_process');
 
+          // ── Gaji manual per karyawan (10 Okt 2026) ──
+          // Editor baris "karyawan + nominal": Kas Keluar/Masuk akun gaji dan Tautkan/Pecah di
+          // HR → Gaji Manual. Elemen yang dipakai: #<prefix>-krw-list (baris) dan
+          // #<prefix>-krw-total (jumlah). Worker memeriksa ulang semuanya (gaji-manual.js).
+          const _gajiKrw = {};
+          function gajiKrwMount(prefix, { employees = [], rows = [], fixedTotal = null, onChange = null } = {}) {
+            _gajiKrw[prefix] = {
+              employees,
+              rows: rows.length ? rows.map(r => ({ employee_id: r.employee_id || '', nominal: r.nominal ?? '' })) : [{ employee_id: '', nominal: '' }],
+              fixedTotal,
+              onChange,
+            };
+            gajiKrwRender(prefix);
+          }
+          function gajiKrwRender(prefix) {
+            const st = _gajiKrw[prefix];
+            const list = document.getElementById(`${prefix}-krw-list`);
+            if (!st || !list) return;
+            const opsi = (pilih) => ['<option value="">— Pilih karyawan —</option>', ...st.employees.map(e =>
+              `<option value="${esc(e.id)}"${e.id === pilih ? ' selected' : ''}>${esc(e.nama || 'Karyawan')}${e.keluar ? ' (sudah keluar)' : ''}</option>`)].join('');
+            list.innerHTML = st.rows.map((r, i) => `
+              <div class="gaji-krw-row">
+                <select class="inp" aria-label="Karyawan" onchange="gajiKrwSet('${prefix}', ${i}, 'employee_id', this.value)">${opsi(r.employee_id)}</select>
+                <div class="rp-wrap"><span class="rp-prefix">Rp</span><input class="inp" type="number" min="1" step="1" inputmode="numeric" placeholder="0" aria-label="Nominal" value="${esc(String(r.nominal ?? ''))}" oninput="gajiKrwSet('${prefix}', ${i}, 'nominal', this.value)"></div>
+                <button type="button" class="btn-icon" aria-label="Hapus baris" onclick="gajiKrwDel('${prefix}', ${i})"${st.rows.length === 1 ? ' disabled' : ''}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+              </div>`).join('');
+            gajiKrwSum(prefix);
+          }
+          function gajiKrwSet(prefix, i, key, val) {
+            const st = _gajiKrw[prefix];
+            if (!st || !st.rows[i]) return;
+            st.rows[i][key] = val;
+            gajiKrwSum(prefix);
+          }
+          function gajiKrwAdd(prefix) {
+            const st = _gajiKrw[prefix];
+            if (!st) return;
+            st.rows.push({ employee_id: '', nominal: '' });
+            gajiKrwRender(prefix);
+          }
+          function gajiKrwDel(prefix, i) {
+            const st = _gajiKrw[prefix];
+            if (!st || st.rows.length <= 1) return;
+            st.rows.splice(i, 1);
+            gajiKrwRender(prefix);
+          }
+          function gajiKrwSum(prefix) {
+            const st = _gajiKrw[prefix];
+            if (!st) return 0;
+            const total = st.rows.reduce((acc, r) => acc + (Number(r.nominal) || 0), 0);
+            const el = document.getElementById(`${prefix}-krw-total`);
+            if (el) el.textContent = st.fixedTotal != null ? `${idr(total)} dari ${idr(st.fixedTotal)}` : idr(total);
+            if (st.onChange) st.onChange(total);
+            return total;
+          }
+          /** → { rows: [{employee_id, nominal}], total } atau { error } */
+          function gajiKrwRead(prefix) {
+            const st = _gajiKrw[prefix];
+            if (!st) return { error: 'Form karyawan belum siap — tutup lalu buka lagi' };
+            const rows = [];
+            const seen = new Set();
+            for (const r of st.rows) {
+              if (!r.employee_id) return { error: 'Pilih karyawan di setiap baris' };
+              if (seen.has(r.employee_id)) return { error: 'Karyawan yang sama dipilih dua kali — gabungkan nominalnya' };
+              seen.add(r.employee_id);
+              const n = Number(r.nominal);
+              if (!Number.isInteger(n) || n <= 0) return { error: 'Nominal tiap karyawan harus bilangan bulat lebih dari 0' };
+              rows.push({ employee_id: r.employee_id, nominal: n });
+            }
+            const total = rows.reduce((acc, r) => acc + r.nominal, 0);
+            if (st.fixedTotal != null && total !== Math.round(st.fixedTotal)) {
+              return { error: `Jumlah per karyawan ${idr(total)} — harus sama dengan ${idr(st.fixedTotal)}` };
+            }
+            return { rows, total };
+          }
+          /** Profil karyawan untuk editor: GET /hr/employees (pemegang izin payroll punya direktori). */
+          async function gajiKrwEmployees(tanggal) {
+            const list = await api('GET', '/hr/employees');
+            const hari = String(tanggal || '').slice(0, 10);
+            return (Array.isArray(list) ? list : [])
+              .map(e => ({ id: e.id, nama: e.nama || e.app_users?.nama || 'Karyawan', keluar: Boolean(e.exit_date && hari && String(e.exit_date).slice(0, 10) < hari) }))
+              .sort((a, b) => Number(a.keluar) - Number(b.keluar) || a.nama.localeCompare(b.nama, 'id'));
+          }
+          Object.assign(window, { gajiKrwMount, gajiKrwSet, gajiKrwAdd, gajiKrwDel, gajiKrwRead, gajiKrwSum, gajiKrwEmployees });
+
           function applyPermissions(scope = document) {
             if (!scope || typeof scope.querySelectorAll !== 'function') return;
             scope.querySelectorAll('[data-perm]').forEach(el => {

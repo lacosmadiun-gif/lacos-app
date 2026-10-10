@@ -105,10 +105,11 @@ const STATUS_TAB = {
   done: s => s === 'done', cancelled: s => s === 'cancelled', all: () => true,
 };
 
-// GET /hr/payroll/manual — bentuk respons Worker (payroll-handler.js)
+// GET /hr/payroll/manual — bentuk respons Worker (payroll-handler.js). gm-2 sudah ditautkan ke
+// profil karyawan (employee_id + employee_profiles); gm-1 data lama hasil migrasi, belum ditautkan.
 const GAJI_MANUAL = [
-  { id: 'gm-2', tanggal: '2026-10-07', coa_kode: '5-4001', nominal: 900000, kas_kode: '1-1101', keterangan: 'Gaji Karyawan Sintetis B — minggu 1 Okt', sumber: 'kas_keluar', je_id: 'je-gm-2', created_at: '2026-10-07T07:00:00Z', nomor_jurnal: 'JU-202610-0051' },
-  { id: 'gm-1', tanggal: '2026-10-03', coa_kode: '5-4001', nominal: 1250000, kas_kode: '1-1102', keterangan: 'Gaji Karyawan Sintetis A — minggu 4 Sep', sumber: 'migrasi', je_id: 'je-gm-1', created_at: '2026-10-03T07:00:00Z', nomor_jurnal: 'JU-202610-0042' },
+  { id: 'gm-2', tanggal: '2026-10-07', coa_kode: '5-4001', nominal: 900000, kas_kode: '1-1101', keterangan: 'Gaji Karyawan Sintetis B — minggu 1 Okt', sumber: 'kas_keluar', je_id: 'je-gm-2', created_at: '2026-10-07T07:00:00Z', nomor_jurnal: 'JU-202610-0051', employee_id: id(302), employee_profiles: { id: id(302), nama: 'Dewi Produksi' } },
+  { id: 'gm-1', tanggal: '2026-10-03', coa_kode: '5-4001', nominal: 1250000, kas_kode: '1-1102', keterangan: 'Gaji Karyawan Sintetis A — minggu 4 Sep', sumber: 'migrasi', je_id: 'je-gm-1', created_at: '2026-10-03T07:00:00Z', nomor_jurnal: 'JU-202610-0042', employee_id: null, employee_profiles: null },
 ];
 
 // Payroll (payroll-handler.js): gaji bulanan dibayar di muka tgl 25 — rentang absensi
@@ -153,6 +154,7 @@ function serve(route) {
 // `notifs` = { rows, fail } milik skenario (bisa diubah di tengah uji); tanpa itu bell kosong.
 function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs }) {
   const db = fixtures();
+  const gajiManual = structuredClone(GAJI_MANUAL);
   let session = loggedIn;
   return ctx.route(`${API}/**`, async route => {
     const req = route.request(), u = new URL(req.url()), p = u.pathname, m = req.method(), q = u.searchParams;
@@ -229,7 +231,22 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs }) {
     // Rincian gaji manual (izin payroll) — nama & nominal sintetis
     if (p === '/hr/payroll/manual' && m === 'GET') {
       const boleh = ['all', 'hr', 'hr:payroll_view', 'hr:payroll_process'].some(k => user.permissions.includes(k));
-      return boleh ? json(GAJI_MANUAL) : json({ error: 'Forbidden — butuh izin hr:payroll_view' }, 403);
+      return boleh ? json(gajiManual) : json({ error: 'Forbidden — butuh izin hr:payroll_view' }, 403);
+    }
+    // Tautkan / pecah / lepas satu baris (payroll-handler.js): Σ = nominal asal, tanda sama.
+    const gml = p.match(/^\/hr\/payroll\/manual\/([^/]+)$/);
+    if (gml && m === 'PUT') {
+      if (!['all', 'hr', 'hr:payroll_process'].some(k => user.permissions.includes(k))) return json({ error: 'Forbidden — butuh izin hr:payroll_process' }, 403);
+      const asal = gajiManual.find(r => r.id === gml[1]);
+      if (!asal) return json({ error: 'Rincian tidak ditemukan' }, 404);
+      let b = {}; try { b = JSON.parse(req.postData() || '{}'); } catch { }
+      const rincian = Array.isArray(b.rincian) ? b.rincian : [];
+      const tanda = Math.sign(asal.nominal) || 1;
+      if (!rincian.length || rincian.reduce((s, r) => s + Number(r.nominal), 0) !== Math.abs(asal.nominal)) return json({ error: 'Jumlah per karyawan harus sama dengan nominal' }, 422);
+      const profil = eid => { const e = db.employees.find(x => x.id === eid); return e ? { id: e.id, nama: e.nama } : null; };
+      const baris = rincian.map((r, i) => ({ ...asal, id: i ? `${asal.id}-${i}` : asal.id, nominal: tanda * Number(r.nominal), employee_id: r.employee_id || null, employee_profiles: r.employee_id ? profil(r.employee_id) : null }));
+      gajiManual.splice(gajiManual.indexOf(asal), 1, ...baris);
+      return json({ rows: baris });
     }
     if (p === '/hr/payroll/settings' && m === 'GET') return json(PAYROLL_SETTINGS);
     if (p === '/hr/payroll' && m === 'GET') return json(PAYROLLS);
@@ -238,6 +255,13 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs }) {
     if (p === '/pembukuan' && m === 'POST') {
       let b = {}; try { b = JSON.parse(req.postData() || '{}'); } catch { }
       const gaji = ['5-4001', '1-1500', '2-1004'].includes(b.coa_kode);
+      // Penerima wajib: daftar karyawan (Σ = nominal) atau tanda "belum punya profil" + keterangan
+      if (gaji && !(Array.isArray(b.karyawan) && b.karyawan.length) && !(b.tanpa_profil === true && b.keterangan)) {
+        return json({ error: 'Pilih karyawan penerima gaji ini, atau centang "Penerima belum punya profil karyawan"' }, 422);
+      }
+      if (gaji && b.karyawan?.length && b.karyawan.reduce((s, k) => s + Number(k.nominal), 0) !== Number(b.nominal)) {
+        return json({ error: 'Jumlah per karyawan harus sama dengan nominal' }, 422);
+      }
       return json({ id: `je-kas-${bodies.length}`, tanggal: b.tanggal, keterangan: gaji ? 'Gaji karyawan — rincian di HR' : b.keterangan, tipe: b.tipe, nominal: b.nominal, account_id: b.account_id || null, ref_id: null, source_type: 'manual', kategori: null, ...(gaji ? { rincian_hr: true } : {}) }, 201);
     }
     // ── keuangan & produk (fixture sintetis) ──

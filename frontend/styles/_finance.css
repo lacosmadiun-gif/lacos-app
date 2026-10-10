@@ -91,3 +91,46 @@
 .fin-nr-date { font-size: 12px; color: var(--text3); text-align: right; margin-bottom: 6px; }
 .fin-nr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
 .fin-mb10 { margin-bottom: 10px; }
+
+/* ── Gaji manual per karyawan (10 Okt 2026) ────────────────────────────────
+   Kas Keluar/Masuk akun gaji & Tautkan di HR → Gaji Manual: baris "karyawan + nominal".
+   Mobile-first: karyawan di atas, nominal + hapus di bawahnya; dari 560px satu baris. */
+.gaji-krw[hidden] { display: none; }
+.gaji-krw-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-6);
+  margin-bottom: var(--space-6);
+}
+.gaji-krw-row select { grid-column: 1 / -1; }
+/* Baris dirender ulang oleh JS, jadi perapian spinner ".rp-wrap" saat boot (ui-controls.js)
+   tidak menjangkaunya — tombol naik/turun tidak berguna untuk nominal gaji. */
+.gaji-krw-row .spin-btns { display: none; }
+.gaji-krw-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  margin-bottom: var(--space-8);
+}
+/* "Total Rp … dari Rp …" utuh satu baris — kalau tidak muat, turun ke bawah tombol */
+.gaji-krw-total { font-size: var(--fs-12); color: var(--text2); white-space: nowrap; margin-left: auto; }
+.gaji-krw-total strong { color: var(--text); }
+.gaji-krw .gaji-krw-tanpa {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 400;
+  font-size: var(--fs-12);
+  cursor: pointer;
+}
+.gaji-krw-tanpa input { width: auto; margin: 0; }
+.gaji-krw-list-off { display: none; }
+
+@media (--dari-560) {
+  .gaji-krw-row { grid-template-columns: minmax(0, 1fr) 150px auto; }
+  .gaji-krw-row select { grid-column: auto; }
+}
