@@ -64,3 +64,12 @@ dicetak fisik (**Dot Matrix**) saat pengambilan. Keduanya dari pratinjau Nota (`
 - **`openOrdFromPembukuan(id)` & `openOrdFromTimeline(id)`** — dipanggil dari Keuangan & Timeline
 - **`_ordModalSource` flag** — `'penjualan' | 'timeline' | 'pembukuan'`
 - **`harga_satuan` di order_items** — snapshot saat dibuat, independent dari harga_jual produk saat ini
+
+## Finalisasi & tenggat (2026-10-11)
+
+- Tab `serah` (Finalisasi) memuat `production_done` (dulu di tab Produksi) — sama dengan kolom Timeline.
+- Modal order: tombol utama "Selesaikan" membuka sheet Selesaikan (bukan PUT langsung); "Jadwalkan
+  Pasang" pindah ke sheet. Total/sisa tagihan modal = `AppWorkflow.hitungTagihan` (dipakai sheet juga).
+- Badge OVERDUE/LEWAT memakai `AppWorkflow.isOrderOverdue`; daftar tidak lagi mengganti `_ordOverdueSet`
+  (milik Dashboard) dengan isi satu halaman.
+

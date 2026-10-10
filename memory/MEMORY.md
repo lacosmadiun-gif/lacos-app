@@ -32,8 +32,8 @@
 - [HR, Absensi & Payroll](project_hr_attendance_payroll.md) — model izin eksak + self-service, pemisahan tugas, ADMS pending approval & secret agent, finalisasi payroll atomik dengan jurnal wajib, batas potongan, urutan deploy audit 30 Sep 2026; gaji bulanan dibayar tgl 25 + payroll basi + agent Python saja (audit 10 Okt 2026)
 - [Jurnal & COA — Catatan Implementasi](project_journal_coa_notes.md) — gotcha createJournalEntry, source_type values, COA revenue Retail-only
 - [Modul Penjualan](project_penjualan.md) — fitur, batasan snapshot harga_satuan, fungsi lintas-modul
-- [Modul Timeline](project_timeline.md) — arsitektur, koneksi ke Penjualan, batasan shared state, TL4 pending
-- [Modul Bahan Baku](project_bahan_baku.md) — struktur array M, batasan stok_mutasi, BB10 pending (stok belum atomic)
+- [Modul Timeline](project_timeline.md) — arsitektur, koneksi ke Penjualan, Finalisasi satu langkah + penanda Telat/Diam (Okt 2026)
+- [Modul Bahan Baku](project_bahan_baku.md) — struktur array M, batasan stok_mutasi, BB10 pending (stok belum atomic), potong stok sekali per order + kerugian material (Okt 2026)
 - [Modul Pengadaan](project_pengadaan.md) — rules lifecycle void PO/GR, rollback behavior
 - [Modul Keuangan](project_keuangan.md) — audit 9 Okt 2026 (paging >1000 jurnal, izin tulis, refund, koreksi saldo Agt), gaji manual → HR + penerima per karyawan (10 Okt), Closing Harian + Selisih Kas 5-3014 (10 Okt), gap frontend lama, batasan ref_id/routing
 - [Modul Produk](project_produk.md) — batasan hpp auto-calc, struktur PRODUCT_VARIANTS/FINISHING_OPTIONS

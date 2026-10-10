@@ -193,14 +193,19 @@
             if (!o) return;
             tutupFinalisasi();
             await openOrd(o.id);
-            // openOrd melepas fokus ±60 ms sesudah modal terbuka (keyboard HP tidak muncul
-            // sendiri) — fokus nominal sesudahnya.
-            setTimeout(() => {
-              const inp = document.getElementById('pay-nom');
-              if (!inp) return;
-              inp.scrollIntoView({ block: 'center' });
-              inp.focus();
-            }, 120);
+            // openOrd (±60 ms) dan editor catatan (Quill, dimuat asinkron) sengaja melepas fokus
+            // sesudah modal terbuka supaya keyboard HP tidak muncul sendiri — fokus nominal baru
+            // sesudah editor terpasang (maks ±2 dtk; hitungan putaran, bukan jam).
+            for (let i = 0; i < 40; i++) {
+              await new Promise(r => setTimeout(r, 50));
+              const wrap = document.getElementById('ord-cat-editor-wrap');
+              if (i >= 2 && (!wrap || wrap.classList.contains('ql-container'))) break;
+            }
+            await new Promise(r => setTimeout(r, 50));
+            const inp = document.getElementById('pay-nom');
+            if (!inp || !document.getElementById('mo-ord')?.classList.contains('on')) return;
+            inp.scrollIntoView({ block: 'center' });
+            inp.focus();
           }
 
           window.bukaFinalisasi = bukaFinalisasi;

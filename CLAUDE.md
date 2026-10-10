@@ -481,9 +481,13 @@ itu: 0 karyawan, 0 payroll, 0 log absensi):
 
 ### Order Status Lifecycle & Cancellation Safety
 
-Valid transitions:
+Valid transitions (`VALID_TRANSITIONS` di `worker/modules/workflow.js` — satu sumber; mock PUT di
+`frontend/tools/erp-harness.mjs` memvalidasi dengannya juga):
 - draft → confirmed → design_in_progress → ... → done
-- design_in_progress → design_review → design_approved → ready_for_production → in_production → production_done → handover_pending → (picked_up | installation_scheduled) → (done | installation_done → done)
+- design_in_progress → design_review → design_approved → ready_for_production → in_production → production_done
+- Finalisasi: production_done → (done | installation_scheduled | handover_pending); handover_pending →
+  (done | installation_scheduled | picked_up); installation_scheduled → (done | installation_done);
+  picked_up / installation_done → done. Order direct: confirmed → done (penjualan langsung)
 - Any status → cancelled (except done is terminal — cannot cancel done order)
 
 **Safety note:** Order status is immutable once 'done'. If post-done cancellation becomes a business requirement, implement journal reversal logic in `orders-core-handler.js` before allowing that transition.
@@ -508,6 +512,38 @@ satu tempat: `worker/modules/whatsapp-phone.js` (`0812…`/`+62…` → `62812�
 menggabungkan kontak per nomor hasil fungsi ini, jadi jangan menulis aturan kedua.
 Alasannya data: per Okt 2026, 0 dari 310 order dan 222 dari 223 pelanggan tanpa nomor,
 sehingga CRM tidak tersambung ke pelanggan mana pun.
+
+**Finalisasi satu langkah (2026-10-11).** Data Agt–Okt 2026: klik Finalisasi bertahap (siap
+diserahkan → diambil → tutup order) selalu beruntun dalam 2 menit oleh CS; yang benar-benar menunggu
+hanya "Produksi selesai" → serah (±21 jam). Sekarang:
+- Sheet **Selesaikan** (`frontend/modules/pages/orders-finalisasi.js`, `#mo-finalisasi` — sengaja
+  sesudah `#mo-ord` di DOM karena tombol kembali menutup `.overlay.on` terakhir): Diambil pelanggan /
+  Sudah dipasang → SATU `PUT {status: 'done', cara_serah}`; "Belum terpasang" → `installation_scheduled`
+  + `catatan_timeline` (produksi diberi tahu). Sisa tagihan tampil untuk izin `penjualan` dengan "Catat
+  pelunasan" — **tidak memblokir** (piutang diakui saat selesai).
+- Worker: `cara_serah` (`diambil`/`dipasang`) WAJIB kalau selesai dari `production_done`/`handover_pending`
+  (422), tersirat dari `picked_up`/`installation_*`, dibuang dari body sebelum PATCH, tercatat di
+  `order_timeline.action` ("Order selesai — diambil pelanggan / dipasang"). Jurnal, Trello, notifikasi
+  tidak berubah. Status bertahap lama tetap sah (klien lama, CRM).
+- Tab Penjualan `serah` (Finalisasi) kini memuat `production_done`, sama dengan kolom Timeline (`ORDER_TABS`).
+- **Stok bahan dipotong SEKALI per order:** hanya `→ production_done` atau penjualan langsung
+  `confirmed → done`. Penjaga sebelum klaim: sudah ada `stok_mutasi` `penjualan` untuk order itu → tidak
+  dipotong lagi + peringatan; penjaga gagal dibaca → 503. Dulu order DIRECT dipotong lagi saat `done`
+  (79 baris / 46 order / 31 bahan, 7 Agt – 10 Okt 2026; jurnal HPP tidak kena — dikoreksi migrasi data
+  `…_koreksi_potong_stok_ganda`, diterapkan sesudah Worker ini online).
+- Timeline: `GET /timeline-orders` mengirim `status_sejak` (riwayat terakhir yang masuk ke status
+  sekarang, dipaging melewati `max_rows`) → penanda "Diam N hari" (≥ `STALE_DAYS` 14) + "Telat", chip
+  kepala sebagai filter.
+- **Satu aturan telat** (`order-workflow.js` `jatuhTempo`/`isOrderOverdue`): deadline dengan jam = telat
+  begitu jamnya lewat; tanpa jam = berlaku sampai 23.59. Dipakai Timeline, Penjualan, Dashboard.
+  `_ordOverdueSet` = order telat dari SEMUA order (dibaca Dashboard) — Penjualan hanya menyegarkan
+  barisnya, tidak lagi menggantinya dengan isi satu halaman.
+- Kerugian material (Kas Keluar): `POST /stok-mutasi` kini di `worker/modules/stok-mutasi-handler.js`;
+  tipe `kerugian` (klien lama) dicatat `koreksi` — dulu ditolak CHECK SESUDAH stok di-PATCH (stok
+  berkurang tanpa catatan); catatan mutasi gagal → stok dikembalikan. UI menutup modal walau langkah
+  stok gagal, supaya Simpan ulang tidak membuat jurnal kas keluar kedua.
+- Tes: `npm --prefix worker run test:order` (klaim status, Finalisasi, potong stok, `status_sejak`,
+  stok-mutasi); skenario UI di `check-erp.mjs` §8b.
 
 ### Order Types Reference
 

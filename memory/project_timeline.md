@@ -31,6 +31,18 @@
 - Key internal tetap `serah` dan status internal tetap `handover_pending`, `picked_up`, `installation_scheduled`, `installation_done`.
 - Stage rail order detail memakai label `Finalisasi` untuk stage `delivery`; nama stage DB tidak diubah.
 
+## Finalisasi satu langkah & penanda order (2026-10-11)
+
+- Kolom Finalisasi: `production_done` tampil "Siap Diserahkan"; tombol cepat **Selesaikan** membuka sheet
+  `#mo-finalisasi` (orders-finalisasi.js) — pilih diambil/dipasang → satu PUT `{done, cara_serah}`, atau
+  jadwalkan pemasangan. `ORDER_NEXT_MAP` cs/cs_direct/admin untuk semua status Finalisasi =
+  `{ label: 'Selesaikan', next: 'done', finalisasi: true }`; peta produksi tidak berubah
+  (`installation_scheduled → installation_done`).
+- Penanda kartu: Telat (aturan tunggal `AppWorkflow.isOrderOverdue`) dan "Diam N hari" (`status_sejak`
+  dari `/timeline-orders`, ≥ 14 hari). Chip kepala `#tl-penanda` = jumlah + filter (juga Kalender).
+- `nextAction(o, {roleCategory, userRole})` di order-workflow.js — satu-satunya logika `cs_direct`
+  (kartu, seret kartu, modal). `_tlQuickAction` tidak lagi menimpa `_oj` (order di modal).
+
 ## Gap Yang Sudah Difix ✅
 
 | ID | Prioritas | Deskripsi | Status |
