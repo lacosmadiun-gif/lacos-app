@@ -28,7 +28,7 @@ test('logged in is no longer enough: other roles get 403 per column',()=>{
 test('columns with their own endpoint are refused even for admins, with a pointer',()=>{
   const admin = as('all');
   const cases = [[{ ppn_rate:11 },/PPN/],[{ hpp_method:'periodic' },/Metode HPP/],[{ hpp_periodic_since:'2026-11-01' },/Metode HPP/],
-    [{ crm_policy:{ ai_enabled:true } },/Inbox di CRM/],[{ overtime_rate_per_hour:1 },/payroll/],[{ attendance_grace_minutes:60 },/absensi/],
+    [{ crm_policy:{ ai_enabled:true } },/Inbox di CRM/],[{ overtime_rate_per_hour:1 },/payroll/],[{ closing_reminder_time:'17:00' },/Closing Harian/],[{ attendance_grace_minutes:60 },/absensi/],
     [{ calc_box_params:{ cutting_rate:1 } },/calc_box_params tidak bisa diubah/],[{ is_admin:true },/is_admin tidak bisa diubah/],[{ id:2 },/id tidak bisa/]];
   for (const [body, re] of cases) { const r = settingsPatch(body,current,admin); assert.equal(r.status,422,JSON.stringify(body)); assert.match(r.error,re); }
 });

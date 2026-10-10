@@ -27,7 +27,7 @@ const ORIGIN = 'https://erp.test';
 const API = 'https://api.lacosindonesia.com';
 export const NOW = new Date('2026-10-08T03:00:00Z');
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'application/javascript', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.ttf': 'font/ttf' };
-export const PAGES = ['dash', 'penjualan', 'timeline', 'pengadaan', 'tools', 'keuangan', 'pelanggan', 'database', 'supplier', 'produk', 'calc', 'katalog', 'leads', 'absensi', 'hr', 'settings', 'user-manager', 'template'];
+export const PAGES = ['dash', 'penjualan', 'timeline', 'pengadaan', 'tools', 'keuangan', 'closing', 'pelanggan', 'database', 'supplier', 'produk', 'calc', 'katalog', 'leads', 'absensi', 'hr', 'settings', 'user-manager', 'template'];
 export const FINANCE = JSON.parse(fs.readFileSync(path.join(HERE, 'fixtures', 'erp-finance.json'), 'utf8'));
 // Respons gagal yang memang bagian skenario. Error console lain = gagal.
 const ALLOWED_ERRORS = [
@@ -37,6 +37,8 @@ const ALLOWED_ERRORS = [
   /^WebSocket connection to 'wss:\/\/[a-z0-9]+\.supabase\.co\/realtime\//,
   // skenario bell: /notifications sengaja dibuat gagal (harus tanpa toast)
   /status of 500 .*\/notifications$/,
+  // skenario Closing Harian: POST pertama sengaja dijawab 409 (saldo berubah sejak dibuka)
+  /status of 409 .*\/closing-harian$/,
 ];
 const ALLOWED_HOSTS = /^(erp\.test|api\.lacosindonesia\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|fonts\.(googleapis|gstatic)\.com)$/;
 
@@ -167,8 +169,14 @@ function serve(route) {
 }
 
 // `notifs` = { rows, fail } milik skenario (bisa diubah di tengah uji); tanpa itu bell kosong.
-function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs }) {
+// `closing` = { konflik, keadaan, jam } milik skenario Closing Harian: konflik = jumlah POST
+// pertama yang dijawab 409 (saldo berubah sejak dibuka); keadaan hari ini 'belum' | 'sudah' |
+// 'berubah' (POST berhasil → 'sudah'); jam = jam pengingat.
+function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs, closing = {} }) {
   const db = fixtures();
+  closing.konflik ??= 0;
+  closing.keadaan ??= 'belum';
+  closing.jam ??= FINANCE['/closing-harian/pengaturan']?.jam_pengingat || '16:30';
   const gajiManual = structuredClone(GAJI_MANUAL);
   let session = loggedIn;
   return ctx.route(`${API}/**`, async route => {
@@ -280,6 +288,37 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs }) {
       }
       return json({ id: `je-kas-${bodies.length}`, tanggal: b.tanggal, keterangan: gaji ? 'Gaji karyawan — rincian di HR' : b.keterangan, tipe: b.tipe, nominal: b.nominal, account_id: b.account_id || null, ref_id: null, source_type: 'manual', kategori: null, ...(gaji ? { rincian_hr: true } : {}) }, 201);
     }
+    // ── Closing Harian — fixture dari handler asli (scripts/gen-erp-fixtures.mjs), hari ini 8 Okt ──
+    if (p.startsWith('/closing-harian') && !['all', 'keuangan', 'keuangan:closing_harian'].some(k => user.permissions.includes(k))) {
+      return json({ error: 'Butuh izin Closing harian (Manajemen User → peran → Keuangan)' }, 403);
+    }
+    if (p === '/closing-harian' && m === 'GET') {
+      const t = q.get('tanggal') || '2026-10-08';
+      const f = t !== '2026-10-08' ? FINANCE[`/closing-harian?tanggal=${t}`]
+        : closing.keadaan === 'sudah' ? FINANCE['POST /closing-harian']
+          : closing.keadaan === 'berubah' ? FINANCE['/closing-harian?tanggal=2026-10-08#berubah']
+            : FINANCE['/closing-harian?tanggal=2026-10-08'];
+      return f ? json(f) : json({ error: `fixture closing ${t} belum ada` }, 404);
+    }
+    // Lambat seperti HP supaya uji klik ganda menekan tombol saat request pertama berjalan
+    if (p === '/closing-harian' && m === 'POST') {
+      await new Promise(r => setTimeout(r, 500));
+      if (closing.konflik > 0) {
+        closing.konflik--;
+        return json({ error: 'Saldo Kas Kecil berubah sejak halaman dibuka — angka terbaru dimuat ulang, periksa lalu simpan lagi' }, 409);
+      }
+      closing.keadaan = 'sudah';
+      return json(FINANCE['POST /closing-harian'], 201);
+    }
+    if (p === '/closing-harian/riwayat' && m === 'GET') return json(FINANCE[closing.keadaan === 'belum' ? '/closing-harian/riwayat' : '/closing-harian/riwayat#sesudah']);
+    if (p === '/closing-harian/pengaturan' && m === 'GET') return json({ ...FINANCE['/closing-harian/pengaturan'], jam_pengingat: closing.jam });
+    if (p === '/closing-harian/pengaturan' && m === 'PUT') {
+      if (!user.permissions.includes('all')) return json({ error: 'Hanya Admin yang bisa mengubah jam pengingat closing' }, 403);
+      let b = {}; try { b = JSON.parse(req.postData() || '{}'); } catch { }
+      if (!/^\d{2}:\d{2}$/.test(b.jam_pengingat || '') || b.jam_pengingat < '06:00' || b.jam_pengingat >= '21:00') return json({ error: 'Jam pengingat harus antara 06.00 dan 21.00 (format JJ:MM)' }, 422);
+      closing.jam = b.jam_pengingat;
+      return json({ jam_pengingat: closing.jam, bawaan: '16:30' });
+    }
     // ── keuangan & produk (fixture sintetis) ──
     // Buku besar & komparasi: fixture per query (scripts/gen-erp-fixtures.mjs)
     if (p === '/finance/general-ledger' && m === 'GET') {
@@ -306,7 +345,7 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs }) {
 // `errors` menampung error console & request keluar dari semua context.
 // `userAgent` & `init` (fungsi untuk addInitScript) dipakai skenario perangkat: iPhone
 // tanpa PushManager, atau izin notifikasi yang sudah diberikan (SW di-stub, karena diblok).
-export async function open(browser, errors, { width = 1440, theme = 'dark', user = USERS.admin, loggedIn = true, label, notifs, path: startPath = '/', userAgent, init } = {}) {
+export async function open(browser, errors, { width = 1440, theme = 'dark', user = USERS.admin, loggedIn = true, label, notifs, closing, path: startPath = '/', userAgent, init } = {}) {
   label = label || `${width}/${theme}`;
   const ctx = await browser.newContext({ viewport: { width, height: width < 500 ? 844 : 900 }, deviceScaleFactor: 1, serviceWorkers: 'block', locale: 'id-ID', timezoneId: 'Asia/Jakarta', ...(userAgent ? { userAgent } : {}) });
   if (init) await ctx.addInitScript(init);
@@ -315,7 +354,7 @@ export async function open(browser, errors, { width = 1440, theme = 'dark', user
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
   await ctx.addInitScript(t => { try { localStorage.setItem('theme', t); } catch { } }, theme);
   const log = [], bodies = [];
-  await mockApi(ctx, { user, loggedIn, log, bodies, notifs });
+  await mockApi(ctx, { user, loggedIn, log, bodies, notifs, closing });
   const page = await ctx.newPage();
   await page.clock.setFixedTime(NOW);
   page.on('console', msg => { if (msg.type() !== 'error') return; const line = `${msg.text()} ${msg.location().url}`; if (!ALLOWED_ERRORS.some(re => re.test(line))) errors.push(`${label}: ${line.slice(0, 300)}`); });
