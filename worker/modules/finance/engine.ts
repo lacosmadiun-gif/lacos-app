@@ -21,6 +21,7 @@ import type {
   GeneralLedgerReport,
   ComparativeItem,
   PLComparativeReport,
+  PLComparativeRow,
   InventoryMaterialDetail,
   InventoryReconciliationReport,
 } from './types.js';
@@ -287,7 +288,9 @@ export function buildPLAggregateFromJournal(
       if (netRev !== 0) pendapatanBreakdown.push({ kode: l.coa_kode, nama: l.coa_nama, nilai: netRev });
     } else if (l.coa_tipe === 'expense') {
       const net = l.total_debit - l.total_kredit;
-      if (net <= 0) continue;
+      // Bersaldo kredit (koreksi/kembalian beban) ikut MENGURANGI — dulu dibuang, sehingga
+      // /pl tidak sama dengan /pl-aggregate untuk bulan yang sama.
+      if (Math.abs(net) < 0.005) continue;
       // 5-1001 (HPP Penjualan) and 5-1002 (Biaya Material) = production/COGS
       if (l.coa_kode === '5-1001' || l.coa_kode === '5-1002') {
         bebanHPP += net;
@@ -366,29 +369,56 @@ export function buildNeracaFromJournal(
   };
 }
 
+/**
+ * Sisi normal akun: kolom COA `normal_balance` (Prive = debit walau ekuitas); tanpa kolom itu
+ * dari tipe (aset/beban debit, lainnya kredit). Saldo bertanda di buku besar & neraca saldo
+ * memakai aturan ini: positif = sisi normal.
+ */
+export function isDebitNormalCoa(coa: { tipe?: string | null; normal_balance?: string | null }): boolean {
+  if (coa.normal_balance === 'debit') return true;
+  if (coa.normal_balance === 'kredit') return false;
+  return coa.tipe === 'asset' || coa.tipe === 'expense';
+}
+
 // ── Trial Balance ───────────────────────────────────────────────────────────────
 
 type TrialBalanceSummary = {
-  coa_kode:     string;
-  coa_nama:     string;
-  coa_tipe:     string;
-  total_debit:  number;
-  total_kredit: number;
+  coa_id:              string;
+  coa_kode:            string;
+  coa_nama:            string;
+  coa_tipe:            string;
+  coa_normal_balance?: string | null;
+  total_debit:         number;
+  total_kredit:        number;
 };
 
+/**
+ * `kumulatif` = jumlah debit/kredit sejak awal buku s/d akhir periode → `saldo_akhir` per baris
+ * (positif = sisi normal). Tanpa itu `saldo_akhir` null. Mutasi periode saja tidak bisa menilai
+ * sisi saldo: bank yang bulan ini lebih banyak keluar daripada masuk tetap bersaldo debit.
+ */
 export function buildTrialBalance(
   period: Period,
   summaries: TrialBalanceSummary[],
+  kumulatif?: TrialBalanceSummary[],
 ): TrialBalanceReport {
+  const akhirPer = new Map((kumulatif || []).map(k => [k.coa_id, k]));
   const rows: TrialBalanceRow[] = summaries
-    .map(s => ({
-      coa_id:   s.coa_id,
-      coa_kode: s.coa_kode,
-      coa_nama: s.coa_nama,
-      coa_tipe: s.coa_tipe,
-      debit:    n(s.total_debit),
-      kredit:   n(s.total_kredit),
-    }))
+    .map(s => {
+      const debitNormal = isDebitNormalCoa({ tipe: s.coa_tipe, normal_balance: s.coa_normal_balance });
+      const k = akhirPer.get(s.coa_id);
+      const netDebitAkhir = k ? n(k.total_debit) - n(k.total_kredit) : 0;
+      return {
+        coa_id:         s.coa_id,
+        coa_kode:       s.coa_kode,
+        coa_nama:       s.coa_nama,
+        coa_tipe:       s.coa_tipe,
+        normal_balance: debitNormal ? 'debit' as const : 'kredit' as const,
+        debit:          n(s.total_debit),
+        kredit:         n(s.total_kredit),
+        saldo_akhir:    kumulatif ? (debitNormal ? netDebitAkhir : -netDebitAkhir) : null,
+      };
+    })
     // Hanya tampilkan akun yang ada pergerakan
     .filter(r => r.debit !== 0 || r.kredit !== 0)
     .sort((a, b) => a.coa_kode.localeCompare(b.coa_kode));
@@ -415,20 +445,20 @@ type GLRawLine = {
   debit:       number | string;
   kredit:      number | string;
   keterangan:  string | null;
+  memo?:       string | null;
   source_type: string | null;
   source_id:   string | null;
   je_id:       string;
 };
 
 export function buildGeneralLedger(
-  coa: { id: string; kode: string; nama: string; tipe: string },
+  coa: { id: string; kode: string; nama: string; tipe: string; normal_balance?: string | null },
   period: Period,
   saldo_awal: number,
   lines: GLRawLine[],
 ): GeneralLedgerReport {
-  // For asset/expense normal_balance = debit: saldo naik saat debit
-  // For liability/equity/revenue normal_balance = kredit: saldo naik saat kredit
-  const isDebitNormal = coa.tipe === 'asset' || coa.tipe === 'expense';
+  // Saldo naik di sisi normal akun (normal_balance; Prive = debit walau ekuitas)
+  const isDebitNormal = isDebitNormalCoa(coa);
 
   let running = saldo_awal;
   let total_debit  = 0;
@@ -445,7 +475,9 @@ export function buildGeneralLedger(
       nomor_je:      l.nomor_je,
       debit:         d,
       kredit:        k,
-      keterangan:    l.keterangan,
+      // Keterangan baris sering kosong (jurnal otomatis) — memo jurnalnya yang menjelaskan.
+      keterangan:    l.keterangan || l.memo || null,
+      memo:          l.memo ?? null,
       saldo_running: running,
       source_type:   l.source_type,
       source_id:     l.source_id,
@@ -575,11 +607,40 @@ function makeComparativeItem(p1: number, p2: number): ComparativeItem {
   return { period1: p1, period2: p2, variance, variance_pct };
 }
 
+/** "2026-09" → "September 2026" */
+export function labelBulan(ym: string): string {
+  const [y, m] = ym.split('-').map(Number);
+  return MONTHS_ID[m - 1] ? `${MONTHS_ID[m - 1]} ${y}` : ym;
+}
+
+const URUT_KELOMPOK: Record<PLComparativeRow['kelompok'], number> = { pendapatan: 0, hpp: 1, beban: 2 };
+
+/** Gabungan akun pendapatan/beban kedua periode, per kelompok laba rugi, urut kode. */
+function comparativeRows(pl1: PLAggregate, pl2: PLAggregate): PLComparativeRow[] {
+  const akun = new Map<string, { nama: string; kelompok: PLComparativeRow['kelompok']; p1: number; p2: number }>();
+  const tambah = (rows: Array<{ kode: string; nama: string; nilai: number }> | undefined, sisi: 'p1' | 'p2', pendapatan: boolean) => {
+    for (const r of rows || []) {
+      const kelompok = pendapatan ? 'pendapatan' : (r.kode === '5-1001' || r.kode === '5-1002' ? 'hpp' : 'beban');
+      const cur = akun.get(r.kode) || { nama: r.nama, kelompok, p1: 0, p2: 0 };
+      cur[sisi] += r.nilai;
+      akun.set(r.kode, cur);
+    }
+  };
+  tambah(pl1.pendapatanBreakdown, 'p1', true);
+  tambah(pl2.pendapatanBreakdown, 'p2', true);
+  tambah(pl1.bebanBreakdown, 'p1', false);
+  tambah(pl2.bebanBreakdown, 'p2', false);
+  return [...akun.entries()]
+    .map(([kode, a]) => ({ kode, nama: a.nama, kelompok: a.kelompok, ...makeComparativeItem(a.p1, a.p2) }))
+    .sort((a, b) => URUT_KELOMPOK[a.kelompok] - URUT_KELOMPOK[b.kelompok] || a.kode.localeCompare(b.kode));
+}
+
 export function buildPLComparative(
   period1: string,
   period2: string,
   pl1: PLAggregate,
   pl2: PLAggregate,
+  adaData: { period1: boolean; period2: boolean } = { period1: true, period2: true },
 ): PLComparativeReport {
   const margin1 = pl1.pendapatan > 0 ? (pl1.labaBersih / pl1.pendapatan) * 100 : 0;
   const margin2 = pl2.pendapatan > 0 ? (pl2.labaBersih / pl2.pendapatan) * 100 : 0;
@@ -587,11 +648,15 @@ export function buildPLComparative(
   return {
     period1,
     period2,
+    label1:      labelBulan(period1),
+    label2:      labelBulan(period2),
     revenue:     makeComparativeItem(pl1.pendapatan,  pl2.pendapatan),
     hpp:         makeComparativeItem(pl1.bebanHPP,    pl2.bebanHPP),
     laba_kotor:  makeComparativeItem(pl1.pendapatan - pl1.bebanHPP, pl2.pendapatan - pl2.bebanHPP),
     beban:       makeComparativeItem(pl1.bebanLain,   pl2.bebanLain),
     laba_bersih: makeComparativeItem(pl1.labaBersih,  pl2.labaBersih),
     margin_pct:  { period1: margin1, period2: margin2 },
+    rows:        comparativeRows(pl1, pl2),
+    ada_data:    adaData,
   };
 }

@@ -59,7 +59,11 @@ export function createPembukuanHandler({ sbFetch, ok, err, respond, hasPermissio
 
     // ── GET /pembukuan ─────────────────────────────────────────────────────────
     if (method === 'GET') {
-      const limit  = parseInt(url.searchParams.get('limit') || '500', 10);
+      // limit=all → semua baris periode (Mutasi Kas & ekspornya); tanpa limit tetap 500 untuk
+      // pemanggil lama. Dulu daftar Mutasi Kas diam-diam hanya berisi 500 baris terbaru.
+      const limitParam = url.searchParams.get('limit');
+      const limitAngka = parseInt(limitParam || '500', 10);
+      const limit = limitParam === 'all' ? Infinity : (Number.isFinite(limitAngka) && limitAngka > 0 ? limitAngka : 500);
       const from   = url.searchParams.get('from');
       const to     = url.searchParams.get('to');
       const srcFilter = url.searchParams.get('source_type'); // optional filter

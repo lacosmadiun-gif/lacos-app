@@ -8,6 +8,7 @@ import {
   buildGeneralLedger,
   buildPLComparative,
   buildInventoryReconciliation,
+  isDebitNormalCoa,
 } from './engine.js';
 import type { AllocationMap, MaterialRow } from './engine.js';
 import type {
@@ -20,6 +21,8 @@ import type {
   PLOrder,
   Account,
   AkunSaldo,
+  GeneralLedgerReport,
+  GeneralLedgerAllReport,
 } from './types.js';
 import { createJournalEntry, roundLinesToRupiah } from '../journal-helper.js';
 import { fetchSalesExpensesReport, validScreeningPeriod } from './sales-expenses.js';
@@ -162,12 +165,13 @@ async function computeAccountBalances(
 }
 
 type JournalLineSummaryRow = {
-  coa_id:       string;
-  coa_kode:     string;
-  coa_tipe:     string;
-  coa_nama:     string;
-  total_debit:  number;
-  total_kredit: number;
+  coa_id:             string;
+  coa_kode:           string;
+  coa_tipe:           string;
+  coa_nama:           string;
+  coa_normal_balance: string | null;
+  total_debit:        number;
+  total_kredit:       number;
 };
 
 // from=null means "from inception" (cumulative balance sheet view)
@@ -209,18 +213,83 @@ async function fetchJournalLineSums(
   const coaIds = [...coaDebit.keys()];
   const { data: coaData, ok: coaOk } = await sbFetch(
     env,
-    `/chart_of_accounts?id=in.(${coaIds.join(',')})&select=id,kode,tipe,nama&limit=500`,
+    `/chart_of_accounts?id=in.(${coaIds.join(',')})&select=id,kode,tipe,nama,normal_balance&limit=500`,
   );
   if (!coaOk) throw new FinanceError('Gagal memuat daftar akun (COA)', 502);
 
-  return asArray<{ id: string; kode: string; tipe: string; nama: string }>(coaData).map(c => ({
-    coa_id:       c.id,
-    coa_kode:     c.kode,
-    coa_tipe:     c.tipe,
-    coa_nama:     c.nama,
-    total_debit:  coaDebit.get(c.id)  || 0,
-    total_kredit: coaKredit.get(c.id) || 0,
+  return asArray<{ id: string; kode: string; tipe: string; nama: string; normal_balance?: string | null }>(coaData).map(c => ({
+    coa_id:             c.id,
+    coa_kode:           c.kode,
+    coa_tipe:           c.tipe,
+    coa_nama:           c.nama,
+    coa_normal_balance: c.normal_balance ?? null,
+    total_debit:        coaDebit.get(c.id)  || 0,
+    total_kredit:       coaKredit.get(c.id) || 0,
   }));
+}
+
+// ── Buku besar semua akun (ekspor) ─────────────────────────────────────────────
+
+type JeBukuBesar = {
+  id: string; tanggal: string; nomor: string; memo: string | null;
+  source_type: string | null; source_id: string | null;
+  journal_lines?: Array<{ coa_id: string; debit: number | string; kredit: number | string; keterangan: string | null }>;
+};
+
+/** Hari sebelum YYYY-MM-DD — aritmetika tanggal saja, tanpa zona waktu. */
+function hariSebelum(tgl: string): string {
+  const d = new Date(`${tgl}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Buku besar seluruh akun non-header yang punya saldo awal atau mutasi di periode: satu bacaan
+ * baris periode (berhalaman) + saldo awal kumulatif. Closing entry ikut — sama dengan mode satu
+ * akun, karena buku besar mencatat semua jurnal. Urutan & saldo berjalan dari buildGeneralLedger.
+ */
+async function bukuBesarSemuaAkun(sbFetch: SbFetch, env: unknown, period: { from: string; to: string }): Promise<GeneralLedgerAllReport> {
+  const { ok: coaOk, data: coaData } = await sbFetch(env, '/chart_of_accounts?is_header=eq.false&select=id,kode,nama,tipe,normal_balance&order=kode.asc&limit=1000');
+  if (!coaOk) throw new FinanceError('Gagal memuat daftar akun (COA)', 502);
+  const coas = asArray<{ id: string; kode: string; nama: string; tipe: string; normal_balance: string | null }>(coaData);
+
+  const [jes, awal] = await Promise.all([
+    ambilSemua<JeBukuBesar>(
+      sbFetch, env,
+      `/journal_entries?tanggal=gte.${period.from}&tanggal=lte.${period.to}T23:59:59&order=tanggal.asc,created_at.asc,id.asc`
+        + '&select=id,tanggal,nomor,memo,source_type,source_id,journal_lines(coa_id,debit,kredit,keterangan)',
+    ),
+    fetchJournalLineSums(sbFetch, env, null, hariSebelum(period.from)),
+  ]);
+
+  const awalPer = new Map(awal.map(r => [r.coa_id, r]));
+  const baris = new Map<string, Parameters<typeof buildGeneralLedger>[3]>();
+  let total_debit = 0;
+  let total_kredit = 0;
+  for (const je of jes) {
+    for (const l of (je.journal_lines || [])) {
+      const list = baris.get(l.coa_id) || [];
+      list.push({
+        tanggal: je.tanggal, nomor_je: je.nomor, debit: l.debit, kredit: l.kredit,
+        keterangan: l.keterangan, memo: je.memo, source_type: je.source_type, source_id: je.source_id, je_id: je.id,
+      });
+      baris.set(l.coa_id, list);
+      total_debit += num(l.debit);
+      total_kredit += num(l.kredit);
+    }
+  }
+
+  const accounts: GeneralLedgerReport[] = [];
+  for (const coa of coas) {
+    const a = awalPer.get(coa.id);
+    const isDebitNormal = isDebitNormalCoa(coa);
+    const saldoAwal = a ? (isDebitNormal ? a.total_debit - a.total_kredit : a.total_kredit - a.total_debit) : 0;
+    const lines = (baris.get(coa.id) || [])
+      .sort((x, y) => x.tanggal.localeCompare(y.tanggal) || String(x.nomor_je || '').localeCompare(String(y.nomor_je || '')));
+    if (!lines.length && Math.abs(saldoAwal) < 0.005) continue;
+    accounts.push(buildGeneralLedger(coa, period, saldoAwal, lines));
+  }
+  return { period, accounts, total_debit, total_kredit };
 }
 
 // ── Closed Period validation ───────────────────────────────────────────────────
@@ -623,8 +692,12 @@ export function createFinanceHandler({
       if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
       const period = ensurePeriod(url);
       if (!period) return err('Query from & to wajib (YYYY-MM-DD)', 400, origin);
-      const summaries = await fetchJournalLineSums(sbFetch, env, period.from, period.to);
-      return ok(buildTrialBalance(period, summaries), origin);
+      // Mutasi periode + saldo kumulatif s/d akhir periode (sisi saldo dinilai dari yang kedua).
+      const [summaries, kumulatif] = await Promise.all([
+        fetchJournalLineSums(sbFetch, env, period.from, period.to),
+        fetchJournalLineSums(sbFetch, env, null, period.to),
+      ]);
+      return ok(buildTrialBalance(period, summaries, kumulatif), origin);
     }
 
     // ── Payment Order ID Lookup: ambil order_id dari payment_id ──
@@ -1623,15 +1696,20 @@ export function createFinanceHandler({
 
     // ── General Ledger ─────────────────────────────────────────────────────────
     // GET /finance/general-ledger?coa_id=UUID&from=YYYY-MM-DD&to=YYYY-MM-DD
+    // GET /finance/general-ledger?all=1&from&to — semua akun (ekspor Excel buku besar)
 
     if (sub0 === 'general-ledger' && !sub1) {
       if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
 
-      const coaId = url.searchParams.get('coa_id');
-      if (!coaId) return err('coa_id wajib', 400, origin);
-
       const period = ensurePeriod(url);
       if (!period) return err('Query from & to wajib (YYYY-MM-DD)', 400, origin);
+
+      if (url.searchParams.get('all') === '1') {
+        return ok(await bukuBesarSemuaAkun(sbFetch, env, period), origin);
+      }
+
+      const coaId = url.searchParams.get('coa_id');
+      if (!coaId) return err('coa_id wajib', 400, origin);
 
       // Fetch COA info
       const { data: coaData } = await sbFetch(env, `/chart_of_accounts?id=eq.${coaId}&select=id,kode,nama,tipe,normal_balance&limit=1`);
@@ -1639,10 +1717,10 @@ export function createFinanceHandler({
       if (!coa) return err('COA tidak ditemukan', 404, origin);
 
       // Embed journal_lines filtered by coa_id — avoids in.(uuid-list) URL length limit
-      type JeWithLines = { id: string; tanggal: string; nomor: string; source_type: string | null; source_id: string | null; journal_lines?: Array<{ debit: number | string; kredit: number | string; keterangan: string | null }> };
+      type JeWithLines = { id: string; tanggal: string; nomor: string; memo: string | null; source_type: string | null; source_id: string | null; journal_lines?: Array<{ debit: number | string; kredit: number | string; keterangan: string | null }> };
       const jeData = await ambilSemua<JeWithLines>(
         sbFetch, env,
-        `/journal_entries?tanggal=gte.${period.from}&tanggal=lte.${period.to}T23:59:59&order=tanggal.asc,created_at.asc,id.asc&select=id,tanggal,nomor,source_type,source_id,journal_lines!inner(debit,kredit,keterangan)&journal_lines.coa_id=eq.${coaId}`,
+        `/journal_entries?tanggal=gte.${period.from}&tanggal=lte.${period.to}T23:59:59&order=tanggal.asc,created_at.asc,id.asc&select=id,tanggal,nomor,memo,source_type,source_id,journal_lines!inner(debit,kredit,keterangan)&journal_lines.coa_id=eq.${coaId}`,
       );
 
       const glLines = jeData
@@ -1653,6 +1731,7 @@ export function createFinanceHandler({
           debit:       l.debit,
           kredit:      l.kredit,
           keterangan:  l.keterangan,
+          memo:        je.memo,
           source_type: je.source_type,
           source_id:   je.source_id,
           je_id:       je.id,
@@ -1664,7 +1743,7 @@ export function createFinanceHandler({
         sbFetch, env,
         `/journal_entries?tanggal=lt.${period.from}&select=id,journal_lines!inner(debit,kredit)&journal_lines.coa_id=eq.${coaId}&order=id.asc`,
       );
-      const isDebitNormal = coa.tipe === 'asset' || coa.tipe === 'expense';
+      const isDebitNormal = isDebitNormalCoa(coa);
       let saldo_awal = 0;
       for (const je of prevJeData) {
         for (const l of (je.journal_lines || [])) {
@@ -1703,7 +1782,8 @@ export function createFinanceHandler({
       const pl1 = buildPLAggregateFromJournal(range1, sums1);
       const pl2 = buildPLAggregateFromJournal(range2, sums2);
 
-      return ok(buildPLComparative(p1Str, p2Str, pl1, pl2), origin);
+      // Bulan tanpa jurnal (sebelum buku dimulai Agt 2026) ditandai, bukan ditampilkan sebagai nol.
+      return ok(buildPLComparative(p1Str, p2Str, pl1, pl2, { period1: sums1.length > 0, period2: sums2.length > 0 }), origin);
     }
 
     // ── Inventory Reconciliation ───────────────────────────────────────────────

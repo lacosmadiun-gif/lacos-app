@@ -205,12 +205,16 @@ export interface NeracaCoaReport {
 // ── Trial Balance ─────────────────────────────────────────────────────────────
 
 export interface TrialBalanceRow {
-  coa_id:    string;
-  coa_kode:  string;
-  coa_nama:  string;
-  coa_tipe:  string;
-  debit:     number;
-  kredit:    number;
+  coa_id:          string;
+  coa_kode:        string;
+  coa_nama:        string;
+  coa_tipe:        string;
+  normal_balance:  'debit' | 'kredit';
+  /** Mutasi periode */
+  debit:           number;
+  kredit:          number;
+  /** Saldo kumulatif s/d akhir periode, positif = sisi normal */
+  saldo_akhir:     number | null;
 }
 
 export interface TrialBalanceReport {
@@ -246,7 +250,9 @@ export interface GLLine {
   nomor_je:       string;
   debit:          number;
   kredit:         number;
+  /** Keterangan baris jurnal; kosong → memo jurnalnya */
   keterangan:     string | null;
+  memo:           string | null;
   saldo_running:  number;
   source_type:    string | null;
   source_id:      string | null;
@@ -254,11 +260,19 @@ export interface GLLine {
 }
 
 export interface GeneralLedgerReport {
-  coa:           { id: string; kode: string; nama: string; tipe: string };
+  coa:           { id: string; kode: string; nama: string; tipe: string; normal_balance?: string | null };
   period:        Period;
   saldo_awal:    number;
   transaksi:     GLLine[];
   saldo_akhir:   number;
+  total_debit:   number;
+  total_kredit:  number;
+}
+
+/** GET /finance/general-ledger?all=1 — semua akun yang punya saldo awal atau mutasi */
+export interface GeneralLedgerAllReport {
+  period:        Period;
+  accounts:      GeneralLedgerReport[];
   total_debit:   number;
   total_kredit:  number;
 }
@@ -304,13 +318,25 @@ export interface ComparativeItem {
   variance_pct:  number | null;
 }
 
+export interface PLComparativeRow extends ComparativeItem {
+  kode:      string;
+  nama:      string;
+  kelompok:  'pendapatan' | 'hpp' | 'beban';
+}
+
 export interface PLComparativeReport {
   period1:       string; // YYYY-MM
   period2:       string; // YYYY-MM
+  label1:        string; // "September 2026"
+  label2:        string;
   revenue:       ComparativeItem;
   hpp:           ComparativeItem;
   laba_kotor:    ComparativeItem;
   beban:         ComparativeItem;
   laba_bersih:   ComparativeItem;
   margin_pct:    { period1: number; period2: number };
+  /** Rincian per akun pendapatan/beban, gabungan akun kedua bulan */
+  rows:          PLComparativeRow[];
+  /** Ada jurnal (selain closing) di bulan itu — data keuangan dimulai Agustus 2026 */
+  ada_data:      { period1: boolean; period2: boolean };
 }
