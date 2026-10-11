@@ -1345,10 +1345,30 @@
        `display` SENGAJA dibiarkan inline: setTlView() menyetelnya lewat
        .style.display saat berganti tampilan, jadi itu state, bukan gaya. */
     #kanban-board { gap: 10px; padding: 0 10px 16px; }
-    #tl-calendar  { padding: 0 10px 20px; }
+    /* --tl-cal-label-w = lebar kolom label Kalender; timeline.js memakainya juga untuk
+       posisi garis hari ini, penanda bulan & arsiran akhir pekan (dulu konstanta 190 di JS
+       sementara kolomnya 125px di HP — semuanya bergeser 65px). */
+    #tl-calendar  { padding: 0 10px 20px; --tl-cal-label-w: 125px; }
     @media (--dari-tablet) {
       #kanban-board { gap: 14px; padding: 0 20px 32px; }
-      #tl-calendar  { padding: 0 20px 32px; }
+      #tl-calendar  { padding: 0 20px 32px; --tl-cal-label-w: 190px; }
+    }
+
+    /* Tab kolom Timeline — HP saja (mobile-first: tampil di dasar, hilang dari tablet).
+       Papan HP menampilkan satu kolom selebar layar (#kanban-board[data-kolom-hp], blok HP
+       di bawah); tab memilih kolomnya. --tl-col = warna kolom (inline dari TL_COLS). */
+    /* sticky: kolom panjang digulir sebagai halaman — tab tetap terjangkau tanpa gulir balik.
+       top −14px = padding atas .content di HP (blok --sampai-hp), supaya bilah menempel rapat
+       di bawah topbar tanpa celah tempat kartu terlihat lewat. */
+    .tl-col-tabs { position: sticky; top: -14px; z-index: 3; display: flex; gap: var(--space-4); margin: 0 10px var(--space-10); padding: var(--space-4); background: var(--card); border: 1px solid var(--border); border-radius: var(--r); }
+    .tl-col-tabs:empty,
+    body:not(.tl-kanban-mode) .tl-col-tabs { display: none; }
+    .tl-col-tab { flex: 1 1 0; min-width: 0; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-4); padding: 0 var(--space-4); border: none; border-radius: var(--r-sm); background: none; color: var(--text3); font-family: var(--font); font-size: var(--fs-11); font-weight: 700; white-space: nowrap; cursor: pointer; }
+    .tl-col-tab b { min-width: 18px; padding: 1px 5px; border-radius: 10px; background: var(--card2); font-size: var(--fs-10); font-weight: 800; text-align: center; }
+    .tl-col-tab[aria-selected="true"] { background: var(--card2); color: var(--text); box-shadow: inset 0 -2px 0 var(--tl-col, var(--accent)); }
+    .tl-col-tab[aria-selected="true"] b { background: color-mix(in srgb, var(--tl-col, var(--accent)) 22%, transparent); color: var(--tl-col, var(--accent)); }
+    @media (--dari-tablet) {
+      .tl-col-tabs { display: none; }
     }
 
     .kanban-col { flex: 0 0 304px; width: 304px; min-width: 304px; max-width: 304px; display: flex; flex-direction: column; background: rgba(255,255,255,.025); border: 1px solid var(--border); border-radius: var(--r2); padding: var(--space-10); gap: var(--space-8); }
@@ -1369,7 +1389,7 @@
     /* ── Timeline Calendar View ── */
     .tl-cal { overflow-x:auto; border:1px solid var(--border); border-radius:var(--r2); background:var(--card); }
     .tl-cal-head { display:flex; position:sticky; top:0; z-index:4; background:var(--card); border-bottom:1px solid var(--border); }
-    .tl-cal-label-col { flex-shrink:0; width:190px; min-width:190px; padding:var(--space-10) var(--space-14); border-right:1px solid var(--border); font-size:var(--fs-10); font-weight:700; color:var(--text3); text-transform:uppercase; letter-spacing:.6px; display:flex; align-items:flex-end; }
+    .tl-cal-label-col { flex-shrink:0; width:var(--tl-cal-label-w); min-width:var(--tl-cal-label-w); padding:var(--space-10) var(--space-14); border-right:1px solid var(--border); font-size:var(--fs-10); font-weight:700; color:var(--text3); text-transform:uppercase; letter-spacing:.6px; display:flex; align-items:flex-end; }
     .tl-cal-dates { display:flex; }
     .tl-cal-day { text-align:center; padding:8px 0 6px; border-right:1px solid var(--border2); flex-shrink:0; }
     .tl-cal-day-name { font-size:var(--fs-10); color:var(--text3); font-weight:600; margin-bottom:var(--space-2); }
@@ -1379,7 +1399,7 @@
     .tl-cal-body { position:relative; }
     .tl-cal-row { display:flex; border-bottom:1px solid var(--border2); align-items:center; min-height:46px; }
     .tl-cal-row:hover .tl-cal-row-info { background:var(--card2); }
-    .tl-cal-row-info { flex-shrink:0; width:190px; min-width:190px; padding:6px 14px; border-right:1px solid var(--border); height:100%; display:flex; flex-direction:column; justify-content:center; gap:var(--space-2); }
+    .tl-cal-row-info { flex-shrink:0; width:var(--tl-cal-label-w); min-width:var(--tl-cal-label-w); padding:6px 14px; border-right:1px solid var(--border); height:100%; display:flex; flex-direction:column; justify-content:center; gap:var(--space-2); }
     .tl-cal-row-track { flex:1; position:relative; height:46px; }
     .tl-cal-bar { position:absolute; top:9px; height:28px; border-radius:var(--r-xs); display:flex; align-items:center; padding:0 9px; font-size:var(--fs-11); font-weight:600; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; z-index:2; transition:filter var(--dur-150); box-shadow:0 1px 4px rgba(0,0,0,.25); }
     .tl-cal-bar:hover { filter:brightness(1.12); }
@@ -1428,6 +1448,10 @@
     .kcard-qbtn {font-family:var(--font);border:1px solid rgba(255,255,255,.16);border-radius:var(--r-sm);padding:5px 10px;font-size:var(--fs-10);font-weight:800;cursor:pointer;white-space:nowrap;transition:all var(--dur-120);flex-shrink:0;background:var(--accent);color:#fff;/* box-shadow:0 8px 18px rgba(232,41,58,.22); */}
     .kcard-qbtn:hover { background:var(--accent2);transform:translateY(-1px);box-shadow:0 10px 22px rgba(232,41,58,.28); }
     .kcard-qbtn:disabled { opacity:.6;cursor:default;transform:none;box-shadow:none; }
+    /* Layar sentuh: ±22px terlalu kecil untuk jari (target minimal ~40px). */
+    @media (pointer: coarse) {
+      .kcard-qbtn { min-height: 40px; padding: var(--space-8) var(--space-14); font-size: var(--fs-12); }
+    }
     /* Penanda kartu (order-workflow.js penandaOrder): telat = lewat tenggat, diam = tidak
        berpindah status >= 14 hari. Chip kepala #tl-penanda menghitung & memfilter keduanya. */
     .kcard-marks { display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--space-4);min-width:0; }
@@ -3892,6 +3916,10 @@
             flex-shrink: 0;
           }
           .ord-filter-group { display: flex; align-items: center; gap: var(--space-4); flex-shrink: 0; }
+          /* display:flex di atas mengalahkan [hidden] bawaan browser: DARI/SAMPAI
+             (#ord-custom-period, disembunyikan setOrdPeriod kecuali "Pilih Tanggal")
+             dulu selalu tampil di semua lebar. */
+          .ord-filter-group[hidden] { display: none; }
           .ord-filter-sep { width: 1px; height: 16px; background: var(--border2); margin: 0 6px; flex-shrink: 0; }
           .ord-fchip {
             font-size: var(--fs-11);
@@ -4556,21 +4584,48 @@
           .od-check-meta { flex-shrink: 0; color: var(--text3); font-size: var(--fs-10); }
           .od-check-empty { padding: 4px 0; color: var(--text3); font-size: var(--fs-12); }
           .od-check-add { display: flex; gap: var(--space-6); margin-top: var(--space-8); padding-top: 8px; border-top: 1px solid var(--border); }
-          .od-rail-footer {
-            margin-top: auto;
+          /* Footer rail = .od-rail-actions (petunjuk + tombol status) + kartu Dokumen +
+             tombol Kembali. MOBILE-FIRST: di HP footer-nya display:contents — kartu Dokumen
+             ikut alur gulir rail — dan .od-rail-actions dipaku ke dasar layar di KEDUA mode
+             (Penjualan & Timeline). Dulu di mode Penjualan tombol status ada di dasar rail,
+             yang di HP ditumpuk di bawah seluruh isi modal: harus digulir satu modal penuh.
+             position:fixed di sini mengacu ke .modal sheet (will-change: transform membuatnya
+             jadi containing block), yang di HP selebar & setinggi layar. */
+          .od-rail-footer { display: contents; }
+          .od-rail-actions {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 6;
             display: flex;
             flex-direction: column;
             gap: var(--space-6);
-            /* Sticky ke bawah rail yang scrollable — tombol SPH/SPK/Nota + aksi
-               selalu terjangkau tanpa scroll. Offset & padding menutup padding
-               bawaan .od-split-rail supaya nempel flush di dasar. */
-            position: sticky;
-            bottom: calc(-1 * var(--space-16));
-            padding-top: var(--space-8);
-            padding-bottom: var(--space-16);
+            border-top: 1px solid var(--border);
             background: var(--card);
-            z-index: 3;
-            box-shadow: 0 -8px 14px -10px rgba(0, 0, 0, .28);
+            /* env() menambah 0px di browser tanpa notch, jadi aman tanpa cabang. */
+            padding: var(--space-10) var(--space-16) calc(var(--space-10) + env(safe-area-inset-bottom));
+            box-shadow: 0 -8px 20px -12px rgba(0, 0, 0, .55);
+          }
+          @media (--dari-tablet) {
+            .od-rail-footer {
+              margin-top: auto;
+              display: flex;
+              flex-direction: column;
+              gap: var(--space-6);
+              /* Sticky ke bawah rail yang scrollable — tombol SPH/SPK/Nota + aksi
+                 selalu terjangkau tanpa scroll. Offset & padding menutup padding
+                 bawaan .od-split-rail supaya nempel flush di dasar. */
+              position: sticky;
+              bottom: calc(-1 * var(--space-16));
+              padding-top: var(--space-8);
+              padding-bottom: var(--space-16);
+              background: var(--card);
+              z-index: 3;
+              box-shadow: 0 -8px 14px -10px rgba(0, 0, 0, .28);
+            }
+            /* Anak-anaknya tetap item flex footer seperti sebelum dibungkus. */
+            .od-rail-actions { display: contents; }
           }
           /* .od-rail-btns dihapus — tidak ada satu pun markup yang memakainya
              (dicek repo-wide di js/html/ts). Tombol dokumen dirender dengan
@@ -5245,18 +5300,107 @@
             box-shadow: var(--shadow-sm);
           }
 
+          /* ── Baris item modal order ─────────────────────────────────────
+             MOBILE-FIRST. Dulu grid px inline di semua lebar; di HP (konten 350px) order
+             berdimensi dengan nilai keuangan butuh 352px kolom tetap, jadi kolom nama
+             tinggal 0px — nama item tidak terlihat sama sekali.
+
+             HP: dua tingkat. Nama + tombol ⋯ di baris pertama; angka di baris kedua
+             (subtotal rata kanan, HPP baris sendiri). Pemisah barisnya ::after selebar
+             penuh dengan order 1 — ditaruh sesudah tombol (order 1, lebih awal di DOM)
+             dan sebelum angka (order 2). Header kolom tidak dipakai di HP.
+             Input baris yang diedit dibungkus .spin-wrap oleh _wrapNumInp, jadi
+             pembungkus itulah item flex-nya.
+
+             Dari tablet: grid yang sama persis dengan grid inline lama — kolom per
+             varian (.od-items--plain/--dim, +--fin subtotal, +--hpp HPP). */
           .od-item-row {
-            display: grid;
-            grid-template-columns: minmax(0,1fr) 60px 100px 100px 24px;
-            gap: var(--space-8);
+            display: flex;
+            flex-wrap: wrap;
             align-items: center;
+            column-gap: var(--space-8);
             padding: 6px 0;
             border-bottom: 1px solid var(--border);
             font-size: var(--fs-12);
           }
+          .od-item-row::after { content: ''; order: 1; flex-basis: 100%; }
 
           .od-item-row:last-child {
             border-bottom: none;
+          }
+          .od-it-nama { flex: 1 1 0; min-width: 0; }
+          .od-it-aksi { order: 1; flex: none; }
+          .od-it-angka,
+          .od-item-row > .spin-wrap { order: 2; margin-top: var(--space-4); }
+          .od-it-angka.is-kosong { display: none; }
+          .od-it-p:not(.is-kosong) + .od-it-l::before { content: '×'; margin-right: var(--space-4); color: var(--text3); }
+          .od-it-l:not(.is-kosong) + .od-it-qty::before { content: '·'; margin-right: var(--space-8); color: var(--text3); }
+          .od-it-sub { margin-left: auto; }
+          .od-it-hpp { flex-basis: 100%; }
+          .od-item-row > .spin-wrap { flex: 1 1 64px; min-width: 0; }
+          .od-item-row > .spin-wrap:has(> .od-it-inp--kanan) { flex: 2 1 96px; }
+          .od-item-head { display: none; }
+          .inp.od-it-inp {
+            padding: 3px 4px;
+            font-size: 12px;
+            text-align: center;
+            width: 100%;
+            box-sizing: border-box;
+          }
+          .inp.od-it-inp--kecil { font-size: 11px; }
+          .inp.od-it-inp--kanan { text-align: right; }
+          /* Input modal order yang dulu ber-font-size inline: inline mengalahkan aturan
+             16px `pointer: coarse` (spesifisitas 0,2,1), sehingga Safari iPhone memperbesar
+             layar tiap kali input disentuh. Sebagai kelas (≤ 0,2,0) aturan itu menang di
+             layar sentuh; di desktop nilainya tetap sama. */
+          /* select di modal: `.modal select.inp` (_hr.css, 0,2,1) memberi font 12px & panah;
+             padding-nya dikalahkan di sini seperti dulu oleh style inline. */
+          .modal select.inp.od-oi-satuan { padding: 5px 8px; flex: 1; cursor: pointer; }
+          .inp.od-ck-inp { margin: 0; flex: 1; font-size: 12px; padding: 6px 10px; }
+          .od-disc-inp {
+            padding: 2px 5px;
+            font-size: 11px;
+            text-align: right;
+            border: 1px solid var(--border2);
+            border-radius: 4px;
+            background: var(--card2);
+            color: var(--text);
+            font-family: var(--font);
+          }
+          @media (--dari-tablet) {
+            /* Setiap properti HP dikembalikan ke nilai awalnya — bukan hanya yang terlihat
+               (flex-wrap/flex pada grid tidak berefek), supaya computed style desktop sama
+               persis dengan sebelum dirombak (dibuktikan erp-style-dump). */
+            .od-item-row { display: grid; flex-wrap: nowrap; gap: var(--space-8); }
+            .od-item-row::after { content: none; }
+            .od-it-nama,
+            .od-it-aksi,
+            .od-it-hpp,
+            .od-item-row > .spin-wrap,
+            .od-item-row > .spin-wrap:has(> .od-it-inp--kanan) { flex: initial; }
+            .od-it-aksi,
+            .od-it-angka,
+            .od-item-row > .spin-wrap { order: 0; margin-top: 0; }
+            .od-item-row > .spin-wrap { min-width: auto; }
+            .od-it-angka.is-kosong { display: inline; }
+            .od-it-p:not(.is-kosong) + .od-it-l::before,
+            .od-it-l:not(.is-kosong) + .od-it-qty::before { content: none; }
+            .od-it-sub { margin-left: 0; }
+            .od-item-head {
+              display: grid;
+              font-size: 10px;
+              font-weight: 700;
+              color: var(--text3);
+              text-transform: uppercase;
+              letter-spacing: .3px;
+              border-bottom: 1px solid var(--border);
+            }
+            .od-items--plain { grid-template-columns: minmax(0,1fr) 44px 44px 30px; }
+            .od-items--plain.od-items--fin { grid-template-columns: minmax(0,1fr) 44px 44px 90px 30px; }
+            .od-items--plain.od-items--hpp { grid-template-columns: minmax(0,1fr) 44px 44px 90px 90px 30px; }
+            .od-items--dim { grid-template-columns: minmax(0,1fr) 48px 48px 44px 44px 30px; }
+            .od-items--dim.od-items--fin { grid-template-columns: minmax(0,1fr) 48px 48px 44px 44px 90px 30px; }
+            .od-items--dim.od-items--hpp { grid-template-columns: minmax(0,1fr) 48px 48px 44px 44px 90px 90px 30px; }
           }
 
           .od-pay-row {
@@ -6828,7 +6972,11 @@
     backdrop-filter: none;
     overflow-x: hidden !important;
   }
+  /* `#mo-ord` disebut sendiri: `#mo-ord .modal { width: 96vw !important }` di blok
+     --sampai-800 berspesifisitas (1,1,0) dan mengalahkan `.overlay.is-sheet > .modal`
+     (0,3,0) — modal order mode Penjualan dulu 96vw dengan celah di kanan, bukan sheet. */
   .overlay.is-sheet > .modal,
+  .overlay.is-sheet#mo-ord > .modal,
   .overlay.is-sheet#mo-ord.timeline-card-mode .od-modal-split {
     width: 100vw !important;
     max-width: 100vw !important;
@@ -6908,32 +7056,17 @@
      kartu status naik ke atas (itu yang ingin dilihat begitu kartu
      dibuka), sedangkan tombol aksinya dipaku ke dasar layar.
 
-     Kenapa seluruh .od-rail-footer aman dipaku: di mode timeline
-     `canCreateDocs` selalu false (isTimelineSnapshot), jadi kartu Dokumen
-     tidak ikut dirender. Isinya cuma hint + tombol aksi utama/sekunder —
-     cukup pendek untuk jadi bilah bawah. Di mode order biasa footer ini
-     berisi kartu Dokumen juga, dan karena itu SENGAJA tidak ikut dipaku. */
+     Bilah aksinya sendiri (.od-rail-actions) dipaku di KEDUA mode — aturannya
+     di bagian modal order (mobile-first). Yang khas HP di sini hanya ruang
+     cadangan di ujung gulir supaya isi terakhir tidak tertutup bilah. */
   #mo-ord.timeline-card-mode .od-split-rail { order: -1; }
-
-  #mo-ord.timeline-card-mode .od-rail-footer:not(:empty) {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 6;
-    margin: 0;
-    border: none;
-    border-top: 1px solid var(--border);
-    border-radius: 0;
-    background: var(--card);
-    /* env() menambah 0px di browser tanpa notch, jadi aman tanpa cabang. */
-    padding: var(--space-10) var(--space-16) calc(var(--space-10) + env(safe-area-inset-bottom));
-    box-shadow: 0 -8px 20px -12px rgba(0, 0, 0, .55);
-  }
 
   /* Ruang supaya baris terakhir isi kartu tidak tertutup bilah aksi.
      Dipasang lewat :has() agar tidak menyisakan ruang kosong saat order
-     memang tidak punya aksi apa pun (footer dirender sebagai div kosong).
+     memang tidak punya aksi apa pun (bilah tidak dirender).
+     Mode Timeline: rail naik ke atas (order:-1), jadi yang terakhir di area
+     gulir adalah .od-split-main. Mode Penjualan: rail tetap di bawah, jadi
+     ruangnya di dasar rail.
 
      152px = kasus TERPANJANG, bukan kasus yang terukur sekarang: hint dua
      baris + tombol aksi utama (btn-lg) + tombol sekunder + padding + area
@@ -6943,7 +7076,8 @@
      bagian kosong di ujung gulir — tidak terlihat dan tidak berbahaya;
      kekurangan ruang menutupi tombol terakhir. Salahnya sengaja diarahkan
      ke sisi yang aman. */
-  #mo-ord.timeline-card-mode .od-split:has(.od-rail-footer:not(:empty)) .od-split-main {
+  #mo-ord.timeline-card-mode .od-split:has(.od-rail-actions) .od-split-main,
+  #mo-ord:not(.timeline-card-mode) .od-split-rail:has(.od-rail-actions) {
     padding-bottom: 152px;
   }
 
@@ -7204,6 +7338,24 @@
     max-height: calc(100vh - 210px - env(safe-area-inset-bottom));
   }
 
+  /* Tab kolom: satu kolom selebar layar (data-kolom-hp dari timeline.js). Tanpa atribut
+     papan tetap jadi scroller 4 kolom di atas.
+     Satu kolom = satu gulir halaman, seperti daftar biasa di HP: batas tinggi kolom
+     (100vh − N px) dan .content overflow:hidden khas kanban desktop dilepas. Batas itu
+     meleset di HP — kolom penuh memanjang ke balik bottom nav, kartu terakhir tertutup. */
+  #kanban-board[data-kolom-hp="antrian"] > .kanban-col:not([data-kolom="antrian"]),
+  #kanban-board[data-kolom-hp="desain"] > .kanban-col:not([data-kolom="desain"]),
+  #kanban-board[data-kolom-hp="produksi"] > .kanban-col:not([data-kolom="produksi"]),
+  #kanban-board[data-kolom-hp="serah"] > .kanban-col:not([data-kolom="serah"]) { display: none; }
+  #kanban-board[data-kolom-hp] > .kanban-col {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+  }
+  body.tl-kanban-mode #kanban-board[data-kolom-hp] .kanban-col-body { max-height: none; }
+  body.tl-kanban-mode .content:has(#page-timeline.on #kanban-board[data-kolom-hp]) { overflow-y: auto; }
+
   /* Sentuhan Responsif Kartu Order Kanban */
   .kcard {
     padding: 10px 12px 10px;
@@ -7216,11 +7368,10 @@
     font-size: var(--fs-11);
   }
 
-  /* Timeline Calendar View di Mobile */
+  /* Timeline Calendar View di Mobile — lebar kolom label lewat --tl-cal-label-w
+     (#tl-calendar, bagian Kanban Timeline), supaya JS memakai angka yang sama. */
   .tl-cal-label-col,
   .tl-cal-row-info {
-    width: 125px;
-    min-width: 125px;
     padding: 8px 10px;
   }
   .tl-cal-bar {

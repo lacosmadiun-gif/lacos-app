@@ -309,6 +309,7 @@
             _ordPage = 1;
             const custom = document.getElementById('ord-custom-period');
             if (custom) custom.hidden = period !== 'custom';
+            _ordFilterHitung();
             if (period === 'custom') initOrdCustomPeriodPickers();
             if (period === 'custom' && (!_ordPeriodFrom || !_ordPeriodTo)) return;
             loadAndRenderOrders();
@@ -345,7 +346,44 @@
             loadAndRenderOrders();
           }
 
+          // ── Filter di HP: sheet ──
+          // Periode, tanggal, tipe & urutan (.ord-filter-set) di HP dipindah ke sheet
+          // #mo-ord-filter — node yang sama, bukan salinan, jadi id dan handler tetap utuh.
+          // Kembali ke bar begitu lebar ≥ tablet. Penanda komentar menyimpan posisi asalnya.
+          const _ordFilterMq = window.matchMedia('(max-width: 767.98px)');
+          function _ordFilterTempatkan() {
+            const isi = document.getElementById('ord-filter-isi');
+            if (!isi) return;
+            const aksi = isi.querySelector('.ord-filter-aksi');
+            document.querySelectorAll('.ord-filter-set').forEach(set => {
+              if (!set._ordAsal) {
+                set._ordAsal = document.createComment('ord-filter-set');
+                set.before(set._ordAsal);
+              }
+              if (_ordFilterMq.matches) {
+                if (set.parentElement !== isi) isi.insertBefore(set, aksi);
+              } else if (set._ordAsal.nextSibling !== set) {
+                set._ordAsal.after(set);
+              }
+            });
+            if (!_ordFilterMq.matches && document.getElementById('mo-ord-filter')?.classList.contains('on')) cModal('mo-ord-filter');
+          }
+          _ordFilterTempatkan();
+          if (_ordFilterMq.addEventListener) _ordFilterMq.addEventListener('change', _ordFilterTempatkan);
+          else _ordFilterMq.addListener?.(_ordFilterTempatkan); // Safari < 14
+
+          // "Filter (n)": n = pilihan yang bukan bawaan (bulan ini · semua tipe · terbaru).
+          function _ordFilterHitung() {
+            const urut = document.getElementById('ord-sort')?.value || 'created_at|desc';
+            const n = (_ordPeriod !== 'bulan_ini' ? 1 : 0) + (_ordTipe ? 1 : 0) + (urut !== 'created_at|desc' ? 1 : 0);
+            const btn = document.getElementById('ord-filter-btn');
+            if (!btn) return;
+            btn.textContent = n ? `Filter (${n})` : 'Filter';
+            btn.classList.toggle('on', n > 0);
+          }
+
           async function loadAndRenderOrders() {
+            _ordFilterHitung();
             const el = document.getElementById('ord-list');
             if (el) el.innerHTML = _ordSkeletonHtml();
             const sortVal = (document.getElementById('ord-sort')?.value || 'created_at|desc').split('|');

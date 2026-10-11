@@ -71,6 +71,179 @@
   width: auto;
 }
 
+/* ── Filter Penjualan: bar (tablet+) / sheet (HP) ──
+   .ord-filter-set membungkus periode, tanggal, tipe, dan urutan. Di bar ia display:contents
+   — anak-anaknya tetap item flex bar seperti sebelum dibungkus, jadi bar tablet/desktop tidak
+   berubah. Di HP orders-list.js (_ordFilterTempatkan) memindahkan node-nya ke sheet
+   #mo-ord-filter: bar tinggal kotak cari + tombol "Filter (n)". Dulu di 390px bar ini empat
+   baris (±125px) sebelum order pertama terlihat. */
+.ord-filter-set {
+  display: contents;
+}
+
+.ord-filter-bar .ord-filter-label--sheet {
+  display: none;
+}
+
+.ord-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 0 var(--space-12);
+  border: 1px solid var(--border2);
+  border-radius: var(--r-sm);
+  background: var(--card2);
+  color: var(--text2);
+  font-family: var(--font);
+  font-size: var(--fs-12);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ord-filter-btn.on {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+@media (pointer: coarse) {
+  .ord-filter-btn {
+    min-height: 40px;
+  }
+}
+
+@media (--dari-tablet) {
+  .ord-filter-btn {
+    display: none;
+  }
+}
+
+/* Isi sheet: set filter jadi kolom; chip jadi target sentuh 40px. */
+.ord-filter-isi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.ord-filter-isi .ord-filter-set {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-8);
+}
+
+.ord-filter-isi .ord-filter-label {
+  margin-top: var(--space-4);
+}
+
+.ord-filter-isi .ord-filter-group {
+  flex-wrap: wrap;
+  gap: var(--space-6);
+}
+
+.ord-filter-isi .ord-filter-sep {
+  display: none;
+}
+
+.ord-filter-isi .ord-fchip {
+  min-height: 40px;
+  padding: 0 var(--space-14);
+  border-color: var(--border);
+}
+
+.ord-filter-isi .ord-fchip.on {
+  border-color: var(--accent);
+}
+
+.ord-filter-isi .ord-sort-inp {
+  width: 100%;
+}
+
+.ord-filter-aksi {
+  display: flex;
+  gap: var(--space-8);
+  padding-top: var(--space-4);
+}
+
+.ord-filter-aksi .btn {
+  flex: 1;
+}
+
+/* ── Penjualan di HP: daftar order sedini mungkin di layar ──
+   Terukur di 390×844 sebelum ini: kartu order pertama mulai di ±545px (65% tinggi layar) —
+   header + tombol, ringkasan 2 baris, bar filter 4 baris, padding kartu. Aturan berikut
+   menimpa aturan desktop-first yang sudah ada (blok --sampai-800 di _core.css), jadi ditulis
+   khusus HP; dari tablet tidak ada yang berubah. */
+@media (--sampai-hp) {
+  /* Export pindah ke sheet filter; "+ Buat Order" sebaris dengan subjudul */
+  #page-penjualan .ord-export-btn {
+    display: none;
+  }
+
+  #page-penjualan .ph {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+
+  #page-penjualan .ph > div:last-child {
+    width: auto;
+    flex-shrink: 0;
+  }
+
+  /* Ringkasan: satu strip, digulir ke samping kalau tidak muat */
+  .ord-summary {
+    display: flex;
+    gap: var(--space-8);
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-bottom: var(--space-10);
+  }
+
+  .ord-summary::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ord-sum-chip {
+    flex: 1 0 auto;
+    min-width: 104px;
+    padding: var(--space-8) var(--space-12);
+  }
+
+  .ord-sum-icon {
+    display: none;
+  }
+
+  .ord-sum-val {
+    font-size: 15px;
+  }
+
+  /* Bar filter: kotak cari selebar sisa, lalu tombol Filter */
+  .ord-filter-bar > .u-f1 {
+    display: none;
+  }
+
+  /* Kartu daftar tanpa padding — .mcard-list sudah punya jaraknya sendiri */
+  .card:has(> #ord-list.has-mcards) {
+    padding: 0;
+  }
+
+  .ord-pagination-bar {
+    flex-wrap: wrap;
+    gap: var(--space-8);
+  }
+}
+
+@media (pointer: coarse) {
+  .ord-tab,
+  .ord-pag-btn {
+    min-height: 40px;
+  }
+
+  .ord-pag-btn {
+    min-width: 40px;
+  }
+}
+
 /* Create Order Modal */
 .order-create-modal {
   width: 100%;
@@ -307,7 +480,8 @@
 
 /* ── Sheet Selesaikan (tahap Finalisasi) — modules/pages/orders-finalisasi.js ──
    HP: kartu menempel di bawah layar, dekat jempol (lebarnya dibatasi aturan HP
-   `.overlay .modal` = 92vw). Mulai tablet: dialog di tengah seperti modal lain. */
+   `.overlay .modal` = 92vw). Mulai tablet: dialog di tengah seperti modal lain.
+   Dipakai juga sheet filter Penjualan (#mo-ord-filter, orders-list.js). */
 .fin-overlay {
   align-items: flex-end;
 }

@@ -62,3 +62,11 @@
 - **`ORDER_STATUS_META` & `ORDER_NEXT_MAP`** di `order-workflow.js` — shared dengan Penjualan
 - **`openOrdFromTimeline(id)`** — dipanggil dari kartu timeline, signature tidak boleh berubah
 - **`_ordModalSource` flag** — dipakai modal `mo-ord` untuk bedakan context
+
+## Tampilan HP (2026-10-11)
+
+- HP: tab kolom `#tl-col-tabs` + `#kanban-board[data-kolom-hp]` → satu kolom selebar layar (gulir
+  halaman, bukan scroller 4 kolom 86vw). Bawaan per `roleCategory`; pilihan di localStorage
+  `lacos_tl_kolom_hp:<userId>`. Kolom diberi `data-kolom` di skeleton & render pertama.
+- Kalender: posisi garis hari ini/penanda bulan/akhir pekan = `calc(var(--tl-cal-label-w) + Npx)`.
+- Tombol cepat kartu ≥ 40px di `pointer: coarse`.

@@ -20,9 +20,9 @@
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./assets/app.css?v=20261011-finalisasi">
-  <script src="./modules/order-workflow.js?v=20261011-finalisasi"></script>
-  <script src="./modules/core/app-state.js?v=20261011-finalisasi"></script>
+  <link rel="stylesheet" href="./assets/app.css?v=20261011-tampilan-hp">
+  <script src="./modules/order-workflow.js?v=20261011-tampilan-hp"></script>
+  <script src="./modules/core/app-state.js?v=20261011-tampilan-hp"></script>
 </head>
 
 <body>
@@ -644,6 +644,8 @@
           <!-- gap & padding pindah ke _core.css (bagian Kanban Timeline):
                keduanya memaksa !important di blok HP. `display` tetap di sini
                karena setTlView() menyetelnya lewat .style.display. -->
+          <!-- Tab kolom: hanya di HP (papan satu kolom selebar layar) — timeline.js _tlRenderKolomTabs -->
+          <div class="tl-col-tabs" id="tl-col-tabs" role="tablist" aria-label="Kolom Timeline"></div>
           <div id="kanban-board" style="display:flex;overflow-x:auto;align-items:flex-start"></div>
           <div id="tl-calendar" style="display:none"></div>
         </div>
@@ -1622,13 +1624,16 @@
               <div class="psub">Kelola order &amp; transaksi</div>
             </div>
             <div class="po-btn-wrap">
-              <button class="btn btn-ghost" onclick="exportOrderExcel()">Export Excel</button>
+              <button class="btn btn-ghost ord-export-btn" onclick="exportOrderExcel()">Export Excel</button>
               <button class="btn btn-acc" onclick="openAddOrder()">+ Buat Order</button>
             </div>
           </div>
           <div class="ord-summary stagger" id="ord-summary"></div>
 
+          <!-- .ord-filter-set: display:contents dari tablet (bar tidak berubah); di HP dipindah ke
+               sheet #mo-ord-filter oleh orders-list.js (_ordFilterTempatkan) -->
           <div class="ord-filter-bar stagger">
+            <div class="ord-filter-set">
             <span class="ord-filter-label">Periode</span>
             <div class="ord-filter-group" id="ord-period-chips">
               <button class="ord-fchip on" onclick="setOrdPeriod(this,'bulan_ini')">Bulan Ini</button>
@@ -1662,12 +1667,16 @@
               <button class="ord-fchip" onclick="setOrdTipe(this,'design_prod')">Produksi</button>
               <button class="ord-fchip" onclick="setOrdTipe(this,'direct')">Direct</button>
             </div>
+            </div>
             <div class="u-f1 u-min0"></div>
             <div class="ord-srch-box">
               <svg class="ord-srch-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
               <input class="inp ord-srch-inp" id="ord-srch" placeholder="Cari nomor, pelanggan..."
                 oninput="_ordQ=this.value;_ordPage=1;loadAndRenderOrders()">
             </div>
+            <button type="button" class="ord-filter-btn" id="ord-filter-btn" onclick="oModal('mo-ord-filter')" aria-haspopup="dialog">Filter</button>
+            <div class="ord-filter-set">
+            <span class="ord-filter-label ord-filter-label--sheet">Urutan</span>
             <select class="inp ord-sort-inp" id="ord-sort"
               onchange="_ordPage=1;loadAndRenderOrders()">
               <option value="created_at|desc">Terbaru</option>
@@ -1675,6 +1684,7 @@
               <option value="deadline|asc">Deadline Terdekat</option>
               <option value="updated_at|desc">Update Terakhir</option>
             </select>
+            </div>
           </div>
 
           <div class="card stagger">
@@ -3972,6 +3982,25 @@
 
         <!-- Sheet Selesaikan (tahap Finalisasi) — orders-finalisasi.js. SENGAJA sesudah
              #mo-ord: tombol kembali HP menutup .overlay.on terakhir di DOM. -->
+        <!-- Filter Penjualan di HP: sheet bawah. Isinya .ord-filter-set yang dipindah dari bar
+             (orders-list.js _ordFilterTempatkan) — node yang sama, bukan salinan. -->
+        <div class="overlay fin-overlay" id="mo-ord-filter">
+          <div class="modal fin-sheet" role="dialog" aria-modal="true" aria-labelledby="ord-filter-judul">
+            <div class="mhd">
+              <span class="mtitle" id="ord-filter-judul">Filter order</span>
+              <button class="btn-icon" onclick="cModal('mo-ord-filter')" aria-label="Tutup">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </button>
+            </div>
+            <div class="mbd ord-filter-isi" id="ord-filter-isi">
+              <div class="ord-filter-aksi">
+                <button type="button" class="btn btn-ghost" onclick="exportOrderExcel()">Export Excel</button>
+                <button type="button" class="btn btn-acc" onclick="cModal('mo-ord-filter')">Tampilkan</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div class="overlay fin-overlay" id="mo-finalisasi">
           <div class="modal fin-sheet" role="dialog" aria-modal="true" aria-labelledby="fin-judul">
             <div class="mhd">
@@ -4263,8 +4292,8 @@
           </div>
         </div>
 
-        <script src="./modules/module-manifest.js?v=20261011-finalisasi"></script>
-        <script src="./modules/module-loader.js?v=20261011-finalisasi"></script>
+        <script src="./modules/module-manifest.js?v=20261011-tampilan-hp"></script>
+        <script src="./modules/module-loader.js?v=20261011-tampilan-hp"></script>
 
 </body>
 

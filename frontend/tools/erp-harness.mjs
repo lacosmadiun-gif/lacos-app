@@ -400,9 +400,11 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs, closing = {}
 // `errors` menampung error console & request keluar dari semua context.
 // `userAgent` & `init` (fungsi untuk addInitScript) dipakai skenario perangkat: iPhone
 // tanpa PushManager, atau izin notifikasi yang sudah diberikan (SW di-stub, karena diblok).
-export async function open(browser, errors, { width = 1440, theme = 'dark', user = USERS.admin, loggedIn = true, label, notifs, closing, path: startPath = '/', userAgent, init } = {}) {
-  label = label || `${width}/${theme}`;
-  const ctx = await browser.newContext({ viewport: { width, height: width < 500 ? 844 : 900 }, deviceScaleFactor: 1, serviceWorkers: 'block', locale: 'id-ID', timezoneId: 'Asia/Jakarta', ...(userAgent ? { userAgent } : {}) });
+// `touch` = layar sentuh (hasTouch + isMobile): `pointer: coarse` aktif, seperti HP sungguhan —
+// aturan input 16px & tombol 40px hanya berlaku di sana.
+export async function open(browser, errors, { width = 1440, theme = 'dark', user = USERS.admin, loggedIn = true, label, notifs, closing, path: startPath = '/', userAgent, init, touch = false } = {}) {
+  label = label || `${width}/${theme}${touch ? '/sentuh' : ''}`;
+  const ctx = await browser.newContext({ viewport: { width, height: width < 500 ? 844 : 900 }, deviceScaleFactor: 1, serviceWorkers: 'block', locale: 'id-ID', timezoneId: 'Asia/Jakarta', ...(touch ? { hasTouch: true, isMobile: true } : {}), ...(userAgent ? { userAgent } : {}) });
   if (init) await ctx.addInitScript(init);
   await ctx.route(`${ORIGIN}/**`, serve);
   await ctx.route(/supabase\.co/, r => r.abort());

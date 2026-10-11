@@ -2,8 +2,13 @@
 // (tabel laporan, modal order, katalog produk), yang tidak tercakup
 // css-regression.html.
 //
-//   PW=$(npm root -g)/playwright node frontend/tools/erp-style-dump.mjs rekam <out.json> [kelompok,...]
-//   node frontend/tools/erp-style-dump.mjs banding <sebelum.json> <sesudah.json>
+//   PW=$(npm root -g)/playwright node frontend/tools/erp-style-dump.mjs rekam <out.json> - [kelompok,...]
+//   node frontend/tools/erp-style-dump.mjs banding <sebelum.json> <sesudah.json> [pola-keadaan]
+//
+// Argumen ke-3 `rekam` tidak dipakai (isi `-`); kelompok di argumen ke-4. Lebar bawaan
+// 1440 & 390 — ganti lewat LEBAR=1440,820,390. `pola-keadaan` (regex) membatasi
+// perbandingan, mis. '-(1440|820)-' untuk membuktikan desktop & tablet tidak berubah
+// sementara tampilan HP memang diubah.
 //
 // Alur: rekam (kode lama) → ubah → rekam (kode baru) → banding → selisih harus 0.
 // Rekam DUA KALI pada kode yang sama dulu dan bandingkan: harus 0, kalau tidak
@@ -14,18 +19,26 @@
 // disimpan sekali (tabel `gaya`), supaya berkasnya tidak ratusan MB.
 //
 // Kelompok: laporan (P&L, P&L per order, arus kas, neraca + modal rincian),
-// produk (grid, list, modal detail), order (modal draft, negosiasi, berjalan, selesai).
+// produk (grid, list, modal detail), order (modal draft, negosiasi, berjalan, berjalan + HPP,
+// baris item diedit, finalisasi, selesai), penjualan (halaman daftar, filter "Pilih Tanggal"),
+// timeline (kanban, kalender, kartu order mode Timeline, sheet Selesaikan).
+//
+// Kunci elemen = jalur dari leluhur ber-id terdekat (`div#mo-ord-rail>div:3>…`), bukan dari
+// <body>: menyisipkan elemen di tempat lain (overlay baru, skrip modul) tidak menggeser kunci
+// elemen yang tidak berubah.
 // Data dari fixture erp-harness.mjs, jam dikunci — dua rekaman pada kode yang sama identik.
 import fs from 'node:fs';
 import { launch, open, go, id, FINANCE } from './erp-harness.mjs';
 
 const [mode, a, b, kelompokArg] = process.argv.slice(2);
+const polaKeadaan = mode === 'banding' && kelompokArg ? new RegExp(kelompokArg) : null;
 
 if (mode === 'banding') {
   const A = JSON.parse(fs.readFileSync(a, 'utf8')), B = JSON.parse(fs.readFileSync(b, 'utf8'));
   let selisih = 0, hilang = 0, dibanding = 0;
   const contoh = [];
   for (const st of Object.keys(A.keadaan)) {
+    if (polaKeadaan && !polaKeadaan.test(st)) continue;
     const ea = A.keadaan[st], eb = B.keadaan[st];
     if (!eb) { console.log(`KEADAAN HILANG: ${st}`); hilang++; continue; }
     for (const [k, [ga, ra]] of Object.entries(ea)) {
@@ -39,14 +52,20 @@ if (mode === 'banding') {
         if (pa[prop] !== pb[prop]) { selisih++; if (contoh.length < 40) contoh.push(`${st} ${k.split('>').slice(-3).join('>')} ${prop}: ${pa[prop]} -> ${pb[prop]}`); }
       }
     }
-    const tambahan = Object.keys(eb).filter(k => !ea[k]).length;
-    if (tambahan) { hilang += tambahan; contoh.push(`${st}: ${tambahan} elemen baru`); }
+    const tambahan = Object.keys(eb).filter(k => !ea[k]);
+    if (tambahan.length) {
+      hilang += tambahan.length;
+      contoh.push(`${st}: ${tambahan.length} elemen baru (${tambahan.slice(0, 3).map(k => k.split('>').slice(-3).join('>')).join(' · ')})`);
+    }
+  }
+  if (polaKeadaan) for (const st of Object.keys(B.keadaan)) {
+    if (polaKeadaan.test(st) && !A.keadaan[st]) { hilang++; contoh.push(`KEADAAN BARU: ${st}`); }
   }
   console.log(contoh.join('\n'));
   console.log(`\n${dibanding} elemen dibandingkan, ${selisih} selisih, ${hilang} hilang/baru`);
   process.exitCode = selisih || hilang ? 1 : 0;
 } else if (mode === 'rekam' && a) {
-  const kelompok = new Set((kelompokArg || 'laporan,produk,order').split(','));
+  const kelompok = new Set((kelompokArg || 'laporan,produk,order,penjualan,timeline').split(','));
   const browser = await launch();
   const errors = [];
   const gaya = [], indeksGaya = new Map(), keadaan = {};
@@ -58,10 +77,12 @@ if (mode === 'banding') {
       const kunci = el => {
         const parts = [];
         for (let e = el; e && e !== document.body; e = e.parentElement) {
-          parts.unshift(`${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}:${[...e.parentElement.children].indexOf(e)}`);
+          if (e.id) { parts.unshift(`${e.tagName.toLowerCase()}#${e.id}`); break; }
+          parts.unshift(`${e.tagName.toLowerCase()}:${[...e.parentElement.children].indexOf(e)}`);
         }
         return parts.join('>');
       };
+      const terpakai = new Map();
       for (const sel of akar) {
         for (const root of document.querySelectorAll(sel)) {
           for (const el of [root, ...root.querySelectorAll('*')]) {
@@ -69,7 +90,12 @@ if (mode === 'banding') {
             const cs = getComputedStyle(el), g = {};
             for (let i = 0; i < cs.length; i++) g[cs[i]] = cs.getPropertyValue(cs[i]);
             const r = el.getBoundingClientRect();
-            out.push([kunci(el), JSON.stringify(g), [r.x, r.y, r.width, r.height].map(v => Math.round(v * 10) / 10).join(',')]);
+            // id ganda (tidak seharusnya ada) → kunci diberi nomor supaya tidak saling menimpa
+            let k = kunci(el);
+            const ke = terpakai.get(k) || 0;
+            terpakai.set(k, ke + 1);
+            if (ke) k += `~${ke}`;
+            out.push([k, JSON.stringify(g), [r.x, r.y, r.width, r.height].map(v => Math.round(v * 10) / 10).join(',')]);
           }
         }
       }
@@ -85,7 +111,8 @@ if (mode === 'banding') {
   }
   const tutupModal = page => page.evaluate(() => document.querySelectorAll('.overlay.on').forEach(o => typeof cModal === 'function' ? cModal(o.id) : o.classList.remove('on')));
 
-  for (const width of [1440, 390]) for (const theme of ['dark', 'light']) {
+  const lebar = (process.env.LEBAR || '1440,390').split(',').map(Number).filter(Boolean);
+  for (const width of lebar) for (const theme of ['dark', 'light']) {
     const tag = `${width}-${theme}`;
     const { ctx, page } = await open(browser, errors, { width, theme, label: `rekam-${tag}` });
     if (kelompok.has('laporan')) {
@@ -133,11 +160,43 @@ if (mode === 'banding') {
     }
     if (kelompok.has('order')) {
       await go(page, 'penjualan', 1200);
-      for (const [n, nama] of [[904, 'draft'], [905, 'negosiasi'], [901, 'berjalan'], [902, 'selesai']]) {
+      for (const [n, nama] of [[904, 'draft'], [905, 'negosiasi'], [901, 'berjalan'], [908, 'finalisasi'], [902, 'selesai']]) {
         await page.evaluate(i => openOrd(i), id(n)); await page.waitForTimeout(1000);
         await rekam(page, `order-${nama}-${tag}`, ['#mo-ord']);
+        if (n === 901) {
+          // baris item terlebar: berdimensi + kolom HPP, lalu baris yang sedang diedit
+          await page.evaluate(() => toggleFinanceInfo()); await settle(page);
+          await rekam(page, `order-berjalan-hpp-${tag}`, ['#mo-ord']);
+          await page.evaluate(() => toggleFinanceInfo()); await settle(page);
+          await page.evaluate(i => startEditOrdItem(i), id(1901)); await settle(page);
+          await rekam(page, `order-berjalan-edit-${tag}`, ['#mo-ord']);
+          await page.evaluate(() => cancelEditOrdItem()); await settle(page);
+        }
         await tutupModal(page); await settle(page);
       }
+    }
+    if (kelompok.has('penjualan')) {
+      const chip = label => page.evaluate(l => [...document.querySelectorAll('#ord-period-chips .ord-fchip')].find(b => b.textContent.trim() === l)?.click(), label);
+      await go(page, 'penjualan', 1500);
+      await rekam(page, `penjualan-daftar-${tag}`, ['#page-penjualan']);
+      await chip('Pilih Tanggal'); await settle(page);
+      await rekam(page, `penjualan-tanggal-${tag}`, ['#page-penjualan']);
+      await chip('Bulan Ini'); await page.waitForTimeout(1000);
+    }
+    if (kelompok.has('timeline')) {
+      await go(page, 'timeline', 1500);
+      await rekam(page, `timeline-kanban-${tag}`, ['#page-timeline']);
+      await page.evaluate(() => setTlView('calendar')); await page.waitForTimeout(900);
+      await rekam(page, `timeline-kalender-${tag}`, ['#page-timeline']);
+      await page.evaluate(() => setTlView('kanban')); await settle(page);
+      for (const [n, nama] of [[901, 'desain'], [908, 'finalisasi']]) {
+        await page.evaluate(i => openOrdFromTimeline(i), id(n)); await page.waitForTimeout(1000);
+        await rekam(page, `timeline-kartu-${nama}-${tag}`, ['#mo-ord']);
+        await tutupModal(page); await settle(page);
+      }
+      await page.evaluate(i => bukaFinalisasi(i), id(908)); await page.waitForTimeout(900);
+      await rekam(page, `timeline-selesaikan-${tag}`, ['#mo-finalisasi']);
+      await tutupModal(page); await settle(page);
     }
     await ctx.close();
   }
@@ -147,6 +206,6 @@ if (mode === 'banding') {
   console.log(`${Object.keys(keadaan).length} keadaan, ${n} elemen, ${gaya.length} gaya unik → ${a}`);
   if (errors.length) { console.log(`ERROR:\n${errors.join('\n')}`); process.exitCode = 1; }
 } else {
-  console.log('pakai: rekam <out.json> [laporan,produk,order]  |  banding <a.json> <b.json>');
+  console.log('pakai: rekam <out.json> - [laporan,produk,order,penjualan,timeline]  |  banding <a.json> <b.json> [pola-keadaan]');
   process.exitCode = 2;
 }

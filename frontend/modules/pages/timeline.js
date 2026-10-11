@@ -452,6 +452,40 @@
             { key:'serah',   label:'Finalisasi', sub:'Koordinasi CS',      get color(){ return _stc('--st-teal','#14b8a6'); }, statuses:['production_done','handover_pending','picked_up','installation_scheduled','installation_done'] },
           ];
 
+          // ── Tab kolom (HP) ──
+          // Di HP papan menampilkan SATU kolom selebar layar; tab di atasnya memilih kolom.
+          // Dulu empat kolom 86vw digeser ke samping — kolom CS (Finalisasi) paling kanan, tiga
+          // geseran. Bawaan per peran (produksi → Produksi, desain → Desain, lainnya → Finalisasi);
+          // pilihan terakhir diingat per pengguna di perangkat itu. Dari tablet tab tersembunyi dan
+          // data-kolom-hp tidak berefek (aturannya hanya di @media --sampai-hp).
+          let _tlKolomHp = null;
+          const _tlKolomKey = () => `lacos_tl_kolom_hp:${_currentUserId || ''}`;
+          function _tlKolomHpAktif() {
+            if (_tlKolomHp) return _tlKolomHp;
+            let simpan = null;
+            try { simpan = localStorage.getItem(_tlKolomKey()); } catch {}
+            if (TL_COLS.some(c => c.key === simpan)) return (_tlKolomHp = simpan);
+            // Bawaan tidak di-cache: peran bisa belum terbaca saat render pertama (skeleton).
+            return _userRoleCategory === 'production' ? 'produksi' : _userRoleCategory === 'design' ? 'desain' : 'serah';
+          }
+          function _tlRenderKolomTabs(perCol) {
+            const aktif = _tlKolomHpAktif();
+            const board = document.getElementById('kanban-board');
+            if (board) board.dataset.kolomHp = aktif;
+            const el = document.getElementById('tl-col-tabs');
+            if (!el) return;
+            el.innerHTML = TL_COLS.map(col => {
+              const n = perCol ? (perCol.find(p => p.col.key === col.key)?.items.length ?? 0) : '';
+              return `<button type="button" role="tab" class="tl-col-tab" data-kolom="${col.key}" aria-selected="${col.key === aktif}" style="--tl-col:${col.color}" onclick="tlPilihKolom('${col.key}')">${col.label}<b>${n}</b></button>`;
+            }).join('');
+          }
+          function tlPilihKolom(key) {
+            if (!TL_COLS.some(c => c.key === key)) return;
+            _tlKolomHp = key;
+            try { localStorage.setItem(_tlKolomKey(), key); } catch {}
+            rTimeline();
+          }
+
           const TL_STEP = {
             confirmed:              'Menunggu Desain',
             design_in_progress:     'Sedang Didesain',
@@ -638,7 +672,7 @@
               <span class="sk sk-text sk-lg sk-w80"></span>
               <span class="sk sk-text sk-sm sk-w25" style="border-radius:20px"></span>
             </div>`;
-            boardEl.innerHTML = TL_COLS.map(col => `<div class="kanban-col">
+            boardEl.innerHTML = TL_COLS.map(col => `<div class="kanban-col" data-kolom="${col.key}">
               <div class="kanban-col-hd" style="background:${col.color}0d;border-color:${col.color}28">
                 <div class="kanban-col-hd-l">
                   <div class="kanban-col-dot" style="background:${col.color}"></div>
@@ -650,6 +684,7 @@
               <div class="kanban-col-body">${skCard().repeat(2)}</div>
               <div class="kanban-col-ft"></div>
             </div>`).join('');
+            _tlRenderKolomTabs(null);
           }
 
           function rTimeline() {
@@ -706,9 +741,10 @@
                 });
               return { col, items };
             });
+            _tlRenderKolomTabs(perCol);
 
             if (isFirstRender) {
-              boardEl.innerHTML = perCol.map(({ col, items }) => `<div class="kanban-col">
+              boardEl.innerHTML = perCol.map(({ col, items }) => `<div class="kanban-col" data-kolom="${col.key}">
                 <div class="kanban-col-hd" style="background:${col.color}0d;border-color:${col.color}28">
                   <div class="kanban-col-hd-l">
                     <div class="kanban-col-dot" style="background:${col.color}"></div>
@@ -781,7 +817,9 @@
             const DAY_W   = _calPeriod === 'month' ? 34 : 52;
             const DAYS    = _calPeriod === 'month' ? 30 : 14;
             const today   = new Date(); today.setHours(0,0,0,0);
-            const LABEL_W = 190;
+            // Lebar kolom label = --tl-cal-label-w (CSS: 190px, 125px di HP). Dulu konstanta 190
+            // di sini, sehingga di HP garis hari ini, penanda bulan & arsiran akhir pekan bergeser 65px.
+            const kiri = px => `calc(var(--tl-cal-label-w) + ${px}px)`;
             const ROW_H   = 46;
 
             const dates = Array.from({ length: DAYS }, (_, i) =>
@@ -817,21 +855,21 @@
             // Today line
             const todayIdx = dates.findIndex(d => d.getTime() === today.getTime());
             const todayLine = todayIdx >= 0
-              ? `<div class="tl-cal-today-line" style="left:${LABEL_W + todayIdx * DAY_W + Math.floor(DAY_W/2)}px"></div>`
+              ? `<div class="tl-cal-today-line" style="left:${kiri(todayIdx * DAY_W + Math.floor(DAY_W/2))}"></div>`
               : '';
 
             // Month separator lines in body
             const monthLinesHtml = monthMarkers.map(m =>
               m.idx === 0 ? '' :
-              `<div class="tl-cal-month-marker" style="left:${LABEL_W + m.idx * DAY_W}px"></div>
-               <div class="tl-cal-month-label" style="left:${LABEL_W + m.idx * DAY_W + 4}px">${m.label}</div>`
+              `<div class="tl-cal-month-marker" style="left:${kiri(m.idx * DAY_W)}"></div>
+               <div class="tl-cal-month-label" style="left:${kiri(m.idx * DAY_W + 4)}">${m.label}</div>`
             ).join('');
 
             // Grid column lines behind rows
             const colLinesHtml = dates.map((d, i) => {
               const isWeekend = d.getDay() === 0 || d.getDay() === 6;
               return isWeekend
-                ? `<div style="position:absolute;top:0;bottom:0;left:${LABEL_W + i * DAY_W}px;width:${DAY_W}px;background:color-mix(in srgb, var(--text) 1.5%, transparent);pointer-events:none;z-index:0"></div>`
+                ? `<div style="position:absolute;top:0;bottom:0;left:${kiri(i * DAY_W)};width:${DAY_W}px;background:color-mix(in srgb, var(--text) 1.5%, transparent);pointer-events:none;z-index:0"></div>`
                 : '';
             }).join('');
 
