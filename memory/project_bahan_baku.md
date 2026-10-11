@@ -97,10 +97,11 @@ Empat gap dilaporkan setelah fitur multi-supplier live. Perbaikan:
 
 - Stok bahan order dipotong SEKALI: saat `→ production_done` atau penjualan langsung direct
   `confirmed → done` (orders-core-handler.js 1.46). Dulu order direct dipotong lagi saat `done` —
-  79 potongan ganda Agt–Okt 2026, dikoreksi migrasi `…_koreksi_potong_stok_ganda` (arsip
-  `stok_potong_ganda_arsip_20261011`, kompensasi baris `koreksi` ber-`ref_id` order; baris asal utuh).
-- Mengembalikan potongan ganda hanya membuat 2 bahan tidak minus lagi (Okt 2026: 73 bahan minus) —
-  sisanya butuh opname pertama.
+  79 potongan ganda Agt–Okt 2026, dikoreksi migrasi `20261011014822_koreksi_potong_stok_ganda`
+  (diterapkan 11 Okt; arsip `stok_potong_ganda_arsip_20261011`, kompensasi baris `koreksi` ber-`ref_id`
+  order; baris asal utuh).
+- Mengembalikan potongan ganda hanya membuat 2 bahan tidak minus lagi (bahan minus 73 → 71, 11 Okt
+  2026) — sisanya butuh opname pertama.
 - `POST /stok-mutasi` (`worker/modules/stok-mutasi-handler.js`): tipe `opname`/`koreksi`/`pembelian`;
   `kerugian` → `koreksi` "Kerugian material: …"; catatan mutasi gagal → stok dikembalikan.
 

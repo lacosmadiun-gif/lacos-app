@@ -529,8 +529,10 @@ hanya "Produksi selesai" → serah (±21 jam). Sekarang:
 - **Stok bahan dipotong SEKALI per order:** hanya `→ production_done` atau penjualan langsung
   `confirmed → done`. Penjaga sebelum klaim: sudah ada `stok_mutasi` `penjualan` untuk order itu → tidak
   dipotong lagi + peringatan; penjaga gagal dibaca → 503. Dulu order DIRECT dipotong lagi saat `done`
-  (79 baris / 46 order / 31 bahan, 7 Agt – 10 Okt 2026; jurnal HPP tidak kena — dikoreksi migrasi data
-  `…_koreksi_potong_stok_ganda`, diterapkan sesudah Worker ini online).
+  (79 baris / 46 order / 31 bahan, 7 Agt – 10 Okt 2026; jurnal HPP tidak kena). Dikoreksi migrasi data
+  `20261011014822_koreksi_potong_stok_ganda` (diterapkan 11 Okt sesudah Worker ini online): potongan
+  ganda diarsip di `stok_potong_ganda_arsip_20261011` dan dikompensasi baris `koreksi` ber-`ref_id`
+  order (baris asal utuh); bahan minus 73 → 71 — sisanya butuh opname.
 - Timeline: `GET /timeline-orders` mengirim `status_sejak` (riwayat terakhir yang masuk ke status
   sekarang, dipaging melewati `max_rows`) → penanda "Diam N hari" (≥ `STALE_DAYS` 14) + "Telat", chip
   kepala sebagai filter.

@@ -6,7 +6,7 @@ import { PGlite } from '@electric-sql/pglite';
 // Migrasi koreksi potong stok ganda order direct (production_done + done), di PGlite.
 // Data sintetis: dua order direct berpotong ganda, satu bahan terserap opname manual, satu
 // bahan dengan opname stock count yang dibatalkan, plus pengganggu yang tidak boleh tersentuh.
-const SQL = await readFile(new URL('../../supabase/migrations/20261011000000_koreksi_potong_stok_ganda.sql', import.meta.url), 'utf8');
+const SQL = await readFile(new URL('../../supabase/migrations/20261011014822_koreksi_potong_stok_ganda.sql', import.meta.url), 'utf8');
 const ARSIP = 'public.stok_potong_ganda_arsip_20261011';
 const u = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const [MA, MB, MC, MD, ME] = [u(1), u(2), u(3), u(4), u(5)];           // bahan
