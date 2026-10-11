@@ -911,6 +911,47 @@ berimbang (Jun–Okt 2026) dengan emulator PostgREST di memori — juga
 8 Okt belum/sudah/berubah, riwayat, notifikasi selisih). Kalau bentuk
 respons Worker berubah, jalankan ulang generator itu, lalu `check-erp.mjs`.
 
+`open({ touch: true })` = layar sentuh (hasTouch + isMobile → `pointer: coarse`): aturan input
+16px dan target sentuh 40px hanya berlaku di sana, jadi uji HP memakainya (§16).
+
+**Bukti "desktop tidak berubah" untuk markup JS** — `erp-style-dump.mjs`:
+
+```bash
+LEBAR=1440,820,390 node frontend/tools/erp-style-dump.mjs rekam sebelum.json - order,penjualan,timeline
+# ubah kode, rekam lagi ke sesudah.json, lalu
+node frontend/tools/erp-style-dump.mjs banding sebelum.json sesudah.json '-(1440|820)-'
+```
+
+Kunci elemen = jalur dari leluhur ber-id terdekat; pembungkus baru tetap menggeser indeks saudara
+id-less — cocokkan sisanya lewat gaya + kotak yang identik sebelum menyebutnya selisih. Custom
+property baru yang hanya diwarisi (mis. `--tl-cal-label-w`) muncul di computed style semua turunan;
+itu bukan perubahan tampilan.
+
+## Tampilan HP layar harian (2026-10-11)
+
+Penjualan, modal order, dan Timeline di ≤ 767.98px. Alur status tidak berubah; tablet/desktop
+dibuktikan identik (`erp-style-dump` 1440 & 820: 0 selisih, elemen baru semuanya tanpa kotak).
+
+- **Modal order** (`orders-detail-modal.js`): sheet selebar layar di kedua mode (selektor
+  `.overlay.is-sheet#mo-ord > .modal` mengalahkan `#mo-ord .modal { 96vw !important }`).
+  Petunjuk + tombol status dibungkus `.od-rail-actions` — di HP dipaku ke dasar layar (dulu mode
+  Penjualan harus menggulir seluruh modal), dari tablet `display: contents`; kartu Dokumen tetap di
+  alur gulir. Baris item: kelas `.od-items--plain|dim` + `--fin`/`--hpp`, sel `.od-it-*` — HP dua
+  tingkat, tablet+ grid px yang sama persis dengan grid inline lama (dulu nama item 0px di HP).
+- **Input 16px**: jangan menulis `font-size` inline di input/select — mengalahkan aturan 16px
+  `pointer: coarse` (Safari iPhone memperbesar layar). `.modal select.inp` (`_hr.css`) kini ikut 16px
+  di layar sentuh.
+- **Timeline**: tab kolom `#tl-col-tabs` + `#kanban-board[data-kolom-hp]` → satu kolom selebar
+  layar, gulir halaman biasa. Bawaan per `roleCategory` (production → Produksi, design → Desain,
+  lainnya → Finalisasi), pilihan diingat di `localStorage` `lacos_tl_kolom_hp:<userId>`. Tombol cepat
+  kartu ≥ 40px di layar sentuh. Kalender: lebar kolom label = `--tl-cal-label-w` (JS & CSS satu
+  angka; dulu `LABEL_W = 190` di JS vs 125px di HP → garis hari ini meleset 65px).
+- **Penjualan**: `.ord-filter-set` (periode, tanggal, tipe, urutan) = `display: contents` di bar;
+  di HP `orders-list.js` memindahkan **node yang sama** ke sheet `#mo-ord-filter` (matchMedia, balik
+  saat ≥ tablet) — id & handler tetap utuh. Tombol "Filter (n)" = pilihan selain bawaan. Ringkasan
+  satu strip, Export pindah ke sheet. `.ord-filter-group[hidden]` — DARI/SAMPAI dulu selalu tampil.
+  Kartu order pertama 390×844: 65% → 40% tinggi layar.
+
 ## Ratchet utang CSS
 
 ```bash

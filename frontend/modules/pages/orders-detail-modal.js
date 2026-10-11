@@ -514,25 +514,25 @@
               return (Number(it.qty) || 0) * Number(it.hpp);
             }
             const totalHpp = _ojItems.reduce((a, it) => a + computeItemHppAmt(it), 0);
-            const _dimGrid   = `minmax(0,1fr) 48px 48px 44px 44px ${showFinanceValues ? `90px ${_showFinanceInfo ? '90px ' : ''}` : ''}30px`;
-            const _plainGrid = `minmax(0,1fr) 44px 44px ${showFinanceValues ? `90px ${_showFinanceInfo ? '90px ' : ''}` : ''}30px`;
+            // Kolom baris item lewat kelas, bukan grid inline: di HP baris bertumpuk (nama + ⋯,
+            // lalu angka); dari tablet grid px-nya sama persis seperti dulu (_core.css .od-items--*).
+            const itemRowCls = `od-item-row od-items--${_hasDim ? 'dim' : 'plain'}${showFinanceValues ? ' od-items--fin' : ''}${showFinanceValues && _showFinanceInfo ? ' od-items--hpp' : ''}`;
             // ── Item rows ──
             const itemRows = _ojItems.map((it) => {
               const itDim = !!(it.panjang && it.lebar);
-              const grid = _hasDim ? _dimGrid : _plainGrid;
               if (it.id === _editItemId && !lockOrdItems) {
                 const saveSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg>`;
-                return `<div class="od-item-row" style="grid-template-columns:${_hasDim ? _dimGrid : _plainGrid}">
-                  <span style="display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden">
+                return `<div class="${itemRowCls} od-item-row--edit">
+                  <span class="od-it-nama" style="display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden">
                     <span style="font-size:12px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;flex:1">${esc(it.nama)}<span style="font-size:10px;color:var(--text3);margin-left:5px;text-transform:capitalize">${it.tipe}</span></span>
                     <button class="btn-icon" style="flex-shrink:0;width:18px;height:18px;color:var(--text3);font-size:15px;line-height:1" onclick="cancelEditOrdItem()" title="Batal">×</button>
                   </span>
-                  ${_hasDim ? (itDim ? `<input type="number" id="ei-p-${it.id}" value="${it.panjang || ''}" min="0" step="any" class="inp" style="padding:3px 4px;font-size:11px;text-align:center;width:100%;box-sizing:border-box"><input type="number" id="ei-l-${it.id}" value="${it.lebar || ''}" min="0" step="any" class="inp" style="padding:3px 4px;font-size:11px;text-align:center;width:100%;box-sizing:border-box">` : `<span class="u-t11 u-text3 u-tc">—</span><span class="u-t11 u-text3 u-tc">—</span>`) : ''}
-                  <input type="number" id="ei-qty-${it.id}" value="${itDim ? (it.jumlah || 1) : it.qty}" min="0.01" step="any" class="inp" style="padding:3px 4px;font-size:12px;text-align:center;width:100%;box-sizing:border-box">
-                  <span style="font-size:10px;color:var(--text3);text-align:center;align-self:center">${esc(itDim ? 'pcs' : (it.satuan || (it.tipe === 'material' ? (M.find(m => String(m.id) === String(it.ref_id))?.u || 'pcs') : 'pcs')))}</span>
-                  ${showFinanceValues ? `<input type="number" id="ei-harga-${it.id}" value="${it.harga_satuan}" min="0" step="1" class="inp" style="padding:3px 4px;font-size:12px;text-align:right;width:100%;box-sizing:border-box">` : ''}
-                  ${showFinanceValues && _showFinanceInfo ? `<span style="text-align:right;font-size:11px;color:var(--text3);align-self:center">${it.hpp ? idr(computeItemHppAmt(it)) : '—'}</span>` : ''}
-                  <button class="btn btn-sm btn-acc" style="padding:0;width:24px;height:24px;display:flex;align-items:center;justify-content:center;margin:auto;min-height:24px" onclick="saveEditOrdItem('${it.id}')" title="Simpan">${saveSvg}</button>
+                  ${_hasDim ? (itDim ? `<input type="number" id="ei-p-${it.id}" value="${it.panjang || ''}" min="0" step="any" class="inp od-it-inp od-it-inp--kecil" aria-label="Panjang"><input type="number" id="ei-l-${it.id}" value="${it.lebar || ''}" min="0" step="any" class="inp od-it-inp od-it-inp--kecil" aria-label="Lebar">` : `<span class="u-t11 u-text3 u-tc od-it-angka od-it-p is-kosong">—</span><span class="u-t11 u-text3 u-tc od-it-angka od-it-l is-kosong">—</span>`) : ''}
+                  <input type="number" id="ei-qty-${it.id}" value="${itDim ? (it.jumlah || 1) : it.qty}" min="0.01" step="any" class="inp od-it-inp" aria-label="Jumlah">
+                  <span class="od-it-angka od-it-unit" style="font-size:10px;color:var(--text3);text-align:center;align-self:center">${esc(itDim ? 'pcs' : (it.satuan || (it.tipe === 'material' ? (M.find(m => String(m.id) === String(it.ref_id))?.u || 'pcs') : 'pcs')))}</span>
+                  ${showFinanceValues ? `<input type="number" id="ei-harga-${it.id}" value="${it.harga_satuan}" min="0" step="1" class="inp od-it-inp od-it-inp--kanan" aria-label="Harga satuan">` : ''}
+                  ${showFinanceValues && _showFinanceInfo ? `<span class="od-it-angka od-it-hpp" style="text-align:right;font-size:11px;color:var(--text3);align-self:center">${it.hpp ? idr(computeItemHppAmt(it)) : '—'}</span>` : ''}
+                  <button class="btn btn-sm btn-acc od-it-aksi" style="padding:0;width:24px;height:24px;display:flex;align-items:center;justify-content:center;margin:auto;min-height:24px" onclick="saveEditOrdItem('${it.id}')" title="Simpan">${saveSvg}</button>
                 </div>`;
               }
               const hppAmt = computeItemHppAmt(it);
@@ -550,14 +550,15 @@
               const _jasaBadge = _isJasa
                 ? `<span style="font-size:10px;background:${_jasaSvcType === 'vendor' ? 'rgba(59,130,246,.15)' : 'rgba(16,185,129,.12)'};color:${_jasaSvcType === 'vendor' ? 'var(--info)' : 'var(--success)'};padding:1px 5px;border-radius:3px;margin-left:4px;font-weight:600">${_jasaSvcType === 'vendor' ? 'Jasa Vendor' : 'Jasa In-House'}</span>`
                 : '';
-              return `<div class="od-item-row" style="grid-template-columns:${grid}">
-                <span style="overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-width:0" title="${esc(it.nama)}">${esc(it.nama)}<span style="font-size:10px;color:var(--text3);margin-left:5px;text-transform:capitalize">${it.tipe}</span>${_jasaBadge}</span>
-                ${_hasDim ? `<span class="u-tc u-t11">${itDim ? it.panjang : '—'}</span><span class="u-tc u-t11">${itDim ? it.lebar : '—'}</span>` : ''}
-                <span class="u-tc">${qtyVal}</span>
-                <span class="u-tc u-t10 u-text3">${esc(unitVal)}</span>
-                ${showFinanceValues ? `<span class="u-tr u-fw600">${idr(it.qty * it.harga_satuan)}</span>` : ''}
-                ${showFinanceValues && _showFinanceInfo ? `<span class="u-tr u-t11 u-text3">${hppAmt > 0 ? idr(hppAmt) : '—'}${margin !== null ? `<span style="font-size:10px;margin-left:4px;color:var(--success-bright)">${margin}%</span>` : ''}</span>` : ''}
-                <button class="dot-btn" style="width:24px;height:24px;display:${lockOrdItems ? 'none' : 'block'}" onclick="ctxOrdItem(event,'${it.id}')">${dotS}</button>
+              const kosong = itDim ? '' : ' is-kosong';
+              return `<div class="${itemRowCls}">
+                <span class="od-it-nama" style="overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-width:0" title="${esc(it.nama)}">${esc(it.nama)}<span style="font-size:10px;color:var(--text3);margin-left:5px;text-transform:capitalize">${it.tipe}</span>${_jasaBadge}</span>
+                ${_hasDim ? `<span class="u-tc u-t11 od-it-angka od-it-p${kosong}">${itDim ? it.panjang : '—'}</span><span class="u-tc u-t11 od-it-angka od-it-l${kosong}">${itDim ? it.lebar : '—'}</span>` : ''}
+                <span class="u-tc od-it-angka od-it-qty">${qtyVal}</span>
+                <span class="u-tc u-t10 u-text3 od-it-angka od-it-unit">${esc(unitVal)}</span>
+                ${showFinanceValues ? `<span class="u-tr u-fw600 od-it-angka od-it-sub">${idr(it.qty * it.harga_satuan)}</span>` : ''}
+                ${showFinanceValues && _showFinanceInfo ? `<span class="u-tr u-t11 u-text3 od-it-angka od-it-hpp">${hppAmt > 0 ? idr(hppAmt) : '—'}${margin !== null ? `<span style="font-size:10px;margin-left:4px;color:var(--success-bright)">${margin}%</span>` : ''}</span>` : ''}
+                <button class="dot-btn od-it-aksi" style="width:24px;height:24px;display:${lockOrdItems ? 'none' : 'block'}" onclick="ctxOrdItem(event,'${it.id}')" aria-label="Menu item">${dotS}</button>
               </div>`;
             }).join('');
             // ── Pay rows ──
@@ -583,7 +584,7 @@
               : `<div class="od-sum-row u-text3"><span>DPP</span><span>${idr(dpp)}</span></div>${taxPpn ? `<div class="od-sum-row"><span class="u-text2">PPN ${ppnRate*100}%</span><span style="color:var(--info)">+${idr(ppnAmount)}</span></div>` : ''}${taxPph ? `<div class="od-sum-row"><span class="u-text2">PPh 23 2%</span><span style="color:var(--danger-soft)">-${idr(pphAmount)}</span></div>` : ''}`;
             const summaryRowsHtml = `
               <div class="od-sum-row"><span>Subtotal</span><span>${idr(sub)}</span></div>
-              ${canEditCommercial ? `<div class="od-sum-row"><span style="display:flex;align-items:center;gap:5px;color:var(--text2)">Diskon<span style="display:inline-flex;border:1px solid var(--border2);border-radius:4px;overflow:hidden"><button onclick="ordDiscMode('pct')" style="background:${discMode==='pct'?'var(--accent)':'var(--card2)'};color:${discMode==='pct'?'#fff':'var(--text3)'};border:none;padding:2px 7px;font-size:10px;font-weight:700;cursor:pointer;font-family:var(--font)">%</button><button onclick="ordDiscMode('flat')" style="background:${discMode==='flat'?'var(--accent)':'var(--card2)'};color:${discMode==='flat'?'#fff':'var(--text3)'};border:none;padding:2px 7px;font-size:10px;font-weight:700;cursor:pointer;font-family:var(--font)">Rp</button></span><input id="ord-disc-input" type="number" min="0" ${discMode==='pct'?'max="100" ':''}step="any" value="${discMode==='flat'?(discFlat||''):(discPct||'')}" class="spn" style="width:${discMode==='flat'?'80':'44'}px;padding:2px 5px;font-size:11px;text-align:right;border:1px solid var(--border2);border-radius:4px;background:var(--card2);color:var(--text);font-family:var(--font)">${discMode==='pct'?'%':''}</span><span style="color:var(--danger-soft)">${discNom > 0 ? '-' + idr(discNom) : '—'}</span></div>` : discNom > 0 ? `<div class="od-sum-row"><span class="u-text2">Diskon ${discMode==='flat'?idr(discFlat):'('+discPct+'%)'}</span><span style="color:var(--danger-soft)">-${idr(discNom)}</span></div>` : ''}
+              ${canEditCommercial ? `<div class="od-sum-row"><span style="display:flex;align-items:center;gap:5px;color:var(--text2)">Diskon<span style="display:inline-flex;border:1px solid var(--border2);border-radius:4px;overflow:hidden"><button onclick="ordDiscMode('pct')" style="background:${discMode==='pct'?'var(--accent)':'var(--card2)'};color:${discMode==='pct'?'#fff':'var(--text3)'};border:none;padding:2px 7px;font-size:10px;font-weight:700;cursor:pointer;font-family:var(--font)">%</button><button onclick="ordDiscMode('flat')" style="background:${discMode==='flat'?'var(--accent)':'var(--card2)'};color:${discMode==='flat'?'#fff':'var(--text3)'};border:none;padding:2px 7px;font-size:10px;font-weight:700;cursor:pointer;font-family:var(--font)">Rp</button></span><input id="ord-disc-input" type="number" min="0" ${discMode==='pct'?'max="100" ':''}step="any" value="${discMode==='flat'?(discFlat||''):(discPct||'')}" class="spn od-disc-inp" style="width:${discMode==='flat'?'80':'44'}px">${discMode==='pct'?'%':''}</span><span style="color:var(--danger-soft)">${discNom > 0 ? '-' + idr(discNom) : '—'}</span></div>` : discNom > 0 ? `<div class="od-sum-row"><span class="u-text2">Diskon ${discMode==='flat'?idr(discFlat):'('+discPct+'%)'}</span><span style="color:var(--danger-soft)">-${idr(discNom)}</span></div>` : ''}
               ${taxRowsHtml}
               <div class="od-sum-row" style="font-weight:700;font-size:14px;border-top:1px solid var(--border);padding-top:6px;margin-top:4px"><span>Total</span><span>${idr(total)}</span></div>
               <div class="od-sum-row" style="margin-top:8px"><span class="u-text3">Terbayar</span><span style="color:var(--success-bright)">${idr(paid)}</span></div>
@@ -672,7 +673,7 @@
                   </div>`).join('')
               : `<div class="od-check-empty">Belum ada checklist item</div>`;
             const checklistFormHtml = canEditChecklist
-              ? `<div class="od-check-add"><input class="inp" id="ck-new-input" placeholder="Tambah checklist..." style="margin:0;flex:1;font-size:12px;padding:6px 10px" onkeydown="if(event.key==='Enter'){addChecklistItem('${o.id}');event.preventDefault()}"><button class="btn btn-sm btn-ghost" onclick="addChecklistItem('${o.id}')" style="width:32px;padding:0;display:flex;align-items:center;justify-content:center;flex-shrink:0" title="Tambah"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button></div>`
+              ? `<div class="od-check-add"><input class="inp od-ck-inp" id="ck-new-input" placeholder="Tambah checklist..." onkeydown="if(event.key==='Enter'){addChecklistItem('${o.id}');event.preventDefault()}"><button class="btn btn-sm btn-ghost" onclick="addChecklistItem('${o.id}')" style="width:32px;padding:0;display:flex;align-items:center;justify-content:center;flex-shrink:0" title="Tambah"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button></div>`
               : '';
             const latestRevisionEntry = [..._ojTimeline].reverse().find(t =>
               t.status_to === 'revision_requested' && t.catatan && String(t.catatan).trim()
@@ -720,10 +721,16 @@
               </div>` : '';
             const leftBtnHtml = _backToPembukuan
               ? `<button id="mo-ord-left-btn" class="btn btn-outline btn-block" onclick="closeOrdModal()">Kembali</button>` : '';
+            // Bilah aksi (petunjuk + tombol status) dibungkus sendiri: di HP dipaku ke dasar
+            // layar di kedua mode, sedangkan kartu Dokumen tetap di alur gulir. Dari tablet
+            // pembungkusnya display:contents — susunan footer sama persis seperti sebelumnya.
+            const aksiHtml = (actBtnHtml || act2BtnHtml)
+              ? `<div class="od-rail-actions">${hintHtml}${actBtnHtml}${act2BtnHtml}</div>`
+              : hintHtml;
             const _hasFooterContent = !!(actBtnHtml || act2BtnHtml || docActionsHtml || leftBtnHtml);
             const railFooterHtml = _hasFooterContent ? `
               <div class="od-rail-footer od-rail-card">
-                ${hintHtml}${actBtnHtml}${act2BtnHtml}${docActionsHtml}${leftBtnHtml}
+                ${aksiHtml}${docActionsHtml}${leftBtnHtml}
               </div>` : '<div class="od-rail-footer"></div>';
             const createdTxt = new Date(o.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
             const deadlineTime = String(o.deadline_time || '').slice(0, 5);
@@ -890,7 +897,7 @@
                   </div>
                   <div id="oi-satuan-wrap" style="display:none;gap:6px;align-items:center;margin-bottom:6px">
                     <span style="font-size:11px;color:var(--text3);flex-shrink:0;min-width:44px">Satuan:</span>
-                    <select id="oi-satuan" class="inp" style="font-size:12px;padding:5px 8px;flex:1;cursor:pointer" onchange="oiSatuanChange(this)"></select>
+                    <select id="oi-satuan" class="inp od-oi-satuan" onchange="oiSatuanChange(this)"></select>
                     <span class="u-t10 u-text3 u-nowrap" id="oi-harga-per-sat"></span>
                   </div>
                   <div id="oi-dimension-wrap" style="display:none;gap:6px;align-items:center;margin-bottom:6px">
@@ -904,7 +911,7 @@
                   </div>
                 </div>` : ''}
                 ${_ojItems.length
-                  ? `<div class="od-item-row" style="grid-template-columns:${_hasDim ? _dimGrid : _plainGrid};font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.3px;border-bottom:1px solid var(--border)"><span>Nama</span>${_hasDim ? '<span class="u-tc">P</span><span class="u-tc">L</span>' : ''}<span class="u-tc">Qty</span><span class="u-tc">Unit</span>${showFinanceValues ? '<span class="u-tr">Subtotal</span>' : ''}${showFinanceValues && _showFinanceInfo ? '<span class="u-tr">HPP</span>' : ''}<span></span></div>${itemRows}`
+                  ? `<div class="${itemRowCls} od-item-head"><span>Nama</span>${_hasDim ? '<span class="u-tc">P</span><span class="u-tc">L</span>' : ''}<span class="u-tc">Qty</span><span class="u-tc">Unit</span>${showFinanceValues ? '<span class="u-tr">Subtotal</span>' : ''}${showFinanceValues && _showFinanceInfo ? '<span class="u-tr">HPP</span>' : ''}<span></span></div>${itemRows}`
                   : `<div style="color:var(--text3);font-size:12px;padding:6px 0">${lockOrdItems ? 'Tidak ada item' : 'Belum ada item — tambah di atas'}</div>`}
               </div>
               ${checklistMainHtml}

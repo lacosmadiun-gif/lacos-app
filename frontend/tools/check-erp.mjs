@@ -15,7 +15,8 @@
 // laba rugi per akun, dan sisi saldo (Prive, Saldo Akun dari saldo akhir), serta Closing Harian
 // (selisih langsung, 409 tanpa kehilangan ketikan, tanggal lalu baca-saja, tautan & bell, izin), serta
 // Finalisasi satu langkah (sheet Selesaikan, penanda Telat/Diam + filter, satu aturan telat di
-// Dashboard/Penjualan, kerugian material dari Kas Keluar).
+// Dashboard/Penjualan, kerugian material dari Kas Keluar), serta tampilan HP layar harian (sheet
+// filter Penjualan, modal order selebar layar dengan bilah aksi, tab kolom Timeline, input 16px).
 // Keluar dengan kode 1 kalau ada FAIL atau error console di luar ALLOWED_ERRORS
 // (erp-harness.mjs). Kerangka, fixture, dan aturan jaringan ada di erp-harness.mjs.
 import fs from 'node:fs';
@@ -999,6 +1000,139 @@ for (const who of ['desain', 'kasir']) {
     await page.locator('#page-closing').evaluate(el => el.classList.contains('on')) && (await text(page, '#clo-pengingat')).includes('16.30') && !(await page.locator('#clo-pengingat .clo-link').count()));
   check('[390] Closing: tanpa scroll samping', (await overflowX(page)) <= 0);
   await shot(page, 'closing-390.png');
+  await ctx.close();
+}
+
+// 16. Tampilan HP layar harian (390, layar sentuh = pointer: coarse). Alur status tidak berubah;
+//     tablet/desktop dibuktikan identik dengan erp-style-dump (LEBAR=1440,820). Lihat CLAUDE.md
+//     "Tampilan HP layar harian".
+{
+  const { ctx, page } = await open({ width: 390, touch: true, label: 'hp-penjualan' });
+  await go(page, 'penjualan', 1800);
+  const st = () => page.evaluate(() => {
+    const kartu = document.querySelector('#ord-list .mcard')?.getBoundingClientRect();
+    const btn = document.getElementById('ord-filter-btn');
+    return {
+      kartuTop: kartu ? kartu.top / innerHeight : 1,
+      dari: document.getElementById('ord-custom-period').getClientRects().length > 0,
+      btn: btn.textContent.trim(), btnH: btn.getBoundingClientRect().height,
+      diSheet: document.querySelectorAll('#ord-filter-isi .ord-filter-set').length,
+      tab: document.querySelector('#ord-tabs .ord-tab').getBoundingClientRect().height,
+    };
+  });
+  let s0 = await st();
+  check('[HP] Penjualan: kartu order pertama mulai < 45% tinggi layar', s0.kartuTop < 0.45, s0.kartuTop.toFixed(2));
+  check('[HP] Penjualan: DARI/SAMPAI tersembunyi, filter pindah ke sheet, tombol "Filter" ≥ 40px', !s0.dari && s0.diSheet === 2 && s0.btn === 'Filter' && s0.btnH >= 40 && s0.tab >= 40, JSON.stringify(s0));
+  check('[HP] Penjualan: tanpa scroll samping', (await overflowX(page)) <= 0);
+  await shot(page, 'hp-penjualan-390.png');
+  await page.locator('#ord-filter-btn').click(); await page.waitForTimeout(500);
+  check('[HP] Filter: sheet terbuka', await page.locator('#mo-ord-filter').evaluate(el => el.classList.contains('on')));
+  const muat = []; // log harness hanya mencatat path; query diambil langsung dari request
+  page.on('request', r => { if (/\/orders\?/.test(r.url())) muat.push(r.url()); });
+  await page.locator('#ord-period-chips .ord-fchip', { hasText: 'Pilih Tanggal' }).click(); await page.waitForTimeout(400);
+  await page.locator('#ord-tipe-chips .ord-fchip', { hasText: 'Direct' }).click(); await page.waitForTimeout(800);
+  s0 = await st();
+  check('[HP] sheet: "Pilih Tanggal" memunculkan DARI/SAMPAI, tipe Direct → "Filter (2)" + GET tipe=direct',
+    s0.dari && s0.btn === 'Filter (2)' && muat.some(u => u.includes('tipe=direct')), JSON.stringify(s0) + ' ' + muat.join(','));
+  await page.locator('#ord-period-from-trigger').click(); await page.waitForTimeout(400);
+  const dp = await page.evaluate(() => {
+    const cal = document.getElementById('dp-cal'), r = cal.getBoundingClientRect();
+    return { buka: cal.classList.contains('dp-open'), atas: cal.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) };
+  });
+  check('[HP] sheet: pemilih tanggal terbuka di atas sheet', dp.buka && dp.atas, JSON.stringify(dp));
+  await page.evaluate(() => _dpClose()); await page.waitForTimeout(200);
+  await shot(page, 'hp-filter-sheet-390.png');
+  await page.evaluate(() => history.back()); await page.waitForTimeout(500);
+  check('[HP] tombol kembali menutup sheet filter', !(await page.locator('#mo-ord-filter').evaluate(el => el.classList.contains('on'))));
+  await page.setViewportSize({ width: 1024, height: 900 }); await page.waitForTimeout(500);
+  const bar = await page.evaluate(() => ({
+    diBar: [...document.querySelectorAll('.ord-filter-set')].every(x => x.parentElement.classList.contains('ord-filter-bar')),
+    btn: getComputedStyle(document.getElementById('ord-filter-btn')).display,
+  }));
+  check('[HP→1024] filter kembali ke bar, tombol Filter tersembunyi', bar.diBar && bar.btn === 'none', JSON.stringify(bar));
+  await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(500);
+  check('[1024→HP] filter pindah lagi ke sheet', (await st()).diSheet === 2);
+
+  // Modal order mode Penjualan: sheet selebar layar, bilah aksi terlihat tanpa gulir,
+  // nama item tidak terpotong, input 16px (Safari iPhone tidak memperbesar layar).
+  const modal = () => page.evaluate(() => {
+    const m = document.querySelector('#mo-ord .modal').getBoundingClientRect();
+    const act = document.getElementById('mo-ord-act'), a = act?.getBoundingClientRect();
+    const terlihat = !!a && a.top >= 0 && a.bottom <= innerHeight && act.contains(document.elementFromPoint(a.left + a.width / 2, a.top + a.height / 2));
+    const nama = [...document.querySelectorAll('#mo-ord .od-item-row:not(.od-item-head) .od-it-nama')].map(e => Math.round(e.getBoundingClientRect().width));
+    const kecil = [...document.querySelectorAll('#mo-ord input, #mo-ord select, #mo-ord textarea')]
+      .filter(e => e.getClientRects().length && !['hidden', 'file', 'checkbox', 'radio'].includes(e.type) && parseFloat(getComputedStyle(e).fontSize) < 16).map(e => e.id || e.className);
+    return { kiri: m.left, lebar: m.width, terlihat, nama, kecil };
+  });
+  await page.evaluate(i => openOrd(i), id(901)); await page.waitForTimeout(1500);
+  let m = await modal();
+  check('[HP] modal order: sheet 390px, tombol status terlihat tanpa gulir', m.kiri === 0 && m.lebar === 390 && m.terlihat, JSON.stringify(m));
+  check('[HP] modal order: nama item (berdimensi) tidak terpotong', m.nama.length === 2 && m.nama.every(w => w > 150), JSON.stringify(m.nama));
+  check('[HP] modal order: input 16px (tanpa zoom iPhone)', m.kecil.length === 0, m.kecil.join(','));
+  await page.evaluate(() => toggleFinanceInfo()); await page.waitForTimeout(400);
+  await page.evaluate(i => startEditOrdItem(i), id(1901)); await page.waitForTimeout(400);
+  m = await modal();
+  check('[HP] modal order: dengan HPP & baris diedit tetap tidak terpotong, input 16px', m.nama.every(w => w > 150) && m.kecil.length === 0 && m.terlihat, JSON.stringify(m));
+  await shot(page, 'hp-order-edit-390.png');
+  await page.evaluate(() => { cancelEditOrdItem(); toggleFinanceInfo(); });
+  const ujung = await page.evaluate(async () => {
+    const s = document.querySelector('#mo-ord .od-split'); s.scrollTop = s.scrollHeight;
+    await new Promise(r => setTimeout(r, 300));
+    const isi = [...document.querySelectorAll('#mo-ord-rail > *')].filter(e => e.getClientRects().length).pop().getBoundingClientRect();
+    const bar = document.querySelector('#mo-ord .od-rail-actions').getBoundingClientRect();
+    return { isiBawah: Math.round(isi.bottom), barAtas: Math.round(bar.top) };
+  });
+  check('[HP] modal order: ujung gulir tidak tertutup bilah aksi', ujung.isiBawah <= ujung.barAtas, JSON.stringify(ujung));
+  await page.evaluate(() => cModal('mo-ord')); await page.waitForTimeout(400);
+  await ctx.close();
+}
+// Timeline HP: tab kolom (bawaan per peran, diingat), satu kolom selebar layar, tombol ≥ 40px,
+// garis hari ini di Kalender tepat di kolom hari ini.
+{
+  const { ctx, page } = await open({ width: 390, touch: true, user: USERS.cs, label: 'hp-timeline' });
+  await go(page, 'timeline', 1800);
+  const tl = () => page.evaluate(() => ({
+    tab: [...document.querySelectorAll('#tl-col-tabs .tl-col-tab')].filter(b => b.getAttribute('aria-selected') === 'true').map(b => b.dataset.kolom).join(),
+    tabH: Math.min(...[...document.querySelectorAll('#tl-col-tabs .tl-col-tab')].map(b => b.getBoundingClientRect().height)),
+    kolom: [...document.querySelectorAll('#kanban-board > .kanban-col')].filter(c => c.getClientRects().length).map(c => c.dataset.kolom).join(),
+    lebar: Math.round([...document.querySelectorAll('#kanban-board > .kanban-col')].find(c => c.getClientRects().length)?.getBoundingClientRect().width || 0),
+    qbtn: Math.min(...[...document.querySelectorAll('#kanban-board .kcard-qbtn')].filter(b => b.getClientRects().length).map(b => b.getBoundingClientRect().height)),
+  }));
+  let t = await tl();
+  check('[HP] Timeline CS: tab bawaan Finalisasi, satu kolom selebar layar', t.tab === 'serah' && t.kolom === 'serah' && t.lebar >= 340 && t.tabH >= 40, JSON.stringify(t));
+  check('[HP] Timeline: tombol cepat kartu ≥ 40px', t.qbtn >= 40, String(t.qbtn));
+  check('[HP] Timeline: tanpa scroll samping', (await overflowX(page)) <= 0);
+  await shot(page, 'hp-timeline-390.png');
+  await page.locator('#tl-col-tabs .tl-col-tab[data-kolom="produksi"]').click(); await page.waitForTimeout(400);
+  t = await tl();
+  check('[HP] tab Produksi: kolom Produksi saja', t.tab === 'produksi' && t.kolom === 'produksi', JSON.stringify(t));
+  await page.reload(); await page.waitForSelector('#app-loader.hide', { state: 'attached', timeout: 20000 });
+  await go(page, 'timeline', 1800);
+  check('[HP] pilihan tab diingat sesudah muat ulang', (await tl()).tab === 'produksi');
+  await page.evaluate(() => setTlView('calendar')); await page.waitForTimeout(800);
+  const cal = await page.evaluate(() => {
+    const d = document.querySelector('.tl-cal-day.today').getBoundingClientRect(), g = document.querySelector('.tl-cal-today-line').getBoundingClientRect();
+    return { selisih: Math.abs((d.left + d.width / 2) - (g.left + g.width / 2)), tab: getComputedStyle(document.getElementById('tl-col-tabs')).display };
+  });
+  check('[HP] Kalender: garis hari ini di tengah kolom hari ini, tab kolom tersembunyi', cal.selisih <= 2 && cal.tab === 'none', JSON.stringify(cal));
+  await ctx.close();
+}
+// roleCategory = roles.kind dari JWT (USERS.staf di harness tidak membawanya)
+for (const [who, user, harap] of [['desain', USERS.desain, 'desain'], ['produksi', { ...USERS.staf, roleCategory: 'production' }, 'produksi']]) {
+  const { ctx, page } = await open({ width: 390, touch: true, user, label: `hp-timeline-${who}` });
+  await go(page, 'timeline', 1800);
+  const tab = await page.evaluate(() => document.querySelector('#tl-col-tabs .tl-col-tab[aria-selected="true"]')?.dataset.kolom);
+  check(`[HP] Timeline ${who}: tab bawaan ${harap}`, tab === harap, String(tab));
+  await ctx.close();
+}
+{
+  const { ctx, page } = await open({ width: 1440, label: 'timeline-1440-tab' });
+  await go(page, 'timeline', 1500);
+  const d = await page.evaluate(() => ({
+    tab: getComputedStyle(document.getElementById('tl-col-tabs')).display,
+    kolom: [...document.querySelectorAll('#kanban-board > .kanban-col')].filter(c => c.getClientRects().length).length,
+  }));
+  check('[1440] Timeline: tab kolom tersembunyi, keempat kolom tampil', d.tab === 'none' && d.kolom === 4, JSON.stringify(d));
   await ctx.close();
 }
 

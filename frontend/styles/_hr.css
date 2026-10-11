@@ -496,6 +496,14 @@
   transition: border-color var(--dur-150);
 }
 
+/* Layar sentuh: 16px seperti aturan `pointer: coarse` di _core.css. Aturan di atas
+   (0,2,1, dimuat sesudah _core.css) mengalahkannya, sehingga Safari iPhone memperbesar
+   layar tiap kali select di modal/form HR disentuh. */
+@media (pointer: coarse) {
+  .hr-form select.inp,
+  .modal select.inp { font-size: 16px; }
+}
+
 .hr-form select.inp:disabled,
 .hr-form select.inp[disabled] {
   opacity: 0.6;

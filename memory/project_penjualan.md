@@ -73,3 +73,10 @@ dicetak fisik (**Dot Matrix**) saat pengambilan. Keduanya dari pratinjau Nota (`
 - Badge OVERDUE/LEWAT memakai `AppWorkflow.isOrderOverdue`; daftar tidak lagi mengganti `_ordOverdueSet`
   (milik Dashboard) dengan isi satu halaman.
 
+
+## Tampilan HP (2026-10-11)
+
+- Filter (periode/tanggal/tipe/urutan) dibungkus `.ord-filter-set`; di HP node-nya dipindah ke sheet
+  `#mo-ord-filter` (`_ordFilterTempatkan`, matchMedia), tombol "Filter (n)". Ringkasan satu strip.
+- Modal order HP: `.od-rail-actions` dipaku di dasar (kedua mode), baris item `.od-items--*`/`.od-it-*`,
+  tanpa font-size inline di input (zoom iPhone).
