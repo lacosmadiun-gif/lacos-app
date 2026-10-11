@@ -3892,6 +3892,10 @@
             flex-shrink: 0;
           }
           .ord-filter-group { display: flex; align-items: center; gap: var(--space-4); flex-shrink: 0; }
+          /* display:flex di atas mengalahkan [hidden] bawaan browser: DARI/SAMPAI
+             (#ord-custom-period, disembunyikan setOrdPeriod kecuali "Pilih Tanggal")
+             dulu selalu tampil di semua lebar. */
+          .ord-filter-group[hidden] { display: none; }
           .ord-filter-sep { width: 1px; height: 16px; background: var(--border2); margin: 0 6px; flex-shrink: 0; }
           .ord-fchip {
             font-size: var(--fs-11);
