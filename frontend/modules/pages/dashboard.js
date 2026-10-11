@@ -69,12 +69,8 @@
 
           function dashOverdueCount(orders = ORDERS) {
             if (typeof _ordOverdueSet !== 'undefined' && orders === ORDERS) return _ordOverdueSet.size;
-            const today = new Date(); today.setHours(0,0,0,0);
-            return orders.filter(o => {
-              if (!o.deadline || ['cancelled','done'].includes(o.status)) return false;
-              const d = new Date(o.deadline); d.setHours(0,0,0,0);
-              return d < today;
-            }).length;
+            const now = new Date();
+            return orders.filter(o => window.AppWorkflow.isOrderOverdue(o, now)).length;
           }
 
           function dashLowStockMaterials() {

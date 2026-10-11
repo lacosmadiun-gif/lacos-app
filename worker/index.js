@@ -36,6 +36,7 @@ import { handleCrmKirimiWebhook } from './modules/crm/kirimi-webhook.js';
 import { runCrmReminders } from './modules/crm/reminders.js';
 import { createSubscriptionsHandler, runSubscriptionReminders } from './modules/subscriptions-handler.js';
 import { createClosingHarianHandler, runClosingReminders } from './modules/closing-harian-handler.js';
+import { createStokMutasiHandler } from './modules/stok-mutasi-handler.js';
 
 /**
  * Database App — Cloudflare Worker v2
@@ -449,6 +450,7 @@ const handleTools       = createToolsHandler({ sbFetch, ok, err, respond, hasPer
 const handleStockCounts = createStockCountHandler({ sbFetch, ok, err, respond, hasPermission });
 const { handleSubscriptions, handleSubscriptionCharges } = createSubscriptionsHandler({ sbFetch, ok, err, respond, hasPermission });
 const handleClosingHarian = createClosingHarianHandler({ sbFetch, ok, err, respond });
+const handleStokMutasi = createStokMutasiHandler({ sbFetch, ok, err, respond });
 
 async function sbSignIn(env, email, password) {
   const url = `${env.SUPABASE_URL}/auth/v1/token?grant_type=password`;
@@ -1933,49 +1935,6 @@ async function handleLeads(request, env, origin, id) {
 // ─────────────────────────────────────────────────────────────────────────────
 // STOK MUTASI
 // ─────────────────────────────────────────────────────────────────────────────
-async function handleStokMutasi(request, env, origin) {
-  const url    = new URL(request.url);
-  const matId  = url.searchParams.get('material_id');
-  const method = request.method;
-
-  if (method === 'GET') {
-    let q = '/stok_mutasi?order=created_at.desc&limit=100';
-    if (matId) q = `/stok_mutasi?material_id=eq.${matId}&order=created_at.desc&limit=100`;
-    const { ok: o, data } = await sbFetch(env, q);
-    if (!o) return err('Gagal ambil mutasi', 500, origin);
-    return ok(data, origin);
-  }
-
-  if (method === 'POST') {
-    const body = await request.json();
-    const { material_id, qty_delta, keterangan, tipe = 'opname' } = body;
-    if (!material_id || qty_delta === undefined) return err('material_id dan qty_delta wajib', 400, origin);
-
-    const { data: matD } = await sbFetch(env, `/materials?id=eq.${material_id}&select=stok_qty,nama`);
-    const mat = Array.isArray(matD) ? matD[0] : null;
-    if (!mat) return err('Material tidak ditemukan', 404, origin);
-
-    const newStok = (Number(mat.stok_qty) || 0) + Number(qty_delta);
-    if (newStok < 0) {
-      return err(`Stok ${mat.nama || 'material'} tidak cukup`, 422, origin);
-    }
-    const nowIso = new Date().toISOString();
-    const patchRes = await sbFetch(env, `/materials?id=eq.${material_id}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ stok_qty: newStok, updated_at: nowIso }),
-    });
-    if (!patchRes.ok) return err('Gagal update stok', 500, origin);
-    const mutRes = await sbFetch(env, '/stok_mutasi', {
-      method: 'POST',
-      body: JSON.stringify({ material_id, tipe, qty_delta: Number(qty_delta), keterangan, stok_qty_baru: newStok }),
-    });
-    if (!mutRes.ok) return err('Gagal catat mutasi', 500, origin);
-    const saved = Array.isArray(mutRes.data) ? mutRes.data[0] : mutRes.data;
-    return respond({ ...saved, stok_qty_baru: newStok }, 201, origin);
-  }
-
-  return err('Method tidak diizinkan', 405, origin);
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ORDERS

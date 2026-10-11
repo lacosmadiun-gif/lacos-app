@@ -20,9 +20,9 @@
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./assets/app.css?v=20261010-closing-harian">
-  <script src="./modules/order-workflow.js?v=20261010-closing-harian"></script>
-  <script src="./modules/core/app-state.js?v=20261010-closing-harian"></script>
+  <link rel="stylesheet" href="./assets/app.css?v=20261011-finalisasi">
+  <script src="./modules/order-workflow.js?v=20261011-finalisasi"></script>
+  <script src="./modules/core/app-state.js?v=20261011-finalisasi"></script>
 </head>
 
 <body>
@@ -619,6 +619,7 @@
             <div>
               <div class="ptitle">Timeline</div>
               <div class="psub" id="timeline-sub">Antrian pekerjaan</div>
+              <div class="tl-penanda" id="tl-penanda"></div>
             </div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
               <div class="od-segctl" id="tl-view-seg">
@@ -3969,6 +3970,23 @@
           </div>
         </div>
 
+        <!-- Sheet Selesaikan (tahap Finalisasi) — orders-finalisasi.js. SENGAJA sesudah
+             #mo-ord: tombol kembali HP menutup .overlay.on terakhir di DOM. -->
+        <div class="overlay fin-overlay" id="mo-finalisasi">
+          <div class="modal fin-sheet" role="dialog" aria-modal="true" aria-labelledby="fin-judul">
+            <div class="mhd">
+              <div class="fin-hd">
+                <span class="mtitle" id="fin-judul">Selesaikan order</span>
+                <span class="fin-sub" id="fin-sub"></span>
+              </div>
+              <button class="btn-icon" onclick="tutupFinalisasi()" aria-label="Tutup">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </button>
+            </div>
+            <div class="mbd fin-isi" id="fin-isi"></div>
+          </div>
+        </div>
+
         <div class="dot-menu" id="ctx-menu">
           <div class="dot-menu-item" id="ctx-edit-item" onclick="ctxEdit()">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/></svg>Edit
@@ -4245,8 +4263,8 @@
           </div>
         </div>
 
-        <script src="./modules/module-manifest.js?v=20261010-closing-harian"></script>
-        <script src="./modules/module-loader.js?v=20261010-closing-harian"></script>
+        <script src="./modules/module-manifest.js?v=20261011-finalisasi"></script>
+        <script src="./modules/module-loader.js?v=20261011-finalisasi"></script>
 
 </body>
 

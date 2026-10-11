@@ -13,7 +13,9 @@
 // HR Gaji Manual + Tautkan/pecah), payroll bulanan dibayar tgl 25 (rentang gaji vs absensi,
 // payroll basi), panduan agent Python, serta ekspor Excel buku besar / Mutasi Kas, Komparasi
 // laba rugi per akun, dan sisi saldo (Prive, Saldo Akun dari saldo akhir), serta Closing Harian
-// (selisih langsung, 409 tanpa kehilangan ketikan, tanggal lalu baca-saja, tautan & bell, izin).
+// (selisih langsung, 409 tanpa kehilangan ketikan, tanggal lalu baca-saja, tautan & bell, izin), serta
+// Finalisasi satu langkah (sheet Selesaikan, penanda Telat/Diam + filter, satu aturan telat di
+// Dashboard/Penjualan, kerugian material dari Kas Keluar).
 // Keluar dengan kode 1 kalau ada FAIL atau error console di luar ALLOWED_ERRORS
 // (erp-harness.mjs). Kerangka, fixture, dan aturan jaringan ada di erp-harness.mjs.
 import fs from 'node:fs';
@@ -272,15 +274,140 @@ for (const [who, expect, tanpa] of [
   await go(page, 'timeline', 1200);
   await page.evaluate(async () => { TIMELINE_ORDERS = setState('TIMELINE_ORDERS', (await api('GET', '/orders')).filter(o => !['done', 'cancelled'].includes(o.status))); rTimeline(); });
   await page.waitForTimeout(400);
-  // Kartu mana pun yang langkah berikutnya tidak butuh foto produksi
+  // Kartu mana pun yang langkahnya langsung PUT (bukan sheet Selesaikan) dan tidak butuh foto produksi
   const qOid = await page.evaluate(() => [...document.querySelectorAll('.kcard .kcard-qbtn')]
-    .find(b => !(b.getAttribute('onclick') || '').includes('production_done'))?.closest('.kcard')?.dataset.oid || null);
+    .find(b => { const oc = b.getAttribute('onclick') || ''; return oc.includes('tlQuickAction') && !oc.includes('production_done'); })?.closest('.kcard')?.dataset.oid || null);
   const qbtn = page.locator(`.kcard[data-oid="${qOid}"] .kcard-qbtn`);
   const adaQ = qOid ? await qbtn.count() : 0;
   log.length = 0;
   if (adaQ) { await qbtn.dblclick(); await page.waitForTimeout(1500); }
   const putQ = log.filter(l => l === `PUT /orders/${qOid}`).length;
   check('status kartu Timeline: klik ganda = 1 PUT', adaQ === 1 && putQ === 1, `tombol=${adaQ} PUT=${putQ}`);
+  await ctx.close();
+}
+
+// 8b. Finalisasi satu langkah (CS): kartu "Siap Diserahkan" → sheet Selesaikan → satu PUT
+//     { done, cara_serah }. Penanda Telat / Diam di kartu + chip filter. Jam uji 8 Okt 10.00 WIB.
+{
+  const { ctx, page, log, bodies } = await open({ user: USERS.cs, label: 'finalisasi' });
+  await go(page, 'timeline', 1500);
+  const kartu = n => page.locator(`.kcard[data-oid="${id(n)}"]`);
+  check('Finalisasi: produksi selesai tampil "Siap Diserahkan"', (await text(page, `.kcard[data-oid="${id(908)}"] .kcard-type`)) === 'Siap Diserahkan');
+  const tanda = async n => ({ telat: await kartu(n).locator('.kcard-mark--telat').count(), diam: await text(page, `.kcard[data-oid="${id(n)}"] .kcard-mark--diam`) });
+  const [t908, t909, t911, t912] = [await tanda(908), await tanda(909), await tanda(911), await tanda(912)];
+  check('penanda: lewat tenggat tanggal (908) & jam (911) = Telat', t908.telat === 1 && t911.telat === 1, JSON.stringify({ t908, t911 }));
+  check('penanda: tenggat hari ini tanpa jam (912) belum telat', t912.telat === 0 && !t912.diam, JSON.stringify(t912));
+  check('penanda: 18 hari tanpa pindah status (909) = "Diam 18 hari"', t909.diam === 'Diam 18 hari' && t909.telat === 0, JSON.stringify(t909));
+  const chips = await page.evaluate(() => [...document.querySelectorAll('#tl-penanda .tl-chip')].map(b => b.textContent.replace(/\s+/g, ' ').trim()));
+  check('chip kepala: "Telat 2" & "Diam ≥ 14 hari 1"', JSON.stringify(chips) === JSON.stringify(['Telat 2', 'Diam ≥ 14 hari 1']), JSON.stringify(chips));
+  await page.locator('.tl-chip--telat').click(); await page.waitForTimeout(300);
+  const tersaring = await page.evaluate(() => [...document.querySelectorAll('#kanban-board .kcard')].map(k => k.dataset.oid).sort());
+  check('chip Telat: hanya order telat + aria-pressed', JSON.stringify(tersaring) === JSON.stringify([id(908), id(911)]) && (await page.locator('.tl-chip--telat').getAttribute('aria-pressed')) === 'true', JSON.stringify(tersaring));
+  check('chip Telat: subjudul "2 dari N order aktif"', /^2 dari \d+ order aktif$/.test(await text(page, '#timeline-sub')), await text(page, '#timeline-sub'));
+  await page.locator('.tl-chip--telat').click(); await page.waitForTimeout(300);
+  check('chip Telat ditekan lagi: semua kartu kembali', (await page.locator('#kanban-board .kcard').count()) === 7, String(await page.locator('#kanban-board .kcard').count()));
+  await shot(page, 'timeline-finalisasi-1440.png');
+
+  // Selesaikan dari kartu → sheet, belum ada PUT. Sisa tagihan 908 = 2,5 jt − DP 1 jt.
+  log.length = 0;
+  await kartu(908).locator('.kcard-qbtn').click(); await page.waitForTimeout(700);
+  const isi = await text(page, '#mo-finalisasi');
+  check('Selesaikan: sheet terbuka, tanpa PUT', await page.locator('#mo-finalisasi').evaluate(el => el.classList.contains('on')) && !log.some(l => l.startsWith('PUT ')), log.join(','));
+  check('sheet: sisa tagihan Rp 1.500.000 + Catat pelunasan, pilihan diambil/dipasang/jadwal', isi.includes('Sisa tagihan') && isi.includes('1.500.000') && isi.includes('Catat pelunasan')
+    && isi.includes('Diambil pelanggan') && isi.includes('Sudah dipasang') && isi.includes('Jadwalkan pemasangan'), isi);
+  await shot(page, 'finalisasi-sheet-1440.png');
+  // Catat pelunasan → modal order mode Penjualan, fokus ke nominal
+  await page.locator('#mo-finalisasi .fin-tagihan .btn').click(); await page.waitForTimeout(2500);
+  check('Catat pelunasan: sheet tutup, modal order terbuka dengan form pembayaran & fokus nominal',
+    !(await page.locator('#mo-finalisasi').evaluate(el => el.classList.contains('on'))) && await page.locator('#mo-ord').evaluate(el => el.classList.contains('on'))
+    && (await page.evaluate(() => document.activeElement?.id)) === 'pay-nom', await page.evaluate(() => document.activeElement?.id));
+  // Dari modal: tombol utama "Selesaikan" membuka sheet di atas modal; tombol kembali menutup sheet dulu
+  check('modal: tombol utama "Selesaikan"', (await text(page, '#mo-ord-act')) === 'Selesaikan', await text(page, '#mo-ord-act'));
+  await page.locator('#mo-ord-act').click(); await page.waitForTimeout(500);
+  await page.evaluate(() => history.back()); await page.waitForTimeout(500);
+  check('tombol kembali: sheet tertutup, modal order tetap terbuka',
+    !(await page.locator('#mo-finalisasi').evaluate(el => el.classList.contains('on'))) && await page.locator('#mo-ord').evaluate(el => el.classList.contains('on')));
+  await page.locator('#mo-ord-act').click(); await page.waitForTimeout(500);
+  // Ketukan ganda "Diambil pelanggan" → tepat satu PUT { done, diambil }
+  log.length = 0; bodies.length = 0;
+  await page.locator('#mo-finalisasi .fin-opsi[data-cara="diambil"]').dblclick(); await page.waitForTimeout(1600);
+  const put908 = bodies.filter(b => b.m === 'PUT' && b.p === `/orders/${id(908)}`);
+  check('Diambil (ketukan ganda): tepat 1 PUT {status: done, cara_serah: diambil}', put908.length === 1 && JSON.stringify(put908[0].body) === JSON.stringify({ status: 'done', cara_serah: 'diambil' }), JSON.stringify(put908));
+  check('Diambil: sheet tertutup, toast cara serah, modal tanpa tombol status', !(await page.locator('#mo-finalisasi').evaluate(el => el.classList.contains('on')))
+    && (await text(page, '#toast')).includes('Order selesai — diambil pelanggan') && (await page.locator('#mo-ord-act').count()) === 0, await text(page, '#toast'));
+  await page.evaluate(() => cModal('mo-ord')); await page.waitForTimeout(300);
+  check('Diambil: kartu keluar dari papan', (await kartu(908).count()) === 0);
+
+  // Order direct "menunggu pengambilan" (909) yang ternyata dipasang: jadwalkan → produksi diberi tahu
+  await kartu(909).locator('.kcard-qbtn').click(); await page.waitForTimeout(700);
+  check('sheet order lunas: "Lunas"', (await text(page, '#mo-finalisasi .fin-tagihan')).includes('Lunas'), await text(page, '#mo-finalisasi .fin-tagihan'));
+  await page.locator('#mo-finalisasi .fin-jadwal-buka').click(); await page.waitForTimeout(200);
+  await page.fill('#fin-jadwal-catatan', 'Sabtu 10.00, kontak di lokasi');
+  bodies.length = 0;
+  await page.locator('#fin-jadwal-simpan').click(); await page.waitForTimeout(1500);
+  const put909 = bodies.filter(b => b.m === 'PUT' && b.p === `/orders/${id(909)}`);
+  check('Jadwalkan pemasangan: 1 PUT {installation_scheduled, catatan}', put909.length === 1 && put909[0].body.status === 'installation_scheduled' && put909[0].body.catatan_timeline === 'Sabtu 10.00, kontak di lokasi', JSON.stringify(put909));
+  check('Jadwalkan: kartu tetap di Finalisasi, status "Jadwal Pemasangan", tidak lagi diam', (await text(page, `.kcard[data-oid="${id(909)}"] .kcard-type`)) === 'Jadwal Pemasangan' && (await kartu(909).locator('.kcard-mark--diam').count()) === 0);
+  // Order terjadwal: "Sudah dipasang" jadi pilihan pertama
+  await kartu(910).locator('.kcard-qbtn').click(); await page.waitForTimeout(700);
+  check('sheet order terjadwal pasang: "Sudah dipasang" pilihan pertama, tanpa jadwal ulang', (await page.locator('#mo-finalisasi .fin-opsi').first().getAttribute('data-cara')) === 'dipasang' && (await page.locator('#mo-finalisasi .fin-jadwal-buka').count()) === 0);
+  await page.evaluate(() => tutupFinalisasi()); await page.waitForTimeout(300);
+  await ctx.close();
+}
+// Sheet di HP: menempel di bawah, di dalam layar; tanpa scroll samping
+{
+  const { ctx, page } = await open({ user: USERS.cs, width: 390, label: 'finalisasi-390' });
+  await go(page, 'timeline', 1500);
+  await page.evaluate(i => bukaFinalisasi(i), id(908)); await page.waitForTimeout(800);
+  const box = await page.locator('#mo-finalisasi .fin-sheet').boundingBox();
+  check('[390] sheet Selesaikan di dalam layar & menempel di bawah', !!box && box.x >= 0 && box.x + box.width <= 390 && box.y + box.height <= 844 && box.y + box.height > 844 - 48, JSON.stringify(box));
+  check('[390] sheet: tombol pilihan ≥ 56 px', (await page.locator('#mo-finalisasi .fin-opsi').first().boundingBox())?.height >= 56);
+  check('[390] Timeline + sheet: tanpa scroll samping', (await overflowX(page)) <= 0);
+  await shot(page, 'finalisasi-sheet-390.png');
+  await ctx.close();
+}
+// Satu aturan telat: Dashboard sama sebelum & sesudah membuka Penjualan (dulu diganti isi satu halaman)
+{
+  const { ctx, page } = await open({ label: 'telat-dashboard' });
+  const telat = () => page.evaluate(() => [..._ordOverdueSet].sort());
+  const awal = await telat();
+  check('telat: 904 (draft lewat tenggat), 908, 911 (lewat jam) — 912 tenggat hari ini belum', JSON.stringify(awal) === JSON.stringify([id(904), id(908), id(911)]), JSON.stringify(awal));
+  await go(page, 'penjualan', 1200);
+  await page.evaluate(() => setOrdTab('done')); await page.waitForTimeout(1000);
+  check('telat: Dashboard tidak berubah sesudah membuka tab Selesai di Penjualan', JSON.stringify(await telat()) === JSON.stringify(awal), JSON.stringify(await telat()));
+  await page.evaluate(() => setOrdTab('aktif')); await page.waitForTimeout(1000);
+  const lewat = await page.evaluate(() => [...document.querySelectorAll('#ord-list tbody tr')].filter(r => /OVERDUE/.test(r.textContent)).length);
+  check('telat: badge OVERDUE di Penjualan = 3 order', lewat === 3, String(lewat));
+  await ctx.close();
+}
+// Kerugian material dari Kas Keluar: satu jurnal kas keluar + satu mutasi stok tipe koreksi
+{
+  const { ctx, page, log, bodies } = await open({ label: 'kerugian' });
+  await go(page, 'keuangan', 1200);
+  await page.evaluate(() => openAddOutflow()); await page.waitForTimeout(600);
+  await page.evaluate(() => csPick([...document.getElementById('of-coa').closest('.csel').querySelectorAll('.csel-item')].find(e => e.dataset.val === '5-3004')));
+  await page.fill('#of-nominal', '150000');
+  await page.check('#of-is-kerugian'); await page.waitForTimeout(150);
+  const mat = (FINANCE['/materials'] || [])[0];
+  await page.evaluate(m => csPick([...document.getElementById('of-mat-id').closest('.csel').querySelectorAll('.csel-item')].find(e => e.dataset.val === m)), mat.id);
+  await page.fill('#of-kerugian-qty', '2');
+  await page.fill('#of-keterangan', 'Akrilik pecah saat dipotong');
+  log.length = 0; bodies.length = 0;
+  await page.evaluate(() => saveOutflow()); await page.waitForTimeout(1200);
+  const mut = bodies.filter(b => b.p === '/stok-mutasi');
+  check('kerugian: 1 POST /pembukuan + 1 POST /stok-mutasi', log.filter(l => l === 'POST /pembukuan').length === 1 && mut.length === 1, log.join(','));
+  check('kerugian: mutasi tipe koreksi, −2, keterangan "Kerugian material: …"', mut[0]?.body?.tipe === 'koreksi' && mut[0]?.body?.qty_delta === -2 && mut[0]?.body?.keterangan === 'Kerugian material: Akrilik pecah saat dipotong', JSON.stringify(mut[0]?.body));
+  check('kerugian: modal tertutup, toast stok dikurangi', !(await page.locator('#mo-outflow').evaluate(el => el.classList.contains('on'))) && (await text(page, '#toast')).includes('stok dikurangi'), await text(page, '#toast'));
+  // Stok kurang → ditolak di form sebelum jurnal dibuat
+  await page.evaluate(() => openAddOutflow()); await page.waitForTimeout(600);
+  await page.evaluate(() => csPick([...document.getElementById('of-coa').closest('.csel').querySelectorAll('.csel-item')].find(e => e.dataset.val === '5-3004')));
+  await page.fill('#of-nominal', '150000');
+  await page.check('#of-is-kerugian'); await page.waitForTimeout(150);
+  await page.evaluate(m => csPick([...document.getElementById('of-mat-id').closest('.csel').querySelectorAll('.csel-item')].find(e => e.dataset.val === m)), mat.id);
+  await page.fill('#of-kerugian-qty', '500');
+  log.length = 0;
+  await page.evaluate(() => saveOutflow()); await page.waitForTimeout(800);
+  check('kerugian melebihi stok: ditolak di form, tanpa jurnal', !log.some(l => l === 'POST /pembukuan') && (await text(page, '#toast')).includes('tinggal'), await text(page, '#toast'));
   await ctx.close();
 }
 

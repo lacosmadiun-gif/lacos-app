@@ -21,6 +21,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PW || 'playwright');
+// Aturan status order DARI Worker (satu sumber) — PUT /orders/:id di mock divalidasi persis sama.
+import {
+  aksiStatus, caraSerahBawaan, caraSerahSah, FINALISASI_STATUSES, ORDER_TABS, TIMELINE_ACTIVE_STATUSES, VALID_TRANSITIONS,
+} from '../../worker/modules/workflow.js';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 const ORIGIN = 'https://erp.test';
@@ -66,6 +70,12 @@ function fixtures() {
     order(902, 'LCS-2609-0031', 'done', customers[1], 'direct', '2026-09-03T03:00:00Z'),
     order(903, 'LCS-2607-0012', 'done', customers[2], 'design_prod', '2026-07-10T03:00:00Z'),
     order(906, 'LCS-2608-0020', 'cancelled', customers[1], 'direct', '2026-08-14T03:00:00Z'),
+    // Tahap Finalisasi & penanda Timeline (jam uji: 8 Okt 10.00 WIB)
+    order(908, 'LCS-2610-0052', 'production_done', customers[1], 'design_prod', `${day(1)}T03:00:00Z`, { deadline: day(7) }), // telat, sisa tagihan
+    order(909, 'LCS-2609-0039', 'handover_pending', customers[0], 'direct', '2026-09-15T03:00:00Z'),                      // diam 18 hari
+    order(910, 'LCS-2610-0053', 'installation_scheduled', customers[2], 'design_prod', `${day(3)}T03:00:00Z`, { deadline: day(10) }), // lunas
+    order(911, 'LCS-2610-0054', 'confirmed', customers[1], 'design_prod', `${day(6)}T03:00:00Z`, { deadline: day(8), deadline_time: '09:00:00' }), // telat per jam
+    order(912, 'LCS-2610-0055', 'design_review', customers[2], 'design_prod', `${day(5)}T03:00:00Z`, { deadline: day(8) }), // tenggat hari ini, tanpa jam → belum telat
   ];
   const item = (n, orderId, tipe, nama, qty, harga, satuan, extra = {}) => ({
     id: id(n), order_id: id(orderId), tipe, ref_id: null, nama, qty, harga_satuan: harga, satuan, hpp: Math.round(harga * 0.55),
@@ -81,9 +91,20 @@ function fixtures() {
     item(1908, 902, 'produk', 'Billboard frame 4x2 m', 1, 8450000, 'unit'),
     item(1909, 903, 'produk', 'Neon box logo', 1, 4000000, 'unit'),
     item(1910, 906, 'produk', 'Stiker kaca', 5, 500000, 'm²'),
+    item(1911, 908, 'produk', 'Neon box 1 sisi 80x40', 2, 1250000, 'unit'),
+    item(1912, 909, 'produk', 'Stiker logo cutting', 3, 250000, 'unit'),
+    item(1913, 910, 'produk', 'Huruf timbul stainless', 1, 3200000, 'paket'),
+    item(1914, 911, 'produk', 'Papan nama akrilik', 1, 850000, 'unit'),
+    item(1915, 912, 'produk', 'Neon flex "Buka"', 1, 1100000, 'unit'),
   ];
   const pay = (n, orderId, tipe, nominal, tanggal) => ({ id: id(n), order_id: id(orderId), tipe, nominal, catatan: null, created_at: tanggal, tanggal, inflow_id: null, nomor_seq: 1 });
-  const payments = [pay(2901, 901, 'dp', 3000000, `${day(2)}T03:00:00Z`), pay(2902, 902, 'pelunasan', 8450000, '2026-09-20T03:00:00Z'), pay(2907, 907, 'dp', 2850000, `${day(4)}T03:00:00Z`)];
+  const payments = [pay(2901, 901, 'dp', 3000000, `${day(2)}T03:00:00Z`), pay(2902, 902, 'pelunasan', 8450000, '2026-09-20T03:00:00Z'), pay(2907, 907, 'dp', 2850000, `${day(4)}T03:00:00Z`),
+    pay(2908, 908, 'dp', 1000000, `${day(1)}T04:00:00Z`), pay(2909, 909, 'lunas', 750000, '2026-09-15T04:00:00Z'), pay(2910, 910, 'lunas', 3200000, `${day(3)}T04:00:00Z`)];
+  // Sejak kapan order di status sekarang — GET /timeline-orders `status_sejak` (timeline-handlers.js)
+  const statusSejak = {
+    [id(901)]: `${day(3)}T03:00:00Z`, [id(907)]: `${day(5)}T03:00:00Z`, [id(908)]: `${day(7)}T09:00:00Z`,
+    [id(909)]: '2026-09-20T03:00:00Z', [id(910)]: `${day(6)}T03:00:00Z`, [id(911)]: `${day(7)}T02:00:00Z`, [id(912)]: `${day(8)}T01:00:00Z`,
+  };
   const enrich = o => {
     const sub = items.filter(i => i.order_id === o.id).reduce((s, i) => s + i.qty * i.harga_satuan, 0);
     return { ...o, _total: sub * (1 - (o.diskon || 0) / 100), _paid: payments.filter(p => p.order_id === o.id).reduce((s, p) => s + p.nominal, 0) };
@@ -96,14 +117,14 @@ function fixtures() {
   const loans = [
     { id: id(311), employee_id: id(302), user_id: 'u-staf', total_amount: 1000000, remaining_amount: 750000, monthly_deduction: 250000, status: 'active', notes: 'Kasbon motor', created_at: '2026-10-04T18:30:00Z', journal_entries: { tanggal: '2026-10-03' }, employee_profiles: { id: id(302), nama: 'Dewi Produksi', nik: '3577010101950002', user_id: 'u-staf' } },
   ];
-  return { customers, orders: orders.map(enrich), items, payments, employees, loans };
+  return { customers, orders: orders.map(enrich), items, payments, employees, loans, statusSejak, timeline: [] };
 }
 
 const STATUS_TAB = {
   aktif: s => !['done', 'cancelled'].includes(s), draft: s => s === 'draft', negotiation: s => s === 'negotiation', confirmed: s => s === 'confirmed',
-  design: s => ['design_in_progress', 'design_review', 'revision_requested', 'design_approved'].includes(s),
-  produksi: s => ['ready_for_production', 'in_production', 'production_done'].includes(s),
-  serah: s => ['handover_pending', 'picked_up', 'installation_scheduled', 'installation_done'].includes(s),
+  design: s => ORDER_TABS.design.includes(s),
+  produksi: s => ORDER_TABS.produksi.includes(s),
+  serah: s => ORDER_TABS.serah.includes(s),
   done: s => s === 'done', cancelled: s => s === 'cancelled', all: () => true,
 };
 
@@ -157,6 +178,8 @@ export const USERS = {
   kasir: { userId: 'u-kasir', email: 'kasir@lacos.test', nama: 'Kiki Kasir', role: 'cs', permissions: ['dashboard', 'penjualan:view', 'penjualan:payments'] },
   // Bentuk produksi: role = nama peran (bebas), roleCategory = kind; tanpa izin penjualan
   desain: { userId: 'u-desain', email: 'desi@lacos.test', nama: 'Desi Desain', role: 'Designer', roleCategory: 'design', permissions: ['timeline:view', 'timeline:design_actions', 'timeline:upload_proof'] },
+  // CS: semua klik Finalisasi di produksi dilakukan CS (Agt–Okt 2026)
+  cs: { userId: 'u-cs', email: 'citra@lacos.test', nama: 'Citra CS', role: 'Customer Service', roleCategory: 'cs', permissions: ['dashboard', 'penjualan', 'timeline'] },
 };
 
 export const launch = () => chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
@@ -203,12 +226,18 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs, closing = {}
       const counts = q.get('counts') === '0' ? null : Object.fromEntries(Object.entries(STATUS_TAB).map(([t, f]) => [t, base.filter(o => f(o.status)).length]));
       return json({ data: rows, total: rows.length, page: 1, limit: Number(q.get('limit')) || 25, counts });
     }
+    // Papan Timeline: order aktif + status_sejak, tanpa angka keuangan (timeline-handlers.js)
+    if (p === '/timeline-orders' && m === 'GET') {
+      return json(db.orders.filter(o => TIMELINE_ACTIVE_STATUSES.includes(o.status))
+        .map(({ _total, _paid, ...o }) => ({ ...o, task_count: 0, task_done_count: 0, attachment_count: 0, labels: [], status_sejak: db.statusSejak[o.id] || o.created_at })));
+    }
     const om = p.match(/^\/orders\/([^/]+)(?:\/([a-z-]+))?$/);
     if (om && m === 'GET') {
       const [, oid, sub] = om;
       if (!sub) return json(db.orders.find(o => o.id === oid) || null, db.orders.some(o => o.id === oid) ? 200 : 404);
       if (sub === 'items') return json(db.items.filter(i => i.order_id === oid));
       if (sub === 'payments') return json(db.payments.filter(x => x.order_id === oid));
+      if (sub === 'timeline') return json(db.timeline.filter(t => t.order_id === oid));
       return json([]);
     }
     // Pembayaran & refund: lambat seperti HP supaya uji klik ganda benar-benar menekan
@@ -228,12 +257,38 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs, closing = {}
     if (p === '/finance/closed-periods' && m === 'GET') return json([{ id: 'cp-agt', period_start: '2026-08-01', period_end: '2026-08-31', je_id: null }]);
     // Ganti status order: dibuat lambat seperti koneksi HP yang tersendat, supaya uji klik ganda
     // benar-benar menekan tombol saat request pertama masih berjalan.
+    // Transisi divalidasi dengan aturan Worker (workflow.js): edge sah, cara serah wajib saat
+    // diselesaikan dari "Siap Diserahkan", cara_serah & catatan_timeline tidak ikut tersimpan.
     if (m === 'PUT' && /^\/orders\/[^/]+$/.test(p)) {
       await new Promise(r => setTimeout(r, 600));
       const o = db.orders.find(x => x.id === p.split('/')[2]);
-      let patch = {}; try { patch = JSON.parse(req.postData() || '{}'); } catch { }
-      if (o) Object.assign(o, patch);
-      return json(o || {}, o ? 200 : 404);
+      if (!o) return json({ error: 'Order tidak ditemukan' }, 404);
+      let body = {}; try { body = JSON.parse(req.postData() || '{}'); } catch { }
+      const { cara_serah: caraKirim = null, catatan_timeline: catatan = null, ...patch } = body;
+      const dari = o.status, ke = patch.status;
+      let cara = null;
+      if (ke && ke !== dari) {
+        const directDone = dari === 'confirmed' && ke === 'done' && o.order_type === 'direct';
+        if (!(VALID_TRANSITIONS[dari] || []).includes(ke) && !directDone) return json({ error: `Transisi status tidak valid: ${dari} → ${ke}` }, 422);
+        if (caraKirim && !caraSerahSah(caraKirim)) return json({ error: 'Cara serah tidak dikenal — pilih diambil atau dipasang' }, 422);
+        if (ke === 'done' && FINALISASI_STATUSES.includes(dari)) {
+          cara = caraKirim || caraSerahBawaan(dari);
+          if (!cara) return json({ error: 'Pilih cara serah: diambil pelanggan atau dipasang' }, 422);
+        }
+        db.timeline.push({ id: `tl-${db.timeline.length + 1}`, order_id: o.id, user_nama: user.nama, action: aksiStatus(dari, ke, cara), status_from: dari, status_to: ke, catatan: catatan || null, created_at: NOW.toISOString() });
+        db.statusSejak[o.id] = NOW.toISOString();
+      }
+      Object.assign(o, patch, { updated_at: NOW.toISOString() });
+      return json({ ...o, warnings: [] });
+    }
+    // Kerugian material dari Kas Keluar (stok-mutasi-handler.js): stok berkurang, mutasi tercatat
+    if (p === '/stok-mutasi' && m === 'POST') {
+      let b = {}; try { b = JSON.parse(req.postData() || '{}'); } catch { }
+      if (!['opname', 'koreksi', 'pembelian', 'kerugian'].includes(b.tipe || 'opname')) return json({ error: 'Tipe mutasi stok tidak dikenal' }, 422);
+      const mat = (FINANCE['/materials'] || []).find(x => x.id === b.material_id);
+      const baru = (Number(mat?.stok_qty) || 0) + Number(b.qty_delta);
+      if (baru < 0) return json({ error: `Stok ${mat?.nama || 'material'} tidak cukup` }, 422);
+      return json({ id: `mut-${bodies.length}`, material_id: b.material_id, tipe: b.tipe === 'kerugian' ? 'koreksi' : b.tipe, qty_delta: b.qty_delta, stok_qty_baru: baru }, 201);
     }
     if (p === '/customers') return json(db.customers);
     // ── notifikasi (bell) ──

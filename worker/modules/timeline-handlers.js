@@ -1,4 +1,5 @@
 import { validateDeps } from './contracts.js';
+import { sbFetchAll } from './hr-common.js';
 
 export function createTimelineHandlers({ sbFetch, ok, err, timelineStatuses }) {
   validateDeps('createTimelineHandlers', { sbFetch, ok, err, timelineStatuses }, ['sbFetch', 'ok', 'err', 'timelineStatuses']);
@@ -25,11 +26,15 @@ export function createTimelineHandlers({ sbFetch, ok, err, timelineStatuses }) {
 
     const ids = orders.map((o) => o.id).filter(Boolean);
     const idFilter = ids.join(',');
-    const [taskRes, attachmentRes, labelRes, revisionRes] = await Promise.all([
+    const [taskRes, attachmentRes, labelRes, revisionRes, statusRes] = await Promise.all([
       sbFetch(env, `/staff_tasks?entity_type=eq.order&entity_id=in.(${idFilter})&select=entity_id,status`),
       sbFetch(env, `/order_attachments?order_id=in.(${idFilter})&is_deleted=eq.false&select=id,order_id,file_name,mime_type,trello_url,url,created_at,sort_order&order=sort_order.asc,created_at.asc`),
       sbFetch(env, `/order_labels?order_id=in.(${idFilter})&select=order_id,labels(id,text,color)`),
       sbFetch(env, `/order_timeline?order_id=in.(${idFilter})&status_to=eq.revision_requested&catatan=not.is.null&select=order_id,catatan,created_at&order=created_at.desc`),
+      // Sejak kapan order berada di status sekarang — penanda "diam N hari" di Timeline.
+      // orders.updated_at tidak bisa dipakai: ikut berubah tiap catatan/label/deadline diedit.
+      sbFetchAll(sbFetch, env, `/order_timeline?order_id=in.(${idFilter})&status_to=in.(${timelineStatuses.join(',')})&select=order_id,status_to,created_at&order=created_at.desc,id.desc`)
+        .catch(() => ({ ok: false })),
     ]);
 
     const taskCounts = new Map();
@@ -82,6 +87,18 @@ export function createTimelineHandlers({ sbFetch, ok, err, timelineStatuses }) {
       }
     }
 
+    // Baris riwayat terbaru yang masuk ke status sekarang; tanpa riwayat (order dibuat
+    // langsung terkonfirmasi) → created_at. Bacaan gagal → null (penandanya tidak tampil).
+    const statusSejak = new Map();
+    if (statusRes.ok && !statusRes.truncated) {
+      const statusNow = new Map(orders.map((o) => [o.id, o.status]));
+      for (const row of statusRes.data) {
+        if (!row.order_id || statusSejak.has(row.order_id)) continue;
+        if (row.status_to === statusNow.get(row.order_id)) statusSejak.set(row.order_id, row.created_at);
+      }
+    }
+    const sejak = (order) => (statusRes.ok && !statusRes.truncated ? statusSejak.get(order.id) || order.created_at || null : null);
+
     return ok(orders.map((order) => ({
       ...order,
       task_count: taskCounts.get(order.id) || 0,
@@ -91,6 +108,7 @@ export function createTimelineHandlers({ sbFetch, ok, err, timelineStatuses }) {
       has_catatan: !!(order.catatan && String(order.catatan).trim()),
       labels: orderLabelsMap.get(order.id) || [],
       latest_revision_brief: latestRevisionBriefs.get(order.id) || null,
+      status_sejak: sejak(order),
     })), origin);
   }
 

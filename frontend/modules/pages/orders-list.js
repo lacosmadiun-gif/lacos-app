@@ -2,73 +2,11 @@
           // MODUL PENJUALAN — DAFTAR ORDER & WORKFLOW
           // ══════════════════════════════════════════════════════════════
 
-          const ORD_ST = window.AppWorkflow?.ORDER_STATUS_META || {
-            draft: { label: 'Draft', color: 'var(--text3)', bg: 'color-mix(in srgb, var(--text) 7%, transparent)' },
-            negotiation: { label: 'Negosiasi', color: '#eab308', bg: 'rgba(234,179,8,.13)' },
-            confirmed: { label: 'Dikonfirmasi', color: 'var(--info)', bg: 'var(--info-dim)' },
-            design_in_progress: { label: 'Sedang Didesain', color: '#a78bfa', bg: 'rgba(167,139,250,.13)' },
-            design_review: { label: 'Menunggu Approval', color: 'var(--warning)', bg: 'rgba(245,158,11,.13)' },
-            revision_requested: { label: 'Revisi', color: 'var(--warning)', bg: 'rgba(251,146,60,.13)' },
-            design_approved: { label: 'Desain Disetujui', color: 'var(--success-bright)', bg: 'rgba(52,211,153,.13)' },
-            ready_for_production: { label: 'Terkirim ke Produksi', color: 'var(--success)', bg: 'var(--success-dim)' },
-            in_production: { label: 'Produksi', color: 'var(--warning)', bg: 'rgba(245,158,11,.13)' },
-            production_done: { label: 'Produksi Selesai', color: 'var(--info)', bg: 'var(--info-dim)' },
-            handover_pending: { label: 'Menunggu Finalisasi', color: '#14b8a6', bg: 'rgba(20,184,166,.13)' },
-            picked_up: { label: 'Diambil Customer', color: '#10b981', bg: 'rgba(16,185,129,.13)' },
-            installation_scheduled: { label: 'Jadwal Pemasangan', color: '#38bdf8', bg: 'rgba(56,189,248,.13)' },
-            installation_done: { label: 'Pemasangan Selesai', color: '#22c55e', bg: 'rgba(34,197,94,.13)' },
-            done: { label: 'Selesai', color: 'var(--success-bright)', bg: 'rgba(52,211,153,.13)' },
-            cancelled: { label: 'Dibatalkan', color: 'var(--accent2)', bg: 'rgba(232,41,58,.13)' },
-          };
-
-          const ORD_NEXT_MAP = window.AppWorkflow?.ORDER_NEXT_MAP || {
-            cs: {
-              draft:                  { label: 'Konfirmasi Order',    next: 'confirmed' },
-              negotiation:            { label: 'Konfirmasi Order',    next: 'confirmed' },
-              design_review:          { label: 'Setujui Desain',      next: 'design_approved' },
-              production_done:        { label: 'Mulai Finalisasi',    next: 'handover_pending' },
-              handover_pending:       { label: 'Diambil Customer',    next: 'picked_up' },
-              installation_scheduled: { label: 'Pemasangan Selesai',  next: 'installation_done' },
-              picked_up:              { label: 'Tutup Order',         next: 'done' },
-              installation_done:      { label: 'Tutup Order',         next: 'done' },
-            },
-            cs_direct: {
-              draft:                  { label: 'Konfirmasi Order',    next: 'confirmed' },
-              negotiation:            { label: 'Konfirmasi Order',    next: 'confirmed' },
-              design_review:          { label: 'Setujui Desain',      next: 'design_approved' },
-              production_done:        { label: 'Mulai Finalisasi',    next: 'handover_pending' },
-              handover_pending:       { label: 'Diambil Customer',    next: 'picked_up' },
-              installation_scheduled: { label: 'Pemasangan Selesai',  next: 'installation_done' },
-              picked_up:              { label: 'Tutup Order',         next: 'done' },
-              installation_done:      { label: 'Tutup Order',         next: 'done' },
-            },
-            design: {
-              confirmed:          { label: 'Mulai Desain',            next: 'design_in_progress' },
-              revision_requested: { label: 'Mulai Revisi',            next: 'design_in_progress' },
-              design_in_progress: { label: 'Selesai Desain',          next: 'design_review' },
-              design_approved:    { label: 'Kirim File ke Produksi',  next: 'ready_for_production' },
-            },
-            production: {
-              ready_for_production: { label: 'Mulai Produksi',    next: 'in_production' },
-              in_production:        { label: 'Selesai Produksi',  next: 'production_done' },
-            },
-            admin: {
-              draft:                  { label: 'Konfirmasi Order',      next: 'confirmed' },
-              negotiation:            { label: 'Konfirmasi Order',      next: 'confirmed' },
-              confirmed:              { label: 'Mulai Desain',          next: 'design_in_progress' },
-              design_in_progress:     { label: 'Selesai Desain',        next: 'design_review' },
-              revision_requested:     { label: 'Mulai Revisi',          next: 'design_in_progress' },
-              design_review:          { label: 'Setujui Desain',        next: 'design_approved' },
-              design_approved:        { label: 'Kirim File ke Produksi',next: 'ready_for_production' },
-              ready_for_production:   { label: 'Mulai Produksi',        next: 'in_production' },
-              in_production:          { label: 'Selesai Produksi',      next: 'production_done' },
-              production_done:        { label: 'Mulai Finalisasi',      next: 'handover_pending' },
-              handover_pending:       { label: 'Diambil Customer',      next: 'picked_up' },
-              installation_scheduled: { label: 'Pemasangan Selesai',    next: 'installation_done' },
-              picked_up:              { label: 'Tutup Order',           next: 'done' },
-              installation_done:      { label: 'Tutup Order',           next: 'done' },
-            },
-          };
+          // Satu sumber status & aksi: modules/order-workflow.js (dimuat di <head>, sebelum
+          // modul mana pun). Salinan cadangan di sini dulu basi — masih memuat alur
+          // Finalisasi bertahap.
+          const ORD_ST = window.AppWorkflow.ORDER_STATUS_META;
+          const ORD_NEXT_MAP = window.AppWorkflow.ORDER_NEXT_MAP;
 
           const CAN_CANCEL = ['draft', 'negotiation', 'confirmed', 'design_in_progress', 'design_review', 'revision_requested', 'design_approved', 'ready_for_production', 'in_production'];
 
@@ -159,16 +97,7 @@
 
             const dlDay = new Date(o.deadline + 'T00:00:00'); dlDay.setHours(0, 0, 0, 0);
             const diff = Math.floor((dlDay - today) / 86400000);
-
-            let isLewat;
-            if (timeText) {
-              const [h, m] = timeText.split(':').map(Number);
-              const dlFull = new Date(o.deadline + 'T00:00:00');
-              dlFull.setHours(h || 0, m || 0, 0, 0);
-              isLewat = dlFull < new Date();
-            } else {
-              isLewat = diff < 0;
-            }
+            const isLewat = window.AppWorkflow.isOrderOverdue(o);
 
             if (isLewat) {
               return `<div class="ord-dl-cell"><span class="ord-dl-dot" style="background:var(--danger-soft)"></span><span class="u-danger">${dateText}</span>${timeHtml}<span class="ord-dl-tag" style="color:var(--danger-soft);background:rgba(248,113,113,.13);border:1px solid rgba(248,113,113,.25)">LEWAT</span></div>`;
@@ -228,7 +157,7 @@
                     ${list.map((o, i) => {
                       const offset = (_ordPage - 1) * ORD_PER_PAGE;
                       const tp = tipeMeta[o.order_type] || { label: o.order_type || '-', color: '#6b7280', bg: 'rgba(107,114,128,.13)' };
-                      const overdueBadge = _ordOverdueSet.has(o.id) ? ' <span class="ord-dl-tag" style="color:var(--danger);background:rgba(220,38,38,.12);border:1px solid rgba(220,38,38,.25)">OVERDUE</span>' : '';
+                      const overdueBadge = window.AppWorkflow.isOrderOverdue(o) ? ' <span class="ord-dl-tag" style="color:var(--danger);background:rgba(220,38,38,.12);border:1px solid rgba(220,38,38,.25)">OVERDUE</span>' : '';
                       return `
                         <tr onclick="openOrd('${o.id}')" class="u-pointer">
                           <td class="u-t10 u-text3 u-tc">${offset + i + 1}</td>
@@ -254,11 +183,11 @@
             const mcardsHtml = `
               <div class="mcard-list">
                 ${list.map((o) => {
-                  const overdueTag = _ordOverdueSet.has(o.id) ? ' <span class="ord-dl-tag" style="color:var(--danger);background:rgba(220,38,38,.12);border:1px solid rgba(220,38,38,.25)">OVERDUE</span>' : '';
+                  const overdueTag = window.AppWorkflow.isOrderOverdue(o) ? ' <span class="ord-dl-tag" style="color:var(--danger);background:rgba(220,38,38,.12);border:1px solid rgba(220,38,38,.25)">OVERDUE</span>' : '';
                   const stMeta = window.AppWorkflow?.ORDER_STATUS_META?.[o.status] || {};
                   const accentColor = stMeta.color || 'var(--border2)';
                   const deadlineStr = o.deadline ? new Date(o.deadline).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : null;
-                  const isOverdue = _ordOverdueSet.has(o.id);
+                  const isOverdue = window.AppWorkflow.isOrderOverdue(o);
                   return `
                     <div class="mcard" style="--mcard-accent:${accentColor}" onclick="openOrd('${o.id}')">
                       <div class="mcard-row1">
@@ -326,7 +255,7 @@
               txt.textContent = _ordTotal > 0 ? `Menampilkan ${start}-${end} dari ${_ordTotal} order` : `${shown} order`;
             }
             if (tag) {
-              const overdueCount = _ordRows.filter(o => _ordOverdueSet.has(o.id)).length;
+              const overdueCount = _ordRows.filter(o => window.AppWorkflow.isOrderOverdue(o)).length;
               tag.style.display = overdueCount ? 'inline-flex' : 'none';
               tag.textContent = `${overdueCount} deadline terlewat`;
             }
@@ -439,25 +368,13 @@
               _ordCounts = Array.isArray(res) ? {} : (res?.counts || {});
               mergeOrdCache(_ordRows);
 
-              // Update overdue set
+              // _ordOverdueSet = order telat dari SEMUA order (dibaca Dashboard). Dulu diganti
+              // isi satu halaman ini, sehingga angka "Deadline Terlewat" di Dashboard berubah
+              // sesudah membuka Penjualan. Sekarang hanya baris yang datanya lebih baru disegarkan.
               const now = new Date();
-              _ordOverdueSet = new Set();
               _ordRows.forEach(o => {
-                if (['done', 'cancelled'].includes(o.status)) return;
-                if (!o.deadline) return;
-                const timeText = String(o.deadline_time || '').slice(0, 5);
-                let isLewat = false;
-                if (timeText) {
-                  const [h, m] = timeText.split(':').map(Number);
-                  const dlFull = new Date(o.deadline + 'T00:00:00');
-                  dlFull.setHours(h || 0, m || 0, 0, 0);
-                  isLewat = dlFull < now;
-                } else {
-                  const dlDay = new Date(o.deadline + 'T00:00:00'); dlDay.setHours(0, 0, 0, 0);
-                  const today = new Date(); today.setHours(0, 0, 0, 0);
-                  isLewat = dlDay < today;
-                }
-                if (isLewat) _ordOverdueSet.add(o.id);
+                if (window.AppWorkflow.isOrderOverdue(o, now)) _ordOverdueSet.add(o.id);
+                else _ordOverdueSet.delete(o.id);
               });
 
               rOrd();
