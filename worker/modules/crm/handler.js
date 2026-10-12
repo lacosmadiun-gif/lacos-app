@@ -1,6 +1,7 @@
-// Worker-only CRM API. No WhatsApp provider is configured in this release.
+// Worker-only CRM API. No WhatsApp provider is configured in this release;
+// only listed Kirimi test numbers can be messaged (development pilot).
 import { disconnectedCrmProvider } from './provider.js';
-import { kirimiPilotReady, sendKirimiPilotMessage } from './kirimi-pilot.js';
+import { kirimiPilotReady, kirimiTestNumbers, isKirimiTestNumber, kirimiProviderId, sendKirimiMessage, KIRIMI_MAX_TEXT } from './kirimi-pilot.js';
 import { getPpnRate } from '../tax-settings-helper.js';
 import { enrichOrdersWithTotals } from '../orders-core-handler.js';
 import { normalizeWhatsapp } from '../whatsapp-phone.js';
@@ -81,7 +82,7 @@ class CrmConflict extends Error {}
 
 // ai: klien Claude dari ai.js (createCrmAi), diinjeksi seperti erp — tes handler
 // memakai AI palsu dan tidak memuat SDK. null = asisten AI tidak tersedia.
-export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconnectedCrmProvider, erp = null, push = sendPushToMany, ai = null }) {
+export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconnectedCrmProvider, erp = null, push = sendPushToMany, ai = null, kirimi = sendKirimiMessage }) {
   const can = (user, permission) => Array.isArray(user?.permissions) &&
     (user.permissions.includes('all') || user.permissions.includes(permission));
   const api = async (env, path, options) => {
@@ -439,6 +440,44 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
        f.source.includes('lead') && c.leads.some(l => !f.lead_status || l.status === f.lead_status)));
   };
   const disconnected = (origin) => err('Channel WhatsApp belum terhubung. Pesan tidak dibuat atau dijadwalkan.', 503, origin);
+  // Pilot Kirimi: percakapan nomor uji dibuat kalau belum ada (sama dengan webhook).
+  const ensureConversation = async (env, phone) => {
+    await api(env,'/crm_conversations?on_conflict=phone_norm',{ method:'POST', headers:{ Prefer:'resolution=ignore-duplicates,return=representation' }, body:JSON.stringify({ phone_norm:phone }) });
+    const rows = await api(env,`/crm_conversations?phone_norm=eq.${phone}&select=id&limit=1`);
+    if (!rows[0]) throw new Error('Percakapan nomor uji gagal dibuat');
+    return rows[0].id;
+  };
+  // Kirim ke nomor uji lewat Kirimi QR. Baris dicatat 'queued' DULU, supaya pesan
+  // yang mungkin sudah terkirim tidak pernah hilang dari Inbox:
+  //   diterima → 'sent'; ditolak pasti → baris dihapus (tidak ada yang terkirim,
+  //   teks tetap di composer); belum pasti → 'failed' + cek HP sebelum kirim ulang.
+  // Tidak ada kirim ulang otomatis.
+  const sendViaKirimi = async (env, user, conversationId, phone, message, origin) => {
+    const [row] = await insert(env,'crm_messages',{ conversation_id:conversationId, direction:'outbound', kind:'text', body:message, status:'queued',
+      provider_payload:{ provider:'kirimi_qr', sent_by:user.userId } });
+    const touch = () => api(env,`/crm_conversations?id=eq.${conversationId}`,{ method:'PATCH', body:JSON.stringify({ last_message_at:row.created_at, updated_at:nowIso() }) });
+    let result;
+    try { result = await kirimi(env, phone, message); }
+    catch (e) {
+      if (!e?.uncertain) {
+        await api(env,`/crm_messages?id=eq.${row.id}`,{ method:'DELETE' }).catch(() => {});
+        await audit(env,user,'kirimi_message_rejected','conversation',conversationId).catch(() => {});
+        return err('Kirimi menolak pesan, tidak ada yang terkirim. Periksa perangkat di dashboard Kirimi.',502,origin);
+      }
+      await patch(env,'crm_messages',row.id,{ status:'failed', provider_payload:{ provider:'kirimi_qr', sent_by:user.userId, error:'uncertain' } }).catch(() => {});
+      await touch().catch(() => {});
+      await audit(env,user,'kirimi_message_uncertain','conversation',conversationId,{ message_id:row.id }).catch(() => {});
+      return err('Hasil kirim Kirimi belum pasti. Cek HP nomor uji sebelum mengirim ulang.',502,origin);
+    }
+    // Pesan SUDAH terkirim: gagal mencatat sesudahnya tidak boleh dijawab error, karena
+    // pengguna akan mengirim ulang. Id provider yang bentrok → simpan status saja.
+    const [saved] = await patch(env,'crm_messages',row.id,{ status:'sent', provider_message_id:kirimiProviderId(env, result.provider_message_id) })
+      .catch(() => patch(env,'crm_messages',row.id,{ status:'sent' }))
+      .catch(() => [row]);
+    await touch().catch(() => {});
+    await audit(env,user,'kirimi_message_sent','conversation',conversationId,{ message_id:row.id }).catch(() => {});
+    return respond({ ...saved, conversation_id:conversationId },201,origin);
+  };
 
   const handleCrm = async function handleCrm(request, env, origin, user, ctx) {
     const url = new URL(request.url);
@@ -454,25 +493,26 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
       if (!can(user, 'crm:view')) return err('Akses CRM ditolak',403,origin);
       if (path === '/crm/health' && method === 'GET') {
         const health = { ...(await provider.health()), features:await features(env) };
+        const pilotReady = kirimiPilotReady(env);
         if (user.role === 'admin' && can(user,'crm:campaign_approve'))
-          health.pilot = { provider:'kirimi_qr', ready:kirimiPilotReady(env), recipient:kirimiPilotReady(env) ? env.CRM_KIRIMI_TEST_RECIPIENT : null };
+          health.pilot = { provider:'kirimi_qr', ready:pilotReady, recipients:pilotReady ? kirimiTestNumbers(env) : [],
+            recipient:pilotReady ? kirimiTestNumbers(env)[0] : null }; // `recipient`: klien CRM lama
+        // Yang boleh membalas Inbox perlu tahu chat mana yang bisa dibalas lewat Kirimi.
+        if (pilotReady && can(user,'crm:inbox_manage'))
+          health.test_channel = { provider:'kirimi_qr', numbers:kirimiTestNumbers(env), max_text:KIRIMI_MAX_TEXT };
         return ok(health, origin);
       }
       if (path === '/crm/session' && method === 'GET') return ok({ user: { id: user.userId, name: user.nama || user.email, role: user.role, permissions: user.permissions || [] } }, origin);
       if (path === '/crm/pilot/send' && method === 'POST') {
+        // Memulai chat ke nomor uji; balasan berikutnya lewat Inbox biasa.
         if (user.role !== 'admin' || !can(user,'crm:campaign_approve')) return err('Hanya admin CRM dapat mengirim pesan uji',403,origin);
         if (!kirimiPilotReady(env)) return err('Pilot Kirimi belum siap',503,origin);
         const body = await read(request);
         const message = typeof body?.message === 'string' ? body.message.trim() : '';
-        if (!message || message.length > 1000) return err('Pesan uji wajib 1–1000 karakter',422,origin);
-        await audit(env,user,'kirimi_pilot_send_attempt','channel',null,{ recipient:env.CRM_KIRIMI_TEST_RECIPIENT });
-        try {
-          const result = await sendKirimiPilotMessage(env,message);
-          await audit(env,user,'kirimi_pilot_send_accepted','channel',null,{ provider_message_id:result.provider_message_id }).catch(() => {});
-          return ok(result,origin);
-        } catch {
-          return err('Kirimi menolak pesan uji atau hasilnya belum pasti. Periksa dashboard sebelum mencoba lagi.',502,origin);
-        }
+        if (!message || message.length > KIRIMI_MAX_TEXT) return err(`Pesan uji wajib 1–${KIRIMI_MAX_TEXT} karakter`,422,origin);
+        const to = body?.to === undefined ? kirimiTestNumbers(env)[0] : body.to;
+        if (!isKirimiTestNumber(env,to)) return err('Penerima bukan nomor uji Kirimi',422,origin);
+        return sendViaKirimi(env,user,await ensureConversation(env,to),to,message,origin);
       }
       if (path === '/crm/users' && method === 'GET' && url.searchParams.get('scope') === 'crm') {
         // Semua user aktif ber-crm:view (admin ikut), dengan tanda boleh menangani Inbox.
@@ -719,7 +759,14 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         if (!uuid(id)) return err('ID tidak valid',422,origin);
         const found = await api(env, `/crm_conversations?id=eq.${id}&limit=1`);
         if (!found.length) return err('Percakapan tidak ditemukan',404,origin);
-        if (sub === 'send' && method === 'POST') return disconnected(origin);
+        if (sub === 'send' && method === 'POST') {
+          if (!isKirimiTestNumber(env,found[0].phone_norm)) return disconnected(origin);
+          if (!can(user,'crm:inbox_manage')) return err('Akses ditolak',403,origin);
+          const body = await read(request);
+          const message = typeof body?.body === 'string' ? body.body.trim() : '';
+          if (!message || message.length > KIRIMI_MAX_TEXT) return err(`Pesan wajib 1–${KIRIMI_MAX_TEXT} karakter`,422,origin);
+          return sendViaKirimi(env,user,id,found[0].phone_norm,message,origin);
+        }
         if (sub === 'read' && method === 'POST') {
           // Personal marker, so viewing is enough; no audit row for every chat opened.
           await api(env, '/crm_conversation_reads?on_conflict=conversation_id,user_id', { method:'POST', headers:{ Prefer:'resolution=merge-duplicates,return=minimal' }, body:JSON.stringify({ conversation_id:id, user_id:user.userId, last_read_at:new Date().toISOString() }) });

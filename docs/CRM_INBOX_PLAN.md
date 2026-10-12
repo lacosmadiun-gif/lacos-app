@@ -49,7 +49,7 @@ Kamu bertanya fitur apa yang umum ada di inbox CRM yang matang (Chatwoot, Interc
 | Auto-assign | **Pemilik dulu** (pemilik peluang terbuka kontak itu, lalu penanggung jawab sebelumnya), sisanya **bergilir** ke yang ikut pembagian |
 
 **Hal yang perlu kamu tahu sebelum menyetujui:**
-- **Belum ada lalu lintas chat.** Per Okt 2026: 1 CS aktif, 0 percakapan, kanal WA belum tersambung (kirim → 503; yang memasukkan pesan hanya pilot Kirimi). Fitur ini disiapkan supaya langsung jalan begitu kanal tersambung, dan dibuat tetap berguna sekarang:
+- **Belum ada lalu lintas chat.** Per Okt 2026: 1 CS aktif, 0 percakapan, kanal WA belum tersambung (kirim → 503; yang memasukkan pesan hanya pilot Kirimi — sejak 12 Okt chat nomor uji Kirimi juga bisa dibalas dari Inbox, lihat `crm/README.md`). Fitur ini disiapkan supaya langsung jalan begitu kanal tersambung, dan dibuat tetap berguna sekarang:
   - tombol **"Sudah dibalas di HP"** menutup giliran SLA, karena tanpa pesan keluar semua chat akan tampil "terlambat" selamanya;
   - **"Tempel percakapan"** untuk AI.
 - **Deteksi "sedang dibuka orang lain" ditunda** sampai ada ≥ 2 CS. Dengan 1 CS fitur ini tidak punya pengguna, dan biaya polling-nya nyata. Bagian lain Kolaborasi tetap dikerjakan.

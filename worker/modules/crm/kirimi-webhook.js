@@ -1,8 +1,8 @@
 // Kirimi's public docs do not specify an event signature. The high-entropy
 // callback path is a bearer secret. Only the explicitly allowlisted text event
-// from the test device/recipient is eligible for Inbox; everything is archived
-// privately so unexpected payloads can be reviewed without guessing a schema.
-import { kirimiPilotReady } from './kirimi-pilot.js';
+// from the test device and a listed test number is eligible for Inbox; everything
+// is archived privately so unexpected payloads can be reviewed without guessing a schema.
+import { kirimiPilotReady, kirimiTestNumbers, kirimiProviderId } from './kirimi-pilot.js';
 import { onInbound } from './inbound.js';
 const MAX_BODY_BYTES = 256 * 1024;
 const PREFIX = 'crm-webhooks/kirimi-quarantine/';
@@ -11,12 +11,12 @@ const plain = (message, status) => new Response(message, { status, headers: { 'C
 function testTextMessage(payload, env) {
   if (!kirimiPilotReady(env) || payload.event !== 'message' ||
       payload.deviceId !== env.CRM_KIRIMI_DEVICE_ID ||
-      payload.from !== env.CRM_KIRIMI_TEST_RECIPIENT ||
+      !kirimiTestNumbers(env).includes(payload.from) ||
       payload.isFromGroup !== false || payload.isFromMe !== false ||
       payload.messageType !== 'text' || payload.mediaUrl !== '') return null;
   if (typeof payload.msgId !== 'string' || !/^[A-Za-z0-9_-]{8,160}$/.test(payload.msgId)) return null;
   if (typeof payload.message !== 'string' || !payload.message.trim() || payload.message.length > 4096) return null;
-  return { phone:payload.from, providerId:`kirimi:${payload.deviceId}:${payload.msgId}`, body:payload.message.trim() };
+  return { phone:payload.from, providerId:kirimiProviderId(env, payload.msgId), body:payload.message.trim() };
 }
 
 async function db(env, sbFetch, path, options) {

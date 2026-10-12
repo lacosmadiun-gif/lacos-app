@@ -44,6 +44,8 @@ const ALLOWED_ERRORS = [
   /status of 429 .*\/crm\/ai$/,
   // deep link #inbox?c= ke chat yang tidak ada
   /status of 404 .*\/crm\/conversations\/00000000-0000-4000-8000-000000009999$/,
+  // pilot Kirimi: hasil kirim yang belum pasti (skenario sengaja)
+  /status of 502 .*\/crm\/conversations\/[0-9a-f-]+\/send$/,
 ];
 const ME='11111111-1111-4111-8111-111111111111', OTHER='22222222-2222-4222-8222-222222222222';
 const id=(n)=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
@@ -134,14 +136,18 @@ function setPhone(customerId,phone) {
   const oldKey=c.contact_key; c.phone_norm=phone; c.contact_key=phone; c.customers[0].telepon=phone; if(valueOf[oldKey]) valueOf[phone]=valueOf[oldKey];
   return c;
 }
-export async function mockApi(page,{permissions,log,quick=quickReplies,features={inbox_reads:true,quick_replies:true,opportunity_details:true,quotes:true},bodies=[],role='cs',triage=null,search=null,ai=null}) {
+export async function mockApi(page,{permissions,log,quick=quickReplies,features={inbox_reads:true,quick_replies:true,opportunity_details:true,quotes:true},bodies=[],role='cs',triage=null,search=null,ai=null,testChannel=null,pilot=null,send=null}) {
   await page.route(`${API}/**`, async route=>{
     const req=route.request(), u=new URL(req.url()), p=u.pathname, m=req.method();
     log.push(`${m} ${p}`);
     const json=(body,status=200)=>route.fulfill({status,contentType:'application/json',headers:{'Access-Control-Allow-Origin':ORIGIN,'Access-Control-Allow-Credentials':'true'},body:JSON.stringify(body)});
     if(m==='OPTIONS') return route.fulfill({status:204,headers:{'Access-Control-Allow-Origin':ORIGIN,'Access-Control-Allow-Credentials':'true','Access-Control-Allow-Methods':'GET,POST,PATCH','Access-Control-Allow-Headers':'Content-Type'}});
     if(p==='/crm/session') return json({user:{id:ME,name:'Sari CS',role,permissions}});
-    if(p==='/crm/health') return json({channel:'disconnected',features});
+    if(p==='/crm/health') return json({channel:'disconnected',features,...(testChannel?{test_channel:testChannel}:{}),...(pilot?{pilot}:{})});
+    // Pilot Kirimi: send(convId, body) → {status, body}; null = rute tidak dipakai skenario.
+    const sendM=p.match(/^\/crm\/conversations\/([0-9a-f-]+)\/send$/);
+    if(send && sendM && m==='POST') { const b=JSON.parse(req.postData()); bodies.push({path:p,method:m,body:b}); const r=send(sendM[1],b.body); return json(r.body,r.status); }
+    if(send && p==='/crm/pilot/send' && m==='POST') { const b=JSON.parse(req.postData()); bodies.push({path:p,method:m,body:b}); const r=send(null,b.message,b.to); return json(r.body,r.status); }
     if(p==='/crm/tasks' && m==='GET') return json(u.searchParams.get('status')==='done'?[{...tasks()[0],id:id(1009),status:'done',completed_at:at(-5*H),title:'Kirim daftar harga'}]:tasks());
     if(m!=='GET' && req.postData()) bodies.push({path:p,method:m,body:JSON.parse(req.postData())});
     // Triase (Fase 1): daftar v2 + tenggat, pengguna CRM, pengaturan Inbox, ambil chat.
@@ -1541,6 +1547,45 @@ const clipboardStub=()=>{ window.__copied=null; Object.defineProperty(navigator,
   await page.click('#dialog-actions button:has-text("Simpan")'); await page.waitForTimeout(700);
   const saved=bodies.find(b=>b.path==='/crm/settings'&&b.method==='PATCH');
   check('[ai settings] switch + daily limit saved', saved && saved.body.ai_enabled===true && saved.body.ai_daily_limit===40);
+  await ctx.close();
+}
+// ── Pilot Kirimi: chat nomor uji dibalas dari Inbox, chat lain tetap catatan ──
+{
+  const bodies=[]; let mode='ok', n=0;
+  const send=(conv,body)=>{
+    const target=conv||id(601);
+    if(mode==='uncertain') { details[target].messages.push(msg(990,'outbound',body,0,'failed')); return {status:502,body:{error:'Hasil kirim Kirimi belum pasti. Cek HP nomor uji sebelum mengirim ulang.'}}; }
+    const row=msg(980+n++,'outbound',body,0,'sent'); details[target].messages.push(row); return {status:201,body:{...row,conversation_id:target}};
+  };
+  const {ctx,page}=await newContext({width:1280,label:'kirimi'});
+  await mockApi(page,{permissions:['crm:view','crm:inbox_manage','crm:campaign_approve'],log:[],bodies,role:'admin',send,
+    testChannel:{provider:'kirimi_qr',numbers:['6281234567002'],max_text:1200},
+    pilot:{provider:'kirimi_qr',ready:true,recipients:['6281234567002','6281234567001'],recipient:'6281234567002'}});
+  await page.goto(`${BASE}#inbox?c=${id(601)}`); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(700);
+  check('[kirimi] badge says test WhatsApp', (await page.locator('#channel-badge').textContent()).includes('WhatsApp uji'));
+  check('[kirimi] test-number chat opens in reply mode', await page.locator('.wa-mode.active').textContent()==='Balas' && !(await page.locator('.wa-mode',{hasText:'Balas'}).isDisabled()));
+  check('[kirimi] composer says replies go via Kirimi', (await page.locator('.wa-composer-note').textContent()).includes('Kirimi'));
+  await page.locator('.wa-composer textarea').fill('Halo dari CRM'); await page.keyboard.press('Enter'); await page.waitForTimeout(700);
+  const posted=bodies.filter(b=>b.path===`/crm/conversations/${id(601)}/send`);
+  check('[kirimi] reply posted to /send once', posted.length===1 && posted[0].body.body==='Halo dari CRM');
+  check('[kirimi] sent reply shows with a tick; composer cleared', (await page.locator('#wa-thread .wa-text').allTextContents()).at(-1)==='Halo dari CRM'
+    && await page.locator('#wa-thread .wa-ticks.sent').count()>=1 && await page.locator('.wa-composer textarea').inputValue()==='');
+  mode='uncertain';
+  await page.locator('.wa-composer textarea').fill('Pesan ragu'); await page.keyboard.press('Enter'); await page.waitForTimeout(800);
+  check('[kirimi] uncertain send keeps the text and shows the failed row', await page.locator('.wa-composer textarea').inputValue()==='Pesan ragu'
+    && await page.locator('#wa-thread .wa-ticks.failed').count()===1);
+  await shot(page,'kirimi-reply-1280-dark.png');
+  await page.locator('#conversation-list .wa-row',{hasText:'Toko Kopi Senja'}).click(); await page.waitForTimeout(500);
+  check('[kirimi] non-test chat keeps reply disabled', await page.locator('.wa-mode',{hasText:'Balas'}).isDisabled() && await page.locator('.wa-mode.active').textContent()==='Catatan internal');
+  mode='ok';
+  await page.click('#pilot-send'); await page.waitForTimeout(250);
+  check('[kirimi] pilot dialog offers every test number', await page.locator('#dialog-body select option').count()===2);
+  await page.locator('#dialog-body textarea').fill('Mulai tes dari CRM');
+  await page.click('#dialog-actions button:has-text("Kirim")'); await page.waitForTimeout(900);
+  const pilotBody=bodies.find(b=>b.path==='/crm/pilot/send');
+  check('[kirimi] pilot message goes to the chosen number', pilotBody?.body.to==='6281234567002' && pilotBody.body.message==='Mulai tes dari CRM');
+  check('[kirimi] pilot message opens its chat', (await page.locator('.wa-chat-head').textContent()).includes('Budi Santoso')
+    && (await page.locator('#wa-thread .wa-text').allTextContents()).includes('Mulai tes dari CRM'));
   await ctx.close();
 }
 await browser.close();

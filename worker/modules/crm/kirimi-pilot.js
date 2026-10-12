@@ -1,21 +1,45 @@
-// Deliberately narrow QR-device pilot. It is NOT the CRM channel adapter:
-// campaigns and ordinary Inbox sending remain disconnected.
+// QR-device pilot for development numbers only. It is NOT the CRM channel
+// adapter: campaigns and Inbox replies to anyone outside the test list stay
+// disconnected. The test list is the only gate between Inbox and Kirimi.
 const PHONE = /^62\d{8,13}$/;
+const MAX_TEST_NUMBERS = 5;
+// Batas teks perangkat QR menurut SDK resmi Kirimi (sendMessage: "max 1200 chars").
+export const KIRIMI_MAX_TEXT = 1200;
+
+// CRM_KIRIMI_TEST_RECIPIENT: satu nomor, atau beberapa dipisah koma/spasi.
+export function kirimiTestNumbers(env) {
+  return [...new Set(String(env.CRM_KIRIMI_TEST_RECIPIENT || '').split(/[\s,]+/).filter(Boolean))];
+}
 
 export function kirimiPilotReady(env) {
   const sender = String(env.CRM_KIRIMI_TEST_SENDER || '');
   const production = String(env.CRM_WHATSAPP_PRODUCTION_NUMBER || '');
-  const recipient = String(env.CRM_KIRIMI_TEST_RECIPIENT || '');
+  const numbers = kirimiTestNumbers(env);
   return env.CRM_KIRIMI_PILOT_ENABLED === 'true' &&
     Boolean(env.CRM_KIRIMI_USER_CODE && env.CRM_KIRIMI_SECRET && env.CRM_KIRIMI_DEVICE_ID) &&
-    PHONE.test(sender) && PHONE.test(production) && PHONE.test(recipient) &&
-    sender !== production && recipient !== production && recipient !== sender;
+    PHONE.test(sender) && PHONE.test(production) && sender !== production &&
+    numbers.length > 0 && numbers.length <= MAX_TEST_NUMBERS &&
+    numbers.every(n => PHONE.test(n) && n !== sender && n !== production);
 }
 
-export async function sendKirimiPilotMessage(env, message, fetchImpl = fetch) {
-  if (!kirimiPilotReady(env)) throw new Error('Pilot Kirimi belum siap');
+export const isKirimiTestNumber = (env, phone) => kirimiPilotReady(env) && kirimiTestNumbers(env).includes(phone);
+
+// Kirimi menjawab dengan provider_message_id `kirimi:<device>:<id>`, sama dengan
+// pesan masuk dari webhook, supaya keduanya bisa didedup oleh UNIQUE yang sama.
+export const kirimiProviderId = (env, id) => id ? `kirimi:${env.CRM_KIRIMI_DEVICE_ID}:${String(id).slice(0,160)}` : null;
+
+export class KirimiSendError extends Error {
+  // uncertain: jaringan putus / 5xx / jawaban tak terbaca — pesan mungkin sudah terkirim.
+  constructor(uncertain) {
+    super(uncertain ? 'Hasil kirim Kirimi belum pasti' : 'Kirimi menolak pesan');
+    this.uncertain = uncertain;
+  }
+}
+
+export async function sendKirimiMessage(env, receiver, message, fetchImpl = fetch) {
+  if (!isKirimiTestNumber(env, receiver)) throw new Error('Bukan nomor uji Kirimi');
   const body = String(message || '').trim();
-  if (!body || body.length > 1000) throw new Error('Pesan uji wajib 1–1000 karakter');
+  if (!body || body.length > KIRIMI_MAX_TEXT) throw new Error(`Pesan wajib 1–${KIRIMI_MAX_TEXT} karakter`);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15000);
   let response, result;
@@ -27,17 +51,21 @@ export async function sendKirimiPilotMessage(env, message, fetchImpl = fetch) {
         user_code: env.CRM_KIRIMI_USER_CODE,
         secret: env.CRM_KIRIMI_SECRET,
         device_id: env.CRM_KIRIMI_DEVICE_ID,
-        receiver: env.CRM_KIRIMI_TEST_RECIPIENT,
+        receiver,
         message: body,
       }),
       signal: controller.signal,
     });
     result = await response.json().catch(() => null);
+  } catch {
+    throw new KirimiSendError(true);
   } finally {
     clearTimeout(timer);
   }
   // Kirimi can return HTTP 200 with success:false. No automatic retry: an
   // uncertain network result may already have sent the message.
-  if (!response.ok || result?.success !== true) throw new Error('Kirimi menolak pesan uji atau hasil tidak pasti');
-  return { provider_message_id: String(result.data?.message_id || '').slice(0,160), status: String(result.data?.status || 'accepted').slice(0,40) };
+  if (response.ok && result?.success === true)
+    return { provider_message_id: String(result.data?.message_id || '').slice(0,160), status: String(result.data?.status || 'accepted').slice(0,40) };
+  // 4xx atau success:false = pasti ditolak; 5xx atau 2xx tak terbaca = belum pasti.
+  throw new KirimiSendError(response.status >= 500 || (response.ok && result === null));
 }
