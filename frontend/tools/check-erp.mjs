@@ -1148,8 +1148,7 @@ for (const [who, user] of [['desainer', USERS.desainer], ['produksi', USERS.prod
   const klik = sel => page.locator(sel).first().click({ timeout: 5000 }).then(() => true, () => false);
   check(`[uang] ${who}: daftar order tanpa nilai uang`, await page.evaluate(() => ORDERS.length > 0 && ORDERS.every(o => !o._total && !o._paid && o.diskon === undefined && o.dpp_nominal === undefined)));
   // Pintu lain yang dulu membuka mode Penjualan (harga katalog, tombol batal & hapus). Produksi
-  // mendarat di Dashboard; Desainer di produksi tanpa izin dashboard. Dashboard sengaja tidak
-  // dibuka dua kali: render ulang grafik tren non-Admin melempar error ApexCharts (bug lama, sama di main).
+  // mendarat di Dashboard; Desainer di produksi tanpa izin dashboard.
   if (user.permissions.includes('dashboard')) {
     const ada = await klik('#d-orders .d-ord-row'); await page.waitForTimeout(1500);
     check(`[uang] ${who}: Dashboard "Order Terbaru" → mode Timeline baca-saja`, ada && await page.locator('#mo-ord').evaluate(el => el.classList.contains('on') && el.classList.contains('timeline-card-mode')));
@@ -1195,6 +1194,17 @@ for (const [who, user] of [['desainer', USERS.desainer], ['produksi', USERS.prod
   check('[uang] Dashboard ops: tanpa nominal Rupiah', /Order Berjalan/.test(dash) && !/Rp\s?\d/.test(dash), (dash.match(/Rp\s?\d[^ ]*/) || [''])[0]);
   check('[uang] Dashboard ops: tanpa /hutang & laporan keuangan', !log.some(l => URL_UANG.test(l)), log.filter(l => URL_UANG.test(l)).join(' | '));
   await shot(page, 'uang-dashboard-ops-1440.png');
+  await ctx.close();
+}
+// Grafik tren Dashboard non-Admin dibuka ulang (Dashboard → Timeline → Dashboard): dulu
+// updateOptions({ yaxis: undefined }) membuat ApexCharts gagal — grafik KOSONG + 8 error console.
+{
+  const { ctx, page } = await open({ user: USERS.produksi, label: 'dashboard-ulang' });
+  await go(page, 'timeline', 800);
+  await go(page, 'dash', 1500);
+  await go(page, 'dash', 1500);
+  const seri = await page.evaluate(() => document.querySelectorAll('#d-area-chart .apexcharts-series path').length);
+  check('Dashboard dibuka ulang (Produksi): grafik tren tetap tergambar, tanpa error', seri > 0, `garis seri ${seri}`);
   await ctx.close();
 }
 // Pemegang izin uang tidak berubah: CS memuat pembayaran & SPH saat membuka order dari Penjualan,
