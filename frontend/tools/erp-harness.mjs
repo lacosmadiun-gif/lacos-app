@@ -25,6 +25,8 @@ const { chromium } = require(process.env.PW || 'playwright');
 import {
   aksiStatus, caraSerahBawaan, caraSerahSah, FINALISASI_STATUSES, ORDER_TABS, TIMELINE_ACTIVE_STATUSES, VALID_TRANSITIONS,
 } from '../../worker/modules/workflow.js';
+// Uang order per pengguna — penyensor yang SAMA dengan Worker (router-compose.js).
+import { bolehLihatUangOrder, petakan, saringItem, saringOrder } from '../../worker/modules/order-money.js';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 const ORIGIN = 'https://erp.test';
@@ -180,6 +182,11 @@ export const USERS = {
   desain: { userId: 'u-desain', email: 'desi@lacos.test', nama: 'Desi Desain', role: 'Designer', roleCategory: 'design', permissions: ['timeline:view', 'timeline:design_actions', 'timeline:upload_proof'] },
   // CS: semua klik Finalisasi di produksi dilakukan CS (Agt–Okt 2026)
   cs: { userId: 'u-cs', email: 'citra@lacos.test', nama: 'Citra CS', role: 'Customer Service', roleCategory: 'cs', permissions: ['dashboard', 'penjualan', 'timeline'] },
+  // Izin persis peran produksi per 11 Okt 2026 (nama sintetis) — uji izin data penjualan.
+  // Digital Marketing: roles.kind NULL di produksi → roleCategory null → Dashboard "ops".
+  desainer: { userId: 'u-desainer', email: 'dara@lacos.test', nama: 'Dara Desainer', role: 'Designer', roleCategory: 'design', permissions: ['timeline:view', 'timeline:cs_actions', 'timeline:revision_request', 'timeline:design_actions', 'timeline:upload_proof', 'timeline:approve_design', 'timeline:production_actions', 'timeline:spk_manage', 'timeline:production_photo', 'timeline:material_audit', 'timeline:checklist_edit', 'timeline:set_deadline', 'timeline:print_spk', 'timeline:upload_attachment', 'timeline:reopen', 'calc:see_hpp', 'calc:edit_margin'] },
+  produksi: { userId: 'u-produksi', email: 'pandu@lacos.test', nama: 'Pandu Produksi', role: 'Production', roleCategory: 'production', permissions: ['dashboard', 'timeline', 'timeline_production_actions', 'database'] },
+  marketing: { userId: 'u-marketing', email: 'mira@lacos.test', nama: 'Mira Marketing', role: 'Digital Marketing', roleCategory: null, permissions: ['on', 'marketing:view', 'marketing:see_budget', 'marketing:leads_manage', 'portfolio:view', 'portfolio:manage', 'blog:view', 'blog:manage', 'media:view', 'media:upload'] },
 };
 
 export const launch = () => chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
@@ -197,6 +204,10 @@ function serve(route) {
 // 'berubah' (POST berhasil → 'sudah'); jam = jam pengingat.
 function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs, closing = {} }) {
   const db = fixtures();
+  // Modul seperti hasPermission Worker (index.js): 'all', modulnya, atau kunci modul:*.
+  const punya = (u, m) => { const p = u?.permissions || []; return p.includes('all') || p.includes(m) || p.some(k => k.startsWith(`${m}:`)); };
+  const uang = bolehLihatUangOrder(user, punya);
+  const sensorOrder = body => (uang ? body : petakan(body, saringOrder));
   closing.konflik ??= 0;
   closing.keadaan ??= 'belum';
   closing.jam ??= FINANCE['/closing-harian/pengaturan']?.jam_pengingat || '16:30';
@@ -214,9 +225,17 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs, closing = {}
     if (p === '/auth/refresh') return json({ error: 'Unauthorized' }, 401);
     if (p === '/auth/login') { session = true; return json({ ...user, id: user.userId }); }
     if (!session) return json({ error: 'Unauthorized' }, 401);
-    // ── order ──
+    // ── gerbang baca seperti Worker: finance/handler.ts (izinBaca, aksesAkun) & router-compose.js ──
+    if (m === 'GET' && p.startsWith('/finance/') && p !== '/finance/settings/ppn' && !punya(user, 'keuangan')) {
+      if (p !== '/finance/accounts') return json({ error: 'Butuh izin keuangan untuk membaca laporan keuangan' }, 403);
+      const nama = punya(user, 'penjualan') || punya(user, 'pengadaan') || ['hr', 'hr:payroll_process', 'hr:loan_manage'].some(k => user.permissions.includes(k));
+      return json(nama ? (FINANCE['/finance/accounts'] || []).map(({ id: aid, nama: n, tipe }) => ({ id: aid, nama: n, tipe })) : []);
+    }
+    if (m === 'GET' && p === '/pembukuan' && !punya(user, 'keuangan')) return json({ error: 'Butuh izin keuangan untuk membaca mutasi kas' }, 403);
+    if (m === 'GET' && /^\/hutang(\/|$)/.test(p) && !punya(user, 'keuangan') && !punya(user, 'pengadaan')) return json({ error: 'Butuh izin keuangan atau pengadaan untuk membaca hutang' }, 403);
+    // ── order ── (uang disensor untuk pengguna tanpa izin penjualan/keuangan)
     if (p === '/orders' && m === 'GET') {
-      if (![...q.keys()].length) return json(db.orders);
+      if (![...q.keys()].length) return json(sensorOrder(db.orders));
       const base = db.orders.filter(o =>
         (!q.get('tipe') || o.order_type === q.get('tipe'))
         && (!q.get('from') || o.created_at.slice(0, 10) >= q.get('from'))
@@ -224,19 +243,19 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs, closing = {}
         && (!q.get('search') || `${o.nomor_order} ${o.customer_nama}`.toLowerCase().includes(q.get('search').toLowerCase())));
       const rows = base.filter(o => (STATUS_TAB[q.get('tab') || 'aktif'] || STATUS_TAB.aktif)(o.status));
       const counts = q.get('counts') === '0' ? null : Object.fromEntries(Object.entries(STATUS_TAB).map(([t, f]) => [t, base.filter(o => f(o.status)).length]));
-      return json({ data: rows, total: rows.length, page: 1, limit: Number(q.get('limit')) || 25, counts });
+      return json(sensorOrder({ data: rows, total: rows.length, page: 1, limit: Number(q.get('limit')) || 25, counts }));
     }
     // Papan Timeline: order aktif + status_sejak, tanpa angka keuangan (timeline-handlers.js)
     if (p === '/timeline-orders' && m === 'GET') {
-      return json(db.orders.filter(o => TIMELINE_ACTIVE_STATUSES.includes(o.status))
-        .map(({ _total, _paid, ...o }) => ({ ...o, task_count: 0, task_done_count: 0, attachment_count: 0, labels: [], status_sejak: db.statusSejak[o.id] || o.created_at })));
+      return json(sensorOrder(db.orders.filter(o => TIMELINE_ACTIVE_STATUSES.includes(o.status))
+        .map(({ _total, _paid, ...o }) => ({ ...o, task_count: 0, task_done_count: 0, attachment_count: 0, labels: [], status_sejak: db.statusSejak[o.id] || o.created_at }))));
     }
     const om = p.match(/^\/orders\/([^/]+)(?:\/([a-z-]+))?$/);
     if (om && m === 'GET') {
       const [, oid, sub] = om;
-      if (!sub) return json(db.orders.find(o => o.id === oid) || null, db.orders.some(o => o.id === oid) ? 200 : 404);
-      if (sub === 'items') return json(db.items.filter(i => i.order_id === oid));
-      if (sub === 'payments') return json(db.payments.filter(x => x.order_id === oid));
+      if (!sub) return json(sensorOrder(db.orders.find(o => o.id === oid) || null), db.orders.some(o => o.id === oid) ? 200 : 404);
+      if (sub === 'items') return json(db.items.filter(i => i.order_id === oid).map(i => (uang ? i : saringItem(i))));
+      if (sub === 'payments') return json(uang ? db.payments.filter(x => x.order_id === oid) : []);
       if (sub === 'timeline') return json(db.timeline.filter(t => t.order_id === oid));
       return json([]);
     }
@@ -279,7 +298,7 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs, closing = {}
         db.statusSejak[o.id] = NOW.toISOString();
       }
       Object.assign(o, patch, { updated_at: NOW.toISOString() });
-      return json({ ...o, warnings: [] });
+      return json(sensorOrder({ ...o, warnings: [] }));
     }
     // Kerugian material dari Kas Keluar (stok-mutasi-handler.js): stok berkurang, mutasi tercatat
     if (p === '/stok-mutasi' && m === 'POST') {

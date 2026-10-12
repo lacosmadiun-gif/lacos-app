@@ -83,6 +83,12 @@ jobs:
         working-directory: worker
         run: npm run test:order
 
+      # Uang order (nilai, harga item, pembayaran, SPH) dan laporan keuangan hanya untuk
+      # pemegang izin penjualan/keuangan — lewat fetch Worker asli, per peran produksi.
+      - name: Tes izin data penjualan & laporan keuangan
+        working-directory: worker
+        run: npm run test:akses
+
       # HPP: jasa tidak boleh ikut jadi HPP resep; jurnal HPP, laporan per order, dan
       # potong stok membaca resep dengan cara sama; posting opname atomik; laporan
       # Penjualan & Expenses (dashboard) memakai biaya bahan yang benar per metode.

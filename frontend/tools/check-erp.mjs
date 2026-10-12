@@ -16,7 +16,8 @@
 // (selisih langsung, 409 tanpa kehilangan ketikan, tanggal lalu baca-saja, tautan & bell, izin), serta
 // Finalisasi satu langkah (sheet Selesaikan, penanda Telat/Diam + filter, satu aturan telat di
 // Dashboard/Penjualan, kerugian material dari Kas Keluar), serta tampilan HP layar harian (sheet
-// filter Penjualan, modal order selebar layar dengan bilah aksi, tab kolom Timeline, input 16px).
+// filter Penjualan, modal order selebar layar dengan bilah aksi, tab kolom Timeline, input 16px), serta
+// izin data penjualan (§17: Desainer/Produksi/Marketing tanpa uang order, order dibuka baca-saja).
 // Keluar dengan kode 1 kalau ada FAIL atau error console di luar ALLOWED_ERRORS
 // (erp-harness.mjs). Kerangka, fixture, dan aturan jaringan ada di erp-harness.mjs.
 import fs from 'node:fs';
@@ -1133,6 +1134,84 @@ for (const [who, user, harap] of [['desain', USERS.desain, 'desain'], ['produksi
     kolom: [...document.querySelectorAll('#kanban-board > .kanban-col')].filter(c => c.getClientRects().length).length,
   }));
   check('[1440] Timeline: tab kolom tersembunyi, keempat kolom tampil', d.tab === 'none' && d.kolom === 4, JSON.stringify(d));
+  await ctx.close();
+}
+
+// 17. Izin data penjualan: nilai order, harga item, pembayaran, SPH, dan akun kas hanya untuk
+// izin penjualan/keuangan. Mock harness menyensor dengan modul Worker yang sama
+// (worker/modules/order-money.js); di sini dibuktikan UI peran lain tidak lagi memintanya,
+// membuka order dalam mode Timeline baca-saja dari pintu mana pun, dan tanpa error console
+// (403 dari gerbang baru = error = gagal).
+const URL_UANG = /\/payments$|\/documents$|\/finance\/accounts$|\/hutang|\/pembukuan|\/finance\/(?!settings\/ppn)/;
+for (const [who, user] of [['desainer', USERS.desainer], ['produksi', USERS.produksi]]) {
+  const { ctx, page, log } = await open({ user, label: `uang-${who}` });
+  const klik = sel => page.locator(sel).first().click({ timeout: 5000 }).then(() => true, () => false);
+  check(`[uang] ${who}: daftar order tanpa nilai uang`, await page.evaluate(() => ORDERS.length > 0 && ORDERS.every(o => !o._total && !o._paid && o.diskon === undefined && o.dpp_nominal === undefined)));
+  // Pintu lain yang dulu membuka mode Penjualan (harga katalog, tombol batal & hapus). Produksi
+  // mendarat di Dashboard; Desainer di produksi tanpa izin dashboard. Dashboard sengaja tidak
+  // dibuka dua kali: render ulang grafik tren non-Admin melempar error ApexCharts (bug lama, sama di main).
+  if (user.permissions.includes('dashboard')) {
+    const ada = await klik('#d-orders .d-ord-row'); await page.waitForTimeout(1500);
+    check(`[uang] ${who}: Dashboard "Order Terbaru" → mode Timeline baca-saja`, ada && await page.locator('#mo-ord').evaluate(el => el.classList.contains('on') && el.classList.contains('timeline-card-mode')));
+    await page.evaluate(() => cModal('mo-ord')); await page.waitForTimeout(300);
+  }
+  await go(page, 'timeline', 1500);
+  const awal = log.length;
+  await page.evaluate(i => openOrdFromTimeline(i), id(901)); await page.waitForTimeout(1200);
+  const modal = await text(page, '#mo-ord');
+  check(`[uang] ${who}: order terbuka dari Timeline`, await page.locator('#mo-ord').evaluate(el => el.classList.contains('on')) && modal.includes('LCS-2610-0042') && modal.includes('Senja Coffee'));
+  check(`[uang] ${who}: buka order tanpa request pembayaran, SPH, akun kas`, log.slice(awal).some(l => l.endsWith('/items')) && !log.slice(awal).some(l => URL_UANG.test(l)), log.slice(awal).join(' | '));
+  check(`[uang] ${who}: item tanpa harga & HPP, pembayaran kosong`, await page.evaluate(() => _ojItems.length === 2 && _ojItems.every(i => i.harga_satuan === undefined && i.hpp === undefined) && _ojPays.length === 0));
+  check(`[uang] ${who}: modal tanpa angka uang`, !/4\.500\.000|1\.500\.000|6\.000\.000|3\.000\.000/.test(modal), modal.slice(0, 160));
+  await page.evaluate(() => cModal('mo-ord')); await page.waitForTimeout(300);
+  await page.evaluate(() => gsOpen()); await page.fill('#gs-input', 'LCS-2610-0047'); await page.waitForTimeout(300);
+  check(`[uang] ${who}: Ctrl+K menemukan order`, await klik('#gs-results .gs-item')); await page.waitForTimeout(1500);
+  check(`[uang] ${who}: Ctrl+K → mode Timeline baca-saja`, await page.locator('#mo-ord').evaluate(el => el.classList.contains('on') && el.classList.contains('timeline-card-mode')) && (await text(page, '#mo-ord')).includes('LCS-2610-0047'));
+  check(`[uang] ${who}: sejak boot tanpa request uang`, !log.some(l => URL_UANG.test(l)), log.filter(l => URL_UANG.test(l)).join(' | '));
+  await page.evaluate(() => cModal('mo-ord')); await page.waitForTimeout(300);
+  await ctx.close();
+}
+// Digital Marketing (tanpa izin dashboard → mulai di Leads): Ctrl+K tetap membuka order, baca-saja.
+{
+  const { ctx, page, log } = await open({ user: USERS.marketing, label: 'uang-marketing' });
+  check('[uang] marketing: halaman awal Leads, order tanpa nilai uang', await page.locator('#page-leads').evaluate(el => el.classList.contains('on'))
+    && await page.evaluate(() => ORDERS.length > 0 && ORDERS.every(o => !o._total && !o._paid)));
+  await page.evaluate(() => gsOpen()); await page.fill('#gs-input', 'LCS-2610-0042'); await page.waitForTimeout(300);
+  const ketemu = await page.locator('#gs-results .gs-item').first().click({ timeout: 5000 }).then(() => true, () => false); await page.waitForTimeout(1500);
+  check('[uang] marketing: Ctrl+K → mode Timeline baca-saja', ketemu && await page.locator('#mo-ord').evaluate(el => el.classList.contains('on') && el.classList.contains('timeline-card-mode')));
+  check('[uang] marketing: tanpa request uang', !log.some(l => URL_UANG.test(l)), log.filter(l => URL_UANG.test(l)).join(' | '));
+  await ctx.close();
+}
+// Dashboard "ops" (izin dashboard tanpa timeline, penjualan, keuangan, atau kategori peran — mis.
+// gudang): kartu hitungan, tanpa piutang & hutang. Dulu memanggil /hutang dan menjumlah nilai order.
+// (USERS.staf punya modul timeline → hasPermission('timeline_design_actions') → Dashboard Desain.)
+{
+  const gudang = { userId: 'u-gudang', email: 'gita@lacos.test', nama: 'Gita Gudang', role: 'Gudang', roleCategory: null, permissions: ['dashboard', 'database', 'supplier'] };
+  const { ctx, page, log } = await open({ user: gudang, label: 'uang-dashboard-ops' });
+  await page.waitForTimeout(900);
+  const kartu = await page.evaluate(() => ['d-hutang-card', 'd-piutang-card', 'd-overdue-card'].map(i => document.querySelector(`#${i} .hc-label`)?.textContent.trim()).join(' | '));
+  check('[uang] Dashboard ops: Order Baru, Order Berjalan, Deadline Terlewat', kartu === 'Order Baru | Order Berjalan | Deadline Terlewat', kartu);
+  const dash = await text(page, '#page-dash');
+  check('[uang] Dashboard ops: tanpa nominal Rupiah', /Order Berjalan/.test(dash) && !/Rp\s?\d/.test(dash), (dash.match(/Rp\s?\d[^ ]*/) || [''])[0]);
+  check('[uang] Dashboard ops: tanpa /hutang & laporan keuangan', !log.some(l => URL_UANG.test(l)), log.filter(l => URL_UANG.test(l)).join(' | '));
+  await shot(page, 'uang-dashboard-ops-1440.png');
+  await ctx.close();
+}
+// Pemegang izin uang tidak berubah: CS memuat pembayaran & SPH saat membuka order dari Penjualan,
+// Admin tetap melihat piutang & hutang di Dashboard.
+{
+  const { ctx, page, log } = await open({ user: USERS.cs, label: 'uang-cs' });
+  check('[uang] CS: daftar order membawa nilai order', await page.evaluate(() => ORDERS.some(o => o._total > 0)));
+  await go(page, 'penjualan', 1200);
+  log.length = 0;
+  await page.evaluate(i => openOrd(i), id(901)); await page.waitForTimeout(1200);
+  check('[uang] CS: buka order memuat pembayaran & SPH, nilai tampil', log.includes(`GET /orders/${id(901)}/payments`) && log.includes(`GET /orders/${id(901)}/documents`) && (await text(page, '#mo-ord')).includes('6.000.000'));
+  await ctx.close();
+}
+{
+  const { ctx, page, log } = await open({ label: 'uang-admin-dash' });
+  await page.waitForTimeout(900); // Admin mendarat di Dashboard
+  check('[uang] Admin: Dashboard tetap piutang & hutang', (await text(page, '#d-piutang-card .hc-label')) === 'Piutang Outstanding' && log.includes('GET /hutang'));
   await ctx.close();
 }
 

@@ -3242,6 +3242,9 @@ ATURAN:
       origin,
       user,
       ctx,
+      hasPermission,
+      ok,
+      err,
       handlers: {
         handleMaterialHistory,
         handleMaterialSuppliers,

@@ -494,7 +494,10 @@ test('details without the migration: stage still works, detail fields report 503
 
 test('reports: win rate from conversions vs losses in the period',async()=>{
   const A='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', B='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', C='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
-  const recent=new Date(Date.now()-2*864e5).toISOString();
+  // Di tengah minggu berjalan (Senin 00.00 UTC → sekarang, sama dengan ember handler), bukan
+  // "2 hari lalu": tiap Senin–Selasa itu jatuh ke minggu sebelumnya dan tes ini gagal.
+  const senin=new Date(); senin.setUTCHours(0,0,0,0); senin.setUTCDate(senin.getUTCDate()-((senin.getUTCDay()+6)%7));
+  const recent=new Date((senin.getTime()+Date.now())/2).toISOString();
   const {handler}=setup(path=>{
     if(path.startsWith('/crm_opportunities?')) return path.includes('limit=1&')||path.endsWith('limit=1')?[]:[
       {id:A,stage:'deal',amount_estimate:5000000,owner_id:USER_ID,owner:{nama:'Sari'},created_at:recent},

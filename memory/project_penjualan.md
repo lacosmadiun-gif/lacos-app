@@ -80,3 +80,20 @@ dicetak fisik (**Dot Matrix**) saat pengambilan. Keduanya dari pratinjau Nota (`
   `#mo-ord-filter` (`_ordFilterTempatkan`, matchMedia), tombol "Filter (n)". Ringkasan satu strip.
 - Modal order HP: `.od-rail-actions` dipaku di dasar (kedua mode), baris item `.od-items--*`/`.od-it-*`,
   tanpa font-size inline di input (zoom iPhone).
+
+## Izin data penjualan (2026-10-11)
+
+- Uang order (nilai, diskon, DPP, HPP anggaran, harga/HPP item, pembayaran, SPH) hanya untuk izin
+  `penjualan` atau `keuangan`. Penegaknya Worker: `worker/modules/order-money.js` + pembungkus di
+  `router-compose.js` (tabel order hanya bisa dibaca `service_role`, jadi Worker satu-satunya pintu).
+- Rute yang dipanggil semua peran DISENSOR (200), bukan 403 — tab lama tidak memunculkan toast.
+  Laporan keuangan & Mutasi Kas → 403 tanpa `keuangan`; `/hutang` → `keuangan`/`pengadaan`;
+  `/finance/accounts` → saldo hanya `keuangan`, nama akun untuk penjualan/pengadaan/HR bayar.
+- Kolom uang di body tulis dari peran tanpa izin uang dibuang (klien tersensor tak bisa menulis nol).
+- Id order/item/dokumen wajib UUID & `?status=` wajib nama status — dulu id ber-`&` bisa menyuntik
+  `select=*,order_payments(*)` karena dirangkai tanpa escape.
+- UI: tanpa izin `penjualan`, `openOrd` selalu mode Timeline baca-saja dari pintu mana pun.
+- Peran produksi per 11 Okt: hanya Admin & CS yang melihat uang; Designer, Production, Digital
+  Marketing tidak (Marketing tanpa izin dashboard — halaman awalnya Leads; `roles.kind` NULL).
+- Belum: izin TULIS order (batal/hapus/status cukup login), `harga_beli` audit material, harga
+  `/purchases` & katalog.
