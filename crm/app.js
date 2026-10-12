@@ -658,7 +658,8 @@
       const grouped=prev && prev.direction===m.direction; // prev resets on a new day or a note
       const wrap=ce('div',`wa-msg ${out?'out':'in'}${grouped?'':' tail'}`); wrap.dataset.itemId=m.id;
       const bubble=ce('div','wa-bubble'); const body=ce('span','wa-text',m.body ?? (m.kind==='media'?'':'Pesan'));
-      if(m.body==null && m.kind==='media') { const media=ce('span','wa-media'); media.append(icon('clip',14),ce('span','','Media')); body.append(media); }
+      // Media ber-caption tetap ditandai; berkasnya ada di Lampiran (panel info).
+      if(m.kind==='media') { const media=ce('span','wa-media'); media.append(icon('clip',14),ce('span','','Media')); if(m.body==null) body.append(media); else body.prepend(media,ce('br')); }
       body.append(ce('span',`wa-spacer${out?' out':''}`));
       const meta=ce('span','wa-meta'); meta.append(ce('time','',clock(m.created_at))); if(out){ const t=ticks(m.status); if(t) meta.append(t); }
       bubble.append(body,meta); wrap.append(bubble); frag.append(wrap); prev=m;

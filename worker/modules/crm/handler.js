@@ -451,29 +451,33 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
   // yang mungkin sudah terkirim tidak pernah hilang dari Inbox:
   //   diterima → 'sent'; ditolak pasti → baris dihapus (tidak ada yang terkirim,
   //   teks tetap di composer); belum pasti → 'failed' + cek HP sebelum kirim ulang.
-  // Tidak ada kirim ulang otomatis.
+  // Tidak ada kirim ulang otomatis. Webhook Kirimi (message.sent/ack/failed, lewat
+  // clientMsgId) bisa tiba SEBELUM jawaban API: semua perubahan di sini bersyarat
+  // status masih 'queued', supaya tidak menimpa status yang sudah dimajukan webhook.
   const sendViaKirimi = async (env, user, conversationId, phone, message, origin) => {
     const [row] = await insert(env,'crm_messages',{ conversation_id:conversationId, direction:'outbound', kind:'text', body:message, status:'queued',
       provider_payload:{ provider:'kirimi_qr', sent_by:user.userId } });
     const touch = () => api(env,`/crm_conversations?id=eq.${conversationId}`,{ method:'PATCH', body:JSON.stringify({ last_message_at:row.created_at, updated_at:nowIso() }) });
     let result;
-    try { result = await kirimi(env, phone, message); }
+    try { result = await kirimi(env, phone, message, { clientMsgId:row.id }); }
     catch (e) {
       if (!e?.uncertain) {
-        await api(env,`/crm_messages?id=eq.${row.id}`,{ method:'DELETE' }).catch(() => {});
+        await api(env,`/crm_messages?id=eq.${row.id}&status=eq.queued`,{ method:'DELETE' }).catch(() => {});
         await audit(env,user,'kirimi_message_rejected','conversation',conversationId).catch(() => {});
         return err('Kirimi menolak pesan, tidak ada yang terkirim. Periksa perangkat di dashboard Kirimi.',502,origin);
       }
-      await patch(env,'crm_messages',row.id,{ status:'failed', provider_payload:{ provider:'kirimi_qr', sent_by:user.userId, error:'uncertain' } }).catch(() => {});
+      await patchStatus(env,'crm_messages',row.id,'queued',{ status:'failed', provider_payload:{ provider:'kirimi_qr', sent_by:user.userId, error:'uncertain' } }).catch(() => {});
       await touch().catch(() => {});
       await audit(env,user,'kirimi_message_uncertain','conversation',conversationId,{ message_id:row.id }).catch(() => {});
       return err('Hasil kirim Kirimi belum pasti. Cek HP nomor uji sebelum mengirim ulang.',502,origin);
     }
     // Pesan SUDAH terkirim: gagal mencatat sesudahnya tidak boleh dijawab error, karena
     // pengguna akan mengirim ulang. Id provider yang bentrok → simpan status saja.
-    const [saved] = await patch(env,'crm_messages',row.id,{ status:'sent', provider_message_id:kirimiProviderId(env, result.provider_message_id) })
-      .catch(() => patch(env,'crm_messages',row.id,{ status:'sent' }))
-      .catch(() => [row]);
+    const confirmed = await patchStatus(env,'crm_messages',row.id,'queued',{ status:'sent', provider_message_id:kirimiProviderId(env, result.provider_message_id) })
+      .catch(() => patchStatus(env,'crm_messages',row.id,'queued',{ status:'sent' }))
+      .catch(() => null);
+    // [] = webhook sudah lebih dulu memajukan statusnya; kembalikan baris terbaru.
+    const saved = confirmed?.[0] || (await api(env,`/crm_messages?id=eq.${row.id}&select=id,direction,kind,body,status,created_at&limit=1`).catch(() => []))[0] || row;
     await touch().catch(() => {});
     await audit(env,user,'kirimi_message_sent','conversation',conversationId,{ message_id:row.id }).catch(() => {});
     return respond({ ...saved, conversation_id:conversationId },201,origin);

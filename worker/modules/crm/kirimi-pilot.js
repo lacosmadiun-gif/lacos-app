@@ -36,7 +36,9 @@ export class KirimiSendError extends Error {
   }
 }
 
-export async function sendKirimiMessage(env, receiver, message, fetchImpl = fetch) {
+// clientMsgId (id baris crm_messages) di-echo Kirimi di webhook message.sent /
+// message.ack / message.failed — dari situ status pesan di Inbox diperbarui.
+export async function sendKirimiMessage(env, receiver, message, { fetchImpl = fetch, clientMsgId = null } = {}) {
   if (!isKirimiTestNumber(env, receiver)) throw new Error('Bukan nomor uji Kirimi');
   const body = String(message || '').trim();
   if (!body || body.length > KIRIMI_MAX_TEXT) throw new Error(`Pesan wajib 1–${KIRIMI_MAX_TEXT} karakter`);
@@ -53,6 +55,7 @@ export async function sendKirimiMessage(env, receiver, message, fetchImpl = fetc
         device_id: env.CRM_KIRIMI_DEVICE_ID,
         receiver,
         message: body,
+        ...(clientMsgId ? { clientMsgId } : {}),
       }),
       signal: controller.signal,
     });

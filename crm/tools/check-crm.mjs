@@ -1605,6 +1605,8 @@ const clipboardStub=()=>{ window.__copied=null; Object.defineProperty(navigator,
     if(mode==='uncertain') { details[target].messages.push(msg(990,'outbound',body,0,'failed')); return {status:502,body:{error:'Hasil kirim Kirimi belum pasti. Cek HP nomor uji sebelum mengirim ulang.'}}; }
     const row=msg(980+n++,'outbound',body,0,'sent'); details[target].messages.push(row); return {status:201,body:{...row,conversation_id:target}};
   };
+  // Gambar ber-caption dari nomor uji (webhook Kirimi → kind media).
+  details[id(601)].messages.push({id:id(1700),direction:'inbound',kind:'media',body:'Ini contoh logonya',status:'received',created_at:ago(0.1)});
   const {ctx,page}=await newContext({width:1280,label:'kirimi'});
   await mockApi(page,{permissions:['crm:view','crm:inbox_manage','crm:campaign_approve'],log:[],bodies,role:'admin',send,
     testChannel:{provider:'kirimi_qr',numbers:['6281234567002'],max_text:1200},
@@ -1613,6 +1615,8 @@ const clipboardStub=()=>{ window.__copied=null; Object.defineProperty(navigator,
   check('[kirimi] badge says test WhatsApp', (await page.locator('#channel-badge').textContent()).includes('WhatsApp uji'));
   check('[kirimi] test-number chat opens in reply mode', await page.locator('.wa-mode.active').textContent()==='Balas' && !(await page.locator('.wa-mode',{hasText:'Balas'}).isDisabled()));
   check('[kirimi] composer says replies go via Kirimi', (await page.locator('.wa-composer-note').textContent()).includes('Kirimi'));
+  const captioned=page.locator('#wa-thread .wa-msg.in .wa-text',{hasText:'Ini contoh logonya'});
+  check('[kirimi] media with a caption keeps its Media marker', await captioned.count()===1 && await captioned.locator('.wa-media').count()===1);
   await page.locator('.wa-composer textarea').fill('Halo dari CRM'); await page.keyboard.press('Enter'); await page.waitForTimeout(700);
   const posted=bodies.filter(b=>b.path===`/crm/conversations/${id(601)}/send`);
   check('[kirimi] reply posted to /send once', posted.length===1 && posted[0].body.body==='Halo dari CRM');
