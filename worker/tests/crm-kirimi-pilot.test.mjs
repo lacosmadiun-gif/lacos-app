@@ -59,6 +59,14 @@ test('Kirimi failures say whether the message may already be out',async()=>{
   assert.equal(await outcome(async()=>{ throw new TypeError('network down'); }),'uncertain');
 });
 
+test('a rejected send carries Kirimi\'s own reason so CRM can show it',async()=>{
+  const reason=async(fetchImpl)=>{ try { await sendKirimiMessage(config,'628222222222','Halo',{fetchImpl}); } catch(e) { return e.reason; } };
+  assert.equal(await reason(async()=>new Response(JSON.stringify({success:false,data:null,message:'User not found'}),{status:404})),'User not found · HTTP 404');
+  assert.equal(await reason(async()=>new Response(JSON.stringify({success:false,message:'Device\nnot connected'}),{status:200})),'Device not connected · HTTP 200');
+  assert.equal(await reason(async()=>new Response('Bad gateway',{status:502})),'HTTP 502');
+  assert.equal(await reason(async()=>{ throw new TypeError('network down'); }),'jaringan ke Kirimi gagal');
+});
+
 test('Kirimi webhook remains private quarantine and rejects unknown path',async()=>{
   const stored=new Map();
   const token='kirimi-test-webhook-token-long-enough-12345';
@@ -218,10 +226,11 @@ test('Inbox reply needs inbox permission and a 1–1200 character body',async()=
 });
 
 test('rejected send leaves no message; uncertain send stays visible as failed',async()=>{
-  const rejected=crm({kirimi:async()=>{ throw new KirimiSendError(false); }});
+  const rejected=crm({kirimi:async()=>{ throw new KirimiSendError(false,'User not found · HTTP 404'); }});
   const r1=await rejected.handler(crmRequest(`/crm/conversations/${CONV}/send`,'POST',{body:'Halo'}),config,'',crmUser(['crm:view','crm:inbox_manage']));
   assert.equal(r1.status,502);
   assert.match(r1.body.error,/tidak ada yang terkirim/);
+  assert.match(r1.body.error,/\(User not found · HTTP 404\)/);
   assert.ok(rejected.calls.some(c=>c.path==='/crm_messages?id=eq.m1&status=eq.queued'&&c.method==='DELETE'));
   assert.equal(rejected.row(),null);
   assert.ok(!rejected.calls.some(c=>c.path===`/crm_conversations?id=eq.${CONV}`));
