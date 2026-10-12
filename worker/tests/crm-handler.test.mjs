@@ -11,7 +11,9 @@ const helpers={ok:(body)=>({status:200,body}),err:(message,status)=>({status,bod
 // route() boleh mengembalikan fail('pesan') untuk mensimulasikan objek DB yang belum ada.
 const FAIL=Symbol('fail'); const fail=(message)=>({[FAIL]:message});
 const TRIAGE_MISSING=(path)=>path.startsWith('/crm_assignment')||path==='/rpc/crm_inbox_list_v2'?fail('Could not find the table public.crm_assignment in the schema cache'):null;
-function setup(route, auth={permissions:['crm:view'],kind:'cs'}) {
+// Bawaan = CS sungguhan: CRM + modul penjualan (angka uang terlihat). Tanpa penjualan/keuangan
+// angka uang disembunyikan — diuji di crm-uang.test.mjs.
+function setup(route, auth={permissions:['crm:view','penjualan'],kind:'cs'}) {
   const writes=[];
   const sbFetch=async(_env,path,options={})=>{
     if(options.method && options.method!=='GET') writes.push({path,options});
@@ -182,7 +184,7 @@ test('opportunity list embeds contact, owner and ERP order names',async()=>{
 
 test('opportunity edit accepts title and amount, rejects invalid values and converted deals',async()=>{
   const opp={id:OPP_ID,stage:'prospect',order_id:null};
-  const {handler,writes}=setup(path=>path.startsWith('/crm_opportunities?')?[opp]:[],{permissions:['crm:view','crm:pipeline_manage'],kind:'cs'});
+  const {handler,writes}=setup(path=>path.startsWith('/crm_opportunities?')?[opp]:[],{permissions:['crm:view','crm:pipeline_manage','penjualan'],kind:'cs'});
   const ok1=await handler(request(`/crm/opportunities/${OPP_ID}`,'PATCH',{title:'  Neon box  ',amount_estimate:'1500000'}),{},'',pipelineUser);
   assert.equal(ok1.status,200);
   const body=JSON.parse(writes.find(w=>w.path.startsWith('/crm_opportunities?')).options.body);
@@ -566,7 +568,7 @@ test('lead status needs work permission and an existing lead',async()=>{
 // ── Penawaran = draft order ERP (lewat handler ERP yang di-inject) ──
 const ORDER_ID='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
 const PRODUCT_ID='cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd';
-const pipeUser={permissions:['crm:view','crm:pipeline_manage'],kind:'cs'};
+const pipeUser={permissions:['crm:view','crm:pipeline_manage','penjualan'],kind:'cs'};
 function setupErp(route,{orderFail=false,itemFail=false,orderStatusFail=null}={}) {
   const writes=[], erpCalls=[];
   const sbFetch=async(_env,path,options={})=>{

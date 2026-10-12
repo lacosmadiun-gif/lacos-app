@@ -154,13 +154,15 @@ function setPhone(customerId,phone) {
   const oldKey=c.contact_key; c.phone_norm=phone; c.contact_key=phone; c.customers[0].telepon=phone; if(valueOf[oldKey]) valueOf[phone]=valueOf[oldKey];
   return c;
 }
-export async function mockApi(page,{permissions,log,quick=quickReplies,features={inbox_reads:true,quick_replies:true,opportunity_details:true,quotes:true},bodies=[],role='cs',triage=null,search=null,ai=null,testChannel=null,pilot=null,send=null,health=null,reply=null}) {
+export async function mockApi(page,{permissions,log,quick=quickReplies,features={inbox_reads:true,quick_replies:true,opportunity_details:true,quotes:true},bodies=[],role='cs',triage=null,search=null,ai=null,testChannel=null,pilot=null,send=null,health=null,reply=null,money=true}) {
   await page.route(`${API}/**`, async route=>{
     const req=route.request(), u=new URL(req.url()), p=u.pathname, m=req.method();
     log.push(`${m} ${p}`);
     const json=(body,status=200)=>route.fulfill({status,contentType:'application/json',headers:{'Access-Control-Allow-Origin':ORIGIN,'Access-Control-Allow-Credentials':'true'},body:JSON.stringify(body)});
     if(m==='OPTIONS') return route.fulfill({status:204,headers:{'Access-Control-Allow-Origin':ORIGIN,'Access-Control-Allow-Credentials':'true','Access-Control-Allow-Methods':'GET,POST,PATCH','Access-Control-Allow-Headers':'Content-Type'}});
-    if(p==='/crm/session') return json({user:{id:ME,name:'Sari CS',role,permissions}});
+    // money: pengguna CRM di skenario ini = CS/admin, yang di produksi juga memegang modul penjualan
+    // (angka uang terlihat). Skenario Desainer mematikannya.
+    if(p==='/crm/session') return json({user:{id:ME,name:'Sari CS',role,permissions:money?[...permissions,'penjualan']:permissions}});
     if(p==='/crm/health') return json({channel:'disconnected',features,...(testChannel?{test_channel:testChannel}:{}),...(pilot?{pilot}:{}),...(health||{})});
     // Pilot Kirimi: send(convId, body) → {status, body}; null = rute tidak dipakai skenario.
     const sendM=p.match(/^\/crm\/conversations\/([0-9a-f-]+)\/send$/);
@@ -413,8 +415,13 @@ for (const width of [375,1280]) for (const theme of ['dark','light']) {
   await shot(page,`pipeline-toolbar-1280-dark.png`);
   await page.click('.pipeline-card >> nth=0 >> .pipeline-contact'); await page.waitForTimeout(500);
   check('pipeline contact name opens profile', await page.locator('#page-contact').isVisible());
-  // Quick replies
-  await goto(page,'inbox'); await page.click('#conversation-list .wa-row >> nth=0'); await page.waitForTimeout(400);
+  // Quick replies. Tunggu chat benar-benar terbuka (POST …/read dikirim sesudah renderChat), bukan
+  // jeda tetap: di runner CI yang lambat, mengetik sebelum chat selesai dirender = composer diganti
+  // di tengah ketikan dan popup balasan cepat hilang.
+  await goto(page,'inbox');
+  await Promise.all([page.waitForRequest(r=>r.method()==='POST' && /\/crm\/conversations\/[0-9a-f-]+\/read$/.test(r.url())),
+    page.click('#conversation-list .wa-row >> nth=0')]);
+  await page.waitForTimeout(100);
   const qta=page.locator('.wa-composer textarea');
   await qta.fill(''); await qta.type('Siap kak. /ha'); await page.waitForTimeout(150);
   check('typing /ha shows quick reply popup', await page.locator('.wa-qr').isVisible() && await page.locator('.wa-qr-item').count()===1);
@@ -1778,6 +1785,27 @@ for (const width of [1280,1440,1920]) {
   await goto(page,'campaign'); await page.waitForTimeout(400);
   check('[waba] campaigns stay unsendable even with the office channel live', await page.locator('button',{hasText:'Kirim sekarang'}).count()===0
     && await page.locator('.badge',{hasText:'Kirim campaign belum tersedia'}).count()>0);
+  await ctx.close();
+}
+// ── Desainer di CRM: Inbox & konteks pelanggan tanpa angka penjualan, tanpa Laporan ──
+{
+  const {ctx,page}=await newContext({width:1280,label:'desainer'});
+  await mockApi(page,{permissions:['crm:view','crm:inbox_manage'],log:[],role:'design',money:false});
+  await page.goto(`${BASE}#inbox?c=${id(602)}`); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(700);
+  // Mock sengaja tetap mengirim angka (Worker yang menyaringnya); UI pun tidak boleh menggambar "Rp".
+  const rp=()=>page.evaluate(()=>(document.querySelector('main')||document.body).innerText.match(/Rp\s?\d/g)?.length||0);
+  check('[desainer] menu Laporan tersembunyi', await page.locator('.nav-item[data-page="reports"]').isHidden());
+  await page.click('.wa-chat-who'); await page.waitForTimeout(500);
+  check('[desainer] konteks pelanggan di Inbox: jumlah order tampil, tanpa angka Rp', (await page.locator('#conversation-info').textContent()).includes('Order') && await rp()===0);
+  await shot(page,'desainer-inbox-1280-dark.png');
+  await goto(page,'contacts'); await page.waitForTimeout(400);
+  check('[desainer] daftar kontak tanpa angka Rp', await rp()===0);
+  await page.locator('#contact-list .row',{hasText:'Toko Kopi Senja'}).click(); await page.waitForTimeout(600);
+  check('[desainer] profil kontak: tanpa Total order/Sudah dibayar/Sisa tagihan, tanpa Rp', await page.locator('#contact-page .stat-label',{hasText:'Sisa tagihan'}).count()===0 && await rp()===0);
+  await goto(page,'pipeline'); await page.waitForTimeout(500);
+  check('[desainer] Pipeline tanpa nilai peluang', await page.locator('.pipeline-amount').count()===0 && await rp()===0 && /^\d+ peluang/.test(await page.locator('#pipeline-summary').textContent()));
+  await page.goto(`${BASE}#reports`); await page.waitForTimeout(700);
+  check('[desainer] tautan #reports dialihkan ke Inbox', await page.locator('#page-inbox').isVisible() && !(await page.locator('#page-reports').isVisible()));
   await ctx.close();
 }
 await browser.close();
