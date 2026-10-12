@@ -1145,25 +1145,29 @@ for (const [who, user, harap] of [['desain', USERS.desain, 'desain'], ['produksi
 const URL_UANG = /\/payments$|\/documents$|\/finance\/accounts$|\/hutang|\/pembukuan|\/finance\/(?!settings\/ppn)/;
 for (const [who, user] of [['desainer', USERS.desainer], ['produksi', USERS.produksi]]) {
   const { ctx, page, log } = await open({ user, label: `uang-${who}` });
+  const klik = sel => page.locator(sel).first().click({ timeout: 5000 }).then(() => true, () => false);
   check(`[uang] ${who}: daftar order tanpa nilai uang`, await page.evaluate(() => ORDERS.length > 0 && ORDERS.every(o => !o._total && !o._paid && o.diskon === undefined && o.dpp_nominal === undefined)));
+  // Pintu lain yang dulu membuka mode Penjualan (harga katalog, tombol batal & hapus). Produksi
+  // mendarat di Dashboard; Desainer di produksi tanpa izin dashboard. Dashboard sengaja tidak
+  // dibuka dua kali: render ulang grafik tren non-Admin melempar error ApexCharts (bug lama, sama di main).
+  if (user.permissions.includes('dashboard')) {
+    const ada = await klik('#d-orders .d-ord-row'); await page.waitForTimeout(1500);
+    check(`[uang] ${who}: Dashboard "Order Terbaru" → mode Timeline baca-saja`, ada && await page.locator('#mo-ord').evaluate(el => el.classList.contains('on') && el.classList.contains('timeline-card-mode')));
+    await page.evaluate(() => cModal('mo-ord')); await page.waitForTimeout(300);
+  }
   await go(page, 'timeline', 1500);
-  log.length = 0;
+  const awal = log.length;
   await page.evaluate(i => openOrdFromTimeline(i), id(901)); await page.waitForTimeout(1200);
   const modal = await text(page, '#mo-ord');
   check(`[uang] ${who}: order terbuka dari Timeline`, await page.locator('#mo-ord').evaluate(el => el.classList.contains('on')) && modal.includes('LCS-2610-0042') && modal.includes('Senja Coffee'));
-  check(`[uang] ${who}: tanpa request pembayaran, SPH, akun kas`, !log.some(l => URL_UANG.test(l)), log.filter(l => URL_UANG.test(l)).join(' | '));
+  check(`[uang] ${who}: buka order tanpa request pembayaran, SPH, akun kas`, log.slice(awal).some(l => l.endsWith('/items')) && !log.slice(awal).some(l => URL_UANG.test(l)), log.slice(awal).join(' | '));
   check(`[uang] ${who}: item tanpa harga & HPP, pembayaran kosong`, await page.evaluate(() => _ojItems.length === 2 && _ojItems.every(i => i.harga_satuan === undefined && i.hpp === undefined) && _ojPays.length === 0));
   check(`[uang] ${who}: modal tanpa angka uang`, !/4\.500\.000|1\.500\.000|6\.000\.000|3\.000\.000/.test(modal), modal.slice(0, 160));
   await page.evaluate(() => cModal('mo-ord')); await page.waitForTimeout(300);
-  // Pintu lain yang dulu membuka mode Penjualan (harga katalog, tombol batal & hapus)
-  await go(page, 'dash', 1200);
-  await page.locator('#d-orders .d-ord-row').first().click(); await page.waitForTimeout(1500);
-  check(`[uang] ${who}: Dashboard "Order Terbaru" → mode Timeline baca-saja`, await page.locator('#mo-ord').evaluate(el => el.classList.contains('on') && el.classList.contains('timeline-card-mode')));
-  await page.evaluate(() => cModal('mo-ord')); await page.waitForTimeout(300);
   await page.evaluate(() => gsOpen()); await page.fill('#gs-input', 'LCS-2610-0047'); await page.waitForTimeout(300);
-  await page.locator('#gs-results .gs-item').first().click(); await page.waitForTimeout(1500);
+  check(`[uang] ${who}: Ctrl+K menemukan order`, await klik('#gs-results .gs-item')); await page.waitForTimeout(1500);
   check(`[uang] ${who}: Ctrl+K → mode Timeline baca-saja`, await page.locator('#mo-ord').evaluate(el => el.classList.contains('on') && el.classList.contains('timeline-card-mode')) && (await text(page, '#mo-ord')).includes('LCS-2610-0047'));
-  check(`[uang] ${who}: sepanjang uji tanpa request uang`, !log.some(l => URL_UANG.test(l)), log.filter(l => URL_UANG.test(l)).join(' | '));
+  check(`[uang] ${who}: sejak boot tanpa request uang`, !log.some(l => URL_UANG.test(l)), log.filter(l => URL_UANG.test(l)).join(' | '));
   await page.evaluate(() => cModal('mo-ord')); await page.waitForTimeout(300);
   await ctx.close();
 }
@@ -1173,21 +1177,24 @@ for (const [who, user] of [['desainer', USERS.desainer], ['produksi', USERS.prod
   check('[uang] marketing: halaman awal Leads, order tanpa nilai uang', await page.locator('#page-leads').evaluate(el => el.classList.contains('on'))
     && await page.evaluate(() => ORDERS.length > 0 && ORDERS.every(o => !o._total && !o._paid)));
   await page.evaluate(() => gsOpen()); await page.fill('#gs-input', 'LCS-2610-0042'); await page.waitForTimeout(300);
-  await page.locator('#gs-results .gs-item').first().click(); await page.waitForTimeout(1500);
-  check('[uang] marketing: Ctrl+K → mode Timeline baca-saja', await page.locator('#mo-ord').evaluate(el => el.classList.contains('on') && el.classList.contains('timeline-card-mode')));
+  const ketemu = await page.locator('#gs-results .gs-item').first().click({ timeout: 5000 }).then(() => true, () => false); await page.waitForTimeout(1500);
+  check('[uang] marketing: Ctrl+K → mode Timeline baca-saja', ketemu && await page.locator('#mo-ord').evaluate(el => el.classList.contains('on') && el.classList.contains('timeline-card-mode')));
   check('[uang] marketing: tanpa request uang', !log.some(l => URL_UANG.test(l)), log.filter(l => URL_UANG.test(l)).join(' | '));
   await ctx.close();
 }
-// Dashboard "ops" (izin dashboard, tanpa penjualan/keuangan/kategori peran): kartu hitungan, tanpa
-// piutang & hutang — dulu memanggil /hutang dan menjumlah nilai order.
+// Dashboard "ops" (izin dashboard tanpa timeline, penjualan, keuangan, atau kategori peran — mis.
+// gudang): kartu hitungan, tanpa piutang & hutang. Dulu memanggil /hutang dan menjumlah nilai order.
+// (USERS.staf punya modul timeline → hasPermission('timeline_design_actions') → Dashboard Desain.)
 {
-  const { ctx, page, log } = await open({ user: USERS.staf, label: 'uang-dashboard-ops' });
-  await go(page, 'dash', 1500);
+  const gudang = { userId: 'u-gudang', email: 'gita@lacos.test', nama: 'Gita Gudang', role: 'Gudang', roleCategory: null, permissions: ['dashboard', 'database', 'supplier'] };
+  const { ctx, page, log } = await open({ user: gudang, label: 'uang-dashboard-ops' });
+  await page.waitForTimeout(900);
   const kartu = await page.evaluate(() => ['d-hutang-card', 'd-piutang-card', 'd-overdue-card'].map(i => document.querySelector(`#${i} .hc-label`)?.textContent.trim()).join(' | '));
   check('[uang] Dashboard ops: Order Baru, Order Berjalan, Deadline Terlewat', kartu === 'Order Baru | Order Berjalan | Deadline Terlewat', kartu);
   const dash = await text(page, '#page-dash');
-  check('[uang] Dashboard ops: tanpa nominal Rupiah', !/Rp\s?\d/.test(dash), (dash.match(/Rp\s?\d[^ ]*/) || [''])[0]);
+  check('[uang] Dashboard ops: tanpa nominal Rupiah', /Order Berjalan/.test(dash) && !/Rp\s?\d/.test(dash), (dash.match(/Rp\s?\d[^ ]*/) || [''])[0]);
   check('[uang] Dashboard ops: tanpa /hutang & laporan keuangan', !log.some(l => URL_UANG.test(l)), log.filter(l => URL_UANG.test(l)).join(' | '));
+  await shot(page, 'uang-dashboard-ops-1440.png');
   await ctx.close();
 }
 // Pemegang izin uang tidak berubah: CS memuat pembayaran & SPH saat membuka order dari Penjualan,
@@ -1203,7 +1210,7 @@ for (const [who, user] of [['desainer', USERS.desainer], ['produksi', USERS.prod
 }
 {
   const { ctx, page, log } = await open({ label: 'uang-admin-dash' });
-  await go(page, 'dash', 1500);
+  await page.waitForTimeout(900); // Admin mendarat di Dashboard
   check('[uang] Admin: Dashboard tetap piutang & hutang', (await text(page, '#d-piutang-card .hc-label')) === 'Piutang Outstanding' && log.includes('GET /hutang'));
   await ctx.close();
 }
