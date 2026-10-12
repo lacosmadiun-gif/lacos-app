@@ -31,7 +31,7 @@
 - [SDM & Kontrak Kerja](project_sdm_kontrak_kerja.md) — peta jabatan 7 orang, gap kepatuhan Disnaker/BPJS, status SOP, temuan corong SPH & rework dari ERP
 - [HR, Absensi & Payroll](project_hr_attendance_payroll.md) — model izin eksak + self-service, pemisahan tugas, ADMS pending approval & secret agent, finalisasi payroll atomik dengan jurnal wajib, batas potongan, urutan deploy audit 30 Sep 2026; gaji bulanan dibayar tgl 25 + payroll basi + agent Python saja (audit 10 Okt 2026)
 - [Jurnal & COA — Catatan Implementasi](project_journal_coa_notes.md) — gotcha createJournalEntry, source_type values, COA revenue Retail-only
-- [Modul Penjualan](project_penjualan.md) — fitur, batasan snapshot harga_satuan, fungsi lintas-modul, tampilan HP (sheet filter, modal)
+- [Modul Penjualan](project_penjualan.md) — fitur, batasan snapshot harga_satuan, fungsi lintas-modul, tampilan HP (sheet filter, modal), izin data penjualan: uang order & laporan keuangan disensor di Worker (11 Okt 2026)
 - [Modul Timeline](project_timeline.md) — arsitektur, koneksi ke Penjualan, Finalisasi satu langkah + penanda Telat/Diam, tab kolom HP (Okt 2026)
 - [Modul Bahan Baku](project_bahan_baku.md) — struktur array M, batasan stok_mutasi, BB10 pending (stok belum atomic), potong stok sekali per order + kerugian material (Okt 2026)
 - [Modul Pengadaan](project_pengadaan.md) — rules lifecycle void PO/GR, rollback behavior

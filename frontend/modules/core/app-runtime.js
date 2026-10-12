@@ -275,6 +275,10 @@
 
           function isAdmin() { return _userPermissions.includes('all'); }
 
+          // Uang order (nilai, harga item, pembayaran, SPH) — aturan yang sama dengan Worker
+          // (worker/modules/order-money.js), yang juga menyensor responsnya untuk peran lain.
+          function bolehLihatUangOrder() { return hasPermission('penjualan') || hasPermission('keuangan'); }
+
           // Default permissions fallback (untuk token lama)
           const _DEFAULT_PERMISSIONS = {
             admin: ['all'],

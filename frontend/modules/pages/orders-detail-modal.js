@@ -15,7 +15,11 @@
           }
           async function openOrd(id, opts = {}) {
             const fromPembukuan = opts === true || opts?.source === 'pembukuan';
-            const fromTimeline = opts?.source === 'timeline';
+            // Tanpa izin penjualan (Desainer, Produksi, Marketing): selalu mode Timeline
+            // baca-saja, dari mana pun dibuka (Dashboard, Ctrl+K, Pelanggan). Mode Penjualan
+            // memuat harga katalog serta tombol batal & hapus.
+            const fromTimeline = opts?.source === 'timeline' || (!fromPembukuan && !hasPermission('penjualan'));
+            const uang = bolehLihatUangOrder();
             _oj = setState('_oj', ORDERS.find((o) => o.id === id)
               || _ordRows.find((o) => o.id === id)
               || TIMELINE_ORDERS.find((o) => o.id === id)
@@ -42,7 +46,9 @@
               _ordSnapshot = setState('_ordSnapshot', false);
               _backToPembukuan = false;
             }
-            if (!ACCOUNTS.length) await loadAkun().catch(() => { });
+            // Akun kas, pembayaran, dan SPH hanya untuk form uang — Worker menyensornya untuk
+            // peran lain, jadi tidak perlu diminta.
+            if (uang && !ACCOUNTS.length) await loadAkun().catch(() => { });
             if (!LABELS.length) {
               api('GET', '/labels').then(d => { if (Array.isArray(d)) LABELS = d; }).catch(() => {});
             }
@@ -54,7 +60,7 @@
             }).catch(() => {});
             const [itemsRes, paysRes, timelineRes, attRes, docsRes, tasksRes] = await Promise.allSettled([
               api('GET', `/orders/${id}/items`),
-              api('GET', `/orders/${id}/payments`),
+              uang ? api('GET', `/orders/${id}/payments`) : Promise.resolve([]),
               api('GET', `/orders/${id}/timeline`),
               fetch(WORKER_URL + `/orders/${id}/attachments`, {
                 credentials: 'include',
@@ -64,14 +70,14 @@
                 const d = await r.json().catch(() => []);
                 return Array.isArray(d) ? d : [];
               }),
-              fetch(WORKER_URL + `/orders/${id}/documents?type=sph`, {
+              uang ? fetch(WORKER_URL + `/orders/${id}/documents?type=sph`, {
                 credentials: 'include',
                 headers: authHeaders(),
               }).then(async (r) => {
                 if (!r.ok) return [];
                 const d = await r.json().catch(() => []);
                 return Array.isArray(d) ? d : [];
-              }),
+              }) : Promise.resolve([]),
               api('GET', `/tasks?entity_type=order&entity_id=${id}`),
             ]);
             _ojItems = setState('_ojItems', itemsRes.status === 'fulfilled' ? (itemsRes.value || []) : []);
@@ -362,7 +368,7 @@
             const st = ORD_ST[o.status] || ORD_ST.draft;
             const isTimelineSnapshot = _ordSnapshot && _ordModalSource === 'timeline';
             document.getElementById('mo-ord')?.classList.toggle('timeline-card-mode', isTimelineSnapshot);
-            const isCS = can('penjualan:view') || can('keuangan:view');
+            const isCS = bolehLihatUangOrder();
             const showFinanceValues = isCS && !isTimelineSnapshot;
             document.getElementById('mo-ord-num').textContent = o.nomor_order;
             const finBtn = document.getElementById('mo-ord-finance-btn');

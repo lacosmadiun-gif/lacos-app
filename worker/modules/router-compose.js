@@ -1,4 +1,20 @@
-export function composeProtectedRoutes({ path, request, env, origin, user, ctx, handlers }) {
+import {
+  bolehLihatUangOrder, saringOrder, saringItem, saringDaftarDokumen, petakan, saringRespons,
+  idSah, statusSah, buangKolomUang, KOLOM_UANG_ORDER, KOLOM_UANG_ITEM, saringDokumen,
+} from './order-money.js';
+
+// Body JSON request tulis dibaca dari salinan; kalau ada yang diubah, handler menerima
+// request baru dengan body itu (URL, method, header tetap).
+async function ubahBodyJson(request, ubah) {
+  const body = await request.clone().json().catch(() => null);
+  const baru = ubah(body);
+  if (baru == null) return request;
+  const headers = new Headers(request.headers);
+  headers.delete('Content-Length');
+  return new Request(request.url, { method: request.method, headers, body: JSON.stringify(baru) });
+}
+
+export function composeProtectedRoutes({ path, request, env, origin, user, ctx, handlers, hasPermission, ok, err }) {
   const {
     handleMaterialHistory,
     handleMaterialSuppliers,
@@ -49,6 +65,18 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
     handleSubscriptionCharges,
     handleClosingHarian,
   } = handlers;
+
+  // Uang order (nilai, harga item, pembayaran, SPH) hanya untuk pemegang izin penjualan atau
+  // keuangan — order-money.js. Rute yang dipanggil klien semua peran disensor, bukan 403.
+  // Pemanggil internal CRM (index.js) memakai handler order langsung, tidak lewat sini.
+  const bolehUang = bolehLihatUangOrder(user, hasPermission);
+  const method = request.method;
+
+  // Id order dirangkai ke query PostgREST tanpa escape (`/orders?id=eq.${id}`): id berisi `&`
+  // bisa menyelipkan `select=*,order_payments(*)`. Semua kolom id order bertipe uuid, jadi id
+  // lain memang tidak pernah sah (dulu jatuh jadi 500 dari PostgREST).
+  const orderSeg = path.match(/^\/orders\/([^/]+)/);
+  if (orderSeg && !idSah(orderSeg[1])) return err('Id order tidak valid', 400, origin);
 
   const hrMatch = path.match(/^\/hr\/(.+)$/);
   if (hrMatch) {
@@ -107,18 +135,55 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
   if (trelloCardMatch) return handleOrderTrelloCard(request, env, origin, trelloCardMatch[1]);
 
   const orderDocMatch = path.match(/^\/orders\/([^/]+)\/documents(?:\/([^/]+))?$/);
-  if (orderDocMatch) return handleOrderDocuments(request, env, origin, orderDocMatch[1], orderDocMatch[2], user);
+  if (orderDocMatch) {
+    if (orderDocMatch[2] && !idSah(orderDocMatch[2])) return err('Id dokumen tidak valid', 400, origin);
+    if (bolehUang) return handleOrderDocuments(request, env, origin, orderDocMatch[1], orderDocMatch[2], user);
+    return (async () => {
+      let req = request;
+      if (method === 'POST') {
+        // SPH = harga penawaran. SPK boleh (produksi mencetaknya), angka uangnya tidak disimpan.
+        const body = await request.clone().json().catch(() => null);
+        const jenis = String(body?.doc_type || body?.type || 'sph').trim().toLowerCase();
+        if (jenis !== 'spk') return err('Membuat SPH butuh izin penjualan', 403, origin);
+        req = await ubahBodyJson(request, (b) => ({ ...b, data: saringDokumen({ doc_type: 'spk', data: b.data }).data }));
+      }
+      return saringRespons(await handleOrderDocuments(req, env, origin, orderDocMatch[1], orderDocMatch[2], user), saringDaftarDokumen);
+    })();
+  }
 
   const payMatch = path.match(/^\/orders\/([^/]+)\/payments$/);
-  if (payMatch) return handleOrderPayments(request, env, origin, payMatch[1], ctx, user);
+  if (payMatch) {
+    // Pembayaran seluruhnya uang. POST/DELETE sudah dijaga izin eksak di handlernya.
+    if (!bolehUang && method === 'GET') return ok([], origin);
+    return handleOrderPayments(request, env, origin, payMatch[1], ctx, user);
+  }
 
   const itemMatch = path.match(/^\/orders\/([^/]+)\/items(?:\/([^/]+))?$/);
-  if (itemMatch) return handleOrderItems(request, env, origin, itemMatch[1], itemMatch[2]);
+  if (itemMatch) {
+    if (itemMatch[2] && !idSah(itemMatch[2])) return err('Id item tidak valid', 400, origin);
+    if (bolehUang) return handleOrderItems(request, env, origin, itemMatch[1], itemMatch[2]);
+    return (async () => {
+      const req = method === 'POST' || method === 'PUT' ? await ubahBodyJson(request, (b) => buangKolomUang(b, KOLOM_UANG_ITEM)) : request;
+      return saringRespons(await handleOrderItems(req, env, origin, itemMatch[1], itemMatch[2]), (b) => petakan(b, saringItem));
+    })();
+  }
 
   const orderMatch = path.match(/^\/orders(?:\/([^/]+))?$/);
-  if (orderMatch) return handleOrders(request, env, origin, orderMatch[1], user, ctx);
+  if (orderMatch) {
+    // `?status=` mode lama dirangkai tanpa escape juga — hanya nama status yang sah.
+    const status = new URL(request.url).searchParams.get('status');
+    if (method === 'GET' && status && !statusSah(status)) return err('Status order tidak valid', 400, origin);
+    if (bolehUang) return handleOrders(request, env, origin, orderMatch[1], user, ctx);
+    return (async () => {
+      const req = method === 'POST' || method === 'PUT' ? await ubahBodyJson(request, (b) => buangKolomUang(b, KOLOM_UANG_ORDER)) : request;
+      return saringRespons(await handleOrders(req, env, origin, orderMatch[1], user, ctx), (b) => petakan(b, saringOrder));
+    })();
+  }
 
-  if (path === '/timeline-orders') return handleTimelineOrders(request, env, origin, user);
+  if (path === '/timeline-orders') {
+    if (bolehUang) return handleTimelineOrders(request, env, origin, user);
+    return (async () => saringRespons(await handleTimelineOrders(request, env, origin, user), (b) => petakan(b, saringOrder)))();
+  }
 
   const appUserMatch = path.match(/^\/users(?:\/([^/]+))?$/);
   if (appUserMatch) return handleAppUsers(request, env, origin, appUserMatch[1], user);
@@ -129,10 +194,19 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
   if (path === '/stok-mutasi') return handleStokMutasi(request, env, origin);
 
   const pbMatch = path.match(/^\/pembukuan(?:\/([^/]+))?$/);
-  if (pbMatch) return handlePembukuan(request, env, origin, pbMatch[1], user);
+  if (pbMatch) {
+    // Mutasi kas = laporan keuangan; menulisnya dijaga izin eksak di handler.
+    if (method === 'GET' && !hasPermission(user, 'keuangan')) return err('Butuh izin keuangan untuk membaca mutasi kas', 403, origin);
+    return handlePembukuan(request, env, origin, pbMatch[1], user);
+  }
 
   const purchaseMatch = path.match(/^\/purchases(?:\/([^/]+)(?:\/(items|receipts|void)(?:\/([^/]+))?)?)?$/);
   if (purchaseMatch) return handlePurchases(request, env, origin, ['purchases', purchaseMatch[1], purchaseMatch[2], purchaseMatch[3]].filter((v, i) => i === 0 || v != null), ctx);
+
+  // Hutang supplier: dibaca Keuangan dan Pengadaan (halaman PO). Peran lain tidak memanggilnya.
+  if (/^\/hutang(?:\/|$)/.test(path) && method === 'GET' && !hasPermission(user, 'keuangan') && !hasPermission(user, 'pengadaan')) {
+    return err('Butuh izin keuangan atau pengadaan untuk membaca hutang', 403, origin);
+  }
 
   const hutangPayMatch = path.match(/^\/hutang\/([^/]+)\/payments$/);
   if (hutangPayMatch) return handleHutang(request, env, origin, hutangPayMatch[1], 'payments', ctx);

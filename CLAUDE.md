@@ -370,7 +370,19 @@ Tes: `npm --prefix worker run test:keuangan` — memakai emulator PostgREST bers
 `scripts/gen-erp-fixtures.mjs`.
 
 ### RLS & Permissions
-- Finance endpoints memerlukan auth (diperlindungi). **Membaca** laporan: semua yang login.
+- Tabel order & keuangan hanya bisa dibaca `service_role` (anon/authenticated tanpa SELECT) —
+  **Worker satu-satunya pintu**, jadi izin baca ditegakkan di sana, bukan di layar.
+- **Membaca** (sejak 2026-10-11; dulu semua yang login), lewat `hasPermission` modul Worker:
+
+| Data | Izin | Tanpa izin |
+|---|---|---|
+| `GET /finance/*` (laporan, jurnal, buku besar, transfer, `settings/hpp`) | `keuangan` | 403 |
+| `GET /finance/settings/ppn` | semua yang login | — |
+| `GET /finance/accounts` | `keuangan` = dengan saldo; `penjualan` / `pengadaan` / `hr:payroll_process` / `hr:loan_manage` = `{id, nama, tipe}` | `[]` (200) |
+| `GET /pembukuan` | `keuangan` | 403 |
+| `GET /hutang*` | `keuangan` atau `pengadaan` | 403 |
+| uang order — lihat **Izin data penjualan** di bawah | `penjualan` atau `keuangan` | disensor (200) |
+
 - **Menulis** (`/finance/*` selain GET) memakai izin EKSAK (`hasExactPerm`: `all`, modul
   `keuangan`, atau kuncinya) — bukan `hasPermission` Worker, yang meloloskan pemegang
   `keuangan:view` sebagai `keuangan:journal_manage` (2026-10-09):
@@ -390,6 +402,30 @@ Tes: `npm --prefix worker run test:keuangan` — memakai emulator PostgREST bers
   Per 9 Okt 2026: Admin (`all`) dan Customer Service (modul `keuangan` + `penjualan`) bisa
   semuanya — kecuali akun gaji/kasbon/hutang gaji sejak 10 Okt (CS tidak punya
   `hr:payroll_process`); Designer, Production, Digital Marketing tidak punya izin keuangan.
+
+**Izin data penjualan (2026-10-11)** — `worker/modules/order-money.js`, ditegakkan di
+`router-compose.js`. Uang order (`_total`, `_paid`, `diskon`, `diskon_flat`, `dpp_nominal`,
+`hpp_anggaran*`; item `harga_satuan`, `hpp`, `h`; pembayaran; SPH) hanya untuk `penjualan` atau
+`keuangan` (Admin lewat `all`; token lama lewat `resolveDefaultPermissions`). Dulu hanya
+disembunyikan di layar — respons Worker memuatnya untuk Desainer, Produksi, dan Marketing.
+- Rute yang dipanggil klien SEMUA peran **disensor (200), bukan 403** — tab lama tidak memunculkan
+  toast: `/orders` (paged & lama), `/orders/:id`, `/timeline-orders`, items, payments (→ `[]`),
+  documents (SPH dibuang; SPK tanpa angka uang — spesifikasi, material, catatan produksi tetap).
+  Respons POST/PUT order & item ikut disensor.
+- **Penjaga tulis:** kolom uang di body PUT/POST order & item dari peran tanpa izin uang dibuang
+  sebelum ke handler (klien tersensor tidak boleh mengirim balik nol ke harga). POST SPH → 403;
+  SPK boleh, angka uangnya tidak disimpan.
+- Id order/item/dokumen di path wajib UUID dan `?status=` wajib nama status (`workflow.js`) — 400,
+  untuk semua peran. Keduanya dirangkai ke query PostgREST tanpa escape: id berisi `&` dulu bisa
+  menyelipkan `select=*,order_payments(*)`.
+- Pemanggil internal CRM (`erp.orders` di `index.js`) memakai handler langsung, tidak tersensor.
+- UI: `bolehLihatUangOrder()` (`app-runtime.js`, aturan sama). Tanpa izin `penjualan`, `openOrd`
+  SELALU mode Timeline baca-saja (Dashboard, Ctrl+K, Pelanggan) dan tidak meminta payments/SPH/akun.
+  Dashboard "ops" tanpa izin uang: kartu hitungan, tanpa piutang & `/hutang`.
+- Tes: `npm --prefix worker run test:akses` (lewat `fetch` Worker asli + emulator, izin persis
+  peran produksi); harness ERP menyensor mock dengan modul yang sama; `check-erp.mjs` §17.
+- Di luar cakupan (usul berikutnya): izin TULIS order (batal/hapus/status cukup login),
+  `harga_beli` di audit material, harga `/purchases` & katalog.
 
 **`PUT /settings` dijaga per kolom (2026-10-09)** — `worker/modules/settings-guard.js`.
 Sebelumnya cukup "sudah login": akun mana pun bisa mengubah margin harga, PPN, metode

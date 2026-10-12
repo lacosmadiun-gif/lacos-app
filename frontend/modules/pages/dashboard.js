@@ -1183,6 +1183,18 @@
               setHealthCard('d-overdue-card', { label:'Finalisasi', badge:'finalisasi', value:String(handover), sub:'koordinasi ambil atau pasang', color:'var(--info)', onclick:"go('timeline')" });
               return;
             }
+            // Tanpa izin uang (mis. Digital Marketing): kartu hitungan saja. Piutang & hutang
+            // supplier itu uang — Worker tidak lagi mengirim nilai order maupun /hutang ke mereka.
+            if (!bolehLihatUangOrder()) {
+              const d7 = new Date(); d7.setDate(d7.getDate() - 6); d7.setHours(0, 0, 0, 0);
+              const baru = ORDERS.filter(o => new Date(o.created_at || 0) >= d7).length;
+              const berjalan = ORDERS.filter(o => !['draft', 'negotiation', 'cancelled', 'done'].includes(o.status)).length;
+              const overdue = dashOverdueCount();
+              setHealthCard('d-hutang-card', { label:'Order Baru', badge:'7 hari', value:String(baru), sub:'order masuk minggu ini', color:'var(--info)', onclick:"go('timeline')" });
+              setHealthCard('d-piutang-card', { label:'Order Berjalan', badge:'aktif', value:String(berjalan), sub:'sedang dikerjakan', color:'var(--warning)', onclick:"go('timeline')" });
+              setHealthCard('d-overdue-card', { label:'Deadline Terlewat', badge: overdue ? `${overdue} overdue` : 'aman', value:String(overdue), sub:'order melewati tenggat', color: overdue ? 'var(--danger-soft)' : 'var(--success-bright)', borderColor: overdue ? 'rgba(248,113,113,.25)' : 'var(--border)', onclick:"go('timeline')" });
+              return;
+            }
             setHealthCard('d-hutang-card', { label:'Hutang Belum Lunas', badge:'—', value:'—', sub:'memuat...', color:'var(--danger-soft)', onclick:"go('pengadaan')" });
             setHealthCard('d-piutang-card', { label:'Piutang Outstanding', badge:'—', value:'—', sub:'belum lunas dari seluruh order', color:'var(--warning)', onclick:"go('penjualan')" });
             setHealthCard('d-overdue-card', { label:'Deadline Terlewat', badge:'—', value:'—', sub:'order melewati tenggat', color:'var(--danger-soft)', onclick:"go('timeline')" });

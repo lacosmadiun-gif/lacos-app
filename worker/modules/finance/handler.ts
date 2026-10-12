@@ -424,6 +424,14 @@ export function createFinanceHandler({
     if (perlu === 'admin') return isAdmin(user);
     return perlu.some(k => hasExactPerm(user, k));
   };
+  // Daftar akun kas/bank dipakai juga form non-Keuangan (bayar order, PO, bayar gaji,
+  // kasbon) — mereka cukup nama akunnya; saldo hanya untuk pemegang izin keuangan.
+  const aksesAkun = (user: unknown): 'saldo' | 'nama' | 'tidak' => {
+    if (boleh(user, 'keuangan')) return 'saldo';
+    if (boleh(user, 'penjualan') || boleh(user, 'pengadaan')
+      || hasExactPerm(user, 'hr:payroll_process') || hasExactPerm(user, 'hr:loan_manage')) return 'nama';
+    return 'tidak';
+  };
 
   async function handleFinance(
     request: Request,
@@ -439,8 +447,11 @@ export function createFinanceHandler({
     const sub1   = parts[1] ?? null;
     const sub2   = parts[2] ?? null;
 
-    // Laporan (GET) tetap terbuka untuk semua yang login; menulis butuh izin.
-    if (method !== 'GET') {
+    // Membaca laporan butuh izin keuangan (sejak 11 Okt 2026; dulu cukup login).
+    if (method === 'GET') {
+      const perlu = izinBaca(sub0, sub1);
+      if (perlu && !boleh(user, perlu)) return err('Butuh izin keuangan untuk membaca laporan keuangan', 403, origin);
+    } else {
       const perlu = izinTulis(sub0, sub1);
       if (perlu && !bolehTulis(user, perlu)) {
         return err(perlu === 'admin'
@@ -896,8 +907,11 @@ export function createFinanceHandler({
       // GET|POST /finance/accounts
       if (!sub1) {
         if (method === 'GET') {
+          const akses = aksesAkun(user);
+          // 200 kosong, bukan 403: modal order memuat daftar ini untuk semua peran.
+          if (akses === 'tidak') return ok([], origin);
           const accounts = await computeAccountBalances(sbFetch, env);
-          return ok(accounts, origin);
+          return ok(akses === 'saldo' ? accounts : accounts.map(({ id, nama, tipe }) => ({ id, nama, tipe })), origin);
         }
         if (method === 'POST') {
           type ABody = { nama: string; tipe?: string; saldo_awal?: number };
@@ -1971,6 +1985,15 @@ export function createFinanceHandler({
 // boleh membaca ikut lolos sebagai 'keuangan:journal_manage'.
 const IZIN_JURNAL = ['keuangan:journal_manage', 'keuangan:journal_post', 'keuangan:journal_edit'];
 const IZIN_KAS    = ['keuangan:transactions_create', 'keuangan:cash_in', 'keuangan:cash_out'];
+
+// Gerbang baca (11 Okt 2026): modul 'keuangan' lewat hasPermission Worker — 'all', modul
+// keuangan, atau kunci keuangan:* (payables:view juga). null = semua yang login, atau
+// rutenya menyaring sendiri.
+function izinBaca(sub0: string, sub1: string | null): string | null {
+  if (sub0 === 'settings' && sub1 === 'ppn') return null;   // tarif PPN dipakai semua halaman
+  if (sub0 === 'accounts' && !sub1) return null;            // disensor per pengguna (aksesAkun)
+  return 'keuangan';
+}
 
 function izinTulis(sub0: string, sub1: string | null): string[] | 'admin' | null {
   if (sub0 === 'settings' && sub1 === 'hpp') return null;        // dijaga di rutenya (settings:manage)
