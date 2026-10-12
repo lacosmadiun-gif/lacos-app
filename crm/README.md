@@ -43,6 +43,14 @@ teratas; dari Inbox kembali = keluar.
   event `close` membuang entrinya.
 - Uji: blok "Tombol/gestur kembali" di `check-crm.mjs` (`page.goBack()` = gestur).
 
+**Ciutkan menu & daftar chat (desktop ≥ 760 px).** Masing-masing punya tombol sendiri:
+"Ciutkan menu" di bawah menu (→ deretan ikon 64 px; label tetap jadi nama tombol untuk pembaca
+layar dan tooltip saat disorot) dan ikon panel di kepala daftar chat (→ rel 52 px berisi tombol
+buka + jumlah belum dibaca). Bukan lapisan riwayat — tombol kembali tidak membukanya lagi. Pilihan
+diingat per perangkat (`localStorage` `crm.navMini`, `crm.chatListMini`); `/` membuka daftar lagi
+lalu fokus ke cari, J/K tetap jalan saat daftar ciut. Di ponsel tidak berlaku (menu = laci, chat =
+layar penuh). Uji: blok "ciut" di `check-crm.mjs`.
+
 ## Ikon
 
 Ikon dari `ICONS` (Lucide, SVG `currentColor`) lewat `icon(nama, ukuran)`. **Tanpa emoji** di UI —

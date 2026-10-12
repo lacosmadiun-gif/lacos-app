@@ -126,6 +126,24 @@
   window.matchMedia('(min-width: 760px)').addEventListener?.('change',()=>setNav(false));
   // Badge menu tidak terlihat saat laci tertutup: tandai tombol menu.
   const syncNavDot=()=>{ $('nav-dot').hidden=$('tasks-badge').hidden && $('contacts-badge').hidden; };
+  // Desktop: menu samping bisa diciutkan jadi deretan ikon (label tetap jadi nama tombol
+  // untuk pembaca layar, dan tooltip saat disorot). Pilihan diingat per perangkat.
+  const prefOn=(k)=>{ try { return localStorage.getItem(k)==='1'; } catch { return false; } };
+  const prefSet=(k,on)=>{ try { localStorage.setItem(k,on?'1':'0'); } catch {} };
+  function setNavMini(on,save=true) {
+    document.body.classList.toggle('nav-mini',on);
+    const b=$('nav-collapse'), label=on?'Lebarkan menu':'Ciutkan menu';
+    b.querySelector('.nav-label').textContent=label; b.title=label; b.setAttribute('aria-expanded',String(!on));
+    if(!on) $('sidebar').querySelectorAll('.nav-item:not(#nav-collapse)[title]').forEach(n=>n.removeAttribute('title'));
+    if(save) prefSet('crm.navMini',on);
+  }
+  // Tooltip diambil saat disorot: label "Aktifkan notifikasi" bisa berubah sesudahnya.
+  $('sidebar').addEventListener('pointerover',e=>{
+    const n=document.body.classList.contains('nav-mini') && e.target.closest('.nav-item:not(#nav-collapse)');
+    if(n) n.title=n.querySelector('.nav-label')?.textContent||'';
+  });
+  $('nav-collapse').addEventListener('click',()=>setNavMini(!document.body.classList.contains('nav-mini')));
+  setNavMini(prefOn('crm.navMini'),false);
   $('theme-toggle').addEventListener('click',()=>{
     const light=document.body.classList.toggle('light');
     localStorage.setItem('theme',light?'light':'dark');
@@ -213,6 +231,8 @@
     clip:'<path d="m20 11-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L14 7"/>',
     bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
     sliders:'<path d="M4 6h10m4 0h2M4 12h4m4 0h8M4 18h12m4 0h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+    panelClose:'<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/>',
+    panelOpen:'<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m14 9 3 3-3 3"/>',
     spark:'<path d="M10 3.5 11.9 9l5.6 1.9-5.6 1.9L10 18.5l-1.9-5.7L2.5 10.9 8.1 9z"/><path d="M18 3v4M16 5h4M18 16v4M16 18h4"/>',
   };
   function icon(name, size=20) {
@@ -321,6 +341,9 @@
     document.querySelectorAll('#conversation-filters .chip').forEach(chip=>{ const active=chip.dataset.filter===state.inboxFilter; chip.classList.toggle('active',active); chip.setAttribute('aria-pressed',String(active)); });
     document.querySelectorAll('#conversation-filters .chip').forEach(chip=>{ const f=chip.dataset.filter; if(!COUNTED.includes(f)) return;
       const label=chip.dataset.label||'Belum dibaca', n=state.conversations.filter(inboxFilters[f]).length; chip.textContent=n?`${label} · ${n}`:label; });
+    const unreadTotal=state.conversations.reduce((n,c)=>n+(Number(c.unread)||0),0);
+    $('wa-rail-unread').hidden=!unreadTotal; $('wa-rail-unread').textContent=unreadTotal>99?'99+':String(unreadTotal);
+    $('wa-list-expand').setAttribute('aria-label',unreadTotal?`Tampilkan daftar chat, ${unreadTotal} pesan belum dibaca`:'Tampilkan daftar chat');
     const rows=sortRows(state.conversations.filter(c=>(!q||c.phone_norm.includes(q)||contactName(c.phone_norm)?.toLowerCase().includes(q)) && inboxFilters[state.inboxFilter](c)));
     state.visibleIds=rows.map(c=>c.id);
     const known=new Set(state.conversations.map(c=>c.id)); [...state.selected].forEach(x=>{ if(!known.has(x)) state.selected.delete(x); });
@@ -498,7 +521,7 @@
     const manage=allowed('crm:inbox_manage'), open=row?.status==='open';
     const run=(fn)=>{ e.preventDefault(); fn(); };
     if(k==='?') return run(shortcutHelp);
-    if(k==='/') return run(()=>$('conversation-search').focus());
+    if(k==='/') return run(()=>{ if($('wa').classList.contains('list-collapsed')) setListCollapsed(false); $('conversation-search').focus(); });
     if(k==='j') return run(()=>stepChat(1));
     if(k==='k') return run(()=>stepChat(-1));
     if(!chat) return;
@@ -514,6 +537,20 @@
   });
   $('inbox-settings-btn').replaceChildren(icon('sliders'));
   $('inbox-settings-btn').addEventListener('click',()=>action(inboxSettingsDialog));
+  // Desktop: daftar chat bisa diciutkan jadi rel tipis supaya percakapan lebih lebar;
+  // rel tetap menunjukkan jumlah belum dibaca. Pilihan diingat per perangkat.
+  $('wa-list-collapse').replaceChildren(icon('panelClose'));
+  $('wa-list-expand').replaceChildren(icon('panelOpen'));
+  function setListCollapsed(on,{save=true,focus=false}={}) {
+    $('wa').classList.toggle('list-collapsed',on);
+    ['wa-list-collapse','wa-list-expand'].forEach(id=>$(id).setAttribute('aria-expanded',String(!on)));
+    if(on && state.selecting) setSelecting(false);
+    if(save) prefSet('crm.chatListMini',on);
+    if(focus) $(on?'wa-list-expand':'wa-list-collapse').focus();
+  }
+  $('wa-list-collapse').addEventListener('click',()=>setListCollapsed(true,{focus:true}));
+  $('wa-list-expand').addEventListener('click',()=>setListCollapsed(false,{focus:true}));
+  setListCollapsed(prefOn('crm.chatListMini'),{save:false});
   $('quick-replies-btn').replaceChildren(icon('bolt'));
   $('quick-replies-btn').addEventListener('click',()=>quickReplyManager());
   $('conversation-search').addEventListener('input',()=>{ searchContent(); renderInbox(); });
