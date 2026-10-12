@@ -8,6 +8,7 @@ import { enrichOrdersWithTotals } from '../orders-core-handler.js';
 import { normalizeWhatsapp } from '../whatsapp-phone.js';
 import { crmPolicy, policyPatch, slaFor, calendarRange, workMinutesBetween, triageState } from './sla.js';
 import { canInbox, waitingSince } from './inbound.js';
+import { avatarKey, runCrmAvatars, AVATAR_MIME } from './avatars.js';
 import { sendPushToMany } from '../web-push.js';
 import { AI_TASKS, AI_PROMPT_VERSION, AI_MAX_CHARS, AI_MIN_PASTE, AI_USER_HOURLY, chatTranscript, userMessage, catalogReference,
   quickReplyReference, inputHash, shapeResult, wibDayStart, wibMonthStart } from './ai-tasks.js';
@@ -83,7 +84,7 @@ class CrmConflict extends Error {}
 
 // ai: klien Claude dari ai.js (createCrmAi), diinjeksi seperti erp — tes handler
 // memakai AI palsu dan tidak memuat SDK. null = asisten AI tidak tersedia.
-export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconnectedCrmProvider, erp = null, push = sendPushToMany, ai = null, kirimi = sendKirimiMessage, waba = sendWabaReply }) {
+export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconnectedCrmProvider, erp = null, push = sendPushToMany, ai = null, kirimi = sendKirimiMessage, waba = sendWabaReply, avatars = runCrmAvatars }) {
   const can = (user, permission) => Array.isArray(user?.permissions) &&
     (user.permissions.includes('all') || user.permissions.includes(permission));
   const api = async (env, path, options) => {
@@ -997,6 +998,23 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
           if (handled.length) await insert(env,'crm_audit',handled).catch(() => {});
           return ok(rows[0],origin);
         }
+      }
+      // Foto profil WhatsApp (avatars.js, lewat Whapi). Peta nomor → versi; versi ikut di URL
+      // gambar, jadi gambarnya di-cache permanen oleh browser. Tabel belum ada = {}. Permintaan ini
+      // sekaligus menjalankan satu putaran pengambilan di latar belakang (jeda & kuota di avatars.js).
+      if (path === '/crm/avatars' && method === 'GET') {
+        ctx?.waitUntil?.(avatars({ sbFetch, env }).catch(e => console.warn('[crm-avatars]', String(e?.message || e).slice(0,200))));
+        const rows = await api(env,'/crm_avatars?status=eq.ok&select=phone_norm,version&limit=10000').catch(() => []);
+        return ok({ avatars:Object.fromEntries(rows.map(r => [r.phone_norm, r.version])) },origin);
+      }
+      const avatarMatch = path.match(/^\/crm\/avatars\/(62[0-9]{8,13})$/);
+      if (avatarMatch && method === 'GET') {
+        const object = env.CRM_PRIVATE_BUCKET ? await env.CRM_PRIVATE_BUCKET.get(avatarKey(avatarMatch[1])) : null;
+        if (!object) return err('Foto profil tidak ada',404,origin);
+        const type = object.httpMetadata?.contentType;
+        return new Response(object.body,{ headers:{ 'Content-Type':AVATAR_MIME.includes(type) ? type : 'application/octet-stream',
+          'Cache-Control':'private, max-age=31536000, immutable', 'X-Content-Type-Options':'nosniff',
+          'Access-Control-Allow-Origin':origin, 'Access-Control-Allow-Credentials':'true' } });
       }
       const attMatch = path.match(/^\/crm\/attachments\/([0-9a-f-]+)$/i);
       if (attMatch && method === 'GET') {

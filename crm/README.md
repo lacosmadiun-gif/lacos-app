@@ -94,7 +94,9 @@ Yang tetap wajib dicek manusia setelah deploy: login di domain asli, push notifi
 - **Deep link** `#inbox?c=<id percakapan>` membuka chat itu; hash mengikuti chat yang sedang terbuka.
 - **Daftar chat diciutkan (desktop) = rel avatar ala Telegram** (`renderRail`): avatar tiap chat di
   daftar — filter, pencarian, dan urutan sama — dengan badge belum dibaca, chat terbuka disorot,
-  nama di tooltip, klik = buka chat. Avatar berupa inisial: API WhatsApp tidak memberi foto profil.
+  nama di tooltip, klik = buka chat.
+- **Avatar = foto profil WhatsApp kalau ada** (lihat *Foto profil WhatsApp lewat Whapi* di bawah),
+  selain itu inisial berwarna — di daftar, rel, kepala chat, panel info, dan profil kontak.
 
 ### Triase, SLA, pembagian chat (`features.inbox_triage`)
 
@@ -210,7 +212,7 @@ katalog (`/crm/catalog`, asisten AI "ekstrak") tidak termasuk — sama dengan ER
 
 ## Migrasi CRM
 
-`20261008103950_crm_conversation_reads`, `20261008104009_crm_quick_replies`, `20261008104036_crm_opportunity_details`, `20261008174245_crm_inbox_triase` (2026-10-08), `20261009000018_crm_inbox_kolaborasi`, `20261009001932_crm_inbox_cari`, dan `20261009091022_crm_inbox_ai` (2026-10-09) diterapkan ke produksi (nama file = versi yang tercatat di `supabase_migrations`). Worker dan UI tetap mendeteksinya lewat `/crm/health` → `features`, sehingga database tanpa migrasi itu (misalnya lingkungan lokal) tetap berjalan tanpa fitur terkait.
+`20261008103950_crm_conversation_reads`, `20261008104009_crm_quick_replies`, `20261008104036_crm_opportunity_details`, `20261008174245_crm_inbox_triase` (2026-10-08), `20261009000018_crm_inbox_kolaborasi`, `20261009001932_crm_inbox_cari`, dan `20261009091022_crm_inbox_ai` (2026-10-09), `20261012100336_crm_wa_name`, dan `20261012190132_crm_avatars` (2026-10-12) diterapkan ke produksi (nama file = versi yang tercatat di `supabase_migrations`). Worker dan UI tetap mendeteksinya lewat `/crm/health` → `features`, sehingga database tanpa migrasi itu (misalnya lingkungan lokal) tetap berjalan tanpa fitur terkait.
 
 ## Rilis
 
@@ -235,6 +237,41 @@ Menjaga sambungan Coexistence: buka WA Business di HP kantor **minimal sekali pe
   - Pesan & status yang ditangani tidak diarsip ke R2 (isinya sudah di `crm_messages`). Gagal menyimpan → arsip `gagal/` + 503 supaya Kirimi mengulang.
 
 Konfigurasi Worker (semua **Secret** — id Meta dan nomor kantor bukan kredensial, tapi variabel teks biasa terhapus saat deploy): `CRM_KIRIMI_USER_CODE`, `CRM_KIRIMI_SECRET` (sama dengan pilot QR), `CRM_KIRIMI_WABA_ID` (WABA ID di menu Akun WhatsApp), `CRM_KIRIMI_WABA_PHONE_ID` (`deviceId`/`phoneNumberId` di contoh payload WABA), `CRM_WHATSAPP_PRODUCTION_NUMBER` (nomor kantor `62…`), `CRM_KIRIMI_WABA_WEBHOOK_PATH_TOKEN`, lalu `CRM_KIRIMI_WABA_ENABLED=true` terakhir. Mematikan saklar = Inbox kembali ke "belum terhubung" tanpa menyentuh data. Tes: `worker/tests/crm-kirimi-waba.test.mjs`; UI: skenario `[waba]` di `check-crm.mjs`.
+
+## Foto profil WhatsApp lewat Whapi (2026-10-12)
+
+API resmi (WABA lewat Kirimi, juga Cloud API Meta) **tidak memberi foto profil pelanggan** — webhook
+hanya membawa nama. Keputusan pemilik: ambil lewat **Whapi.Cloud** (API tidak resmi berbasis WhatsApp
+Web) dengan **nomor WhatsApp pribadi pemilik** yang ditautkan sebagai perangkat — bukan nomor kantor.
+Risiko blokir/kehilangan nomor itu diterima pemilik. Whapi hanya membaca foto yang privasinya
+**"Semua orang"**; pelanggan lain tetap inisial.
+
+- **Pemicu = `GET /crm/avatars`** (CRM memintanya saat dibuka dan tiap 10 menit): satu putaran di latar
+  belakang (`ctx.waitUntil`, `runCrmAvatars` di `worker/modules/crm/avatars.js`) — foto hanya perlu selama CRM
+  dipakai. **Sengaja bukan cron:** paket gratis Cloudflare membatasi 5 cron trigger per akun (Worker lain di
+  akun ini sudah memakai cron) dan menumpang cron 5 menit memakan batas 50 subrequest milik pengingat.
+  Putaran berikutnya paling cepat 5 menit sesudah cek terakhir (berapa pun tab yang terbuka); maks. 3 nomor,
+  chat yang aktif 30 hari terakhir, terbaru dulu. Cek ulang: ada foto 7 hari, tanpa foto 14 hari, gagal 1 hari.
+- **Kuota harian** `CRM_WHAPI_DAILY_LIMIT` (bawaan 30, per hari WIB) = baris `crm_avatars` yang dicek hari ini
+  — Sandbox gratis Whapi 1.000 request/bulan. Paket berbayar → naikkan (mis. 300).
+- `GET https://gate.whapi.cloud/contacts/<nomor>/profile` (Bearer) → `icon_full`, cadangan `icon`. Berkas
+  https, ≤ 1 MB, jenis dari isi berkas (JPEG/PNG/WebP), disalin ke R2 privat `crm-avatars/<nomor>` (URL
+  WhatsApp kedaluwarsa 1–2 hari). Berkas sama = tidak diunggah ulang; foto dihapus pelanggan = berkas dihapus;
+  gagal mengecek ulang = foto lama tetap.
+- **Whapi menolak:** 401/403 (token) → jeda sejam; 402 (kuota Whapi habis) → berhenti sampai besok; 429/5xx/
+  jaringan → putaran berhenti. 401/402 dicatat `crm_audit` `whapi_avatar_paused`.
+- **Tabel** `crm_avatars` (migrasi `20261012190132_crm_avatars`, service_role saja): `status` ok/none/error,
+  `version` (16 hex sha-256), `error`, `checked_at`. Belum diterapkan = pengambilan diam, peta kosong.
+- **Rute** (izin `crm:view`): `GET /crm/avatars` → `{avatars:{nomor:versi}}`; `GET /crm/avatars/:nomor` →
+  gambar (`private, immutable`, `nosniff`, jenis selain JPEG/PNG/WebP = `octet-stream`).
+- **UI:** peta dimuat saat buka dan paling sering 10 menit sekali. Foto diunduh sekali per versi (cookie
+  sesi), dikecilkan ke 128 px, disimpan sebagai data URL — daftar yang digambar ulang tiap polling tidak
+  berkedip ke inisial. Gagal = inisial, tidak diulang sampai versinya berubah.
+
+Menyalakan: daftar di whapi.cloud → buat channel → pindai QR dari WhatsApp nomor pribadi (*Perangkat
+Tertaut*) → simpan token channel sebagai **Secret** `CRM_WHAPI_TOKEN` di Worker `db-app-worker` (jangan
+ditempel di chat/repo). Tanpa secret itu pengambilan diam. Sandbox Whapi mensyaratkan aktivitas berkala di
+nomornya. Tes: `worker/tests/crm-avatars.test.mjs`; UI: skenario `[foto]` di `check-crm.mjs`.
 
 ## Pilot Kirimi QR (nomor uji saja)
 
