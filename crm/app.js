@@ -173,6 +173,11 @@
   const patch=(path,body)=>api(path,{method:'PATCH',body:JSON.stringify(body)});
   function allowed(perm) { return state.user?.permissions?.includes('all') || state.user?.permissions?.includes(perm); }
   const channelReady = () => Boolean(state.health?.channel) && state.health.channel !== 'disconnected';
+  // Pilot Kirimi: chat dari nomor uji bisa dibalas walau kanal resmi belum terhubung.
+  // Daftar nomornya dari Worker (health.test_channel), yang juga menolak nomor lain.
+  const testNumber = (phone) => Boolean(phone) && Boolean(state.health?.test_channel?.numbers?.includes(phone));
+  const canReply = (phone) => channelReady() || testNumber(phone);
+  const chatPhone = () => state.chat?.data?.conversation?.phone_norm;
   const contactName = (phone) => state.contacts.find(x=>x.phone_norm===phone)?.name;
   function rawCloseDialog() { if($('dialog').open) $('dialog').close(); $('dialog-body').replaceChildren(); $('dialog-actions').replaceChildren(); }
   function closeDialog() { if(!dismiss('dialog')) rawCloseDialog(); }
@@ -526,7 +531,7 @@
     if(k==='k') return run(()=>stepChat(-1));
     if(!chat) return;
     if(k==='n') return run(()=>focusComposer('note'));
-    if(k==='r') return run(()=>focusComposer(channelReady()?'reply':'note'));
+    if(k==='r') return run(()=>focusComposer(canReply(chatPhone())?'reply':'note'));
     if(!manage) return;
     if(k==='l') return run(()=>labelDialog(chat.id,chat.data.conversation.labels||[]));
     if(k==='e' && open) return run(()=>action(()=>updateConversation(chat.id,{status:'closed'},'Chat ditandai selesai')));
@@ -589,7 +594,7 @@
     const contact=await api(`/crm/contacts/${data.conversation.phone_norm}`).catch(()=>null);
     const first=state.chat?.id!==id;
     const same=state.chat?.id===id;
-    state.chat={ id, data, contact, msgs:new Map(), notes:new Map(), hasMore:Boolean(data.has_more), cursor:data.before||null, composerMode:same?state.chat.composerMode:(channelReady()?'reply':'note'), draft:same?state.chat.draft:'' };
+    state.chat={ id, data, contact, msgs:new Map(), notes:new Map(), hasMore:Boolean(data.has_more), cursor:data.before||null, composerMode:same?state.chat.composerMode:(canReply(data.conversation.phone_norm)?'reply':'note'), draft:same?state.chat.draft:'' };
     absorb(state.chat,data);
     state.selectedConversation=id;
     if(first && narrow() && !hasLayer('chat')) pushLayer('chat',closeChatLayer,{page:'inbox'});
@@ -653,7 +658,8 @@
       const grouped=prev && prev.direction===m.direction; // prev resets on a new day or a note
       const wrap=ce('div',`wa-msg ${out?'out':'in'}${grouped?'':' tail'}`); wrap.dataset.itemId=m.id;
       const bubble=ce('div','wa-bubble'); const body=ce('span','wa-text',m.body ?? (m.kind==='media'?'':'Pesan'));
-      if(m.body==null && m.kind==='media') { const media=ce('span','wa-media'); media.append(icon('clip',14),ce('span','','Media')); body.append(media); }
+      // Media ber-caption tetap ditandai; berkasnya ada di Lampiran (panel info).
+      if(m.kind==='media') { const media=ce('span','wa-media'); media.append(icon('clip',14),ce('span','','Media')); if(m.body==null) body.append(media); else body.prepend(media,ce('br')); }
       body.append(ce('span',`wa-spacer${out?' out':''}`));
       const meta=ce('span','wa-meta'); meta.append(ce('time','',clock(m.created_at))); if(out){ const t=ticks(m.status); if(t) meta.append(t); }
       bubble.append(body,meta); wrap.append(bubble); frag.append(wrap); prev=m;
@@ -719,7 +725,7 @@
     const modes=ce('div','wa-modes'); modes.setAttribute('role','group'); modes.setAttribute('aria-label','Jenis pesan');
     for(const [value,label] of [['reply','Balas'],['note','Catatan internal']]) {
       const b=ce('button',`wa-mode${mode===value?' active':''}`,label); b.type='button'; b.setAttribute('aria-pressed',String(mode===value));
-      if(value==='reply' && !channelReady()) { b.disabled=true; b.title='Kanal WhatsApp belum terhubung'; }
+      if(value==='reply' && !canReply(chatPhone())) { b.disabled=true; b.title='Kanal WhatsApp belum terhubung'; }
       b.addEventListener('click',()=>{ state.chat.composerMode=value; const fresh=composerBar(id); bar.replaceWith(fresh); fresh.querySelector('textarea')?.focus(); });
       modes.append(b);
     }
@@ -741,7 +747,11 @@
         if(mode==='note') { const mentions=mention?mentionIds(text):[]; await post(`/crm/conversations/${id}/notes`,{body:text,...(mentions.length?{mentions}:{})}); state.chat.mentions=new Map(); }
         else await post(`/crm/conversations/${id}/send`,{body:text});
         input.value=''; state.chat.draft=''; await refreshChat(true);
-      } catch(e) { notice(e.message,true); }
+      } catch(e) {
+        notice(e.message,true);
+        // Kirim yang hasilnya belum pasti tetap tercatat (Gagal) — tampilkan di thread.
+        if(mode==='reply') refreshChat(true).catch(()=>{});
+      }
       finally { send.disabled=false; input.disabled=false; grow(); input.focus(); }
     };
     send.addEventListener('click',submit);
@@ -750,7 +760,9 @@
     input.addEventListener('blur',()=>setTimeout(()=>{ quick.close(); mention?.close(); },150));
     row.append(input,send);
     bar.append(quick.el,...(mention?[mention.el]:[]),modes,row);
-    if(!channelReady()) bar.append(ce('p','wa-composer-note','Kanal WhatsApp belum terhubung. Balas pelanggan lewat aplikasi WhatsApp; catat hasilnya di sini.'));
+    if(!channelReady()) bar.append(ce('p','wa-composer-note',testNumber(chatPhone())
+      ? 'Nomor uji: balasan dikirim lewat Kirimi QR (jalur tidak resmi, khusus pengembangan).'
+      : 'Kanal WhatsApp belum terhubung. Balas pelanggan lewat aplikasi WhatsApp; catat hasilnya di sini.'));
     return bar;
   }
   // ── Balasan cepat: ketik "/pintasan" di composer, seperti WhatsApp Business ──
@@ -938,7 +950,8 @@
       }),'primary'));
       // Selama kanal WA belum terhubung composer hanya menulis catatan internal — draf
       // untuk pelanggan tidak boleh masuk ke sana (akan tersimpan sebagai catatan).
-      if(conversationId && channelReady() && state.chat?.id===conversationId) acts.append(button('Masukkan ke balasan',()=>{
+      // Pengecualian: chat nomor uji Kirimi, yang memang bisa dibalas.
+      if(conversationId && state.chat?.id===conversationId && canReply(chatPhone())) acts.append(button('Masukkan ke balasan',()=>{
         state.chat.composerMode='reply'; state.chat.draft=draft.value; closeDialog(); renderChat(); $('conversation-detail').querySelector('.wa-composer textarea')?.focus();
       }));
     } else {
@@ -1131,13 +1144,19 @@
   window.matchMedia?.('(max-width:759.98px)').addEventListener?.('change',()=>setChatOpen(Boolean(state.chat)));
   function labelDialog(id,current) { const f=field('Label, pisahkan dengan koma','text',current.join(', '));const box=ce('div');box.append(f.wrap);dialog('Label percakapan',box,[button('Batal',closeDialog),button('Simpan',()=>action(async()=>{await patch(`/crm/conversations/${id}`,{labels:f.input.value.split(',').map(x=>x.trim()).filter(Boolean)});closeDialog();await refreshAfterEdit();notice('Label diperbarui');}),'primary')]); }
   function attachmentDialog(id) { const f=field('PDF, gambar, atau teks hingga 10 MB','file'); const box=ce('div'); box.append(f.wrap); dialog('Lampiran privat',box,[button('Batal',closeDialog),button('Unggah',()=>action(async()=>{ const file=f.input.files?.[0]; if(!file) throw new Error('Pilih berkas dulu'); const form=new FormData(); form.append('file',file); await api(`/crm/conversations/${id}/attachments`,{method:'POST',body:form}); closeDialog(); await refreshAfterEdit(); notice('Lampiran tersimpan'); }),'primary')]); }
+  // Memulai chat ke nomor uji; pesannya tercatat di Inbox dan balasannya lewat Inbox biasa.
   $('pilot-send').addEventListener('click',()=>{
+    const numbers=state.health?.pilot?.recipients||[];
+    const to=numbers.length>1?field('Nomor uji','select',numbers[0],numbers.map(n=>[n,n])):null;
     const f=field('Isi pesan uji','textarea');
     const box=ce('div');
-    box.append(ce('p','warning',`Hanya ke nomor uji ${state.health?.pilot?.recipient}. Jalur QR Kirimi tidak resmi; cek dashboard sebelum mengulang jika respons tidak pasti.`),f.wrap);
-    dialog('Pilot Kirimi',box,[button('Batal',closeDialog),button('Kirim satu pesan',()=>action(async()=>{
-      const result=await post('/crm/pilot/send',{message:f.input.value});
-      closeDialog(); notice(`Kirimi menerima pesan uji (${result.status}). Periksa penerimaan di HP.`);
+    box.append(ce('p','warning',`Hanya ke nomor uji${numbers.length===1?` ${numbers[0]}`:''}. Jalur QR Kirimi tidak resmi; kalau hasilnya belum pasti, cek HP sebelum mengulang.`),...(to?[to.wrap]:[]),f.wrap);
+    dialog('Pesan uji Kirimi',box,[button('Batal',closeDialog),button('Kirim',()=>action(async()=>{
+      let sent;
+      try { sent=await post('/crm/pilot/send',{message:f.input.value,to:to?to.input.value:numbers[0]}); }
+      finally { if(state.page==='inbox') loadInbox().catch(()=>{}); }
+      closeDialog(); notice('Pesan uji terkirim. Balasan dari nomor uji masuk ke Inbox.');
+      if(sent?.conversation_id && state.page==='inbox') await openConversation(sent.conversation_id);
     }),'primary')]);
   });
 
@@ -2271,8 +2290,10 @@
       state.user=session.user; renderAccount(session.user); $('login').hidden=true;$('app').hidden=false;
       const health=await api('/crm/health'); state.health=health;
       // Versi pendek untuk ponsel supaya judul halaman tidak terjepit; teks lengkap tetap di tooltip.
-      { const off=health.channel==='disconnected', b=$('channel-badge'), full=off?'WhatsApp belum terhubung':'WhatsApp terhubung';
-        b.replaceChildren(ce('span','cb-long',full),ce('span','cb-short',off?'WA nonaktif':'WA aktif')); b.title=full; }
+      { const off=health.channel==='disconnected', test=off&&Boolean(health.test_channel), b=$('channel-badge');
+        const full=test?'WhatsApp uji (Kirimi)':off?'WhatsApp belum terhubung':'WhatsApp terhubung';
+        b.replaceChildren(ce('span','cb-long',full),ce('span','cb-short',test?'WA uji':off?'WA nonaktif':'WA aktif'));
+        b.title=test?'Hanya chat nomor uji yang bisa dibalas, lewat Kirimi QR (tidak resmi)':full; }
       $('pilot-send').hidden=!health.pilot?.ready;
       setupTriage();
       $('ai-paste-btn').hidden=!aiOn();
