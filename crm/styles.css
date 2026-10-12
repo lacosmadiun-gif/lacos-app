@@ -628,7 +628,37 @@ body.wa-fullscreen{overflow:hidden}
   .phone-form{flex:0 1 320px}
 }
 
+/* Ciutkan menu & daftar chat (desktop) — masing-masing sendiri, diingat per perangkat.
+   Menu → deretan ikon 64px (label tetap terbaca pembaca layar). Daftar chat → rel tipis
+   berisi tombol buka + jumlah belum dibaca. Di HP tidak berlaku: menu = laci, chat = layar penuh. */
+.nav-collapse,.wa-list-collapse,.wa-rail{display:none}
+.nav-collapse .ico-open{display:none}
+.wa-list-title h2{flex:1;min-width:0}
+@media(min-width:760px){
+  .nav-collapse{display:flex}
+  .wa-list-collapse{display:inline-grid;margin-left:calc(-1 * var(--space-8))}
+  .app{transition:grid-template-columns var(--dur-200) var(--ease-standard)}
+  body.nav-mini .app{grid-template-columns:64px minmax(0,1fr)}
+  body.nav-mini .sidebar{padding-inline:var(--space-8);overflow-x:hidden}
+  body.nav-mini .brand{justify-content:center;padding-inline:0}
+  body.nav-mini .brand>div{display:none}
+  body.nav-mini .nav-item{position:relative;justify-content:center;gap:0;padding-inline:0}
+  body.nav-mini .nav-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  body.nav-mini .nav-ext{display:none}
+  body.nav-mini .nav-badge{position:absolute;top:2px;right:4px;min-width:16px;height:16px;font-size:var(--fs-10);box-shadow:0 0 0 2px var(--bg2)}
+  body.nav-mini .nav-collapse .ico-shut{display:none}
+  body.nav-mini .nav-collapse .ico-open{display:inline}
+  body.nav-mini .account{flex-direction:column;gap:var(--space-6);padding-inline:0}
+  body.nav-mini .account-info{display:none}
+  .wa.list-collapsed{grid-template-columns:52px minmax(0,1fr)}
+  .wa.list-collapsed .wa-list{display:none}
+  .wa.list-collapsed .wa-rail{display:flex;flex-direction:column;align-items:center;gap:var(--space-6);padding:var(--space-10) 0;border-right:1px solid var(--border);background:var(--card)}
+}
+@media(min-width:1280px){
+  .wa.list-collapsed.info-open{grid-template-columns:52px minmax(0,1fr) 340px}
+}
+
 @media(prefers-reduced-motion:reduce){
-  .sidebar,body.nav-open .sidebar{transition:none}
+  .sidebar,body.nav-open .sidebar,.app{transition:none}
   .wa-msg.wa-hit .wa-bubble,.wa-note.wa-hit{animation:none;box-shadow:0 0 0 3px var(--accent)}
 }
