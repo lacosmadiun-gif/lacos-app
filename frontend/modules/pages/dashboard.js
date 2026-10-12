@@ -413,11 +413,14 @@
             const yaxisOpt = series2 ? { labels: { formatter: (v) => idrK(v) }, tickAmount: 4, forceNiceScale: true } : undefined;
 
             if (_dashAreaChart) {
+              // yaxis hanya dikirim kalau terisi: `yaxis: undefined` menimpa config.yaxis di
+              // ApexCharts 5.5 → updateSeries gagal dan grafik satu seri (non-Admin) KOSONG saat
+              // Dashboard dibuka ulang (Dashboard → Timeline → Dashboard).
               _dashAreaChart.updateOptions({
                 colors,
                 fill: { colors },
                 xaxis: xaxisOpt,
-                yaxis: yaxisOpt,
+                ...(yaxisOpt ? { yaxis: yaxisOpt } : {}),
                 legend: legendOpt,
                 tooltip: { x: { show: !!series2 }, y: { formatter: valueFormatter } },
               });
