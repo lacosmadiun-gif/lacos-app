@@ -92,6 +92,9 @@ Yang tetap wajib dicek manusia setelah deploy: login di domain asli, push notifi
   `/crm/contacts/:key`, tanpa sinkron ERP), dan 3 order terakhir. Peluang yang baru dibuat langsung
   menawarkan "Lanjut buat draft order".
 - **Deep link** `#inbox?c=<id percakapan>` membuka chat itu; hash mengikuti chat yang sedang terbuka.
+- **Daftar chat diciutkan (desktop) = rel avatar ala Telegram** (`renderRail`): avatar tiap chat di
+  daftar — filter, pencarian, dan urutan sama — dengan badge belum dibaca, chat terbuka disorot,
+  nama di tooltip, klik = buka chat. Avatar berupa inisial: API WhatsApp tidak memberi foto profil.
 
 ### Triase, SLA, pembagian chat (`features.inbox_triage`)
 

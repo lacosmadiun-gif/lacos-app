@@ -409,6 +409,24 @@
       return row;
     }));
     if(found) list.append(found);
+    renderRail(rows);
+  }
+  // Daftar chat diciutkan (desktop): rel berisi avatar chat yang sama dengan daftar (filter, cari,
+  // urutan ikut), badge belum dibaca, chat terbuka disorot — seperti rel Telegram. Nama di tooltip.
+  // Hanya digambar saat rel tampil; setListCollapsed menggambarnya ulang saat diciutkan.
+  function renderRail(rows) {
+    const rail=$('wa-rail-chats');
+    if(!$('wa').classList.contains('list-collapsed')) return rail.replaceChildren();
+    rail.replaceChildren(...rows.map(c=>{
+      const name=contactName(c.phone_norm)||c.wa_name||c.phone_norm, unread=Number(c.unread)||0, active=c.id===state.selectedConversation;
+      const b=ce('button',`wa-rail-chat${active?' active':''}${unread?' unread':''}`); b.type='button'; b.setAttribute('role','listitem');
+      const label=`${name}${unread?`, ${unread} pesan belum dibaca`:''}`;
+      b.title=label; b.setAttribute('aria-label',label); if(active) b.setAttribute('aria-current','true');
+      b.append(avatar(name,c.phone_norm)); if(unread) b.append(ce('span','wa-unread',unread>99?'99+':String(unread)));
+      b.addEventListener('click',()=>action(()=>openConversation(c.id)));
+      return b;
+    }));
+    rail.querySelector('.active')?.scrollIntoView({block:'nearest'});
   }
   // ── Cari isi pesan (features.inbox_search) ──────────────────────────────────
   // Kata kunci dibersihkan sama seperti Worker (token huruf/angka, huruf tunggal
@@ -573,6 +591,7 @@
     $('wa').classList.toggle('list-collapsed',on);
     ['wa-list-collapse','wa-list-expand'].forEach(id=>$(id).setAttribute('aria-expanded',String(!on)));
     if(on && state.selecting) setSelecting(false);
+    if(state.conversations?.length) renderInbox(); // rel avatar digambar / dikosongkan
     if(save) prefSet('crm.chatListMini',on);
     if(focus) $(on?'wa-list-expand':'wa-list-collapse').focus();
   }

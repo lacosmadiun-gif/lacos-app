@@ -1602,6 +1602,15 @@ const clipboardStub=()=>{ window.__copied=null; Object.defineProperty(navigator,
   check('[ciut] fokus pindah ke tombol buka di rel', await page.evaluate(()=>document.activeElement?.id)==='wa-list-expand');
   const railTxt=await page.locator('#wa-rail-unread').textContent(), railLabel=await page.locator('#wa-list-expand').getAttribute('aria-label');
   check(`[ciut] rel menunjukkan jumlah belum dibaca (${railTxt})`, unreadRows>0 && railTxt===String(unreadRows) && railLabel.includes(`${unreadRows} pesan belum dibaca`));
+  // Rel ala Telegram: avatar tiap chat di daftar (urutan sama), badge belum dibaca, klik = buka chat.
+  const railChats=page.locator('#wa-rail-chats .wa-rail-chat');
+  const railNames=await railChats.evaluateAll(els=>els.map(e=>e.getAttribute('aria-label').split(',')[0]));
+  check(`[ciut] rel berisi avatar semua chat di daftar (${railNames.length})`, railNames.length===4 && railNames[0]==='Budi Santoso');
+  check('[ciut] badge belum dibaca di avatar rel', await railChats.nth(0).locator('.wa-unread').textContent()==='2' && (await railChats.nth(0).getAttribute('title')).includes('2 pesan belum dibaca'));
+  await railChats.nth(1).click(); await page.waitForTimeout(500);
+  check('[ciut] klik avatar membuka chat itu dan menyorotnya', (await page.locator('.wa-chat-head').textContent()).includes('Toko Kopi Senja')
+    && await railChats.nth(1).getAttribute('aria-current')==='true' && await page.locator('#wa-rail-chats .wa-rail-chat.active').count()===1);
+  await shot(page,'ciut-rel-avatar-1280.png');
   await page.keyboard.press('/'); await page.waitForTimeout(200);
   check('[ciut] "/" membuka daftar lagi dan fokus ke cari', await page.locator('#wa-list').isVisible() && await page.evaluate(()=>document.activeElement?.id)==='conversation-search');
   await page.click('#wa-list-collapse'); await page.waitForTimeout(200);

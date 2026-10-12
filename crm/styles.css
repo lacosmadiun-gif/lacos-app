@@ -685,7 +685,17 @@ body.wa-fullscreen{overflow:hidden}
   body.nav-mini .account-info{display:none}
   .wa.list-collapsed{grid-template-columns:52px minmax(0,1fr)}
   .wa.list-collapsed .wa-list{display:none}
-  .wa.list-collapsed .wa-rail{display:flex;flex-direction:column;align-items:center;gap:var(--space-6);padding:var(--space-10) 0;border-right:1px solid var(--border);background:var(--card)}
+  .wa.list-collapsed .wa-rail{display:flex;flex-direction:column;align-items:center;gap:var(--space-6);padding:var(--space-10) 0 0;border-right:1px solid var(--border);background:var(--card);min-height:0}
+  /* Avatar chat di rel (seperti Telegram): gulir sendiri, badge di pojok, chat terbuka disorot. */
+  .wa-rail-chats{flex:1;min-height:0;width:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;display:flex;flex-direction:column;align-items:center;gap:var(--space-2);padding:var(--space-6) 0 var(--space-10);border-top:1px solid var(--border)}
+  .wa-rail-chats::-webkit-scrollbar{display:none}
+  .wa-rail-chat{position:relative;flex:none;display:grid;place-items:center;width:100%;height:48px;padding:0;border:0;background:transparent;color:inherit;cursor:pointer}
+  .wa-rail-chat:hover{background:var(--card2)}
+  .wa-rail-chat.active{background:var(--accent-dim)}
+  .wa-rail-chat.active::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
+  .wa-rail-chat .wa-avatar{width:38px;height:38px;font-size:var(--fs-12)}
+  .wa-rail-chat .wa-unread{position:absolute;right:3px;bottom:3px;min-width:18px;height:18px;padding:0 var(--space-4);font-size:var(--fs-10);box-shadow:0 0 0 2px var(--card)}
+  .wa-rail-chat:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 }
 @media(min-width:1280px){
   .wa.list-collapsed.info-open{grid-template-columns:52px minmax(0,1fr) 340px}
