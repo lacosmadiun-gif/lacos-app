@@ -415,8 +415,13 @@ for (const width of [375,1280]) for (const theme of ['dark','light']) {
   await shot(page,`pipeline-toolbar-1280-dark.png`);
   await page.click('.pipeline-card >> nth=0 >> .pipeline-contact'); await page.waitForTimeout(500);
   check('pipeline contact name opens profile', await page.locator('#page-contact').isVisible());
-  // Quick replies
-  await goto(page,'inbox'); await page.click('#conversation-list .wa-row >> nth=0'); await page.waitForTimeout(400);
+  // Quick replies. Tunggu chat benar-benar terbuka (POST …/read dikirim sesudah renderChat), bukan
+  // jeda tetap: di runner CI yang lambat, mengetik sebelum chat selesai dirender = composer diganti
+  // di tengah ketikan dan popup balasan cepat hilang.
+  await goto(page,'inbox');
+  await Promise.all([page.waitForRequest(r=>r.method()==='POST' && /\/crm\/conversations\/[0-9a-f-]+\/read$/.test(r.url())),
+    page.click('#conversation-list .wa-row >> nth=0')]);
+  await page.waitForTimeout(100);
   const qta=page.locator('.wa-composer textarea');
   await qta.fill(''); await qta.type('Siap kak. /ha'); await page.waitForTimeout(150);
   check('typing /ha shows quick reply popup', await page.locator('.wa-qr').isVisible() && await page.locator('.wa-qr-item').count()===1);
