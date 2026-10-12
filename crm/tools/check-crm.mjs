@@ -19,9 +19,19 @@
 // jadi urutan blok bermakna — tambahkan skenario baru di akhir.
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
+import zlib from 'node:zlib';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
+// PNG polos sintetis untuk fixture media (repo tidak menyimpan gambar contoh).
+function crc32(buf) { let crc=0xffffffff; for(const b of buf){ let c=(crc^b)&0xff; for(let k=0;k<8;k++) c=c&1?0xedb88320^(c>>>1):c>>>1; crc=(crc>>>8)^c; } return (crc^0xffffffff)>>>0; }
+function solidPng(w,h,[r,g,b]) {
+  const raw=Buffer.alloc((w*3+1)*h);
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const o=y*(w*3+1)+1+x*3; raw[o]=r; raw[o+1]=g; raw[o+2]=b; }
+  const chunk=(type,data)=>{ const len=Buffer.alloc(4); len.writeUInt32BE(data.length); const td=Buffer.concat([Buffer.from(type),data]); const crc=Buffer.alloc(4); crc.writeUInt32BE(crc32(td)); return Buffer.concat([len,td,crc]); };
+  const ihdr=Buffer.alloc(13); ihdr.writeUInt32BE(w,0); ihdr.writeUInt32BE(h,4); ihdr[8]=8; ihdr[9]=2;
+  return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',ihdr),chunk('IDAT',zlib.deflateSync(raw)),chunk('IEND',Buffer.alloc(0))]);
+}
 const { chromium } = require(process.env.PW || 'playwright');
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
@@ -37,6 +47,8 @@ const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'application/ja
 const ALLOWED_ERRORS = [
   // profil untuk nomor chat yang belum jadi kontak
   /status of 404 .*\/crm\/contacts\/6289900011122$/,
+  // chat dari nomor yang belum jadi kontak, hanya punya nama WhatsApp
+  /status of 404 .*\/crm\/contacts\/6289911122233$/,
   // nomor yang sudah dipakai pelanggan lain ditolak
   /status of 409 .*\/crm\/customers\/[0-9a-f-]+\/phone$/,
   // chat yang sudah diambil orang lain saat menekan "Ambil"
@@ -131,6 +143,11 @@ const report={days:30,since:at(-30*24*H),generated_at:at(0),features:{inbox_read
 const quoteRow={id:id(1101),opportunity_id:id(302),quote_number:'PNW-2610-0007',version:1,status:'sent',items:[{product_id:id(1201),name:'Huruf timbul akrilik',qty:12,unit:'huruf',unit_price:850000,line_total:10200000,spec:'akrilik 3 mm, LED putih'},{product_id:null,name:'Pemasangan',qty:1,unit:'paket',unit_price:750000,line_total:750000}],subtotal:10950000,discount_pct:5,discount_amount:547500,ppn_rate:0,ppn_amount:0,total:10402500,valid_until:new Date(Date.now()+10*864e5).toISOString().slice(0,10),sent_at:new Date(Date.now()-16*864e5).toISOString(),created_at:new Date(Date.now()-17*864e5).toISOString(),notes:'Harga sudah termasuk desain.',terms:['Harga berlaku sampai tanggal yang tercantum pada dokumen.','Produksi dimulai setelah DP 50%.']};
 const catalog={ppn_rate:0.12,max_discount_pct:10,items:[{id:id(1201),nama:'Huruf timbul akrilik',kode_produk:'HT-01',harga_jual:850000,satuan:'huruf',pricing_model:'letter'},{id:id(1202),nama:'Neon box 2 sisi',kode_produk:'NB-02',harga_jual:1200000,satuan:'m²',pricing_model:'area'},{id:id(1203),nama:'Neon flex custom',kode_produk:'NF-01',harga_jual:95000,satuan:'cm',pricing_model:'neon'}]};
 let pendingQuotes=[];
+const ATTACH={
+  [id(1801)]:{type:'image/png',name:'mockup-logo.png',body:solidPng(240,160,[205,35,44])},
+  [id(1802)]:{type:'application/pdf',name:'penawaran-neon.pdf',body:Buffer.from('%PDF-1.4\n% contoh\n')},
+  [id(1803)]:{type:'image/png',name:'stiker.png',body:solidPng(96,96,[250,200,40])},
+};
 const normPhone=(raw)=>{ let d=String(raw||'').replace(/\D/g,''); if(d.startsWith('0')) d='62'+d.slice(1); return /^62\d{8,13}$/.test(d)?d:null; };
 function setPhone(customerId,phone) {
   const c=contacts.find(x=>x.customers[0]?.id===customerId); if(!c) return null;
@@ -147,8 +164,14 @@ export async function mockApi(page,{permissions,log,quick=quickReplies,features=
     if(p==='/crm/health') return json({channel:'disconnected',features,...(testChannel?{test_channel:testChannel}:{}),...(pilot?{pilot}:{})});
     // Pilot Kirimi: send(convId, body) → {status, body}; null = rute tidak dipakai skenario.
     const sendM=p.match(/^\/crm\/conversations\/([0-9a-f-]+)\/send$/);
-    if(send && sendM && m==='POST') { const b=JSON.parse(req.postData()); bodies.push({path:p,method:m,body:b}); const r=send(sendM[1],b.body); return json(r.body,r.status); }
-    if(send && p==='/crm/pilot/send' && m==='POST') { const b=JSON.parse(req.postData()); bodies.push({path:p,method:m,body:b}); const r=send(null,b.message,b.to); return json(r.body,r.status); }
+    if(send && sendM && m==='POST') { const b=JSON.parse(req.postData()); bodies.push({path:p,method:m,body:b}); const r=send(sendM[1],b.body,b); return json(r.body,r.status); }
+    if(send && p==='/crm/pilot/send' && m==='POST') { const b=JSON.parse(req.postData()); bodies.push({path:p,method:m,body:b}); const r=send(null,b.message,b); return json(r.body,r.status); }
+    // Lampiran privat: unduh sebagai blob (gelembung media) dan unggah multipart.
+    const attGet=p.match(/^\/crm\/attachments\/([0-9a-f-]+)$/);
+    if(attGet && m==='GET') { const a=ATTACH[attGet[1]]; if(!a) return json({error:'Lampiran tidak ditemukan'},404);
+      return route.fulfill({status:200,body:a.body,headers:{'Content-Type':a.type,'Content-Disposition':`attachment; filename="${a.name}"; filename*=UTF-8''${encodeURIComponent(a.name)}`,
+        'Access-Control-Allow-Origin':ORIGIN,'Access-Control-Allow-Credentials':'true','Access-Control-Expose-Headers':'Content-Disposition'}}); }
+    if(/^\/crm\/conversations\/[0-9a-f-]+\/attachments$/.test(p) && m==='POST') { log.push(`UPLOAD ${p}`); return json({id:id(1801),filename:'mockup.png',mime_type:'image/png',byte_size:1200},201); }
     if(p==='/crm/tasks' && m==='GET') return json(u.searchParams.get('status')==='done'?[{...tasks()[0],id:id(1009),status:'done',completed_at:at(-5*H),title:'Kirim daftar harga'}]:tasks());
     if(m!=='GET' && req.postData()) bodies.push({path:p,method:m,body:JSON.parse(req.postData())});
     // Triase (Fase 1): daftar v2 + tenggat, pengguna CRM, pengaturan Inbox, ambil chat.
@@ -1599,26 +1622,58 @@ const clipboardStub=()=>{ window.__copied=null; Object.defineProperty(navigator,
 }
 // ── Pilot Kirimi: chat nomor uji dibalas dari Inbox, chat lain tetap catatan ──
 {
-  const bodies=[]; let mode='ok', n=0;
-  const send=(conv,body)=>{
+  const bodies=[], log=[]; let mode='ok', n=0;
+  const send=(conv,body,extra={})=>{
     const target=conv||id(601);
     if(mode==='uncertain') { details[target].messages.push(msg(990,'outbound',body,0,'failed')); return {status:502,body:{error:'Hasil kirim Kirimi belum pasti. Cek HP nomor uji sebelum mengirim ulang.'}}; }
-    const row=msg(980+n++,'outbound',body,0,'sent'); details[target].messages.push(row); return {status:201,body:{...row,conversation_id:target}};
+    const row={...msg(980+n++,'outbound',body||null,0,'sent'),...(extra.attachment_id?{kind:'media',attachment_id:extra.attachment_id,media_type:'image'}:{})};
+    details[target].messages.push(row); return {status:201,body:{...row,conversation_id:target}};
   };
-  // Gambar ber-caption dari nomor uji (webhook Kirimi → kind media).
-  details[id(601)].messages.push({id:id(1700),direction:'inbound',kind:'media',body:'Ini contoh logonya',status:'received',created_at:ago(0.1)});
+  // Media dari nomor uji (webhook Kirimi → kind media + lampiran tertaut): gambar ber-caption, PDF, stiker.
+  details[id(601)].messages.push(
+    {id:id(1700),direction:'inbound',kind:'media',body:'Ini contoh logonya',status:'received',created_at:ago(0.12),attachment_id:id(1801),media_type:'image'},
+    {id:id(1701),direction:'inbound',kind:'media',body:null,status:'received',created_at:ago(0.11),attachment_id:id(1802),media_type:'document'},
+    {id:id(1702),direction:'inbound',kind:'media',body:null,status:'received',created_at:ago(0.1),attachment_id:id(1803),media_type:'sticker'});
+  // Nomor yang belum jadi kontak ERP: tampil dengan nama profil WhatsApp-nya (wa_name).
+  conversations.push({id:id(605),phone_norm:'6289911122233',wa_name:'Rina Florist',status:'open',assignee_id:null,labels:[],updated_at:ago(0.05),last_body:'Halo kak',last_direction:'inbound',last_status:'received',last_created_at:ago(0.05),unread:1});
+  details[id(605)]={conversation:conversations.at(-1),messages:[msg(1750,'inbound','Halo kak',0.05)],notes:[],attachments:[]};
   const {ctx,page}=await newContext({width:1280,label:'kirimi'});
-  await mockApi(page,{permissions:['crm:view','crm:inbox_manage','crm:campaign_approve'],log:[],bodies,role:'admin',send,
+  await mockApi(page,{permissions:['crm:view','crm:inbox_manage','crm:campaign_approve'],log,bodies,role:'admin',send,
     testChannel:{provider:'kirimi_qr',numbers:['6281234567002'],max_text:1200},
     pilot:{provider:'kirimi_qr',ready:true,recipients:['6281234567002','6281234567001'],recipient:'6281234567002'}});
   await page.goto(`${BASE}#inbox?c=${id(601)}`); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(700);
   check('[kirimi] badge says test WhatsApp', (await page.locator('#channel-badge').textContent()).includes('WhatsApp uji'));
   check('[kirimi] test-number chat opens in reply mode', await page.locator('.wa-mode.active').textContent()==='Balas' && !(await page.locator('.wa-mode',{hasText:'Balas'}).isDisabled()));
   check('[kirimi] composer says replies go via Kirimi', (await page.locator('.wa-composer-note').textContent()).includes('Kirimi'));
-  const captioned=page.locator('#wa-thread .wa-msg.in .wa-text',{hasText:'Ini contoh logonya'});
-  check('[kirimi] media with a caption keeps its Media marker', await captioned.count()===1 && await captioned.locator('.wa-media').count()===1);
+  await page.waitForTimeout(400);
+  const captioned=page.locator('#wa-thread .wa-bubble.has-media',{hasText:'Ini contoh logonya'});
+  check('[kirimi] image shows inside its bubble with the caption', await captioned.count()===1
+    && await captioned.locator('.wa-img').evaluate(img=>img.complete && img.naturalWidth===240));
+  check('[kirimi] PDF shows as a named file in its bubble', (await page.locator('#wa-thread .wa-doc').textContent()).includes('penawaran-neon.pdf'));
+  check('[kirimi] sticker shows without a bubble background', await page.locator('#wa-thread .wa-bubble.sticker .wa-img').count()===1
+    && await page.locator('#wa-thread .wa-bubble.sticker').evaluate(b=>getComputedStyle(b).backgroundColor==='rgba(0, 0, 0, 0)'));
+  await captioned.locator('.wa-img').click(); await page.waitForTimeout(250);
+  check('[kirimi] clicking an image opens it large', await page.evaluate(()=>document.getElementById('dialog').open) && await page.locator('#dialog-body .media-view img').count()===1);
+  await page.click('#dialog-actions button:has-text("Tutup")'); await page.waitForTimeout(150);
+  await shot(page,'kirimi-media-1280-dark.png');
+  // Emoji: sisipkan di posisi kursor; Escape menutup panel tanpa menutup chat.
+  await page.click('.wa-emoji-btn');
+  check('[kirimi] emoji panel opens', await page.locator('.wa-emoji').isVisible());
+  await page.locator('.wa-emoji button').first().click();
+  check('[kirimi] emoji inserted into the reply', (await page.locator('.wa-composer textarea').inputValue()).includes('😊'));
+  await page.locator('.wa-composer textarea').press('Escape'); await page.waitForTimeout(150);
+  check('[kirimi] Escape closes the emoji panel, chat stays open', !(await page.locator('.wa-emoji').isVisible()) && await page.locator('.wa-chat-head').isVisible());
+  await page.locator('.wa-composer textarea').fill('');
+  // Lampiran: pilih berkas → pratinjau → kirim dengan keterangan (unggah dulu, lalu kirim attachment_id).
+  await page.setInputFiles('.wa-composer input[type=file]',{name:'mockup.png',mimeType:'image/png',buffer:solidPng(120,80,[30,120,200])});
+  check('[kirimi] staged attachment previewed before sending', (await page.locator('.wa-staged').textContent()).includes('mockup.png'));
+  await page.locator('.wa-composer textarea').fill('Ini mockupnya'); await page.keyboard.press('Enter'); await page.waitForTimeout(900);
+  const sentFile=bodies.find(b=>b.path===`/crm/conversations/${id(601)}/send` && b.body.attachment_id);
+  check('[kirimi] attachment uploaded, then sent with its caption', log.some(l=>l.startsWith('UPLOAD')) && sentFile?.body.attachment_id===id(1801) && sentFile.body.body==='Ini mockupnya');
+  check('[kirimi] preview cleared and the sent image shows in the thread', await page.locator('.wa-staged').count()===0
+    && await page.locator('#wa-thread .wa-msg.out .wa-bubble.has-media .wa-img').count()===1);
   await page.locator('.wa-composer textarea').fill('Halo dari CRM'); await page.keyboard.press('Enter'); await page.waitForTimeout(700);
-  const posted=bodies.filter(b=>b.path===`/crm/conversations/${id(601)}/send`);
+  const posted=bodies.filter(b=>b.path===`/crm/conversations/${id(601)}/send` && !b.body.attachment_id);
   check('[kirimi] reply posted to /send once', posted.length===1 && posted[0].body.body==='Halo dari CRM');
   check('[kirimi] sent reply shows with a tick; composer cleared', (await page.locator('#wa-thread .wa-text').allTextContents()).at(-1)==='Halo dari CRM'
     && await page.locator('#wa-thread .wa-ticks.sent').count()>=1 && await page.locator('.wa-composer textarea').inputValue()==='');
@@ -1638,6 +1693,11 @@ const clipboardStub=()=>{ window.__copied=null; Object.defineProperty(navigator,
   check('[kirimi] pilot message goes to the chosen number', pilotBody?.body.to==='6281234567002' && pilotBody.body.message==='Mulai tes dari CRM');
   check('[kirimi] pilot message opens its chat', (await page.locator('.wa-chat-head').textContent()).includes('Budi Santoso')
     && (await page.locator('#wa-thread .wa-text').allTextContents()).includes('Mulai tes dari CRM'));
+  const rina=page.locator('#conversation-list .wa-row',{hasText:'Rina Florist'});
+  check('[kirimi] number without ERP contact is listed by its WhatsApp name', await rina.count()===1);
+  await rina.click(); await page.waitForTimeout(500);
+  check('[kirimi] chat header shows the WhatsApp name with the number', (await page.locator('.wa-chat-head').textContent()).includes('Rina Florist')
+    && (await page.locator('.wa-chat-head').textContent()).includes('6289911122233'));
   await ctx.close();
 }
 // ── Kepala daftar chat dengan SEMUA tombol (admin, triase, AI, pilot Kirimi) ──

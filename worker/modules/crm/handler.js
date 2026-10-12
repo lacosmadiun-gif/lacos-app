@@ -1,7 +1,7 @@
 // Worker-only CRM API. No WhatsApp provider is configured in this release;
 // only listed Kirimi test numbers can be messaged (development pilot).
 import { disconnectedCrmProvider } from './provider.js';
-import { kirimiPilotReady, kirimiTestNumbers, isKirimiTestNumber, kirimiProviderId, sendKirimiMessage, KIRIMI_MAX_TEXT } from './kirimi-pilot.js';
+import { kirimiPilotReady, kirimiTestNumbers, isKirimiTestNumber, kirimiProviderId, sendKirimiMessage, KIRIMI_MAX_TEXT, KIRIMI_SEND_MIME } from './kirimi-pilot.js';
 import { getPpnRate } from '../tax-settings-helper.js';
 import { enrichOrdersWithTotals } from '../orders-core-handler.js';
 import { normalizeWhatsapp } from '../whatsapp-phone.js';
@@ -454,12 +454,14 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
   // Tidak ada kirim ulang otomatis. Webhook Kirimi (message.sent/ack/failed, lewat
   // clientMsgId) bisa tiba SEBELUM jawaban API: semua perubahan di sini bersyarat
   // status masih 'queued', supaya tidak menimpa status yang sudah dimajukan webhook.
-  const sendViaKirimi = async (env, user, conversationId, phone, message, origin) => {
-    const [row] = await insert(env,'crm_messages',{ conversation_id:conversationId, direction:'outbound', kind:'text', body:message, status:'queued',
-      provider_payload:{ provider:'kirimi_qr', sent_by:user.userId } });
+  // media: { id, type, file:{bytes,mime,filename} } — lampiran yang sudah ada di chat ini.
+  const sendViaKirimi = async (env, user, conversationId, phone, message, origin, media = null) => {
+    const payload = { provider:'kirimi_qr', sent_by:user.userId, ...(media ? { attachment_id:media.id, media_type:media.type } : {}) };
+    const [row] = await insert(env,'crm_messages',{ conversation_id:conversationId, direction:'outbound', kind:media ? 'media' : 'text', body:message || null, status:'queued',
+      provider_payload:payload });
     const touch = () => api(env,`/crm_conversations?id=eq.${conversationId}`,{ method:'PATCH', body:JSON.stringify({ last_message_at:row.created_at, updated_at:nowIso() }) });
     let result;
-    try { result = await kirimi(env, phone, message, { clientMsgId:row.id }); }
+    try { result = await kirimi(env, phone, message, { clientMsgId:row.id, ...(media ? { file:media.file } : {}) }); }
     catch (e) {
       const reason = e?.reason ? ` (${e.reason})` : '';
       if (!e?.uncertain) {
@@ -467,7 +469,7 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         await audit(env,user,'kirimi_message_rejected','conversation',conversationId,{ reason:e?.reason || null }).catch(() => {});
         return err(`Kirimi menolak pesan${reason}, tidak ada yang terkirim. Periksa kredensial API dan perangkat di dashboard Kirimi.`,502,origin);
       }
-      await patchStatus(env,'crm_messages',row.id,'queued',{ status:'failed', provider_payload:{ provider:'kirimi_qr', sent_by:user.userId, error:'uncertain' } }).catch(() => {});
+      await patchStatus(env,'crm_messages',row.id,'queued',{ status:'failed', provider_payload:{ ...payload, error:'uncertain' } }).catch(() => {});
       await touch().catch(() => {});
       await audit(env,user,'kirimi_message_uncertain','conversation',conversationId,{ message_id:row.id, reason:e?.reason || null }).catch(() => {});
       return err(`Hasil kirim Kirimi belum pasti${reason}. Cek HP nomor uji sebelum mengirim ulang.`,502,origin);
@@ -478,10 +480,11 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
       .catch(() => patchStatus(env,'crm_messages',row.id,'queued',{ status:'sent' }))
       .catch(() => null);
     // [] = webhook sudah lebih dulu memajukan statusnya; kembalikan baris terbaru.
-    const saved = confirmed?.[0] || (await api(env,`/crm_messages?id=eq.${row.id}&select=id,direction,kind,body,status,created_at&limit=1`).catch(() => []))[0] || row;
+    const saved = confirmed?.[0] || (await api(env,`/crm_messages?id=eq.${row.id}&select=id,status&limit=1`).catch(() => []))[0] || row;
     await touch().catch(() => {});
     await audit(env,user,'kirimi_message_sent','conversation',conversationId,{ message_id:row.id }).catch(() => {});
-    return respond({ ...saved, conversation_id:conversationId },201,origin);
+    return respond({ id:row.id, direction:'outbound', kind:row.kind, body:row.body, status:saved.status, created_at:row.created_at,
+      attachment_id:media?.id || null, media_type:media?.type || null, conversation_id:conversationId },201,origin);
   };
 
   const handleCrm = async function handleCrm(request, env, origin, user, ctx) {
@@ -769,8 +772,21 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
           if (!can(user,'crm:inbox_manage')) return err('Akses ditolak',403,origin);
           const body = await read(request);
           const message = typeof body?.body === 'string' ? body.body.trim() : '';
-          if (!message || message.length > KIRIMI_MAX_TEXT) return err(`Pesan wajib 1–${KIRIMI_MAX_TEXT} karakter`,422,origin);
-          return sendViaKirimi(env,user,id,found[0].phone_norm,message,origin);
+          // Lampiran: diunggah dulu ke /attachments chat ini, lalu dikirim dengan caption opsional.
+          let media = null;
+          if (body?.attachment_id !== undefined) {
+            if (!uuid(body.attachment_id)) return err('Lampiran tidak valid',422,origin);
+            if (!env.CRM_PRIVATE_BUCKET) return err('Penyimpanan privat belum dikonfigurasi',503,origin);
+            const [att] = await api(env,`/crm_attachments?id=eq.${body.attachment_id}&conversation_id=eq.${id}&select=id,object_key,filename,mime_type&limit=1`);
+            if (!att) return err('Lampiran tidak ditemukan di percakapan ini',404,origin);
+            if (!KIRIMI_SEND_MIME.test(att.mime_type)) return err('Jenis lampiran ini tidak bisa dikirim ke WhatsApp. Kirim gambar JPG/PNG/WebP atau PDF.',422,origin);
+            const object = await env.CRM_PRIVATE_BUCKET.get(att.object_key);
+            if (!object) return err('Berkas lampiran tidak ditemukan',404,origin);
+            media = { id:att.id, type:att.mime_type.startsWith('image/') ? 'image' : 'document',
+              file:{ bytes:new Uint8Array(await object.arrayBuffer()), mime:att.mime_type, filename:att.filename } };
+          }
+          if ((!message && !media) || message.length > KIRIMI_MAX_TEXT) return err(`Pesan wajib 1–${KIRIMI_MAX_TEXT} karakter`,422,origin);
+          return sendViaKirimi(env,user,id,found[0].phone_norm,message,origin,media);
         }
         if (sub === 'read' && method === 'POST') {
           // Personal marker, so viewing is enough; no audit row for every chat opened.
@@ -847,7 +863,8 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
           if (before !== null && (!TIMESTAMP.test(before) || !Number.isFinite(Date.parse(before)))) return err('Kursor tidak valid',422,origin);
           const older = before ? `&created_at=lt.${encodeURIComponent(before)}` : '';
           const [messages, notes, attachments] = await Promise.all([
-            api(env,`/crm_messages?conversation_id=eq.${id}${older}&select=id,direction,kind,body,status,created_at&order=created_at.desc,id.desc&limit=${THREAD_PAGE+1}`),
+            // attachment_id/media_type: lampiran pesan media (provider_payload), untuk ditampilkan di gelembung.
+            api(env,`/crm_messages?conversation_id=eq.${id}${older}&select=id,direction,kind,body,status,created_at,attachment_id:provider_payload->>attachment_id,media_type:provider_payload->>media_type&order=created_at.desc,id.desc&limit=${THREAD_PAGE+1}`),
             api(env,`/crm_notes?conversation_id=eq.${id}${older}&select=*,author:app_users!crm_notes_created_by_fkey(nama)&order=created_at.desc,id.desc&limit=${THREAD_PAGE+1}`),
             before ? null : api(env,`/crm_attachments?conversation_id=eq.${id}&select=id,filename,mime_type,byte_size,created_at&order=created_at.asc&limit=200`),
           ]);
@@ -919,7 +936,9 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         if (!object) return err('Berkas tidak ditemukan',404,origin);
         const filename = rows[0].filename || 'lampiran';
         const asciiName = filename.replace(/[^\x20-\x7e]|["\\]/g,'_');
-        return new Response(object.body,{ headers:{ 'Content-Type':rows[0].mime_type, 'Content-Disposition':`attachment; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(filename)}`, 'Cache-Control':'private, no-store', ...{ 'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true' } } });
+        return new Response(object.body,{ headers:{ 'Content-Type':rows[0].mime_type, 'Content-Disposition':`attachment; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(filename)}`, 'Cache-Control':'private, no-store', ...{ 'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true',
+          // CRM mengambil lampiran sebagai blob (gelembung media) dan butuh nama berkasnya.
+          'Access-Control-Expose-Headers':'Content-Disposition' } } });
       }
       if (path === '/crm/erp-quotes/pending' && method === 'GET') {
         const { skipped } = await importErpQuotes(env);

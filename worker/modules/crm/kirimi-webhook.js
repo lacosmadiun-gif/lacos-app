@@ -28,7 +28,9 @@ function testInboundMessage(payload, env) {
   if (typeof payload.msgId !== 'string' || !MSG_ID.test(payload.msgId)) return null;
   const text = typeof payload.message === 'string' ? payload.message.trim() : '';
   if (text.length > 4096) return null;
-  const base = { phone:payload.from, providerId:kirimiProviderId(env, payload.msgId) };
+  // name = nama profil WhatsApp pengirim (push name), untuk ditampilkan selama nomornya belum jadi kontak ERP.
+  const name = typeof payload.name === 'string' ? payload.name.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0,80) : '';
+  const base = { phone:payload.from, providerId:kirimiProviderId(env, payload.msgId), name:name || null };
   if (payload.messageType === 'text' && payload.mediaUrl === '')
     return text ? { ...base, kind:'text', body:text } : null;
   // Gambar/dokumen/suara: hanya kalau ada mediaUrl https. Reaksi, stiker tanpa URL,
@@ -150,6 +152,48 @@ export async function saveKirimiMedia(env, sbFetch, conversationId, media, fetch
   }
 }
 
+// Media masuk → lampiran privat, lalu ditautkan ke pesannya supaya tampil di gelembung.
+async function attachInboundMedia(env, sbFetch, conversationId, messageId, media, fetchImpl) {
+  const att = await saveKirimiMedia(env, sbFetch, conversationId, media, fetchImpl);
+  if (!att?.id || !messageId) return att;
+  await db(env, sbFetch, `/crm_messages?id=eq.${messageId}`, { method:'PATCH',
+    body:JSON.stringify({ provider_payload:{ provider:'kirimi_qr', media_type:media.type, attachment_id:att.id } }) })
+    .catch(e => console.warn('[kirimi] lampiran tidak tertaut', String(e?.message || e).slice(0,160)));
+  return att;
+}
+
+// Nama WhatsApp pengirim. Best-effort: sebelum migrasi wa_name diterapkan PATCH ini
+// ditolak PostgREST dan diabaikan — pesan sudah tersimpan.
+async function rememberWaName(env, sbFetch, conversationId, name) {
+  if (!name) return;
+  await db(env, sbFetch, `/crm_conversations?id=eq.${conversationId}`, { method:'PATCH', body:JSON.stringify({ wa_name:name }) })
+    .catch(() => {});
+}
+
+// Pesan yang diketik di HP dummy (isFromMe) belum ada di contoh payload Kirimi.
+// Yang dicatat hanya BENTUKNYA — nama field, jenisnya, dan peran nilai yang mirip
+// nomor (perangkat/nomor_uji/kantor/lain) — tanpa isi pesan atau nomor, supaya
+// formatnya bisa dicocokkan dari crm_audit sebelum pesan HP dimasukkan ke Inbox.
+const NUMBERISH = /^\d{8,20}(?:@[a-z.]+)?$/;
+export function kirimiEventShape(payload, env) {
+  if (!kirimiPilotReady(env) || payload.event !== 'message' || payload.isFromMe !== true ||
+      payload.deviceId !== env.CRM_KIRIMI_DEVICE_ID) return null;
+  const tests = kirimiTestNumbers(env);
+  const role = (v) => {
+    if (v.endsWith('@g.us')) return 'grup';
+    const n = v.replace(/@.*$/, '');
+    return n === env.CRM_KIRIMI_TEST_SENDER ? 'perangkat' : tests.includes(n) ? 'nomor_uji'
+      : n === env.CRM_WHATSAPP_PRODUCTION_NUMBER ? 'kantor' : 'lain';
+  };
+  const fields = {}, numbers = {};
+  for (const k of Object.keys(payload).filter(k => /^[A-Za-z0-9_]{1,40}$/.test(k)).sort().slice(0,40)) {
+    const v = payload[k];
+    fields[k] = v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v;
+    if (typeof v === 'string' && NUMBERISH.test(v)) numbers[k] = role(v);
+  }
+  return { event:'message', isFromMe:true, messageType:typeof payload.messageType === 'string' ? payload.messageType.slice(0,20) : null, fields, numbers };
+}
+
 async function ingestTestMessage(env, sbFetch, message) {
   // Ignore duplicates without overwriting an existing assignment or status.
   await db(env, sbFetch, '/crm_conversations?on_conflict=phone_norm', {
@@ -165,6 +209,7 @@ async function ingestTestMessage(env, sbFetch, message) {
     body:JSON.stringify({
       conversation_id:conversationId, provider_message_id:message.providerId,
       direction:'inbound', kind:message.kind, body:message.body, status:'received',
+      ...(message.media ? { provider_payload:{ provider:'kirimi_qr', media_type:message.media.type } } : {}),
     }),
   });
   // Also repairs a prior attempt that inserted the message but failed before
@@ -225,6 +270,10 @@ export async function handleCrmKirimiWebhook(request, env, sbFetch, ctx = null, 
   } catch { return plain('Storage unavailable', 503); }
   const message = testInboundMessage(payload, env);
   const status = message ? null : testStatusEvent(payload, env);
+  const shape = message || status ? null : kirimiEventShape(payload, env);
+  if (shape && typeof sbFetch === 'function' && ctx?.waitUntil)
+    ctx.waitUntil(db(env, sbFetch, '/crm_audit', { method:'POST', body:JSON.stringify({ actor_id:null, action:'kirimi_event_shape',
+      entity_type:'channel', entity_id:null, details:shape }) }).catch(() => {}));
   if ((message || status) && typeof sbFetch !== 'function') return plain('CRM database unavailable', 503);
   if (status) {
     try { await applyStatus(env, sbFetch, status); }
@@ -238,7 +287,8 @@ export async function handleCrmKirimiWebhook(request, env, sbFetch, ctx = null, 
     // media — sesudah respons, supaya Kirimi tidak menunggu dan tidak mengulang kirim.
     if (stored.inserted && ctx?.waitUntil) {
       ctx.waitUntil(onInbound({ env, sbFetch, conversationId:stored.conversationId, messageAt:stored.inserted.created_at }));
-      if (message.media) ctx.waitUntil(saveKirimiMedia(env, sbFetch, stored.conversationId, message.media, fetchImpl));
+      if (message.media) ctx.waitUntil(attachInboundMedia(env, sbFetch, stored.conversationId, stored.inserted.id, message.media, fetchImpl));
+      if (message.name) ctx.waitUntil(rememberWaName(env, sbFetch, stored.conversationId, message.name));
     }
   }
   return plain('OK', 200);

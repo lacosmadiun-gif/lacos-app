@@ -411,6 +411,22 @@ body.wa-fullscreen{overflow:hidden}
 .wa-msg.out.tail .wa-bubble::before{right:-8px;clip-path:polygon(0 0,100% 0,0 100%)}
 .wa-text{white-space:pre-wrap}
 .wa-media{display:inline-flex;align-items:center;gap:var(--space-4);color:var(--text2)}
+/* Media di gelembung: gambar/stiker/suara/video/dokumen dari lampiran privat. */
+.wa-bubble.has-media{padding:var(--space-4) var(--space-4) var(--space-6)}
+.wa-bubble.has-media .wa-text{display:block;padding:var(--space-4) var(--space-4) 0}
+.wa-bubble.has-media .wa-media{padding:var(--space-4) var(--space-6)}
+.wa-media-box{display:block;min-width:0}
+.wa-img{display:block;max-width:min(300px,100%);max-height:340px;border-radius:calc(var(--r) - 3px);object-fit:cover;background:var(--card2);cursor:zoom-in}
+.wa-msg.in .wa-bubble.sticker,.wa-msg.out .wa-bubble.sticker{background:transparent;box-shadow:none;padding:0}
+.wa-bubble.sticker .wa-img{max-width:150px;max-height:150px;background:transparent;object-fit:contain;cursor:default}
+.wa-bubble.sticker .wa-meta{background:color-mix(in srgb,var(--card) 80%,transparent);border-radius:var(--r-sm);padding:0 var(--space-4)}
+.wa-audio{display:block;width:min(280px,72vw);height:40px}
+.wa-video{display:block;max-width:min(300px,100%);max-height:340px;border-radius:calc(var(--r) - 3px)}
+.wa-doc{display:flex;align-items:center;gap:var(--space-8);min-width:200px;max-width:280px;padding:var(--space-8) var(--space-10);border-radius:var(--r-sm);background:color-mix(in srgb,var(--text) 6%,transparent);color:var(--text);text-decoration:none}
+.wa-doc-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.wa-doc small{color:var(--text3);white-space:nowrap}
+.media-view img{display:block;max-width:100%;max-height:72vh;margin:0 auto;border-radius:var(--r)}
+.media-caption{margin-top:var(--space-10);color:var(--text2);white-space:pre-wrap}
 /* Ruang kosong selebar jam+centang supaya meta tidak menimpa baris terakhir (teknik WhatsApp). */
 .wa-spacer{display:inline-block;width:46px;height:1px}
 .wa-spacer.out{width:66px}
@@ -449,6 +465,16 @@ body.wa-fullscreen{overflow:hidden}
 .wa-qr-item strong{font-size:var(--fs-12-5);color:var(--accent2)}
 .wa-qr-item span{font-size:var(--fs-12);color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wa-qr-item.active,.wa-qr-item:hover{background:var(--card2)}
+/* Emoji & lampiran di kotak ketik. */
+.wa-emoji{position:absolute;left:var(--space-10);bottom:calc(100% + var(--space-6));z-index:3;display:grid;grid-template-columns:repeat(8,36px);gap:var(--space-2);padding:var(--space-6);background:var(--card);border:1px solid var(--border2);border-radius:var(--r);box-shadow:var(--shadow-lg)}
+.wa-emoji[hidden]{display:none}
+.wa-emoji button{width:36px;height:36px;border:0;border-radius:var(--r-sm);background:transparent;font-size:20px;line-height:1;cursor:pointer}
+.wa-emoji button:hover,.wa-emoji button:focus-visible{background:var(--card2)}
+.wa-composer-row .wa-icon-btn{flex:none;width:36px;height:42px;border-radius:var(--r-sm)}
+.wa-staged{display:flex;align-items:center;gap:var(--space-8);padding:var(--space-6) var(--space-8);border:1px solid var(--border);border-radius:var(--r);background:var(--card)}
+.wa-staged img{width:44px;height:44px;border-radius:var(--r-sm);object-fit:cover}
+.wa-staged-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:var(--fs-12-5)}
+.wa-staged small{color:var(--text3)}
 .wa-qr-empty{display:grid;gap:var(--space-6);justify-items:start;padding:var(--space-10) var(--space-12);font-size:var(--fs-12);color:var(--text2)}
 .qr-manager{display:grid;gap:var(--space-6);padding-top:var(--space-12)}
 .qr-body{white-space:pre-wrap}
