@@ -377,6 +377,16 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
       return { id:o.id, customer_id:o.customer_id, status:o.status, created_at:o.created_at, total:flat > 0 ? Math.max(0, st - flat) : st * (1 - (Number(o.diskon) || 0)/100), paid:paid.get(o.id) || 0 }; });
   };
   const erpFail = (e, origin) => e instanceof CrmConflict ? err(e.message, e.status === 422 ? 422 : 409, origin) : null;
+  // Uang penjualan (nilai order & pembayaran pelanggan, estimasi peluang, harga item order,
+  // SPH, laporan) hanya untuk izin penjualan/keuangan — aturan yang sama dengan uang order
+  // ERP (order-money.js). Peran lain (mis. Desainer yang membantu di Inbox) tetap menerima
+  // kontak, peluang, dan order tanpa angkanya. 'payables:view' ikut karena di ERP ia
+  // menyiratkan 'keuangan' (CHILD_IMPLIES_PARENT di index.js).
+  const moneyOk = (user) => Array.isArray(user?.permissions) && user.permissions.some(p =>
+    p === 'all' || p === 'penjualan' || p === 'keuangan' || p === 'payables:view' || p.startsWith('penjualan:') || p.startsWith('keuangan:'));
+  const without = (obj, keys) => { if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return obj; const out = { ...obj }; keys.forEach(k => delete out[k]); return out; };
+  const VALUE_MONEY = ['lifetime_total','paid','outstanding'];
+  const noAmount = (o) => without(o, ['amount_estimate']);
   const canWork = (user) => can(user,'crm:inbox_manage') || can(user,'crm:pipeline_manage');
   const isoDate = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(`${v}T00:00:00Z`));
   // Optional opportunity details; only keys the client sent, so old databases keep working.
@@ -581,8 +591,11 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
           (await allOrderTotals(env)).forEach(o => { if (o.customer_id) { if (!byCustomer.has(o.customer_id)) byCustomer.set(o.customer_id, []); byCustomer.get(o.customer_id).push(o); } });
           rows = rows.map(c => c.customers.length ? { ...c, value:customerValue(c.customers.flatMap(x => byCustomer.get(x.id) || [])) } : c);
           const segment = url.searchParams.get('segment');
-          if (segment === 'repeat') rows = rows.filter(c => c.value?.repeat).sort((a,b) => b.value.lifetime_total - a.value.lifetime_total);
-          if (segment === 'dormant') rows = rows.filter(c => c.value?.orders > 0 && c.value.days_since_last_order >= DORMANT_DAYS).sort((a,b) => b.value.lifetime_total - a.value.lifetime_total);
+          // Tanpa izin uang: diurutkan per jumlah order, supaya urutannya tidak membocorkan nilai belanja.
+          const rank = moneyOk(user) ? (c) => c.value.lifetime_total : (c) => c.value.orders;
+          if (segment === 'repeat') rows = rows.filter(c => c.value?.repeat).sort((a,b) => rank(b) - rank(a));
+          if (segment === 'dormant') rows = rows.filter(c => c.value?.orders > 0 && c.value.days_since_last_order >= DORMANT_DAYS).sort((a,b) => rank(b) - rank(a));
+          if (!moneyOk(user)) rows = rows.map(c => c.value ? { ...c, value:without(c.value, VALUE_MONEY) } : c);
         }
         return ok(rows.filter(c => !search || c.name.toLowerCase().includes(search) ||
           c.phone_norm?.includes(search) || String(c.customers[0]?.telepon || c.leads[0]?.whatsapp || '').toLowerCase().includes(search)).slice(0,300), origin);
@@ -604,7 +617,10 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         ]);
         const orders = (await enrichOrdersWithTotals(sbFetch, env, raw)).map(o => ({ id:o.id, nomor_order:o.nomor_order, status:o.status, created_at:o.created_at,
           customer_nama:o.customer_nama, total:Math.round(o._total || 0), paid:Math.round(o._paid || 0) }));
-        return ok({ ...contact, orders:orders.slice(0,50), value:ids.length ? customerValue(orders) : null, opportunities }, origin);
+        const value = ids.length ? customerValue(orders) : null;
+        if (!moneyOk(user)) return ok({ ...contact, orders:orders.slice(0,50).map(o => without(o, ['total','paid'])),
+          value:value && without(value, VALUE_MONEY), opportunities:opportunities.map(noAmount) }, origin);
+        return ok({ ...contact, orders:orders.slice(0,50), value, opportunities }, origin);
       }
       if (path === '/crm/settings' && ['GET','PATCH'].includes(method)) {
         if (!(await triageReady(env))) return method === 'GET' ? ok({ available:false },origin) : err('Pengaturan Inbox belum tersedia: migrasi database belum diterapkan',503,origin);
@@ -998,11 +1014,13 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
       }
       if (path === '/crm/erp-quotes/pending' && method === 'GET') {
         const { skipped } = await importErpQuotes(env);
-        return ok({ items:skipped, count:skipped.length },origin);
+        const items = moneyOk(user) ? skipped : skipped.map(x => without(x, ['total']));
+        return ok({ items, count:skipped.length },origin);
       }
       if (path === '/crm/opportunities' && method === 'GET') {
         await syncFromErp(env).catch(e => console.warn('[crm] sync ERP gagal', String(e?.message || e).slice(0,200)));
-        return ok(await api(env,`/crm_opportunities?select=${OPPORTUNITY_SELECT}&order=updated_at.desc&limit=300`),origin);
+        const rows = await api(env,`/crm_opportunities?select=${OPPORTUNITY_SELECT}&order=updated_at.desc&limit=300`);
+        return ok(moneyOk(user) ? rows : rows.map(noAmount),origin);
       }
       if (path === '/crm/opportunities' && method === 'POST') {
         if (!can(user,'crm:pipeline_manage')) return err('Akses ditolak',403,origin);
@@ -1016,17 +1034,19 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         if (details.error) return err(details.error,422,origin);
         delete details.out.lost_reason;
         let rows;
-        try { rows = await insert(env,'crm_opportunities',{ phone_norm:phone, lead_id:contact.leads[0]?.id || null, customer_id:contact.customers[0]?.id || null, title, amount_estimate:Number(body?.amount_estimate)||0, owner_id:user.userId, created_by:user.userId, ...details.out }); }
+        try { rows = await insert(env,'crm_opportunities',{ phone_norm:phone, lead_id:contact.leads[0]?.id || null, customer_id:contact.customers[0]?.id || null, title,
+          amount_estimate:moneyOk(user) ? Number(body?.amount_estimate)||0 : 0, owner_id:user.userId, created_by:user.userId, ...details.out }); }
         catch (e) { if (detailsMissing(e)) return err('Detail peluang belum tersedia: migrasi database belum diterapkan',503,origin); throw e; }
         await audit(env,user,'opportunity_created','opportunity',rows[0].id);
-        return respond(rows[0],201,origin);
+        return respond(moneyOk(user) ? rows[0] : noAmount(rows[0]),201,origin);
       }
       const oppMatch = path.match(/^\/crm\/opportunities\/([0-9a-f-]+)(?:\/(convert|activity|erp-order|confirm))?$/i);
       if (oppMatch) {
         const [,id,sub] = oppMatch;
         if (!uuid(id)) return err('ID tidak valid',422,origin);
         if (sub === 'activity' && method === 'GET') {
-          return ok(await api(env,`/crm_audit?entity_type=eq.opportunity&entity_id=eq.${id}&select=id,action,details,created_at,actor:app_users!crm_audit_actor_id_fkey(nama)&order=created_at.desc&limit=100`),origin);
+          const rows = await api(env,`/crm_audit?entity_type=eq.opportunity&entity_id=eq.${id}&select=id,action,details,created_at,actor:app_users!crm_audit_actor_id_fkey(nama)&order=created_at.desc&limit=100`);
+          return ok(moneyOk(user) ? rows : rows.map(r => ({ ...r, details:without(r.details, ['amount_estimate','total']) })),origin);
         }
         if (sub === 'erp-order' && method === 'GET') {
           const opp = await api(env,`/crm_opportunities?id=eq.${id}&select=order_id&limit=1`);
@@ -1039,11 +1059,15 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
           ]);
           if (!orders.length) return err('Order ERP tidak ditemukan',404,origin);
           const [order] = await enrichOrdersWithTotals(sbFetch, env, orders);
-          return ok({ order:{ id:order.id, nomor_order:order.nomor_order, status:order.status, diskon:order.diskon, tax_ppn:order.tax_ppn, deadline:order.deadline,
-            created_at:order.created_at, total:order._total, paid:order._paid }, items, documents },origin);
+          const summary = { id:order.id, nomor_order:order.nomor_order, status:order.status, diskon:order.diskon, tax_ppn:order.tax_ppn, deadline:order.deadline,
+            created_at:order.created_at, total:order._total, paid:order._paid };
+          // Tanpa izin uang: item tanpa harga, tanpa SPH (dokumen harga) — sama dengan ERP.
+          if (!moneyOk(user)) return ok({ order:without(summary, ['diskon','total','paid']), items:items.map(i => without(i, ['harga_satuan'])), documents:[] },origin);
+          return ok({ order:summary, items, documents },origin);
         }
         if (!can(user,'crm:pipeline_manage')) return err('Akses ditolak',403,origin);
         if (sub === 'erp-order' && method === 'POST') {
+          if (!moneyOk(user)) return err('Membuat penawaran butuh izin penjualan (harga & diskon)',403,origin);
           const found = await api(env,`/crm_opportunities?id=eq.${id}&select=id,title,stage,order_id,customer_id,lead_id,phone_norm&limit=1`);
           if (!found.length) return err('Peluang tidak ditemukan',404,origin);
           const opp = found[0];
@@ -1106,7 +1130,8 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
             update.title = text(body.title,200);
             if (!update.title) return err('Judul wajib diisi',422,origin);
           }
-          if (body?.amount_estimate !== undefined) {
+          // Tanpa izin uang, estimasi nilai tidak terlihat — kiriman klien diabaikan, bukan menimpa nilai lama.
+          if (body?.amount_estimate !== undefined && moneyOk(user)) {
             const amount = Number(body.amount_estimate);
             if (!Number.isFinite(amount) || amount < 0) return err('Estimasi nilai tidak valid',422,origin);
             update.amount_estimate = amount;
@@ -1135,7 +1160,7 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
           try { rows = await patch(env,'crm_opportunities',id,{ ...update,updated_at:new Date().toISOString() }); }
           catch (e) { if (detailsMissing(e)) return err('Detail peluang belum tersedia: migrasi database belum diterapkan',503,origin); throw e; }
           await audit(env,user,update.stage && Object.keys(update).length === 1 ? 'opportunity_stage_changed' : 'opportunity_updated','opportunity',id,{ ...update, ...(cancelled ? { erp_order_cancelled:cancelled } : {}) });
-          return ok(rows[0],origin);
+          return ok(moneyOk(user) ? rows[0] : noAmount(rows[0]),origin);
         }
       }
       if (path === '/crm/templates' && method === 'GET') return ok(await api(env,'/crm_templates?select=*&order=created_at.desc'),origin);
@@ -1353,6 +1378,7 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
 
       // ── Laporan ──────────────────────────────────────────────────────────
       if (path === '/crm/reports' && method === 'GET') {
+        if (!moneyOk(user)) return err('Laporan CRM berisi angka penjualan; butuh izin penjualan atau keuangan',403,origin);
         const days = Math.min(Math.max(parseInt(url.searchParams.get('days'),10) || 30,7),365);
         const now = Date.now(), since = new Date(now - days*864e5).toISOString();
         const feat = await features(env);

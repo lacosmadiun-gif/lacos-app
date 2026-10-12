@@ -182,6 +182,19 @@ di kepala daftar chat — berguna selama WhatsApp belum tersambung):
   karakter (lebih panjang ditolak, tidak dipotong diam-diam); chat panjang memakai 200 item terbaru
   sampai 20.000 karakter (`truncated:true`).
 
+## Angka penjualan hanya untuk izin penjualan/keuangan (2026-10-12)
+
+Aturan sama dengan uang order ERP (`worker/modules/order-money.js`): nilai pelanggan (total order,
+dibayar, sisa tagihan), estimasi nilai peluang, total & harga item order ERP, SPH, dan Laporan hanya
+untuk peran ber-`all` / `penjualan*` / `keuangan*` / `payables:view` (`moneyOk` di
+`worker/modules/crm/handler.js`, `moneyOn` di `app.js`). Peran lain — mis. Desainer yang membantu CS
+di Inbox (`crm:view` + `crm:inbox_manage`) — tetap menerima kontak, peluang, dan order **tanpa
+angkanya**: Worker membuang field uangnya (bukan hanya disembunyikan di layar), segmen nilai diurutkan
+per jumlah order, `/crm/reports` 403 dan menu Laporan disembunyikan, `POST …/erp-order` (menyusun
+harga) 403, dan `amount_estimate` kiriman mereka diabaikan supaya nilai lama tidak tertimpa. Harga
+katalog (`/crm/catalog`, asisten AI "ekstrak") tidak termasuk — sama dengan ERP. Tes:
+`worker/tests/crm-uang.test.mjs`, skenario `[desainer]` di `check-crm.mjs`.
+
 ## Fitur yang bergantung pada ERP
 
 - **Penawaran** adalah draft order ERP (dibuat lewat handler order ERP) dan SPH-nya dibuat di ERP. CRM tidak menyimpan dokumen penawaran sendiri; tautan "Buka order & SPH di ERP" memakai `?order=<id>#penjualan`.

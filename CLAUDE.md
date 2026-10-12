@@ -426,6 +426,9 @@ disembunyikan di layar — respons Worker memuatnya untuk Desainer, Produksi, da
   peran produksi); harness ERP menyensor mock dengan modul yang sama; `check-erp.mjs` §17.
 - Di luar cakupan (usul berikutnya): izin TULIS order (batal/hapus/status cukup login),
   `harga_beli` di audit material, harga `/purchases` & katalog.
+- **CRM ikut aturan ini (2026-10-12):** nilai pelanggan, estimasi peluang, harga order ERP, SPH, dan
+  Laporan CRM hanya untuk `penjualan`/`keuangan` (`moneyOk` di `worker/modules/crm/handler.js`) —
+  Desainer yang membantu CS di Inbox melihat kontak/peluang/order tanpa angka. Detail: `crm/README.md`.
 
 **`PUT /settings` dijaga per kolom (2026-10-09)** — `worker/modules/settings-guard.js`.
 Sebelumnya cukup "sudah login": akun mana pun bisa mengubah margin harga, PPN, metode
