@@ -167,7 +167,7 @@ const helpers={ok:(body)=>({status:200,body}),err:(message,status)=>({status,bod
 const crmUser=(permissions)=>({userId:USER_ID,role:'cs',permissions,nama:'CS'});
 const crmRequest=(path,method='GET',body)=>new Request(`https://api.lacosindonesia.com${path}`,{method,...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
 // webhook: status yang dipasang webhook Kirimi SEBELUM jawaban API tiba (balapan).
-function crm({permissions=['crm:view','crm:inbox_manage'],kind='cs',phone='628222222222',kirimi,webhook=null}={}) {
+function crm({permissions=['crm:view','crm:inbox_manage'],kind='cs',phone='628222222222',kirimi,webhook=null,attachment=null}={}) {
   const calls=[], sent=[]; let msg=null;
   const sbFetch=async(_env,path,options={})=>{
     const method=options.method||'GET';
@@ -179,13 +179,14 @@ function crm({permissions=['crm:view','crm:inbox_manage'],kind='cs',phone='62822
       Object.assign(msg,JSON.parse(options.body)); return {ok:true,data:[{...msg}]};
     }
     if (path.startsWith('/crm_messages?id=eq.m1&select=')) return {ok:true,data:msg?[{...msg}]:[]};
+    if (path.startsWith('/crm_attachments?id=eq.')) return {ok:true,data:attachment&&path.includes(`id=eq.${attachment.id}&conversation_id=eq.${CONV}`)?[attachment]:[]};
     const data=path.startsWith(`/app_users?id=eq.${USER_ID}`)?[{id:USER_ID,active:true,role:kind,roles:{kind,nama:kind,permissions}}]
       :path===`/crm_conversations?id=eq.${CONV}&limit=1`?[{id:CONV,phone_norm:phone,status:'open'}]
       :path.startsWith('/crm_conversations?phone_norm=eq.')?[{id:CONV}]
       :[];
     return {ok:true,data};
   };
-  const send=async(env,to,message,opts)=>{ sent.push({to,message,clientMsgId:opts?.clientMsgId}); if (webhook) Object.assign(msg,webhook); return kirimi(env,to,message); };
+  const send=async(env,to,message,opts)=>{ sent.push({to,message,clientMsgId:opts?.clientMsgId,...(opts?.file?{file:opts.file}:{})}); if (webhook) Object.assign(msg,webhook); return kirimi(env,to,message); };
   return { handler:createCrmHandler({sbFetch,...helpers,kirimi:send}), calls, sent, row:()=>msg };
 }
 const accept=async()=>({provider_message_id:'3EB0SENT',status:'sent'});
@@ -357,15 +358,16 @@ test('status for an unknown message changes nothing; a database outage asks Kiri
 });
 
 test('image from a test number enters Inbox as media with its caption; the file lands in private attachments',async()=>{
-  const puts=new Map(), inserted=[], attachments=[], waits=[];
+  const puts=new Map(), inserted=[], attachments=[], waits=[], patches=[];
   const env={...hookEnv,CRM_PRIVATE_BUCKET:{put:async(key,value,opts)=>puts.set(key,{value,opts}),delete:async(key)=>puts.delete(key)}};
   const sbFetch=async(_env,path,options={})=>{
     if (path.startsWith('/crm_conversations?on_conflict=')) return {ok:true,data:[]};
     if (path.startsWith('/crm_conversations?phone_norm=')) return {ok:true,data:[{id:CONV}]};
     if (path.startsWith('/crm_messages?on_conflict=')) { inserted.push(JSON.parse(options.body)); return {ok:true,data:[{id:'m9',created_at:'2026-10-12T03:00:00Z'}]}; }
     if (path.startsWith('/crm_messages?conversation_id=')) return {ok:true,data:[{created_at:'2026-10-12T03:00:00Z'}]};
-    if (path.startsWith('/crm_conversations?id=')) return {ok:true,data:[{id:CONV}]};
+    if (path.startsWith('/crm_conversations?id=')) { patches.push({path,body:JSON.parse(options.body)}); return {ok:true,data:[{id:CONV}]}; }
     if (path==='/crm_attachments') { attachments.push(JSON.parse(options.body)); return {ok:true,data:[{id:'a1'}]}; }
+    if (path==='/crm_messages?id=eq.m9') { patches.push({path,body:JSON.parse(options.body)}); return {ok:true,data:[{id:'m9'}]}; }
     return {ok:true,data:[]}; // onInbound: kebijakan, pengguna, notifikasi
   };
   const jpeg=new Uint8Array([0xff,0xd8,0xff,0xe0,1,2,3,4]);
@@ -377,7 +379,7 @@ test('image from a test number enters Inbox as media with its caption; the file 
   assert.equal(res.status,200);
   await Promise.all(waits);
   assert.deepEqual(inserted[0],{conversation_id:CONV,provider_message_id:'kirimi:D-TEST:3EB0IMAGE000000000001',
-    direction:'inbound',kind:'media',body:'Ini contoh logonya',status:'received'});
+    direction:'inbound',kind:'media',body:'Ini contoh logonya',status:'received',provider_payload:{provider:'kirimi_qr',media_type:'image'}});
   assert.deepEqual(fetched,['https://media.kirimi.id/abc.jpg']);
   assert.equal(attachments.length,1);
   assert.equal(attachments[0].conversation_id,CONV);
@@ -386,6 +388,25 @@ test('image from a test number enters Inbox as media with its caption; the file 
   assert.equal(attachments[0].byte_size,jpeg.byteLength);
   assert.equal(attachments[0].uploaded_by,null);
   assert.ok(puts.has(attachments[0].object_key) && attachments[0].object_key.startsWith(`crm/${CONV}/`));
+  // Lampiran ditautkan ke pesannya (tampil di gelembung); nama WA pengirim diingat.
+  assert.deepEqual(patches.find(x=>x.path==='/crm_messages?id=eq.m9').body,{provider_payload:{provider:'kirimi_qr',media_type:'image',attachment_id:'a1'}});
+  assert.deepEqual(patches.find(x=>x.body.wa_name).body,{wa_name:'Tim'});
+});
+
+test('a message typed on the dummy phone logs only its shape, never its content or numbers',async()=>{
+  const rows=[], waits=[];
+  const sbFetch=async(_env,path,options={})=>{ if(path==='/crm_audit') { rows.push(JSON.parse(options.body)); return {ok:true,data:[{}]}; } throw new Error(`Unexpected DB call ${path}`); };
+  const res=await handleCrmKirimiWebhook(hook({event:'message',deviceId:'D-TEST',msgId:'3EB0FROMME0000000001',from:'628111111111@s.whatsapp.net',
+    to:'628222222222@s.whatsapp.net',name:'Admin',message:'Rahasia pelanggan',isFromGroup:false,isFromMe:true,messageType:'text',mediaUrl:''}),
+    hookEnv,sbFetch,{waitUntil:(p)=>waits.push(p)});
+  assert.equal(res.status,200);
+  await Promise.all(waits);
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].action,'kirimi_event_shape');
+  assert.deepEqual(rows[0].details.numbers,{from:'perangkat',to:'nomor_uji'});
+  assert.equal(rows[0].details.fields.message,'string');
+  const text=JSON.stringify(rows[0]);
+  assert.ok(!text.includes('Rahasia') && !text.includes('628111111111') && !text.includes('628222222222') && !text.includes('Admin'));
 });
 
 test('unknown or oversized media is not stored, and the message still shows',async()=>{
@@ -400,4 +421,60 @@ test('unknown or oversized media is not stored, and the message still shows',asy
   assert.equal(await saveKirimiMedia(env,sbFetch,CONV,media,async()=>{ throw new TypeError('network down'); }),null);
   assert.equal(puts.size,0);
   assert.equal(attachments.length,0);
+});
+
+const ATT='77777777-7777-4777-8777-777777777777';
+const bucketEnv=(bytes)=>({...config,CRM_PRIVATE_BUCKET:{get:async(key)=>key==='crm/obj-1'?{arrayBuffer:async()=>bytes.buffer}:null}});
+
+test('Inbox can send an uploaded image with a caption; it is recorded as media linked to its attachment',async()=>{
+  const bytes=new Uint8Array([0xff,0xd8,0xff,0xe0,9,9]);
+  const c=crm({kirimi:accept,attachment:{id:ATT,object_key:'crm/obj-1',filename:'mockup.jpg',mime_type:'image/jpeg'}});
+  const res=await c.handler(crmRequest(`/crm/conversations/${CONV}/send`,'POST',{body:'Ini mockupnya',attachment_id:ATT}),bucketEnv(bytes),'',crmUser(['crm:view','crm:inbox_manage']));
+  assert.equal(res.status,201);
+  assert.equal(c.sent.length,1);
+  assert.equal(c.sent[0].message,'Ini mockupnya');
+  assert.equal(c.sent[0].file.mime,'image/jpeg');
+  assert.equal(c.sent[0].file.filename,'mockup.jpg');
+  assert.deepEqual([...c.sent[0].file.bytes],[...bytes]);
+  const ins=c.calls.find(x=>x.path==='/crm_messages'&&x.method==='POST').body;
+  assert.equal(ins.kind,'media');
+  assert.deepEqual(ins.provider_payload,{provider:'kirimi_qr',sent_by:USER_ID,attachment_id:ATT,media_type:'image'});
+  assert.equal(res.body.attachment_id,ATT);
+  assert.equal(res.body.media_type,'image');
+  // Tanpa caption juga boleh.
+  const bare=crm({kirimi:accept,attachment:{id:ATT,object_key:'crm/obj-1',filename:'harga.pdf',mime_type:'application/pdf'}});
+  const r2=await bare.handler(crmRequest(`/crm/conversations/${CONV}/send`,'POST',{body:'',attachment_id:ATT}),bucketEnv(bytes),'',crmUser(['crm:view','crm:inbox_manage']));
+  assert.equal(r2.status,201);
+  assert.equal(r2.body.media_type,'document');
+  assert.equal(bare.calls.find(x=>x.path==='/crm_messages').body.body,null);
+});
+
+test('only images and PDFs from this conversation can be sent',async()=>{
+  const bytes=new Uint8Array([1,2,3]);
+  const text=crm({kirimi:accept,attachment:{id:ATT,object_key:'crm/obj-1',filename:'catatan.txt',mime_type:'text/plain'}});
+  const r1=await text.handler(crmRequest(`/crm/conversations/${CONV}/send`,'POST',{body:'x',attachment_id:ATT}),bucketEnv(bytes),'',crmUser(['crm:view','crm:inbox_manage']));
+  assert.equal(r1.status,422);
+  const other=crm({kirimi:accept,attachment:null});
+  const r2=await other.handler(crmRequest(`/crm/conversations/${CONV}/send`,'POST',{body:'x',attachment_id:ATT}),bucketEnv(bytes),'',crmUser(['crm:view','crm:inbox_manage']));
+  assert.equal(r2.status,404);
+  const bad=crm({kirimi:accept});
+  assert.equal((await bad.handler(crmRequest(`/crm/conversations/${CONV}/send`,'POST',{body:'x',attachment_id:'bukan-uuid'}),bucketEnv(bytes),'',crmUser(['crm:view','crm:inbox_manage']))).status,422);
+  assert.equal(text.sent.length+other.sent.length+bad.sent.length,0);
+});
+
+test('Kirimi file send is multipart with the file, caption and clientMsgId',async()=>{
+  let seen;
+  await sendKirimiMessage(config,'628222222222','Caption',{clientMsgId:'55555555-5555-4555-8555-555555555555',
+    file:{bytes:new Uint8Array([37,80,68,70]),mime:'application/pdf',filename:'harga.pdf'},
+    fetchImpl:async(url,init)=>{ seen={url,form:init.body}; return new Response(JSON.stringify({success:true,data:{message_id:'f1'}}),{status:200}); }});
+  assert.equal(seen.url,'https://api.kirimi.id/v1/send-message-file');
+  assert.ok(seen.form instanceof FormData);
+  assert.equal(seen.form.get('receiver'),'628222222222');
+  assert.equal(seen.form.get('message'),'Caption');
+  assert.equal(seen.form.get('fileName'),'harga.pdf');
+  assert.equal(seen.form.get('clientMsgId'),'55555555-5555-4555-8555-555555555555');
+  const file=seen.form.get('file');
+  assert.equal(file.type,'application/pdf');
+  assert.equal(file.size,4);
+  await assert.rejects(sendKirimiMessage(config,'628222222222','',{file:{bytes:new Uint8Array([1]),mime:'text/plain',filename:'a.txt'},fetchImpl:async()=>{ throw new Error('must not call'); }}),/tidak bisa dikirim/);
 });

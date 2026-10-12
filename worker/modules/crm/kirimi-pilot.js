@@ -38,37 +38,45 @@ export class KirimiSendError extends Error {
     this.reason = reason;
   }
 }
-const kirimiReason = (response, result) => {
+export const kirimiReason = (response, result) => {
   const text = typeof result?.message === 'string' ? result.message.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0,160) : '';
   return [text, response ? `HTTP ${response.status}` : ''].filter(Boolean).join(' · ');
 };
 
+// Berkas yang boleh dikirim ke WhatsApp dari Inbox (subset daftar media Kirimi).
+export const KIRIMI_SEND_MIME = /^(image\/(jpeg|png|webp)|application\/pdf)$/;
+
 // clientMsgId (id baris crm_messages) di-echo Kirimi di webhook message.sent /
 // message.ack / message.failed — dari situ status pesan di Inbox diperbarui.
-export async function sendKirimiMessage(env, receiver, message, { fetchImpl = fetch, clientMsgId = null } = {}) {
+// file: { bytes, mime, filename } → /v1/send-message-file (multipart); message = caption (boleh kosong).
+export async function sendKirimiMessage(env, receiver, message, { fetchImpl = fetch, clientMsgId = null, file = null } = {}) {
   if (!isKirimiTestNumber(env, receiver)) throw new Error('Bukan nomor uji Kirimi');
   const body = String(message || '').trim();
-  if (!body || body.length > KIRIMI_MAX_TEXT) throw new Error(`Pesan wajib 1–${KIRIMI_MAX_TEXT} karakter`);
+  if ((!body && !file) || body.length > KIRIMI_MAX_TEXT) throw new Error(`Pesan wajib 1–${KIRIMI_MAX_TEXT} karakter`);
+  if (file && (!KIRIMI_SEND_MIME.test(file.mime || '') || !file.bytes?.byteLength)) throw new Error('Jenis berkas tidak bisa dikirim');
+  const auth = { user_code: env.CRM_KIRIMI_USER_CODE, secret: env.CRM_KIRIMI_SECRET, device_id: env.CRM_KIRIMI_DEVICE_ID, receiver };
+  let request;
+  if (file) {
+    const form = new FormData();
+    for (const [k, v] of Object.entries(auth)) form.append(k, v);
+    if (body) form.append('message', body);
+    form.append('fileName', file.filename);
+    if (clientMsgId) form.append('clientMsgId', clientMsgId);
+    form.append('file', new Blob([file.bytes], { type: file.mime }), file.filename);
+    request = { url: 'https://api.kirimi.id/v1/send-message-file', init: { method: 'POST', body: form } };
+  } else {
+    request = { url: 'https://api.kirimi.id/v1/send-message', init: { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...auth, message: body, ...(clientMsgId ? { clientMsgId } : {}) }) } };
+  }
+  const seconds = file ? 30 : 15;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 15000);
+  const timer = setTimeout(() => controller.abort(), seconds * 1000);
   let response, result;
   try {
-    response = await fetchImpl('https://api.kirimi.id/v1/send-message', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        user_code: env.CRM_KIRIMI_USER_CODE,
-        secret: env.CRM_KIRIMI_SECRET,
-        device_id: env.CRM_KIRIMI_DEVICE_ID,
-        receiver,
-        message: body,
-        ...(clientMsgId ? { clientMsgId } : {}),
-      }),
-      signal: controller.signal,
-    });
+    response = await fetchImpl(request.url, { ...request.init, signal: controller.signal });
     result = await response.json().catch(() => null);
   } catch (e) {
-    throw new KirimiSendError(true, e?.name === 'AbortError' ? 'tidak ada jawaban dalam 15 detik' : 'jaringan ke Kirimi gagal');
+    throw new KirimiSendError(true, e?.name === 'AbortError' ? `tidak ada jawaban dalam ${seconds} detik` : 'jaringan ke Kirimi gagal');
   } finally {
     clearTimeout(timer);
   }

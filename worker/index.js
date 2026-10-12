@@ -33,6 +33,8 @@ import { settingsPatch } from './modules/settings-guard.js';
 import { disconnectedCrmProvider } from './modules/crm/provider.js';
 import { handleCrmDualhookWebhook } from './modules/crm/dualhook-webhook.js';
 import { handleCrmKirimiWebhook } from './modules/crm/kirimi-webhook.js';
+import { handleCrmKirimiWabaWebhook } from './modules/crm/kirimi-waba-webhook.js';
+import { handleCrmMediaLink } from './modules/crm/kirimi-waba.js';
 import { runCrmReminders } from './modules/crm/reminders.js';
 import { createSubscriptionsHandler, runSubscriptionReminders } from './modules/subscriptions-handler.js';
 import { createClosingHarianHandler, runClosingReminders } from './modules/closing-harian-handler.js';
@@ -2931,6 +2933,9 @@ ${portfolioUrls}
     if (path === '/crm/webhook') return err('Channel WhatsApp belum terhubung',503,origin);
     if (path.startsWith('/crm/webhook/')) return handleCrmDualhookWebhook(request, env);
     if (path.startsWith('/crm/kirimi-webhook/')) return handleCrmKirimiWebhook(request, env, sbFetch, ctx);
+    // Nomor kantor (WABA Coexistence lewat Kirimi) dan link lampiran bertanda tangan yang diunduh Meta.
+    if (path.startsWith('/crm/kirimi-waba-webhook/')) return handleCrmKirimiWabaWebhook(request, env, sbFetch, ctx);
+    if (path.startsWith('/crm/media/')) return handleCrmMediaLink(request, env, sbFetch);
 
     // Cookie-authenticated writes must originate from an allowed app origin.
     if (!['GET','HEAD','OPTIONS'].includes(request.method) &&

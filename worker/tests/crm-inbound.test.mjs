@@ -170,10 +170,10 @@ test('Kirimi: a new message schedules onInbound after the response; a duplicate 
   const warn=console.warn; console.warn=()=>{};
   try {
     assert.equal((await send('3EB0A1B2C3D4E5F60718')).status,200);
-    assert.equal(jobs.length,1);
+    assert.equal(jobs.length,2);          // onInbound + simpan nama WA pengirim
     await Promise.all(jobs);              // tidak pernah menolak
     fresh=false;
     assert.equal((await send('3EB0A1B2C3D4E5F60718')).status,200);
-    assert.equal(jobs.length,1,'retry of a stored message: nothing new to announce');
+    assert.equal(jobs.length,2,'retry of a stored message: nothing new to announce');
   } finally { console.warn=warn; }
 });

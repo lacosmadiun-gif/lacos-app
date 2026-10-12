@@ -176,8 +176,16 @@
   // Pilot Kirimi: chat dari nomor uji bisa dibalas walau kanal resmi belum terhubung.
   // Daftar nomornya dari Worker (health.test_channel), yang juga menolak nomor lain.
   const testNumber = (phone) => Boolean(phone) && Boolean(state.health?.test_channel?.numbers?.includes(phone));
-  const canReply = (phone) => channelReady() || testNumber(phone);
   const chatPhone = () => state.chat?.data?.conversation?.phone_norm;
+  // Jalur balas chat yang terbuka, dinilai Worker (thread GET `reply`): via kirimi_waba |
+  // kirimi_qr | null, open, until (jendela 24 jam), reason. Worker lama tanpa `reply` → aturan lama.
+  const chatReply = () => state.chat?.data?.reply || null;
+  const canReply = (phone, reply) => {
+    if(reply===undefined && phone && phone===chatPhone()) reply=chatReply();
+    return reply ? Boolean(reply.open) : (channelReady() || testNumber(phone));
+  };
+  // Cloud API (WABA) hanya menerima gambar JPEG/PNG; WebP hanya lewat pilot QR.
+  const sendableMime = () => chatReply()?.via==='kirimi_waba' ? /^(image\/(jpeg|png)|application\/pdf)$/ : /^(image\/(jpeg|png|webp)|application\/pdf)$/;
   const contactName = (phone) => state.contacts.find(x=>x.phone_norm===phone)?.name;
   function rawCloseDialog() { if($('dialog').open) $('dialog').close(); $('dialog-body').replaceChildren(); $('dialog-actions').replaceChildren(); }
   function closeDialog() { if(!dismiss('dialog')) rawCloseDialog(); }
@@ -202,7 +210,7 @@
 
   async function loadPage(page) {
     if(page!=='inbox') document.body.classList.remove('wa-fullscreen');
-    state.page=page; document.querySelectorAll('.page').forEach(el=>el.hidden=el.id!==`page-${page}`);
+    state.page=page; document.body.dataset.page=page; document.querySelectorAll('.page').forEach(el=>el.hidden=el.id!==`page-${page}`);
     document.querySelectorAll('.nav-item[data-page]').forEach(el=>{ const on=el.dataset.page===(page==='contact'?'contacts':page); el.classList.toggle('active',on); if(on) el.setAttribute('aria-current','page'); else el.removeAttribute('aria-current'); });
     $('page-title').textContent=names[page]; $('breadcrumb').textContent=page==='contact'?'KONTAK / PROFIL':names[page].toUpperCase();
     window.scrollTo(0,0);
@@ -239,6 +247,7 @@
     panelClose:'<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/>',
     panelOpen:'<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m14 9 3 3-3 3"/>',
     spark:'<path d="M10 3.5 11.9 9l5.6 1.9-5.6 1.9L10 18.5l-1.9-5.7L2.5 10.9 8.1 9z"/><path d="M18 3v4M16 5h4M18 16v4M16 18h4"/>',
+    smile:'<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><path d="M9 9.5h.01M15 9.5h.01"/>',
   };
   function icon(name, size=20) {
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -270,9 +279,18 @@
     if(label==='Kemarin' || !/\d/.test(label)) return label;
     return new Intl.DateTimeFormat('id-ID',{day:'2-digit',month:'2-digit',year:'2-digit'}).format(new Date(value));
   }
-  function ticks(status) {
+  // Alasan gagal dari WhatsApp/Kirimi (provider_payload.error); kode Meta yang sering muncul diterjemahkan.
+  const FAIL_REASON={ '131047':'lewat 24 jam sejak pesan terakhir pelanggan', '131026':'nomor tidak bisa menerima pesan (tidak ada WhatsApp / aplikasi lama)',
+    '131051':'jenis pesan tidak didukung', '131053':'lampiran gagal diunggah ke WhatsApp', '131049':'ditahan WhatsApp untuk menjaga kualitas', '131056':'terlalu banyak pesan ke nomor ini' };
+  function failReason(m) {
+    if(!m || m.status!=='failed') return '';
+    if(m.error==='uncertain') return 'hasil kirim belum pasti, cek HP sebelum mengirim ulang';
+    return FAIL_REASON[m.error_code]||m.error||'';
+  }
+  function ticks(status,m=null) {
     const map={ queued:['clock','Dalam antrean'], sent:['check','Terkirim'], delivered:['checks','Sampai'], read:['checks','Dibaca'], failed:['alert','Gagal'] };
-    const [name,label]=map[status]||[]; if(!name) return null;
+    const [name,base]=map[status]||[]; if(!name) return null;
+    const why=failReason(m), label=why?`${base}: ${why}`:base;
     const node=ce('span',`wa-ticks ${status}`); node.title=label; node.setAttribute('aria-label',label); node.append(icon(name,15)); return node;
   }
   const lastActivity=(c)=>c.last_created_at||c.last_message_at||c.updated_at;
@@ -349,7 +367,7 @@
     const unreadTotal=state.conversations.reduce((n,c)=>n+(Number(c.unread)||0),0);
     $('wa-rail-unread').hidden=!unreadTotal; $('wa-rail-unread').textContent=unreadTotal>99?'99+':String(unreadTotal);
     $('wa-list-expand').setAttribute('aria-label',unreadTotal?`Tampilkan daftar chat, ${unreadTotal} pesan belum dibaca`:'Tampilkan daftar chat');
-    const rows=sortRows(state.conversations.filter(c=>(!q||c.phone_norm.includes(q)||contactName(c.phone_norm)?.toLowerCase().includes(q)) && inboxFilters[state.inboxFilter](c)));
+    const rows=sortRows(state.conversations.filter(c=>(!q||c.phone_norm.includes(q)||contactName(c.phone_norm)?.toLowerCase().includes(q)||c.wa_name?.toLowerCase().includes(q)) && inboxFilters[state.inboxFilter](c)));
     state.visibleIds=rows.map(c=>c.id);
     const known=new Set(state.conversations.map(c=>c.id)); [...state.selected].forEach(x=>{ if(!known.has(x)) state.selected.delete(x); });
     renderBulkBar();
@@ -359,7 +377,7 @@
       ? empty(list,'Semua chat sudah dibalas','Chat yang menunggu balasan muncul di sini, paling lama menunggu di atas.')
       : empty(list,state.conversations.length?'Tidak ada chat yang cocok':'Belum ada chat',state.conversations.length?(q && state.found.q?'Tidak ada di nama, nomor, maupun isi pesan.':'Coba kata kunci atau filter lain.'):'Chat WhatsApp muncul di sini setelah kanal terhubung.');
     list.replaceChildren(...rows.map(c=>{
-      const name=contactName(c.phone_norm)||c.phone_norm, unread=Number(c.unread)||0;
+      const name=contactName(c.phone_norm)||c.wa_name||c.phone_norm, unread=Number(c.unread)||0;
       const picked=state.selecting && state.selected.has(c.id);
       const row=ce('button',`wa-row${unread?' unread':''}${c.id===state.selectedConversation&&!state.selecting?' active':''}${state.selecting?' selecting':''}${picked?' picked':''}`); row.type='button';
       const sla=triageOn()?slaBadge(c):null, st=triageOn()?triage(c):{};
@@ -424,7 +442,7 @@
     const n=f.results.length;
     box.append(ce('h3','wa-found-head',f.loading?'Mencari di isi pesan…':`Di isi pesan · ${n>=30?'30 terbaru':n}`));
     f.results.forEach(hit=>{
-      const name=contactName(hit.phone_norm)||hit.phone_norm;
+      const name=contactName(hit.phone_norm)||state.conversations.find(c=>c.phone_norm===hit.phone_norm)?.wa_name||hit.phone_norm;
       const row=ce('button','wa-row wa-found-row'); row.type='button';
       const main=ce('span','wa-row-main'), top=ce('span','wa-row-top'), snip=ce('span','wa-found-snippet');
       top.append(ce('strong','wa-row-name',name),ce('time','wa-row-time',listTime(hit.created_at)));
@@ -585,7 +603,7 @@
   // hanya membawa halaman terbaru dan tidak boleh menghapus halaman lama yang dibuka.
   function absorb(chat,data) {
     let changed=false, inbound=false;
-    data.messages.forEach(m=>{ const old=chat.msgs.get(m.id); if(!old || old.status!==m.status || old.body!==m.body){ chat.msgs.set(m.id,m); changed=true; if(!old && m.direction==='inbound') inbound=true; } });
+    data.messages.forEach(m=>{ const old=chat.msgs.get(m.id); if(!old || old.status!==m.status || old.body!==m.body || old.attachment_id!==m.attachment_id){ chat.msgs.set(m.id,m); changed=true; if(!old && m.direction==='inbound') inbound=true; } });
     data.notes.forEach(n=>{ if(!chat.notes.has(n.id)){ chat.notes.set(n.id,n); changed=true; } });
     return { changed, inbound };
   }
@@ -595,7 +613,8 @@
     const contact=await api(`/crm/contacts/${data.conversation.phone_norm}`).catch(()=>null);
     const first=state.chat?.id!==id;
     const same=state.chat?.id===id;
-    state.chat={ id, data, contact, msgs:new Map(), notes:new Map(), hasMore:Boolean(data.has_more), cursor:data.before||null, composerMode:same?state.chat.composerMode:(canReply(data.conversation.phone_norm)?'reply':'note'), draft:same?state.chat.draft:'' };
+    if(first) { clearMediaCache(); if(state.chat?.staged?.url) URL.revokeObjectURL(state.chat.staged.url); }
+    state.chat={ id, data, contact, msgs:new Map(), notes:new Map(), hasMore:Boolean(data.has_more), cursor:data.before||null, composerMode:same?state.chat.composerMode:(canReply(data.conversation.phone_norm,data.reply??null)?'reply':'note'), draft:same?state.chat.draft:'', staged:same?state.chat.staged:null };
     absorb(state.chat,data);
     state.selectedConversation=id;
     if(first && narrow() && !hasLayer('chat')) pushLayer('chat',closeChatLayer,{page:'inbox'});
@@ -625,7 +644,8 @@
     if(c) c.unread=0; renderInbox();
     post(`/crm/conversations/${id}/read`).catch(()=>{}); // Missing migration must not break the chat.
   }
-  function chatTitle() { const {data,contact}=state.chat; return contact?.name||data.conversation.phone_norm; }
+  // Kontak ERP dulu, lalu nama profil WhatsApp pengirim (wa_name dari webhook), lalu nomor.
+  function chatTitle() { const {data,contact}=state.chat; return contact?.name||data.conversation.wa_name||data.conversation.phone_norm; }
   function renderChat() {
     const {id,data}=state.chat, conv=data.conversation, pane=$('conversation-detail');
     const head=ce('header','wa-chat-head');
@@ -640,6 +660,71 @@
     thread.append(threadItems(threadView(state.chat)));
     pane.replaceChildren(...[head,triageBar(id),thread,composerBar(id)].filter(Boolean));
     thread.scrollTop=thread.scrollHeight;
+  }
+  // ── Media di gelembung ──────────────────────────────────────────────────
+  // Lampiran privat diambil sebagai blob (cookie sesi ikut) → object URL, di-cache per
+  // id selama chat terbuka. Tidak ada URL publik; <img src> langsung ke API tidak dipakai.
+  const mediaCache=new Map();
+  function mediaBlob(id) {
+    if(!mediaCache.has(id)) mediaCache.set(id,fetch(`${API}/crm/attachments/${id}`,{credentials:'include'}).then(async res=>{
+      if(!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob=await res.blob(), cd=res.headers.get('Content-Disposition')||'', m=cd.match(/filename\*=UTF-8''([^;]+)/i);
+      return { url:URL.createObjectURL(blob), type:blob.type, size:blob.size, name:m?decodeURIComponent(m[1]):'lampiran' };
+    }).catch(e=>{ mediaCache.delete(id); throw e; }));
+    return mediaCache.get(id);
+  }
+  function clearMediaCache() { for(const p of mediaCache.values()) p.then(f=>URL.revokeObjectURL(f.url)).catch(()=>{}); mediaCache.clear(); }
+  const MEDIA_LABEL={ image:'Gambar', sticker:'Stiker', audio:'Pesan suara', ptt:'Pesan suara', voice:'Pesan suara', video:'Video', document:'Dokumen' };
+  const fileSize=(n)=>n>=1048576?`${(n/1048576).toFixed(1)} MB`:`${Math.max(1,Math.ceil(n/1024))} KB`;
+  function mediaView(m) {
+    const box=ce('div','wa-media-box'), label=ce('span','wa-media'), text=ce('span','',MEDIA_LABEL[m.media_type]||'Media');
+    label.append(icon('clip',14),text); box.append(label);
+    if(!m.attachment_id) return box; // berkasnya belum/tidak tersimpan
+    mediaBlob(m.attachment_id).then(f=>{
+      const thread=$('wa-thread'), atBottom=thread && thread.scrollHeight-thread.scrollTop-thread.clientHeight<80;
+      const keepBottom=()=>{ const t=$('wa-thread'); if(atBottom && t) t.scrollTop=t.scrollHeight; };
+      let el;
+      if(f.type.startsWith('image/')) {
+        el=ce('img','wa-img'); el.alt=MEDIA_LABEL[m.media_type]||'Gambar'; el.src=f.url; el.addEventListener('load',keepBottom,{once:true});
+        if(m.media_type!=='sticker') { el.tabIndex=0; el.setAttribute('role','button'); el.title='Lihat gambar';
+          const open=()=>mediaDialog(f,m); el.addEventListener('click',open); el.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); open(); } }); }
+      } else if(f.type.startsWith('audio/')) { el=ce('audio','wa-audio'); el.controls=true; el.preload='metadata'; el.src=f.url; }
+      else if(f.type.startsWith('video/')) { el=ce('video','wa-video'); el.controls=true; el.preload='metadata'; el.src=f.url; }
+      else { el=ce('a','wa-doc'); el.href=f.url; el.download=f.name; el.append(icon('note',18),ce('span','wa-doc-name',f.name),ce('small','',fileSize(f.size))); }
+      box.replaceChildren(el); keepBottom();
+    }).catch(()=>{ text.textContent=`${MEDIA_LABEL[m.media_type]||'Media'} (gagal dimuat)`; });
+    return box;
+  }
+  function mediaDialog(f,m) {
+    const box=ce('div','media-view'), img=ce('img'); img.src=f.url; img.alt=MEDIA_LABEL[m.media_type]||'Gambar'; box.append(img);
+    if(m.body) box.append(ce('p','media-caption',m.body));
+    const dl=ce('a','btn btn-ghost','Unduh'); dl.href=f.url; dl.download=f.name;
+    dialog(MEDIA_LABEL[m.media_type]||'Gambar',box,[dl,button('Tutup',closeDialog,'primary')]);
+    $('dialog').querySelector('.dialog-shell').classList.add('wide');
+  }
+  // ── Emoji ──────────────────────────────────────────────────────────────
+  const EMOJI=['😊','😁','😂','🤣','😅','🙂','😉','😍','🥰','😘','🤗','🤔','😮','😢','😭','😎','🙏','👍','👌','👏','🙌','💪','🤝','👋','❤️','🔥','✨','⭐','🎉','✅','❌','⚠️','📦','🚚','📍','📞','⏰','📅','📝','✏️','📄','🧾','💰','💳','🖼️','💡','🛠️','🏪'];
+  function emojiPicker(input,onInsert) {
+    const el=ce('div','wa-emoji'); el.hidden=true; el.setAttribute('role','dialog'); el.setAttribute('aria-label','Pilih emoji');
+    EMOJI.forEach(e=>{ const b=ce('button','',e); b.type='button'; b.setAttribute('aria-label',`Sisipkan ${e}`);
+      b.addEventListener('mousedown',ev=>ev.preventDefault());
+      b.addEventListener('click',()=>{ const s=input.selectionStart??input.value.length, end=input.selectionEnd??s; input.setRangeText(e,s,end,'end'); onInsert(); input.focus(); });
+      el.append(b); });
+    const outside=(ev)=>{ if(!el.contains(ev.target) && !ev.target.closest?.('.wa-emoji-btn')) close(); };
+    function close() { el.hidden=true; document.removeEventListener('mousedown',outside); }
+    function toggle() { if(!el.hidden) return close(); el.hidden=false; document.addEventListener('mousedown',outside); }
+    el.addEventListener('keydown',ev=>{ if(ev.key==='Escape'){ ev.preventDefault(); ev.stopPropagation(); close(); input.focus(); } });
+    return { el, toggle, close };
+  }
+  // ── Lampiran yang akan dikirim (balas) ─────────────────────────────────
+  function stageFile(file) {
+    if(!state.chat || !file) return;
+    if(!sendableMime().test(file.type)) return notice(chatReply()?.via==='kirimi_waba'?'Yang bisa dikirim: gambar JPG/PNG atau PDF.':'Yang bisa dikirim: gambar JPG/PNG/WebP atau PDF.',true);
+    if(file.size<1 || file.size>10485760) return notice('Lampiran harus 1–10 MB.',true);
+    if(state.chat.staged?.url) URL.revokeObjectURL(state.chat.staged.url);
+    state.chat.staged={ file, url:file.type.startsWith('image/')?URL.createObjectURL(file):null, uploadedId:null };
+    state.chat.composerMode='reply';
+    const old=$('conversation-detail').querySelector('.wa-composer'); if(old) { const fresh=composerBar(state.chat.id); old.replaceWith(fresh); fresh.querySelector('textarea')?.focus(); }
   }
   function threadItems(data) {
     const frag=document.createDocumentFragment();
@@ -658,11 +743,11 @@
       const m=item.m, out=m.direction==='outbound';
       const grouped=prev && prev.direction===m.direction; // prev resets on a new day or a note
       const wrap=ce('div',`wa-msg ${out?'out':'in'}${grouped?'':' tail'}`); wrap.dataset.itemId=m.id;
-      const bubble=ce('div','wa-bubble'); const body=ce('span','wa-text',m.body ?? (m.kind==='media'?'':'Pesan'));
-      // Media ber-caption tetap ditandai; berkasnya ada di Lampiran (panel info).
-      if(m.kind==='media') { const media=ce('span','wa-media'); media.append(icon('clip',14),ce('span','','Media')); if(m.body==null) body.append(media); else body.prepend(media,ce('br')); }
+      const sticker=m.kind==='media' && m.media_type==='sticker';
+      const bubble=ce('div',`wa-bubble${m.kind==='media'?' has-media':''}${sticker?' sticker':''}`); const body=ce('span','wa-text',m.body ?? (m.kind==='media'?'':'Pesan'));
+      if(m.kind==='media') bubble.append(mediaView(m));
       body.append(ce('span',`wa-spacer${out?' out':''}`));
-      const meta=ce('span','wa-meta'); meta.append(ce('time','',clock(m.created_at))); if(out){ const t=ticks(m.status); if(t) meta.append(t); }
+      const meta=ce('span','wa-meta'); meta.append(ce('time','',clock(m.created_at))); if(out){ const t=ticks(m.status,m); if(t) meta.append(t); }
       bubble.append(body,meta); wrap.append(bubble); frag.append(wrap); prev=m;
     }
     return frag;
@@ -726,7 +811,7 @@
     const modes=ce('div','wa-modes'); modes.setAttribute('role','group'); modes.setAttribute('aria-label','Jenis pesan');
     for(const [value,label] of [['reply','Balas'],['note','Catatan internal']]) {
       const b=ce('button',`wa-mode${mode===value?' active':''}`,label); b.type='button'; b.setAttribute('aria-pressed',String(mode===value));
-      if(value==='reply' && !canReply(chatPhone())) { b.disabled=true; b.title='Kanal WhatsApp belum terhubung'; }
+      if(value==='reply' && !canReply(chatPhone())) { b.disabled=true; b.title=chatReply()?.reason||'Kanal WhatsApp belum terhubung'; }
       b.addEventListener('click',()=>{ state.chat.composerMode=value; const fresh=composerBar(id); bar.replaceWith(fresh); fresh.querySelector('textarea')?.focus(); });
       modes.append(b);
     }
@@ -741,13 +826,38 @@
     if(mention) input.placeholder='Tulis catatan internal · / balasan cepat · @ sebut rekan';
     input.addEventListener('input',()=>{ state.chat.draft=input.value; grow(); quick.update(); mention?.update(); });
     const send=ce('button','wa-send'); send.type='button'; send.append(icon(mode==='note'?'note':'send')); send.setAttribute('aria-label',mode==='note'?'Simpan catatan':'Kirim'); send.title=send.getAttribute('aria-label');
+    const emoji=emojiPicker(input,()=>{ state.chat.draft=input.value; grow(); });
+    const emojiBtn=iconButton('smile','Emoji',()=>emoji.toggle(),'wa-emoji-btn');
+    // Lampiran hanya untuk balasan ke chat yang memang bisa dibalas.
+    const canAttach=mode==='reply' && canReply(chatPhone());
+    const staged=canAttach ? state.chat.staged : null;
+    let picker=null, stagedEl=null;
+    if(canAttach) {
+      picker=ce('input'); picker.type='file'; picker.accept=chatReply()?.via==='kirimi_waba'?'image/jpeg,image/png,application/pdf':'image/jpeg,image/png,image/webp,application/pdf'; picker.hidden=true;
+      picker.addEventListener('change',()=>{ stageFile(picker.files?.[0]); picker.value=''; });
+      input.addEventListener('paste',e=>{ const f=[...(e.clipboardData?.files||[])][0]; if(f){ e.preventDefault(); stageFile(f); } });
+      if(staged) {
+        stagedEl=ce('div','wa-staged');
+        if(staged.url) { const img=ce('img'); img.src=staged.url; img.alt=''; stagedEl.append(img); } else stagedEl.append(icon('note',22));
+        stagedEl.append(ce('span','wa-staged-name',staged.file.name),ce('small','',fileSize(staged.file.size)),
+          iconButton('close','Batalkan lampiran',()=>{ if(staged.url) URL.revokeObjectURL(staged.url); state.chat.staged=null; const fresh=composerBar(id); bar.replaceWith(fresh); fresh.querySelector('textarea')?.focus(); }));
+        input.placeholder='Tambahkan keterangan (opsional)';
+      }
+    }
     const submit=async()=>{
-      const text=input.value.trim(); if(!text || send.disabled) return;
+      const text=input.value.trim(); if((!text && !staged) || send.disabled) return;
       send.disabled=true; input.disabled=true;
       try {
         if(mode==='note') { const mentions=mention?mentionIds(text):[]; await post(`/crm/conversations/${id}/notes`,{body:text,...(mentions.length?{mentions}:{})}); state.chat.mentions=new Map(); }
+        else if(staged) {
+          // Unggah sekali; kalau kirim gagal, coba lagi memakai lampiran yang sama.
+          if(!staged.uploadedId) { const form=new FormData(); form.append('file',staged.file); staged.uploadedId=(await api(`/crm/conversations/${id}/attachments`,{method:'POST',body:form})).id; }
+          await post(`/crm/conversations/${id}/send`,{body:text,attachment_id:staged.uploadedId});
+          if(staged.url) URL.revokeObjectURL(staged.url); state.chat.staged=null;
+        }
         else await post(`/crm/conversations/${id}/send`,{body:text});
         input.value=''; state.chat.draft=''; await refreshChat(true);
+        if(staged && !state.chat.staged) { const fresh=composerBar(id); bar.replaceWith(fresh); fresh.querySelector('textarea')?.focus(); }
       } catch(e) {
         notice(e.message,true);
         // Kirim yang hasilnya belum pasti tetap tercatat (Gagal) — tampilkan di thread.
@@ -757,14 +867,26 @@
     };
     send.addEventListener('click',submit);
     // WhatsApp Web: Enter mengirim, Shift+Enter baris baru.
-    input.addEventListener('keydown',e=>{ if(quick.handleKey(e) || mention?.handleKey(e)) return; if(e.key==='Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); submit(); } });
+    input.addEventListener('keydown',e=>{ if(quick.handleKey(e) || mention?.handleKey(e)) return; if(e.key==='Escape' && !emoji.el.hidden){ e.preventDefault(); e.stopPropagation(); emoji.close(); return; } if(e.key==='Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); submit(); } });
     input.addEventListener('blur',()=>setTimeout(()=>{ quick.close(); mention?.close(); },150));
-    row.append(input,send);
-    bar.append(quick.el,...(mention?[mention.el]:[]),modes,row);
-    if(!channelReady()) bar.append(ce('p','wa-composer-note',testNumber(chatPhone())
-      ? 'Nomor uji: balasan dikirim lewat Kirimi QR (jalur tidak resmi, khusus pengembangan).'
-      : 'Kanal WhatsApp belum terhubung. Balas pelanggan lewat aplikasi WhatsApp; catat hasilnya di sini.'));
+    row.append(emojiBtn,...(canAttach?[iconButton('clip','Lampirkan gambar atau PDF',()=>picker.click(),'wa-attach'),picker]:[]),input,send);
+    bar.append(quick.el,...(mention?[mention.el]:[]),emoji.el,modes,...(stagedEl?[stagedEl]:[]),row);
+    const note=composerNote(); if(note) bar.append(ce('p','wa-composer-note',note));
     return bar;
+  }
+  // Keterangan di bawah composer: jalur uji, jendela 24 jam (WABA), atau kanal mati.
+  function composerNote() {
+    const r=chatReply(), qr='Nomor uji: balasan dikirim lewat Kirimi QR (jalur tidak resmi, khusus pengembangan).';
+    if(r?.via==='kirimi_qr') return qr;
+    if(r?.via==='kirimi_waba') {
+      if(!r.open) return r.reason||'Chat ini belum bisa dibalas dari CRM.';
+      const until=Date.parse(r.until), left=until-Date.now();
+      // Diingatkan saat sisa < 3 jam; sebelumnya tidak perlu mengganggu.
+      if(Number.isFinite(left) && left<3*3600e3) return `Jendela balas 24 jam tutup ${dayKey(new Date(until))===dayKey(new Date())?'':'besok '}pukul ${clock(until)}. Sesudahnya balas dari WA Business di HP.`;
+      return '';
+    }
+    if(channelReady()) return '';
+    return testNumber(chatPhone()) ? qr : 'Kanal WhatsApp belum terhubung. Balas pelanggan lewat aplikasi WhatsApp; catat hasilnya di sini.';
   }
   // ── Balasan cepat: ketik "/pintasan" di composer, seperti WhatsApp Business ──
   function quickReplyPicker(input,onInsert) {
@@ -850,7 +972,8 @@
     if(state.chat!==chat) return;
     // Dibandingkan per id pesan, bukan jumlah: halaman terbaru selalu ≤ 200 item,
     // jadi jumlahnya bisa tetap sama padahal ada pesan baru.
-    const convChanged=JSON.stringify(data.conversation)!==JSON.stringify(chat.data.conversation);
+    // reply ikut dibandingkan: pesan masuk baru membuka lagi jendela 24 jam (composer berubah).
+    const convChanged=JSON.stringify(data.conversation)!==JSON.stringify(chat.data.conversation) || JSON.stringify(data.reply??null)!==JSON.stringify(chat.data.reply??null);
     const {changed,inbound}=absorb(chat,data);
     chat.data=data;
     if(convChanged) { renderChat(); renderInfo(); }
@@ -1022,14 +1145,19 @@
       if(aiSection) await refreshAiFeature();
     }),'primary')]);
   }
+  // Chat terbuka disegarkan tiap 4 detik, daftar chat tiap 8 detik (dulu keduanya 20 detik —
+  // pesan baru terasa "delay"). Hanya saat Inbox terlihat; kembali ke tab = langsung segarkan.
+  let inboxTick=0;
+  function pollInbox() {
+    if(state.page!=='inbox' || document.visibilityState!=='visible') return;
+    if(inboxTick++%2===0) api('/crm/conversations').then(rows=>{ state.conversations=rows; if(state.chat){ const c=rows.find(x=>x.id===state.chat.id); if(c) c.unread=0; } renderInbox(); refreshTriageBar(); }).catch(()=>{});
+    refreshChat().catch(()=>{});
+  }
   function startInboxPoll() {
     if(inboxPoll) return;
-    inboxPoll=setInterval(()=>{
-      if(state.page!=='inbox' || document.visibilityState!=='visible') return;
-      api('/crm/conversations').then(rows=>{ state.conversations=rows; if(state.chat){ const c=rows.find(x=>x.id===state.chat.id); if(c) c.unread=0; } renderInbox(); refreshTriageBar(); }).catch(()=>{});
-      refreshChat().catch(()=>{});
-    },20000);
+    inboxPoll=setInterval(pollInbox,4000);
   }
+  document.addEventListener('visibilitychange',()=>{ if(inboxPoll && document.visibilityState==='visible') { inboxTick=0; pollInbox(); } });
   function stopInboxPoll() { clearInterval(inboxPoll); inboxPoll=null; }
 
   function setInfo(open) { state.infoOpen=open; renderInfo(); $('conversation-detail').querySelector('.wa-chat-head .wa-icon-btn:last-child')?.classList.toggle('active',open); }
@@ -1145,6 +1273,9 @@
   window.matchMedia?.('(max-width:759.98px)').addEventListener?.('change',()=>setChatOpen(Boolean(state.chat)));
   function labelDialog(id,current) { const f=field('Label, pisahkan dengan koma','text',current.join(', '));const box=ce('div');box.append(f.wrap);dialog('Label percakapan',box,[button('Batal',closeDialog),button('Simpan',()=>action(async()=>{await patch(`/crm/conversations/${id}`,{labels:f.input.value.split(',').map(x=>x.trim()).filter(Boolean)});closeDialog();await refreshAfterEdit();notice('Label diperbarui');}),'primary')]); }
   function attachmentDialog(id) { const f=field('PDF, gambar, atau teks hingga 10 MB','file'); const box=ce('div'); box.append(f.wrap); dialog('Lampiran privat',box,[button('Batal',closeDialog),button('Unggah',()=>action(async()=>{ const file=f.input.files?.[0]; if(!file) throw new Error('Pilih berkas dulu'); const form=new FormData(); form.append('file',file); await api(`/crm/conversations/${id}/attachments`,{method:'POST',body:form}); closeDialog(); await refreshAfterEdit(); notice('Lampiran tersimpan'); }),'primary')]); }
+  // Seret berkas ke panel chat = lampirkan ke balasan (hanya chat yang bisa dibalas).
+  $('conversation-detail').addEventListener('dragover',e=>{ if(state.chat && canReply(chatPhone()) && allowed('crm:inbox_manage') && [...(e.dataTransfer?.types||[])].includes('Files')) e.preventDefault(); });
+  $('conversation-detail').addEventListener('drop',e=>{ const f=e.dataTransfer?.files?.[0]; if(!f || !state.chat || !canReply(chatPhone()) || !allowed('crm:inbox_manage')) return; e.preventDefault(); stageFile(f); });
   // Memulai chat ke nomor uji; pesannya tercatat di Inbox dan balasannya lewat Inbox biasa.
   $('pilot-send').addEventListener('click',()=>{
     const numbers=state.health?.pilot?.recipients||[];
@@ -1861,8 +1992,8 @@
       if(c.status==='pending_approval' && !mine && allowed('crm:campaign_approve')) actions.append(button('Setujui',()=>action(async()=>{await post(`/crm/campaigns/${c.id}/approve`);await loadCampaigns();notice('Disetujui; pengiriman tetap menunggu provider');}),'primary'));
       if(c.status==='pending_approval' && mine) actions.append(ce('span','badge neutral','Menunggu admin lain'));
       if(c.status==='approved' && manage) {
-        if(channelReady()) actions.append(button(c.scheduled_at?'Jadwalkan':'Kirim sekarang',()=>action(async()=>{await post(`/crm/campaigns/${c.id}/send`);await loadCampaigns();}),'primary'));
-        else actions.append(ce('span','badge disconnected','Menunggu kanal WhatsApp'));
+        if(channelReady() && state.health?.campaigns) actions.append(button(c.scheduled_at?'Jadwalkan':'Kirim sekarang',()=>action(async()=>{await post(`/crm/campaigns/${c.id}/send`);await loadCampaigns();}),'primary'));
+        else actions.append(ce('span','badge disconnected',channelReady()?'Kirim campaign belum tersedia':'Menunggu kanal WhatsApp'));
       }
       if(['draft','pending_approval','approved'].includes(c.status) && manage) actions.append(button('Batalkan',()=>action(async()=>{await post(`/crm/campaigns/${c.id}/cancel`);await loadCampaigns();}),'danger'));
       row.append(main,actions); return row;
@@ -2291,10 +2422,12 @@
       state.user=session.user; renderAccount(session.user); $('login').hidden=true;$('app').hidden=false;
       const health=await api('/crm/health'); state.health=health;
       // Versi pendek untuk ponsel supaya judul halaman tidak terjepit; teks lengkap tetap di tooltip.
-      { const off=health.channel==='disconnected', test=off&&Boolean(health.test_channel), b=$('channel-badge');
-        const full=test?'WhatsApp uji (Kirimi)':off?'WhatsApp belum terhubung':'WhatsApp terhubung';
+      { const off=health.channel==='disconnected', test=off&&Boolean(health.test_channel), waba=health.provider==='kirimi_waba', b=$('channel-badge');
+        const full=test?'WhatsApp uji (Kirimi)':off?'WhatsApp belum terhubung':waba?'WhatsApp kantor terhubung':'WhatsApp terhubung';
+        b.className=`badge ${off?'disconnected':'ok'}`;
         b.replaceChildren(ce('span','cb-long',full),ce('span','cb-short',test?'WA uji':off?'WA nonaktif':'WA aktif'));
-        b.title=test?'Hanya chat nomor uji yang bisa dibalas, lewat Kirimi QR (tidak resmi)':full; }
+        b.title=test?'Hanya chat nomor uji yang bisa dibalas, lewat Kirimi QR (tidak resmi)'
+          :waba?'Nomor kantor lewat WhatsApp resmi (Kirimi WABA). Dari CRM, balasan bebas hanya dalam 24 jam sejak pesan terakhir pelanggan.':full; }
       $('pilot-send').hidden=!health.pilot?.ready;
       setupTriage();
       $('ai-paste-btn').hidden=!aiOn();
