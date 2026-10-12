@@ -461,15 +461,16 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
     let result;
     try { result = await kirimi(env, phone, message, { clientMsgId:row.id }); }
     catch (e) {
+      const reason = e?.reason ? ` (${e.reason})` : '';
       if (!e?.uncertain) {
         await api(env,`/crm_messages?id=eq.${row.id}&status=eq.queued`,{ method:'DELETE' }).catch(() => {});
-        await audit(env,user,'kirimi_message_rejected','conversation',conversationId).catch(() => {});
-        return err('Kirimi menolak pesan, tidak ada yang terkirim. Periksa perangkat di dashboard Kirimi.',502,origin);
+        await audit(env,user,'kirimi_message_rejected','conversation',conversationId,{ reason:e?.reason || null }).catch(() => {});
+        return err(`Kirimi menolak pesan${reason}, tidak ada yang terkirim. Periksa kredensial API dan perangkat di dashboard Kirimi.`,502,origin);
       }
       await patchStatus(env,'crm_messages',row.id,'queued',{ status:'failed', provider_payload:{ provider:'kirimi_qr', sent_by:user.userId, error:'uncertain' } }).catch(() => {});
       await touch().catch(() => {});
-      await audit(env,user,'kirimi_message_uncertain','conversation',conversationId,{ message_id:row.id }).catch(() => {});
-      return err('Hasil kirim Kirimi belum pasti. Cek HP nomor uji sebelum mengirim ulang.',502,origin);
+      await audit(env,user,'kirimi_message_uncertain','conversation',conversationId,{ message_id:row.id, reason:e?.reason || null }).catch(() => {});
+      return err(`Hasil kirim Kirimi belum pasti${reason}. Cek HP nomor uji sebelum mengirim ulang.`,502,origin);
     }
     // Pesan SUDAH terkirim: gagal mencatat sesudahnya tidak boleh dijawab error, karena
     // pengguna akan mengirim ulang. Id provider yang bentrok → simpan status saja.

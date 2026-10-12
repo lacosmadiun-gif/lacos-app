@@ -173,7 +173,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
 .template-body{white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .loading p{font-size:var(--fs-12)}
 .filter-bar{display:grid;gap:var(--space-8);padding:var(--space-10) var(--space-14);border-bottom:1px solid var(--border)}
-.chips{display:flex;gap:var(--space-6);overflow-x:auto;padding-bottom:var(--space-2)}
+.chips{display:flex;gap:var(--space-6);overflow-x:auto;padding-bottom:var(--space-2);scrollbar-width:thin}
 .chip{flex:0 0 auto;border:1px solid var(--border2);background:var(--card);color:var(--text2);border-radius:999px;padding:var(--space-4) var(--space-12);font-size:var(--fs-11-5);font-weight:500;white-space:nowrap}
 .chip:hover{background:var(--card2);color:var(--text)}
 .chip.active{background:var(--accent-dim);border-color:color-mix(in srgb,var(--accent) 30%,transparent);color:var(--accent2);font-weight:700}
@@ -440,7 +440,9 @@ body.wa-fullscreen{overflow:hidden}
 .wa-placeholder-icon{display:grid;place-items:center;width:84px;height:84px;border-radius:50%;background:var(--accent-dim);color:var(--accent2);margin-bottom:var(--space-6)}
 .wa-placeholder h3{font-size:20px;color:var(--text)}
 .wa-placeholder p{font-size:var(--fs-12-5);line-height:1.6}
-.wa-list-actions{display:flex;align-items:center;gap:var(--space-4)}
+/* Boleh turun baris: kolom daftar chat bisa 300px (panel info terbuka) — tombol
+   yang tidak muat tidak boleh mendorong seluruh isi kolom melewati batasnya. */
+.wa-list-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;min-width:0;gap:var(--space-4)}
 .wa-composer{position:relative}
 .wa-qr{position:absolute;left:var(--space-10);right:var(--space-10);bottom:calc(100% + var(--space-6));z-index:3;max-height:280px;overflow-y:auto;background:var(--card);border:1px solid var(--border2);border-radius:var(--r);box-shadow:var(--shadow-lg);padding:var(--space-4)}
 .wa-qr-item{display:grid;gap:var(--space-2);padding:var(--space-8) var(--space-10);border-radius:var(--r-sm);cursor:pointer}

@@ -556,6 +556,7 @@
   $('wa-list-collapse').addEventListener('click',()=>setListCollapsed(true,{focus:true}));
   $('wa-list-expand').addEventListener('click',()=>setListCollapsed(false,{focus:true}));
   setListCollapsed(prefOn('crm.chatListMini'),{save:false});
+  $('pilot-send').replaceChildren(icon('send'));
   $('quick-replies-btn').replaceChildren(icon('bolt'));
   $('quick-replies-btn').addEventListener('click',()=>quickReplyManager());
   $('conversation-search').addEventListener('input',()=>{ searchContent(); renderInbox(); });

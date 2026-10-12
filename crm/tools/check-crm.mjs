@@ -1640,6 +1640,29 @@ const clipboardStub=()=>{ window.__copied=null; Object.defineProperty(navigator,
     && (await page.locator('#wa-thread .wa-text').allTextContents()).includes('Mulai tes dari CRM'));
   await ctx.close();
 }
+// ── Kepala daftar chat dengan SEMUA tombol (admin, triase, AI, pilot Kirimi) ──
+// Panel info terbuka = kolom daftar 300–360px. Dulu tombol teks "Kirim pesan uji"
+// mendorong kepala daftar (dan kotak cari, Urutkan) melewati batas kolom.
+for (const width of [1280,1440,1920]) {
+  const fx=triageFixture();
+  const {ctx,page}=await newContext({width,label:`kepala-daftar-${width}`});
+  await mockApi(page,{permissions:['all'],log:[],features:AI_FEATURES,triage:fx,role:'admin',ai:aiReplies,
+    testChannel:{provider:'kirimi_qr',numbers:['6281234567002'],max_text:1200},
+    pilot:{provider:'kirimi_qr',ready:true,recipients:['6281234567002'],recipient:'6281234567002'}});
+  await page.goto(BASE); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(500);
+  const spill=()=>page.evaluate(()=>{ const list=document.querySelector('.wa-list').getBoundingClientRect();
+    return Math.max(0,...[...document.querySelectorAll('.wa-list-head *')].filter(el=>el.offsetParent&&(!el.closest('.chips')||el.classList.contains('chips')))
+      .map(el=>el.getBoundingClientRect().right-list.right)); });
+  const visible=await page.evaluate(()=>['pilot-send','ai-paste-btn','quick-replies-btn','inbox-settings-btn','select-mode-btn'].filter(id=>!document.getElementById(id).hidden).length);
+  check(`[kepala ${width}] semua tombol tampil (${visible}/5)`, visible===5);
+  const closed=await spill();
+  await page.click('#conversation-list .wa-row >> nth=0'); await page.waitForTimeout(400);
+  await page.click('.wa-chat-who'); await page.waitForTimeout(350);
+  const open=await spill();
+  check(`[kepala ${width}] isi kepala daftar tetap di dalam kolom (info tertutup ${closed.toFixed(1)}px, terbuka ${open.toFixed(1)}px)`, closed<=0.5 && open<=0.5);
+  if(width===1920) await shot(page,'kepala-daftar-info-1920-dark.png');
+  await ctx.close();
+}
 await browser.close();
 console.log(checks.join('\n'));
 console.log(errors.length?`CONSOLE ERRORS:\n${errors.join('\n')}`:'no console errors');

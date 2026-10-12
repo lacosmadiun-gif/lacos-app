@@ -30,11 +30,18 @@ export const kirimiProviderId = (env, id) => id ? `kirimi:${env.CRM_KIRIMI_DEVIC
 
 export class KirimiSendError extends Error {
   // uncertain: jaringan putus / 5xx / jawaban tak terbaca — pesan mungkin sudah terkirim.
-  constructor(uncertain) {
+  // reason: alasan dari Kirimi (field `message`, mis. "User not found") + kode HTTP,
+  // supaya penyebabnya terlihat di CRM tanpa membuka dashboard Kirimi.
+  constructor(uncertain, reason = '') {
     super(uncertain ? 'Hasil kirim Kirimi belum pasti' : 'Kirimi menolak pesan');
     this.uncertain = uncertain;
+    this.reason = reason;
   }
 }
+const kirimiReason = (response, result) => {
+  const text = typeof result?.message === 'string' ? result.message.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0,160) : '';
+  return [text, response ? `HTTP ${response.status}` : ''].filter(Boolean).join(' · ');
+};
 
 // clientMsgId (id baris crm_messages) di-echo Kirimi di webhook message.sent /
 // message.ack / message.failed — dari situ status pesan di Inbox diperbarui.
@@ -60,8 +67,8 @@ export async function sendKirimiMessage(env, receiver, message, { fetchImpl = fe
       signal: controller.signal,
     });
     result = await response.json().catch(() => null);
-  } catch {
-    throw new KirimiSendError(true);
+  } catch (e) {
+    throw new KirimiSendError(true, e?.name === 'AbortError' ? 'tidak ada jawaban dalam 15 detik' : 'jaringan ke Kirimi gagal');
   } finally {
     clearTimeout(timer);
   }
@@ -70,5 +77,5 @@ export async function sendKirimiMessage(env, receiver, message, { fetchImpl = fe
   if (response.ok && result?.success === true)
     return { provider_message_id: String(result.data?.message_id || '').slice(0,160), status: String(result.data?.status || 'accepted').slice(0,40) };
   // 4xx atau success:false = pasti ditolak; 5xx atau 2xx tak terbaca = belum pasti.
-  throw new KirimiSendError(response.status >= 500 || (response.ok && result === null));
+  throw new KirimiSendError(response.status >= 500 || (response.ok && result === null), kirimiReason(response, result));
 }
