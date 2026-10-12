@@ -202,7 +202,7 @@
 
   async function loadPage(page) {
     if(page!=='inbox') document.body.classList.remove('wa-fullscreen');
-    state.page=page; document.querySelectorAll('.page').forEach(el=>el.hidden=el.id!==`page-${page}`);
+    state.page=page; document.body.dataset.page=page; document.querySelectorAll('.page').forEach(el=>el.hidden=el.id!==`page-${page}`);
     document.querySelectorAll('.nav-item[data-page]').forEach(el=>{ const on=el.dataset.page===(page==='contact'?'contacts':page); el.classList.toggle('active',on); if(on) el.setAttribute('aria-current','page'); else el.removeAttribute('aria-current'); });
     $('page-title').textContent=names[page]; $('breadcrumb').textContent=page==='contact'?'KONTAK / PROFIL':names[page].toUpperCase();
     window.scrollTo(0,0);

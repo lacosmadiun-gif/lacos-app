@@ -1661,6 +1661,19 @@ for (const width of [1280,1440,1920]) {
   const open=await spill();
   check(`[kepala ${width}] isi kepala daftar tetap di dalam kolom (info tertutup ${closed.toFixed(1)}px, terbuka ${open.toFixed(1)}px)`, closed<=0.5 && open<=0.5);
   if(width===1920) await shot(page,'kepala-daftar-info-1920-dark.png');
+  if(width===1440) {
+    // Inbox = topbar ringkas (tanpa eyebrow), area chat mengisi layar tanpa gulir halaman.
+    const bar=()=>page.evaluate(()=>({h:document.querySelector('.topbar').getBoundingClientRect().height,
+      eyebrow:getComputedStyle(document.querySelector('.topbar .eyebrow')).display,
+      waBottom:document.querySelector('.wa')?.getBoundingClientRect().bottom,vh:innerHeight,scroll:document.documentElement.scrollHeight}));
+    const inbox=await bar();
+    check(`[kepala inbox] topbar ringkas (${Math.round(inbox.h)}px, eyebrow ${inbox.eyebrow}); chat mengisi layar tanpa gulir`,
+      inbox.h<=56 && inbox.eyebrow==='none' && inbox.waBottom<=inbox.vh && inbox.scroll<=inbox.vh+1);
+    await shot(page,'inbox-topbar-ringkas-1440-dark.png');
+    await goto(page,'pipeline');
+    const other=await bar();
+    check(`[kepala inbox] halaman lain tetap topbar biasa (${Math.round(other.h)}px, eyebrow ${other.eyebrow})`, other.eyebrow==='block' && other.h>inbox.h);
+  }
   await ctx.close();
 }
 await browser.close();

@@ -554,6 +554,11 @@ body.wa-fullscreen{overflow:hidden}
   .topbar{padding:var(--space-16) var(--space-24)}
   .topbar h1{font-size:22px}
   .topbar .eyebrow{display:block}
+  /* Inbox = ruang kerja penuh layar (seperti WhatsApp Web): kepala halaman ringkas
+     supaya area chat tidak terdorong turun. Tinggi .wa ikut lewat --crm-topbar-h. */
+  body[data-page="inbox"] .topbar{padding-block:var(--space-8)}
+  body[data-page="inbox"] .topbar .eyebrow{display:none}
+  body[data-page="inbox"] .topbar h1{margin-top:0;font-size:18px}
   .cb-long{display:inline}
   .cb-short{display:none}
   .page{padding:var(--space-24)}
@@ -579,8 +584,8 @@ body.wa-fullscreen{overflow:hidden}
   .stat-row{grid-template-columns:repeat(4,minmax(0,1fr))}
   .trend-group:nth-child(odd) .trend-x{visibility:visible}
   .report-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .page-inbox{padding:var(--space-16);max-width:none}
-  .wa{height:calc(100dvh - var(--crm-topbar-h,82px) - 2 * var(--space-16));min-height:480px;grid-template-columns:minmax(300px,380px) minmax(0,1fr);border:1px solid var(--border);border-radius:var(--r2);overflow:hidden}
+  .page-inbox{padding:var(--space-12) var(--space-16);max-width:none}
+  .wa{height:calc(100dvh - var(--crm-topbar-h,82px) - 2 * var(--space-12));min-height:480px;grid-template-columns:minmax(300px,380px) minmax(0,1fr);border:1px solid var(--border);border-radius:var(--r2);overflow:hidden}
   .wa-list{border-right:1px solid var(--border);min-height:0}
   .wa-chats{flex:1;min-height:0;overflow-y:auto}
   .wa-chat,.wa.chat-open .wa-chat{display:flex;position:static;inset:auto;z-index:auto;height:auto}
