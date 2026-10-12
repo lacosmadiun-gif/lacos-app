@@ -154,14 +154,14 @@ function setPhone(customerId,phone) {
   const oldKey=c.contact_key; c.phone_norm=phone; c.contact_key=phone; c.customers[0].telepon=phone; if(valueOf[oldKey]) valueOf[phone]=valueOf[oldKey];
   return c;
 }
-export async function mockApi(page,{permissions,log,quick=quickReplies,features={inbox_reads:true,quick_replies:true,opportunity_details:true,quotes:true},bodies=[],role='cs',triage=null,search=null,ai=null,testChannel=null,pilot=null,send=null}) {
+export async function mockApi(page,{permissions,log,quick=quickReplies,features={inbox_reads:true,quick_replies:true,opportunity_details:true,quotes:true},bodies=[],role='cs',triage=null,search=null,ai=null,testChannel=null,pilot=null,send=null,health=null,reply=null}) {
   await page.route(`${API}/**`, async route=>{
     const req=route.request(), u=new URL(req.url()), p=u.pathname, m=req.method();
     log.push(`${m} ${p}`);
     const json=(body,status=200)=>route.fulfill({status,contentType:'application/json',headers:{'Access-Control-Allow-Origin':ORIGIN,'Access-Control-Allow-Credentials':'true'},body:JSON.stringify(body)});
     if(m==='OPTIONS') return route.fulfill({status:204,headers:{'Access-Control-Allow-Origin':ORIGIN,'Access-Control-Allow-Credentials':'true','Access-Control-Allow-Methods':'GET,POST,PATCH','Access-Control-Allow-Headers':'Content-Type'}});
     if(p==='/crm/session') return json({user:{id:ME,name:'Sari CS',role,permissions}});
-    if(p==='/crm/health') return json({channel:'disconnected',features,...(testChannel?{test_channel:testChannel}:{}),...(pilot?{pilot}:{})});
+    if(p==='/crm/health') return json({channel:'disconnected',features,...(testChannel?{test_channel:testChannel}:{}),...(pilot?{pilot}:{}),...(health||{})});
     // Pilot Kirimi: send(convId, body) → {status, body}; null = rute tidak dipakai skenario.
     const sendM=p.match(/^\/crm\/conversations\/([0-9a-f-]+)\/send$/);
     if(send && sendM && m==='POST') { const b=JSON.parse(req.postData()); bodies.push({path:p,method:m,body:b}); const r=send(sendM[1],b.body,b); return json(r.body,r.status); }
@@ -229,7 +229,9 @@ export async function mockApi(page,{permissions,log,quick=quickReplies,features=
       // Sama dengan threadPage Worker: 200 item terbaru (pesan + catatan) sebelum kursor, urut naik.
       const all=[...d.messages.map(x=>['m',x]),...d.notes.map(x=>['n',x])].filter(([,x])=>!before||x.created_at<before).sort((a,b)=>b[1].created_at.localeCompare(a[1].created_at));
       const win=all.slice(0,200), more=all.length>200, pick=k=>win.filter(x=>x[0]===k).map(x=>x[1]).reverse();
-      return json({conversation:d.conversation,messages:pick('m'),notes:pick('n'),has_more:more,before:more?win.at(-1)[1].created_at:null,...(before?{}:{attachments:d.attachments})}); }
+      // reply: jalur balas + jendela 24 jam (Worker replyFor), hanya di halaman terbaru.
+      const r=reply&&!before?reply(p.split('/')[3]):null;
+      return json({conversation:d.conversation,messages:pick('m'),notes:pick('n'),has_more:more,before:more?win.at(-1)[1].created_at:null,...(before?{}:{attachments:d.attachments}),...(r?{reply:r}:{})}); }
     if(p==='/crm/opportunities' && m==='POST') { const b=JSON.parse(req.postData()); const o={id:id(306),title:b.title,stage:'prospect',phone_norm:b.phone,amount_estimate:Number(b.amount_estimate)||0,order_id:null,updated_at:at(0),owner_id:ME,owner:{nama:'Sari CS'},customer:null,lead:null,erp_order:null};
       opps.push(o); return json(o,201); }
     if(p.endsWith('/read') && m==='POST') return json({read:true});
@@ -1734,6 +1736,48 @@ for (const width of [1280,1440,1920]) {
     const other=await bar();
     check(`[kepala inbox] halaman lain tetap topbar biasa (${Math.round(other.h)}px, eyebrow ${other.eyebrow})`, other.eyebrow==='block' && other.h>inbox.h);
   }
+  await ctx.close();
+}
+// ── Kanal resmi: nomor kantor (WABA Coexistence lewat Kirimi), jendela 24 jam ──
+{
+  const bodies=[], log=[];
+  const inMin=(m)=>new Date(Date.now()+m*60e3).toISOString();
+  // 601 terbuka lama, 602 tutup < 3 jam lagi, 603 sudah lewat 24 jam.
+  const replies={
+    [id(601)]:{via:'kirimi_waba',open:true,until:inMin(23*60),reason:null},
+    [id(602)]:{via:'kirimi_waba',open:true,until:inMin(90),reason:null},
+    [id(603)]:{via:'kirimi_waba',open:false,until:ago(96),reason:'Sudah lewat 24 jam sejak pesan terakhir pelanggan. WhatsApp hanya mengizinkan template dari CRM; balas dari WA Business di HP.'},
+  };
+  details[id(601)].messages.push({id:id(1760),direction:'outbound',kind:'text',body:'Pesan yang ditolak WhatsApp',status:'failed',created_at:ago(0.01),error:'Re-engagement message',error_code:'131047'});
+  const send=(conv,body)=>{ const row=msg(1770+bodies.length,'outbound',body,0,'sent'); details[conv].messages.push(row); return {status:201,body:{...row,conversation_id:conv}}; };
+  const {ctx,page}=await newContext({width:1280,label:'waba'});
+  await mockApi(page,{permissions:['crm:view','crm:inbox_manage','crm:campaign_manage'],log,bodies,send,
+    health:{channel:'connected',provider:'kirimi_waba',can_send:true,campaigns:false,reply:{max_text:4096,max_caption:1024,window_hours:24}},
+    reply:(conv)=>replies[conv]||{via:'kirimi_waba',open:false,until:null,reason:'Pelanggan belum pernah menulis ke nomor kantor sejak CRM tersambung. Mulai chat dari WA Business di HP.'}});
+  await page.goto(`${BASE}#inbox?c=${id(601)}`); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(700);
+  const badge=page.locator('#channel-badge');
+  check('[waba] badge: WhatsApp kantor terhubung (hijau)', (await badge.textContent()).includes('WhatsApp kantor terhubung') && (await badge.getAttribute('class')).includes('ok'));
+  check('[waba] chat inside the window opens in reply mode without a warning', await page.locator('.wa-mode.active').textContent()==='Balas' && await page.locator('.wa-composer-note').count()===0);
+  const failedTick=page.locator('#wa-thread .wa-msg',{hasText:'Pesan yang ditolak WhatsApp'}).locator('.wa-ticks.failed');
+  check('[waba] a failed message explains why (Meta code translated)', (await failedTick.getAttribute('title')).includes('lewat 24 jam sejak pesan terakhir pelanggan'));
+  await page.locator('.wa-composer textarea').fill('Siap kak, kami cek dulu'); await page.keyboard.press('Enter'); await page.waitForTimeout(700);
+  check('[waba] reply posted to /send', bodies.some(b=>b.path===`/crm/conversations/${id(601)}/send` && b.body.body==='Siap kak, kami cek dulu'));
+  await page.setInputFiles('.wa-composer input[type=file]',{name:'stiker.webp',mimeType:'image/webp',buffer:Buffer.from('RIFF0000WEBPVP8 ')});
+  check('[waba] WebP refused before upload: official WhatsApp takes JPG/PNG or PDF', (await page.locator('#notice').textContent()).includes('JPG/PNG atau PDF')
+    && await page.locator('.wa-staged').count()===0 && !log.some(l=>l.startsWith('UPLOAD')));
+  check('[waba] file picker offers only JPG/PNG/PDF', await page.locator('.wa-composer input[type=file]').getAttribute('accept')==='image/jpeg,image/png,application/pdf');
+  await shot(page,'waba-reply-1280-dark.png');
+  await page.locator('#conversation-list .wa-row',{hasText:'Toko Kopi Senja'}).click(); await page.waitForTimeout(500);
+  check('[waba] window closing within 3 hours is announced with its time', /Jendela balas 24 jam tutup (besok )?pukul \d{2}\.\d{2}/.test(await page.locator('.wa-composer-note').textContent()));
+  await page.locator('#conversation-list .wa-row',{hasText:'Pecel Bu Darmi'}).click(); await page.waitForTimeout(500);
+  const replyBtn=page.locator('.wa-mode',{hasText:'Balas'});
+  check('[waba] after 24 hours: reply disabled, composer on internal note', await replyBtn.isDisabled() && await page.locator('.wa-mode.active').textContent()==='Catatan internal');
+  check('[waba] after 24 hours: the reason says to reply from the office phone', (await page.locator('.wa-composer-note').textContent()).includes('balas dari WA Business di HP')
+    && (await replyBtn.getAttribute('title')).includes('lewat 24 jam'));
+  await shot(page,'waba-window-closed-1280-dark.png');
+  await goto(page,'campaign'); await page.waitForTimeout(400);
+  check('[waba] campaigns stay unsendable even with the office channel live', await page.locator('button',{hasText:'Kirim sekarang'}).count()===0
+    && await page.locator('.badge',{hasText:'Kirim campaign belum tersedia'}).count()>0);
   await ctx.close();
 }
 await browser.close();

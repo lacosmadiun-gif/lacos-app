@@ -38,16 +38,17 @@ function testInboundMessage(payload, env) {
   const url = httpsUrl(payload.mediaUrl);
   if (typeof payload.messageType !== 'string' || payload.messageType === 'text' || !url) return null;
   const fileName = typeof payload.fileName === 'string' ? payload.fileName.trim().slice(0,180) : '';
-  return { ...base, kind:'media', body:text || null,
-    media:{ url, type:payload.messageType.slice(0,40), fileName:fileName || `whatsapp-${payload.msgId.slice(0,40)}` } };
+  const type = payload.messageType.slice(0,40);
+  return { ...base, kind:'media', body:text || null, providerPayload:{ provider:'kirimi_qr', media_type:type },
+    media:{ url, type, fileName:fileName || `whatsapp-${payload.msgId.slice(0,40)}` } };
 }
 
 // message.ack: nama status di contoh Kirimi = 'read'; sisanya mengikuti tingkat ack WhatsApp.
-const ACK_STATUS = { sent:'sent', server:'sent', server_ack:'sent', delivered:'delivered', delivery:'delivered',
+export const ACK_STATUS = { sent:'sent', server:'sent', server_ack:'sent', delivered:'delivered', delivery:'delivered',
   delivery_ack:'delivered', read:'read', read_ack:'read', played:'read' };
 // Status hanya naik. 'sent' juga membetulkan 'failed' dari hasil kirim yang belum pasti;
 // 'failed' tidak menimpa pesan yang sudah sampai/dibaca.
-const ALLOWED_FROM = { sent:['queued','failed'], delivered:['queued','sent','failed'],
+export const ALLOWED_FROM = { sent:['queued','failed'], delivered:['queued','sent','failed'],
   read:['queued','sent','delivered','failed'], failed:['queued','sent'] };
 
 function testStatusEvent(payload, env) {
@@ -135,7 +136,9 @@ export async function saveKirimiMedia(env, sbFetch, conversationId, media, fetch
     const bytes = await readCapped(res.body, MAX_MEDIA_BYTES);
     if (!bytes?.byteLength) return null;
     const header = String(res.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
-    const mime = MEDIA_MIME.test(header) ? header : sniffMime(bytes);
+    // Dokumen lain (Word, Excel, CorelDraw, ZIP…) disimpan sebagai unduhan biasa: jenis
+    // aslinya tidak dipercaya, supaya berkasnya tidak pernah dibuka browser sebagai halaman.
+    const mime = MEDIA_MIME.test(header) ? header : sniffMime(bytes) || (media.type === 'document' && media.anyDocument ? 'application/octet-stream' : null);
     if (!mime) return null;
     const ext = EXT[mime], filename = media.fileName.includes('.') || !ext ? media.fileName : `${media.fileName}.${ext}`;
     key = `crm/${conversationId}/${crypto.randomUUID()}`;
@@ -153,18 +156,19 @@ export async function saveKirimiMedia(env, sbFetch, conversationId, media, fetch
 }
 
 // Media masuk → lampiran privat, lalu ditautkan ke pesannya supaya tampil di gelembung.
-async function attachInboundMedia(env, sbFetch, conversationId, messageId, media, fetchImpl) {
+// payload = provider_payload pesan itu saat disimpan (ditimpa utuh + attachment_id).
+export async function attachInboundMedia(env, sbFetch, conversationId, messageId, media, fetchImpl, payload = { provider:'kirimi_qr', media_type:media.type }) {
   const att = await saveKirimiMedia(env, sbFetch, conversationId, media, fetchImpl);
   if (!att?.id || !messageId) return att;
   await db(env, sbFetch, `/crm_messages?id=eq.${messageId}`, { method:'PATCH',
-    body:JSON.stringify({ provider_payload:{ provider:'kirimi_qr', media_type:media.type, attachment_id:att.id } }) })
+    body:JSON.stringify({ provider_payload:{ ...payload, attachment_id:att.id } }) })
     .catch(e => console.warn('[kirimi] lampiran tidak tertaut', String(e?.message || e).slice(0,160)));
   return att;
 }
 
 // Nama WhatsApp pengirim. Best-effort: sebelum migrasi wa_name diterapkan PATCH ini
 // ditolak PostgREST dan diabaikan — pesan sudah tersimpan.
-async function rememberWaName(env, sbFetch, conversationId, name) {
+export async function rememberWaName(env, sbFetch, conversationId, name) {
   if (!name) return;
   await db(env, sbFetch, `/crm_conversations?id=eq.${conversationId}`, { method:'PATCH', body:JSON.stringify({ wa_name:name }) })
     .catch(() => {});
@@ -175,26 +179,27 @@ async function rememberWaName(env, sbFetch, conversationId, name) {
 // nomor (perangkat/nomor_uji/kantor/lain) — tanpa isi pesan atau nomor, supaya
 // formatnya bisa dicocokkan dari crm_audit sebelum pesan HP dimasukkan ke Inbox.
 const NUMBERISH = /^\d{8,20}(?:@[a-z.]+)?$/;
-export function kirimiEventShape(payload, env) {
-  if (!kirimiPilotReady(env) || payload.event !== 'message' || payload.isFromMe !== true ||
-      payload.deviceId !== env.CRM_KIRIMI_DEVICE_ID) return null;
-  const tests = kirimiTestNumbers(env);
-  const role = (v) => {
-    if (v.endsWith('@g.us')) return 'grup';
-    const n = v.replace(/@.*$/, '');
-    return n === env.CRM_KIRIMI_TEST_SENDER ? 'perangkat' : tests.includes(n) ? 'nomor_uji'
-      : n === env.CRM_WHATSAPP_PRODUCTION_NUMBER ? 'kantor' : 'lain';
-  };
+// role(nomor) → label peran; nilai aslinya tidak pernah ikut dicatat.
+export function eventShape(payload, role) {
   const fields = {}, numbers = {};
   for (const k of Object.keys(payload).filter(k => /^[A-Za-z0-9_]{1,40}$/.test(k)).sort().slice(0,40)) {
     const v = payload[k];
     fields[k] = v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v;
-    if (typeof v === 'string' && NUMBERISH.test(v)) numbers[k] = role(v);
+    if (typeof v === 'string' && NUMBERISH.test(v)) numbers[k] = v.endsWith('@g.us') ? 'grup' : role(v.replace(/@.*$/, ''));
   }
-  return { event:'message', isFromMe:true, messageType:typeof payload.messageType === 'string' ? payload.messageType.slice(0,20) : null, fields, numbers };
+  return { event:typeof payload.event === 'string' ? payload.event.slice(0,40) : null, isFromMe:payload.isFromMe === true,
+    messageType:typeof payload.messageType === 'string' ? payload.messageType.slice(0,20) : null, fields, numbers };
+}
+export function kirimiEventShape(payload, env) {
+  if (!kirimiPilotReady(env) || payload.event !== 'message' || payload.isFromMe !== true ||
+      payload.deviceId !== env.CRM_KIRIMI_DEVICE_ID) return null;
+  const tests = kirimiTestNumbers(env);
+  return eventShape(payload, (n) => n === env.CRM_KIRIMI_TEST_SENDER ? 'perangkat' : tests.includes(n) ? 'nomor_uji'
+    : n === env.CRM_WHATSAPP_PRODUCTION_NUMBER ? 'kantor' : 'lain');
 }
 
-async function ingestTestMessage(env, sbFetch, message) {
+// message: { phone, providerId, kind, body, providerPayload? } — dipakai pilot QR dan WABA.
+export async function ingestKirimiMessage(env, sbFetch, message) {
   // Ignore duplicates without overwriting an existing assignment or status.
   await db(env, sbFetch, '/crm_conversations?on_conflict=phone_norm', {
     method:'POST', headers:{ Prefer:'resolution=ignore-duplicates,return=representation' },
@@ -209,7 +214,7 @@ async function ingestTestMessage(env, sbFetch, message) {
     body:JSON.stringify({
       conversation_id:conversationId, provider_message_id:message.providerId,
       direction:'inbound', kind:message.kind, body:message.body, status:'received',
-      ...(message.media ? { provider_payload:{ provider:'kirimi_qr', media_type:message.media.type } } : {}),
+      ...(message.providerPayload ? { provider_payload:message.providerPayload } : {}),
     }),
   });
   // Also repairs a prior attempt that inserted the message but failed before
@@ -226,7 +231,7 @@ async function ingestTestMessage(env, sbFetch, message) {
   return { conversationId, inserted:inserted[0] || null };
 }
 
-function equalSecret(a, b) {
+export function equalSecret(a, b) {
   if (typeof a !== 'string' || typeof b !== 'string') return false;
   const left = new TextEncoder().encode(a), right = new TextEncoder().encode(b);
   let diff = left.length ^ right.length;
@@ -234,40 +239,52 @@ function equalSecret(a, b) {
   return diff === 0;
 }
 
-export async function handleCrmKirimiWebhook(request, env, sbFetch, ctx = null, fetchImpl = fetch) {
-  const token = String(env.CRM_KIRIMI_WEBHOOK_PATH_TOKEN || '');
-  if (env.CRM_KIRIMI_PILOT_ENABLED !== 'true' || token.length < 32 || !env.CRM_PRIVATE_BUCKET) return plain('Webhook belum siap', 503);
-  const supplied = new URL(request.url).pathname.slice('/crm/kirimi-webhook/'.length);
-  if (!equalSecret(supplied, token)) return plain('Not found', 404);
-  if (request.method !== 'POST') return plain('Method not allowed', 405);
-  if (!/^application\/json(?:\s*;|\s*$)/i.test(request.headers.get('Content-Type') || '')) return plain('Unsupported media type', 415);
+export { plain as webhookText };
+// POST JSON (objek) ≤ maxBytes → { payload, body } atau { response } yang siap dikembalikan.
+export async function readWebhookJson(request, maxBytes = MAX_BODY_BYTES) {
+  if (request.method !== 'POST') return { response:plain('Method not allowed', 405) };
+  if (!/^application\/json(?:\s*;|\s*$)/i.test(request.headers.get('Content-Type') || '')) return { response:plain('Unsupported media type', 415) };
   const reader = request.body?.getReader();
-  if (!reader) return plain('Invalid body', 400);
+  if (!reader) return { response:plain('Invalid body', 400) };
   const chunks = []; let size = 0;
   try {
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > MAX_BODY_BYTES) { await reader.cancel(); return plain('Payload too large', 413); }
+      if (size > maxBytes) { await reader.cancel(); return { response:plain('Payload too large', 413) }; }
       chunks.push(value);
     }
-  } catch { return plain('Invalid body', 400); }
+  } catch { return { response:plain('Invalid body', 400) }; }
   const body = new Uint8Array(size); let offset = 0;
   for (const chunk of chunks) { body.set(chunk, offset); offset += chunk.byteLength; }
-  let payload;
   try {
-    payload = JSON.parse(new TextDecoder('utf-8', { fatal:true }).decode(body));
-    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return plain('Invalid JSON', 400);
-  } catch { return plain('Invalid JSON', 400); }
-  try {
-    const digest = await crypto.subtle.digest('SHA-256', body);
-    const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
-    await env.CRM_PRIVATE_BUCKET.put(`${PREFIX}${hash}.json`, body, {
-      httpMetadata: { contentType:'application/json' },
-      customMetadata: { received_at:new Date().toISOString(), status:'quarantined' },
-    });
-  } catch { return plain('Storage unavailable', 503); }
+    const payload = JSON.parse(new TextDecoder('utf-8', { fatal:true }).decode(body));
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return { response:plain('Invalid JSON', 400) };
+    return { payload, body };
+  } catch { return { response:plain('Invalid JSON', 400) }; }
+}
+
+// Arsip privat per isi (sha256) — retry webhook yang sama menimpa berkas yang sama.
+export async function archiveWebhook(env, prefix, body, status) {
+  const digest = await crypto.subtle.digest('SHA-256', body);
+  const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+  await env.CRM_PRIVATE_BUCKET.put(`${prefix}${hash}.json`, body, {
+    httpMetadata: { contentType:'application/json' },
+    customMetadata: { received_at:new Date().toISOString(), status },
+  });
+}
+
+export async function handleCrmKirimiWebhook(request, env, sbFetch, ctx = null, fetchImpl = fetch) {
+  const token = String(env.CRM_KIRIMI_WEBHOOK_PATH_TOKEN || '');
+  if (env.CRM_KIRIMI_PILOT_ENABLED !== 'true' || token.length < 32 || !env.CRM_PRIVATE_BUCKET) return plain('Webhook belum siap', 503);
+  const supplied = new URL(request.url).pathname.slice('/crm/kirimi-webhook/'.length);
+  if (!equalSecret(supplied, token)) return plain('Not found', 404);
+  const read = await readWebhookJson(request);
+  if (read.response) return read.response;
+  const { payload, body } = read;
+  try { await archiveWebhook(env, PREFIX, body, 'quarantined'); }
+  catch { return plain('Storage unavailable', 503); }
   const message = testInboundMessage(payload, env);
   const status = message ? null : testStatusEvent(payload, env);
   const shape = message || status ? null : kirimiEventShape(payload, env);
@@ -281,7 +298,7 @@ export async function handleCrmKirimiWebhook(request, env, sbFetch, ctx = null, 
   }
   if (message) {
     let stored;
-    try { stored = await ingestTestMessage(env, sbFetch, message); }
+    try { stored = await ingestKirimiMessage(env, sbFetch, message); }
     catch { return plain('CRM database unavailable', 503); }
     // Pesan baru (bukan duplikat retry): buka lagi chat, tugaskan, beri tahu, simpan
     // media — sesudah respons, supaya Kirimi tidak menunggu dan tidak mengulang kirim.

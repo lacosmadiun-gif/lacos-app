@@ -176,8 +176,16 @@
   // Pilot Kirimi: chat dari nomor uji bisa dibalas walau kanal resmi belum terhubung.
   // Daftar nomornya dari Worker (health.test_channel), yang juga menolak nomor lain.
   const testNumber = (phone) => Boolean(phone) && Boolean(state.health?.test_channel?.numbers?.includes(phone));
-  const canReply = (phone) => channelReady() || testNumber(phone);
   const chatPhone = () => state.chat?.data?.conversation?.phone_norm;
+  // Jalur balas chat yang terbuka, dinilai Worker (thread GET `reply`): via kirimi_waba |
+  // kirimi_qr | null, open, until (jendela 24 jam), reason. Worker lama tanpa `reply` → aturan lama.
+  const chatReply = () => state.chat?.data?.reply || null;
+  const canReply = (phone, reply) => {
+    if(reply===undefined && phone && phone===chatPhone()) reply=chatReply();
+    return reply ? Boolean(reply.open) : (channelReady() || testNumber(phone));
+  };
+  // Cloud API (WABA) hanya menerima gambar JPEG/PNG; WebP hanya lewat pilot QR.
+  const sendableMime = () => chatReply()?.via==='kirimi_waba' ? /^(image\/(jpeg|png)|application\/pdf)$/ : /^(image\/(jpeg|png|webp)|application\/pdf)$/;
   const contactName = (phone) => state.contacts.find(x=>x.phone_norm===phone)?.name;
   function rawCloseDialog() { if($('dialog').open) $('dialog').close(); $('dialog-body').replaceChildren(); $('dialog-actions').replaceChildren(); }
   function closeDialog() { if(!dismiss('dialog')) rawCloseDialog(); }
@@ -271,9 +279,18 @@
     if(label==='Kemarin' || !/\d/.test(label)) return label;
     return new Intl.DateTimeFormat('id-ID',{day:'2-digit',month:'2-digit',year:'2-digit'}).format(new Date(value));
   }
-  function ticks(status) {
+  // Alasan gagal dari WhatsApp/Kirimi (provider_payload.error); kode Meta yang sering muncul diterjemahkan.
+  const FAIL_REASON={ '131047':'lewat 24 jam sejak pesan terakhir pelanggan', '131026':'nomor tidak bisa menerima pesan (tidak ada WhatsApp / aplikasi lama)',
+    '131051':'jenis pesan tidak didukung', '131053':'lampiran gagal diunggah ke WhatsApp', '131049':'ditahan WhatsApp untuk menjaga kualitas', '131056':'terlalu banyak pesan ke nomor ini' };
+  function failReason(m) {
+    if(!m || m.status!=='failed') return '';
+    if(m.error==='uncertain') return 'hasil kirim belum pasti, cek HP sebelum mengirim ulang';
+    return FAIL_REASON[m.error_code]||m.error||'';
+  }
+  function ticks(status,m=null) {
     const map={ queued:['clock','Dalam antrean'], sent:['check','Terkirim'], delivered:['checks','Sampai'], read:['checks','Dibaca'], failed:['alert','Gagal'] };
-    const [name,label]=map[status]||[]; if(!name) return null;
+    const [name,base]=map[status]||[]; if(!name) return null;
+    const why=failReason(m), label=why?`${base}: ${why}`:base;
     const node=ce('span',`wa-ticks ${status}`); node.title=label; node.setAttribute('aria-label',label); node.append(icon(name,15)); return node;
   }
   const lastActivity=(c)=>c.last_created_at||c.last_message_at||c.updated_at;
@@ -597,7 +614,7 @@
     const first=state.chat?.id!==id;
     const same=state.chat?.id===id;
     if(first) { clearMediaCache(); if(state.chat?.staged?.url) URL.revokeObjectURL(state.chat.staged.url); }
-    state.chat={ id, data, contact, msgs:new Map(), notes:new Map(), hasMore:Boolean(data.has_more), cursor:data.before||null, composerMode:same?state.chat.composerMode:(canReply(data.conversation.phone_norm)?'reply':'note'), draft:same?state.chat.draft:'', staged:same?state.chat.staged:null };
+    state.chat={ id, data, contact, msgs:new Map(), notes:new Map(), hasMore:Boolean(data.has_more), cursor:data.before||null, composerMode:same?state.chat.composerMode:(canReply(data.conversation.phone_norm,data.reply??null)?'reply':'note'), draft:same?state.chat.draft:'', staged:same?state.chat.staged:null };
     absorb(state.chat,data);
     state.selectedConversation=id;
     if(first && narrow() && !hasLayer('chat')) pushLayer('chat',closeChatLayer,{page:'inbox'});
@@ -700,10 +717,9 @@
     return { el, toggle, close };
   }
   // ── Lampiran yang akan dikirim (balas) ─────────────────────────────────
-  const SENDABLE=/^(image\/(jpeg|png|webp)|application\/pdf)$/;
   function stageFile(file) {
     if(!state.chat || !file) return;
-    if(!SENDABLE.test(file.type)) return notice('Yang bisa dikirim: gambar JPG/PNG/WebP atau PDF.',true);
+    if(!sendableMime().test(file.type)) return notice(chatReply()?.via==='kirimi_waba'?'Yang bisa dikirim: gambar JPG/PNG atau PDF.':'Yang bisa dikirim: gambar JPG/PNG/WebP atau PDF.',true);
     if(file.size<1 || file.size>10485760) return notice('Lampiran harus 1–10 MB.',true);
     if(state.chat.staged?.url) URL.revokeObjectURL(state.chat.staged.url);
     state.chat.staged={ file, url:file.type.startsWith('image/')?URL.createObjectURL(file):null, uploadedId:null };
@@ -731,7 +747,7 @@
       const bubble=ce('div',`wa-bubble${m.kind==='media'?' has-media':''}${sticker?' sticker':''}`); const body=ce('span','wa-text',m.body ?? (m.kind==='media'?'':'Pesan'));
       if(m.kind==='media') bubble.append(mediaView(m));
       body.append(ce('span',`wa-spacer${out?' out':''}`));
-      const meta=ce('span','wa-meta'); meta.append(ce('time','',clock(m.created_at))); if(out){ const t=ticks(m.status); if(t) meta.append(t); }
+      const meta=ce('span','wa-meta'); meta.append(ce('time','',clock(m.created_at))); if(out){ const t=ticks(m.status,m); if(t) meta.append(t); }
       bubble.append(body,meta); wrap.append(bubble); frag.append(wrap); prev=m;
     }
     return frag;
@@ -795,7 +811,7 @@
     const modes=ce('div','wa-modes'); modes.setAttribute('role','group'); modes.setAttribute('aria-label','Jenis pesan');
     for(const [value,label] of [['reply','Balas'],['note','Catatan internal']]) {
       const b=ce('button',`wa-mode${mode===value?' active':''}`,label); b.type='button'; b.setAttribute('aria-pressed',String(mode===value));
-      if(value==='reply' && !canReply(chatPhone())) { b.disabled=true; b.title='Kanal WhatsApp belum terhubung'; }
+      if(value==='reply' && !canReply(chatPhone())) { b.disabled=true; b.title=chatReply()?.reason||'Kanal WhatsApp belum terhubung'; }
       b.addEventListener('click',()=>{ state.chat.composerMode=value; const fresh=composerBar(id); bar.replaceWith(fresh); fresh.querySelector('textarea')?.focus(); });
       modes.append(b);
     }
@@ -817,7 +833,7 @@
     const staged=canAttach ? state.chat.staged : null;
     let picker=null, stagedEl=null;
     if(canAttach) {
-      picker=ce('input'); picker.type='file'; picker.accept='image/jpeg,image/png,image/webp,application/pdf'; picker.hidden=true;
+      picker=ce('input'); picker.type='file'; picker.accept=chatReply()?.via==='kirimi_waba'?'image/jpeg,image/png,application/pdf':'image/jpeg,image/png,image/webp,application/pdf'; picker.hidden=true;
       picker.addEventListener('change',()=>{ stageFile(picker.files?.[0]); picker.value=''; });
       input.addEventListener('paste',e=>{ const f=[...(e.clipboardData?.files||[])][0]; if(f){ e.preventDefault(); stageFile(f); } });
       if(staged) {
@@ -855,10 +871,22 @@
     input.addEventListener('blur',()=>setTimeout(()=>{ quick.close(); mention?.close(); },150));
     row.append(emojiBtn,...(canAttach?[iconButton('clip','Lampirkan gambar atau PDF',()=>picker.click(),'wa-attach'),picker]:[]),input,send);
     bar.append(quick.el,...(mention?[mention.el]:[]),emoji.el,modes,...(stagedEl?[stagedEl]:[]),row);
-    if(!channelReady()) bar.append(ce('p','wa-composer-note',testNumber(chatPhone())
-      ? 'Nomor uji: balasan dikirim lewat Kirimi QR (jalur tidak resmi, khusus pengembangan).'
-      : 'Kanal WhatsApp belum terhubung. Balas pelanggan lewat aplikasi WhatsApp; catat hasilnya di sini.'));
+    const note=composerNote(); if(note) bar.append(ce('p','wa-composer-note',note));
     return bar;
+  }
+  // Keterangan di bawah composer: jalur uji, jendela 24 jam (WABA), atau kanal mati.
+  function composerNote() {
+    const r=chatReply(), qr='Nomor uji: balasan dikirim lewat Kirimi QR (jalur tidak resmi, khusus pengembangan).';
+    if(r?.via==='kirimi_qr') return qr;
+    if(r?.via==='kirimi_waba') {
+      if(!r.open) return r.reason||'Chat ini belum bisa dibalas dari CRM.';
+      const until=Date.parse(r.until), left=until-Date.now();
+      // Diingatkan saat sisa < 3 jam; sebelumnya tidak perlu mengganggu.
+      if(Number.isFinite(left) && left<3*3600e3) return `Jendela balas 24 jam tutup ${dayKey(new Date(until))===dayKey(new Date())?'':'besok '}pukul ${clock(until)}. Sesudahnya balas dari WA Business di HP.`;
+      return '';
+    }
+    if(channelReady()) return '';
+    return testNumber(chatPhone()) ? qr : 'Kanal WhatsApp belum terhubung. Balas pelanggan lewat aplikasi WhatsApp; catat hasilnya di sini.';
   }
   // ── Balasan cepat: ketik "/pintasan" di composer, seperti WhatsApp Business ──
   function quickReplyPicker(input,onInsert) {
@@ -944,7 +972,8 @@
     if(state.chat!==chat) return;
     // Dibandingkan per id pesan, bukan jumlah: halaman terbaru selalu ≤ 200 item,
     // jadi jumlahnya bisa tetap sama padahal ada pesan baru.
-    const convChanged=JSON.stringify(data.conversation)!==JSON.stringify(chat.data.conversation);
+    // reply ikut dibandingkan: pesan masuk baru membuka lagi jendela 24 jam (composer berubah).
+    const convChanged=JSON.stringify(data.conversation)!==JSON.stringify(chat.data.conversation) || JSON.stringify(data.reply??null)!==JSON.stringify(chat.data.reply??null);
     const {changed,inbound}=absorb(chat,data);
     chat.data=data;
     if(convChanged) { renderChat(); renderInfo(); }
@@ -1963,8 +1992,8 @@
       if(c.status==='pending_approval' && !mine && allowed('crm:campaign_approve')) actions.append(button('Setujui',()=>action(async()=>{await post(`/crm/campaigns/${c.id}/approve`);await loadCampaigns();notice('Disetujui; pengiriman tetap menunggu provider');}),'primary'));
       if(c.status==='pending_approval' && mine) actions.append(ce('span','badge neutral','Menunggu admin lain'));
       if(c.status==='approved' && manage) {
-        if(channelReady()) actions.append(button(c.scheduled_at?'Jadwalkan':'Kirim sekarang',()=>action(async()=>{await post(`/crm/campaigns/${c.id}/send`);await loadCampaigns();}),'primary'));
-        else actions.append(ce('span','badge disconnected','Menunggu kanal WhatsApp'));
+        if(channelReady() && state.health?.campaigns) actions.append(button(c.scheduled_at?'Jadwalkan':'Kirim sekarang',()=>action(async()=>{await post(`/crm/campaigns/${c.id}/send`);await loadCampaigns();}),'primary'));
+        else actions.append(ce('span','badge disconnected',channelReady()?'Kirim campaign belum tersedia':'Menunggu kanal WhatsApp'));
       }
       if(['draft','pending_approval','approved'].includes(c.status) && manage) actions.append(button('Batalkan',()=>action(async()=>{await post(`/crm/campaigns/${c.id}/cancel`);await loadCampaigns();}),'danger'));
       row.append(main,actions); return row;
@@ -2393,10 +2422,12 @@
       state.user=session.user; renderAccount(session.user); $('login').hidden=true;$('app').hidden=false;
       const health=await api('/crm/health'); state.health=health;
       // Versi pendek untuk ponsel supaya judul halaman tidak terjepit; teks lengkap tetap di tooltip.
-      { const off=health.channel==='disconnected', test=off&&Boolean(health.test_channel), b=$('channel-badge');
-        const full=test?'WhatsApp uji (Kirimi)':off?'WhatsApp belum terhubung':'WhatsApp terhubung';
+      { const off=health.channel==='disconnected', test=off&&Boolean(health.test_channel), waba=health.provider==='kirimi_waba', b=$('channel-badge');
+        const full=test?'WhatsApp uji (Kirimi)':off?'WhatsApp belum terhubung':waba?'WhatsApp kantor terhubung':'WhatsApp terhubung';
+        b.className=`badge ${off?'disconnected':'ok'}`;
         b.replaceChildren(ce('span','cb-long',full),ce('span','cb-short',test?'WA uji':off?'WA nonaktif':'WA aktif'));
-        b.title=test?'Hanya chat nomor uji yang bisa dibalas, lewat Kirimi QR (tidak resmi)':full; }
+        b.title=test?'Hanya chat nomor uji yang bisa dibalas, lewat Kirimi QR (tidak resmi)'
+          :waba?'Nomor kantor lewat WhatsApp resmi (Kirimi WABA). Dari CRM, balasan bebas hanya dalam 24 jam sejak pesan terakhir pelanggan.':full; }
       $('pilot-send').hidden=!health.pilot?.ready;
       setupTriage();
       $('ai-paste-btn').hidden=!aiOn();

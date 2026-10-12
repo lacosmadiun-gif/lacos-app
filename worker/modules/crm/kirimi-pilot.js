@@ -38,7 +38,7 @@ export class KirimiSendError extends Error {
     this.reason = reason;
   }
 }
-const kirimiReason = (response, result) => {
+export const kirimiReason = (response, result) => {
   const text = typeof result?.message === 'string' ? result.message.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0,160) : '';
   return [text, response ? `HTTP ${response.status}` : ''].filter(Boolean).join(' · ');
 };
