@@ -10,7 +10,8 @@
 //
 // Memeriksa: Inbox (gaya WhatsApp), Pipeline (drag & drop, penawaran ERP),
 // follow-up, kontak + nilai pelanggan, daftar kerja nomor WA, impor kontak,
-// laporan, notifikasi, sidebar/laci, tanpa scroll samping di 375–1440 px,
+// laporan, notifikasi, sidebar/laci, ciutkan menu & daftar chat (desktop),
+// tanpa scroll samping di 375–1440 px,
 // dua tema. Keluar dengan kode 1 kalau ada FAIL atau error console yang
 // tidak ada di ALLOWED_ERRORS.
 //
@@ -1541,6 +1542,53 @@ const clipboardStub=()=>{ window.__copied=null; Object.defineProperty(navigator,
   await page.click('#dialog-actions button:has-text("Simpan")'); await page.waitForTimeout(700);
   const saved=bodies.find(b=>b.path==='/crm/settings'&&b.method==='PATCH');
   check('[ai settings] switch + daily limit saved', saved && saved.body.ai_enabled===true && saved.body.ai_daily_limit===40);
+  await ctx.close();
+}
+{
+  // Desktop: menu & daftar chat bisa diciutkan sendiri-sendiri, diingat sesudah muat ulang.
+  const {page,ctx}=await open(1280,'light');
+  const width=sel=>page.locator(sel).evaluate(el=>Math.round(el.getBoundingClientRect().width));
+  const chatBefore=await width('#conversation-detail');
+  await page.click('#nav-collapse'); await page.waitForTimeout(350);
+  check(`[ciut] menu jadi deretan ikon 64px, daftar chat tetap tampil (${await width('#sidebar')})`, await width('#sidebar')===64 && await page.locator('#wa-list').isVisible());
+  check('[ciut] label menu tetap jadi nama tombol; tombol berubah "Lebarkan menu"', (await page.getByRole('button',{name:'Pipeline',exact:true}).count())===1 && await page.locator('#nav-collapse').getAttribute('aria-expanded')==='false' && (await page.locator('#nav-collapse .nav-label').textContent())==='Lebarkan menu');
+  await page.hover('.nav-item[data-page="pipeline"]');
+  check('[ciut] tooltip nama menu saat disorot', await page.locator('.nav-item[data-page="pipeline"]').getAttribute('title')==='Pipeline');
+  await page.click('.nav-item[data-page="pipeline"]'); await page.waitForTimeout(350);
+  check('[ciut] menu ikon tetap bisa pindah halaman', await page.locator('#page-pipeline').isVisible());
+  await page.click('.nav-item[data-page="inbox"]'); await page.waitForTimeout(350);
+  const unreadRows=await page.$$eval('#conversation-list .wa-row .wa-unread',els=>els.reduce((n,e)=>n+(Number(e.textContent)||0),0));
+  await page.click('#wa-list-collapse'); await page.waitForTimeout(250);
+  const chatAfter=await width('#conversation-detail');
+  check(`[ciut] daftar chat jadi rel 52px, percakapan melebar (${chatBefore} → ${chatAfter})`, !(await page.locator('#wa-list').isVisible()) && await width('#wa-rail')===52 && chatAfter>chatBefore+400);
+  check('[ciut] fokus pindah ke tombol buka di rel', await page.evaluate(()=>document.activeElement?.id)==='wa-list-expand');
+  const railTxt=await page.locator('#wa-rail-unread').textContent(), railLabel=await page.locator('#wa-list-expand').getAttribute('aria-label');
+  check(`[ciut] rel menunjukkan jumlah belum dibaca (${railTxt})`, unreadRows>0 && railTxt===String(unreadRows) && railLabel.includes(`${unreadRows} pesan belum dibaca`));
+  await page.keyboard.press('/'); await page.waitForTimeout(200);
+  check('[ciut] "/" membuka daftar lagi dan fokus ke cari', await page.locator('#wa-list').isVisible() && await page.evaluate(()=>document.activeElement?.id)==='conversation-search');
+  await page.click('#wa-list-collapse'); await page.waitForTimeout(200);
+  await page.evaluate(()=>document.activeElement.blur()); await page.keyboard.press('j'); await page.waitForTimeout(500);
+  check('[ciut] J tetap membuka chat walau daftar diciutkan', await page.locator('.wa-chat-head').isVisible());
+  await page.click('.wa-chat-who'); await page.waitForTimeout(300);
+  check('[ciut] info kontak di samping: rel 52px + percakapan + info 340px', await width('#wa-rail')===52 && await width('#conversation-info')===340);
+  await shot(page,'ciut-menu-daftar-1280.png');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+  await page.reload(); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(300);
+  check('[ciut] dua pilihan diingat sesudah muat ulang', await page.evaluate(()=>document.body.classList.contains('nav-mini') && document.getElementById('wa').classList.contains('list-collapsed')));
+  await page.click('#nav-collapse'); await page.click('#wa-list-expand'); await page.waitForTimeout(350);
+  check('[ciut] dilebarkan lagi: menu 200px, daftar tampil, tooltip menu dilepas', await width('#sidebar')===200 && await page.locator('#wa-list').isVisible() && await page.locator('.nav-item[data-page="pipeline"]').getAttribute('title')===null);
+  await ctx.close();
+}
+{
+  // HP: pilihan ciut dari desktop tidak berlaku — menu tetap laci, daftar chat tetap tampil.
+  const {ctx,page}=await newContext({width:375,label:'ciut-375',init:()=>{ try{ localStorage.setItem('crm.navMini','1'); localStorage.setItem('crm.chatListMini','1'); }catch{} }});
+  await mockApi(page,{permissions:['crm:view','crm:inbox_manage'],log:[]});
+  await page.goto(BASE); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(300);
+  check('[ciut 375] daftar chat tampil, rel & tombol ciut tersembunyi', await page.locator('#wa-list').isVisible() && !(await page.locator('#wa-rail').isVisible()) && !(await page.locator('#wa-list-collapse').isVisible()));
+  await page.click('#nav-toggle'); await page.waitForTimeout(300);
+  check('[ciut 375] laci menu berlabel penuh, tanpa tombol ciutkan', await page.locator('.nav-item[data-page="pipeline"] .nav-label').isVisible() && !(await page.locator('#nav-collapse').isVisible()));
+  const sw=await page.evaluate(()=>document.documentElement.scrollWidth);
+  check(`[ciut 375] tanpa scroll samping (${sw})`, sw<=375);
   await ctx.close();
 }
 await browser.close();
