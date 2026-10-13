@@ -159,7 +159,7 @@ function setPhone(customerId,phone) {
   const oldKey=c.contact_key; c.phone_norm=phone; c.contact_key=phone; c.customers[0].telepon=phone; if(valueOf[oldKey]) valueOf[phone]=valueOf[oldKey];
   return c;
 }
-export async function mockApi(page,{permissions,log,quick=quickReplies,features={inbox_reads:true,quick_replies:true,opportunity_details:true,quotes:true},bodies=[],role='cs',triage=null,search=null,ai=null,testChannel=null,pilot=null,send=null,health=null,reply=null,money=true,avatars={}}) {
+export async function mockApi(page,{permissions,log,quick=quickReplies,features={inbox_reads:true,quick_replies:true,opportunity_details:true,quotes:true},bodies=[],role='cs',triage=null,search=null,ai=null,testChannel=null,pilot=null,send=null,health=null,reply=null,money=true,avatars={},channel=null}) {
   await page.route(`${API}/**`, async route=>{
     const req=route.request(), u=new URL(req.url()), p=u.pathname, m=req.method();
     log.push(`${m} ${p}`);
@@ -179,6 +179,9 @@ export async function mockApi(page,{permissions,log,quick=quickReplies,features=
       return route.fulfill({status:200,body:a.body,headers:{'Content-Type':a.type,'Content-Disposition':`attachment; filename="${a.name}"; filename*=UTF-8''${encodeURIComponent(a.name)}`,
         'Access-Control-Allow-Origin':ORIGIN,'Access-Control-Allow-Credentials':'true','Access-Control-Expose-Headers':'Content-Disposition'}}); }
     if(/^\/crm\/conversations\/[0-9a-f-]+\/attachments$/.test(p) && m==='POST') { log.push(`UPLOAD ${p}`); return json({id:id(1801),filename:'mockup.png',mime_type:'image/png',byte_size:1200},201); }
+    // Status kanal Dualhook (admin) + proses event tersimpan: replay() → hasil tiap panggilan.
+    if(channel && p==='/crm/channel/status') return json(channel.status);
+    if(channel && p==='/crm/channel/replay' && m==='POST') { log.push('REPLAY'); return json(channel.replay()); }
     // Foto profil WhatsApp (Whapi): peta nomor → versi; berkasnya hanya ada untuk AVATAR_FILES.
     if(p==='/crm/avatars') return json({avatars});
     const avatarM=p.match(/^\/crm\/avatars\/(\d+)$/);
@@ -1876,6 +1879,27 @@ for (const width of [1280,1440,1920]) {
   const accept=await page.evaluate(()=>{ const i=document.querySelector('input[type=file]'); return i?.accept||null; });
   check(`[dualhook] lampiran mengikuti aturan Cloud API (JPG/PNG/PDF) — ${accept}`, accept===null || accept==='image/jpeg,image/png,application/pdf');
   await shot(page,'dualhook-echo-hp-1280.png');
+  await ctx.close();
+}
+// ── Admin: status nomor kantor (Dualhook) + proses riwayat tersimpan di Pengaturan Inbox ──
+{
+  const fx=triageFixture(), log=[];
+  const replies=[{done:5,failed:0,invalid:0,more:true},{done:2,failed:0,invalid:1,more:false}];
+  const {ctx,page}=await newContext({width:1280,label:'dualhook-admin'});
+  await mockApi(page,{permissions:['all'],log,features:TRIAGE_FEATURES,triage:fx,role:'admin',
+    health:{channel:'connected',provider:'dualhook',can_send:true,campaigns:false,reply:{max_text:4096,max_caption:1024,window_hours:24}},
+    channel:{ status:{ inbound_ready:true, send_ready:false, missing:['CRM_DUALHOOK_API_KEY'],
+      storage:{ 'pending/history':{count:6,newest:ago(1)}, 'pending/large':{count:1,newest:ago(1)}, 'pending/account_update':{count:2,newest:ago(1)} },
+      seen:{ at:ago(0.1), field:'messages', waba_id:'2600000000000001', phone_number_id:'2600000000000002' }, ids_match:true },
+      replay:()=>replies.shift()||{done:0,failed:0,invalid:0,more:false} }});
+  await page.goto(BASE); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(500);
+  await page.click('#inbox-settings-btn'); await page.waitForTimeout(500);
+  const body=page.locator('#dialog-body');
+  check('[dualhook admin] Pengaturan Inbox shows the office channel section with missing secrets', (await body.textContent()).includes('WhatsApp kantor (Dualhook)') && (await body.locator('.warning').first().textContent()).includes('CRM_DUALHOOK_API_KEY'));
+  check('[dualhook admin] only importable stores are listed', (await body.locator('.channel-store').textContent())==='Riwayat chat: 6 · Riwayat (potongan besar): 1');
+  await shot(page,'dualhook-admin-settings-1280-dark.png');
+  await body.getByRole('button',{name:'Proses yang tersimpan'}).click(); await page.waitForTimeout(700);
+  check('[dualhook admin] "Proses yang tersimpan" repeats until done and reports the total', log.filter(l=>l==='REPLAY').length===2 && (await body.locator('.channel-store').textContent())==='Selesai: 7 diproses, 1 dilewati.');
   await ctx.close();
 }
 await browser.close();

@@ -133,14 +133,16 @@ export async function saveKirimiMedia(env, sbFetch, conversationId, media, fetch
   try {
     // headers: kunci Runtime API Dualhook (media Meta); URL Kirimi tidak butuh.
     const res = await fetchImpl(media.url, { signal:controller.signal, ...(media.headers ? { headers:media.headers } : {}) });
-    if (!res.ok || Number(res.headers.get('Content-Length')) > MAX_MEDIA_BYTES) return null;
+    const fail = (reason) => { media.onFail?.(reason); return null; };
+    if (!res.ok) return fail(`http_${res.status}`);
+    if (Number(res.headers.get('Content-Length')) > MAX_MEDIA_BYTES) return fail('too_large');
     const bytes = await readCapped(res.body, MAX_MEDIA_BYTES);
-    if (!bytes?.byteLength) return null;
+    if (!bytes?.byteLength) return fail(bytes ? 'empty' : 'too_large');
     const header = String(res.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
     // Dokumen lain (Word, Excel, CorelDraw, ZIP…) disimpan sebagai unduhan biasa: jenis
     // aslinya tidak dipercaya, supaya berkasnya tidak pernah dibuka browser sebagai halaman.
     const mime = MEDIA_MIME.test(header) ? header : sniffMime(bytes) || (media.type === 'document' && media.anyDocument ? 'application/octet-stream' : null);
-    if (!mime) return null;
+    if (!mime) return fail(`type_${header || 'unknown'}`.slice(0,60));
     const ext = EXT[mime], filename = media.fileName.includes('.') || !ext ? media.fileName : `${media.fileName}.${ext}`;
     key = `crm/${conversationId}/${crypto.randomUUID()}`;
     await env.CRM_PRIVATE_BUCKET.put(key, bytes, { httpMetadata:{ contentType:mime } });
@@ -149,6 +151,7 @@ export async function saveKirimiMedia(env, sbFetch, conversationId, media, fetch
     return row || null;
   } catch (e) {
     if (key) await env.CRM_PRIVATE_BUCKET.delete(key).catch(() => {});
+    media.onFail?.(e?.name === 'AbortError' ? 'timeout' : `error_${String(e?.message || e).slice(0,50)}`);
     console.warn('[kirimi] media tidak tersimpan', String(e?.message || e).slice(0,160));
     return null;
   } finally {

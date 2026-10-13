@@ -10,7 +10,7 @@ import { crmPolicy, policyPatch, slaFor, calendarRange, workMinutesBetween, tria
 import { canInbox, waitingSince } from './inbound.js';
 import { avatarKey, runCrmAvatars, AVATAR_MIME } from './avatars.js';
 import { dualhookReady, dualhookInboundReady, sendDualhookReply, dualhookProviderId } from './dualhook.js';
-import { drainQuarantine, channelStatus } from './dualhook-webhook.js';
+import { replayStored, channelStatus } from './dualhook-webhook.js';
 import { sendPushToMany } from '../web-push.js';
 import { AI_TASKS, AI_PROMPT_VERSION, AI_MAX_CHARS, AI_MIN_PASTE, AI_USER_HOURLY, chatTranscript, userMessage, catalogReference,
   quickReplyReference, inputHash, shapeResult, wibDayStart, wibMonthStart } from './ai-tasks.js';
@@ -582,11 +582,11 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         return ok(await channelStatus(env),origin);
       }
       if (path === '/crm/channel/replay' && method === 'POST') {
-        // Admin: proses event Meta yang masih di karantina (mis. diterima sebelum saklar
-        // Dualhook dinyalakan). Webhook berikutnya juga menguras beberapa sekaligus.
+        // Admin: proses event Meta yang tersimpan — karantina, riwayat 6 bulan (termasuk potongan
+        // besar yang dilewati penguras webhook), dan event yang dulu id-nya tidak cocok.
         if (user.role !== 'admin' || !can(user,'crm:campaign_approve')) return err('Hanya admin CRM',403,origin);
         if (!dualhookInboundReady(env) || !env.CRM_PRIVATE_BUCKET) return err('Kanal Dualhook belum siap',503,origin);
-        return ok(await drainQuarantine(env, sbFetch, { limit:10 }),origin);
+        return ok(await replayStored(env, sbFetch),origin);
       }
       if (path === '/crm/session' && method === 'GET') return ok({ user: { id: user.userId, name: user.nama || user.email, role: user.role, permissions: user.permissions || [] } }, origin);
       if (path === '/crm/pilot/send' && method === 'POST') {

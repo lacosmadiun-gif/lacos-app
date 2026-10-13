@@ -228,7 +228,7 @@ Dualhook hanya lapisan konfigurasi. Lewat *Webhook Override*, Meta mengirim even
   - GET handshake memakai `CRM_WEBHOOK_VERIFY_TOKEN`.
   - POST disimpan utuh ke R2 `crm-webhooks/quarantine/` **sebelum** dijawab 200, lalu diproses sesudah respons (`dualhook.js`).
   - Berhasil → salinan karantina dihapus, karena isinya sudah di `crm_messages`.
-  - Field yang belum diimpor (`history`, `smb_app_state_sync`, event akun/template) → `crm-webhooks/meta/pending/<field>/`.
+  - Field yang belum diproses (event akun/template) → `crm-webhooks/meta/pending/<field>/`.
   - Envelope dengan id WABA/nomor yang tidak cocok dengan secret → **disimpan** di `pending/invalid/` (200), bukan ditolak. Dulu 403, dan Meta membuang event yang ditolak terlalu lama.
   - **Status untuk admin:** buka `https://api.lacosindonesia.com/crm/channel/status` saat login. Isinya:
     - `missing`: nama secret yang belum lengkap;
@@ -236,7 +236,8 @@ Dualhook hanya lapisan konfigurasi. Lewat *Webhook Override*, Meta mengirim even
     - `seen`: id WABA/nomor dari event terbaru;
     - `ids_match`.
   - Saat menguras karantina, berkas > 512 KB (potongan riwayat) dipindah ke `pending/large/` tanpa di-parse, supaya batas CPU paket gratis tidak menyumbat antrean.
-  - Gagal (DB) → tetap di karantina. Tiap webhook berikutnya menguras 3, dan admin bisa `POST /crm/channel/replay` (10 per panggilan).
+  - Gagal (DB) → tetap di karantina. Tiap webhook berikutnya menguras 3 berkas dari karantina dan dari `pending/history`/`pending/smb_app_state_sync` (yang tersimpan sebelum impornya ada).
+  - **Admin: Pengaturan Inbox → "Proses yang tersimpan"** (`POST /crm/channel/replay`, 5 berkas — atau satu potongan > 512 KB, demi batas CPU — per panggilan; tombol mengulang sampai habis) — ditambah `pending/large/` (≤ 8 MB) dan `pending/invalid/` (dicek ulang; id yang masih salah tetap di tempat). Tombol hanya muncul kalau ada yang menunggu.
 - **`messages`**:
   - Pesan pelanggan → Inbox (`provider_message_id` `wa:<wamid>`, `provider_payload.provider='dualhook'`), `created_at` = waktu WhatsApp.
   - Teks dan media diunduh lewat `/v25.0/<media_id>/content`, karena URL CDN Meta tidak pernah dibuka langsung.
@@ -250,6 +251,15 @@ Dualhook hanya lapisan konfigurasi. Lewat *Webhook Override*, Meta mengirim even
   - Karena itu chat otomatis keluar dari "Perlu dibalas"; tidak perlu lagi menekan "Sudah dibalas di HP".
   - Edit dan hapus dari HP memperbarui pesan aslinya.
   - `message_echoes` (echo pesan API = pesan CRM sendiri) diabaikan.
+- **`history`** (riwayat ≤ 180 hari, dikirim Meta sekali sesudah nomor disambungkan, berpotong-potong) → RPC `crm_import_wa_history`, 500 baris per panggilan, idempoten:
+  - Arah dari pengirim (`from` = nomor kantor → keluar, `provider='wa_app'`, status dari `history_context.status`); pesan pelanggan → masuk, `provider='wa_history'` — **tidak** dihitung untuk jendela 24 jam.
+  - Tanpa `onInbound`: tidak membuka ulang chat, tidak menugaskan, tidak memberi tahu, tidak memicu SLA.
+  - Chat yang dibuat impor: `handled_at` = pesan terakhir (tidak "Perlu dibalas"), `closed` kalau pesan terakhirnya > 3 hari lalu, dan penanda "sudah dibaca" untuk semua pengguna CRM (`all`/`crm:view`) — tidak banjir belum dibaca. Chat yang sudah ada hanya mendapat pesannya.
+  - Wamid yang sudah ada (termasuk `kirimi-waba:<wamid>` dari masa Kirimi) dilewati.
+  - Media riwayat (`media_placeholder`) hanya penanda — Meta tidak mengirim filenya.
+  - Pemilik menolak berbagi riwayat (error 2593109) → `crm_audit` `wa_history_declined`.
+- **`smb_app_state_sync`** (kontak di HP kantor) → nama mengisi `wa_name` chat yang **belum** bernama; kontak yang dihapus diabaikan.
+- **Media gagal diunduh** → `provider_payload.media_error` (`no_api_key`, `http_401`, `too_large`, `type_…`, `timeout`, …) supaya penyebabnya bisa dicek di DB.
 - **Kirim**:
   - `POST /v25.0/<CRM_PHONE_NUMBER_ID>/messages`: teks, gambar, atau dokumen sebagai `link` bertanda tangan (sama dengan jalur WABA lama).
   - 4xx = pasti ditolak, dengan alasan dan kode Meta. 5xx, timeout, atau jawaban tanpa wamid = belum pasti.
@@ -270,10 +280,9 @@ Tanpa kunci `dh_live_`, pesan tetap masuk Inbox, tapi media hanya tampil sebagai
 
 Tes: `worker/tests/crm-dualhook.test.mjs`; UI: skenario `[dualhook]` di `check-crm.mjs`.
 
-**Belum:**
-- impor `history`: riwayat 6 bulan, menunggu di `meta/pending/history/`;
-- kontak HP (`smb_app_state_sync`);
-- notifikasi admin untuk event akun dan template.
+Sesudah impor riwayat, "Mulai hitung SLA dari sekarang" di Pengaturan Inbox membuat laporan waktu tangani hanya menghitung percakapan baru.
+
+**Belum:** notifikasi admin untuk event akun dan template.
 
 ## Nomor kantor: WABA Coexistence lewat Kirimi (12–13 Okt 2026, digantikan Dualhook)
 

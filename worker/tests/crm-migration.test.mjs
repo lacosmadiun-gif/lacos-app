@@ -347,3 +347,58 @@ test('AI runs: append-only for the Worker, constrained values, idempotent re-run
     await db.close();
   }
 });
+
+test('WhatsApp history import: new chats arrive handled and read, Kirimi duplicates skipped, re-run is a no-op',async()=>{
+  const db = new PGlite();
+  try {
+    await db.exec(`
+      CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role; CREATE SCHEMA auth;
+      CREATE TABLE auth.users(id uuid PRIMARY KEY);
+      CREATE TABLE public.customers(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), nama text NOT NULL, telepon text, email text, created_at timestamptz DEFAULT now());
+      CREATE TABLE public.leads(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), nama text NOT NULL, whatsapp text NOT NULL, brief text, status text DEFAULT 'new', created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now());
+      CREATE TABLE public.orders(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), nomor_order text UNIQUE NOT NULL, customer_id uuid, customer_nama text, status text, order_type text, catatan text);
+      CREATE TABLE public.app_users(id uuid PRIMARY KEY, role text, active boolean);
+      CREATE TABLE public.roles(nama text, kind text, permissions jsonb);
+      CREATE TABLE public.settings(id integer PRIMARY KEY DEFAULT 1, payroll_workdays_per_week integer NOT NULL DEFAULT 6);
+      INSERT INTO public.settings(id) VALUES (1);
+    `);
+    for (const file of ['20261007021037_crm_core.sql','20261008103950_crm_conversation_reads.sql','20261008174245_crm_inbox_triase.sql',
+      '20261012100336_crm_wa_name.sql','20261013081330_crm_import_wa_history.sql'])
+      await db.exec(await readFile(new URL(`../../supabase/migrations/${file}`, import.meta.url), 'utf8'));
+    const A='11111111-1111-4111-8111-111111111111', GHOST='99999999-9999-4999-8999-999999999999';
+    await db.exec(`INSERT INTO public.app_users(id,role,active) VALUES ('${A}','cs',true)`);
+    const W=(n)=>`wamid.HBgMNjI4NTU1NTU1NTU1NRUCABIYFjNFQjB${String(n).padStart(4,'0')}QUJDREVGMTIzNDU2Nzg5MAA=`;
+    const P1='6281200000001', P2='6281200000002', P3='6281200000003';
+    // Chat yang sudah ada (masuk lewat Kirimi kemarin), sudah bernama dan sudah dibaca A.
+    const x=(await db.query(`INSERT INTO public.crm_conversations(phone_norm,wa_name,last_message_at) VALUES ($1,'Nama WA',now()-interval '1 hour') RETURNING id`,[P1])).rows[0].id;
+    await db.query(`INSERT INTO public.crm_messages(conversation_id,provider_message_id,direction,kind,body,status,created_at) VALUES ($1,$2,'inbound','text','halo','received',now()-interval '1 hour')`,[x,`kirimi-waba:${W(1)}`]);
+    const ago=(h)=>new Date(Date.now()-h*3600e3).toISOString();
+    const row=(phone,n,direction,h,extra={})=>({ phone, wamid:W(n), direction, kind:'text', body:`m${n}`, status:direction==='inbound'?'received':'read', created_at:ago(h), payload:{ provider:direction==='inbound'?'wa_history':'wa_app', history:true }, ...extra });
+    const rows=[row(P1,1,'inbound',1), row(P1,2,'outbound',30),
+      row(P2,3,'inbound',240), row(P2,4,'outbound',239),
+      row(P3,5,'inbound',2),
+      row('0812000',6,'inbound',2), row(P3,7,'sideways',2)];
+    const run=async(args)=>(await db.query('SELECT public.crm_import_wa_history($1::jsonb,$2::uuid[],$3::jsonb) AS r',args)).rows[0].r;
+    const first=await run([JSON.stringify(rows),[A,GHOST],JSON.stringify({[P1]:'Kontak HP',[P2]:'Toko Lama'})]);
+    assert.deepEqual(first,{ rows:5, conversations_new:2, messages_inserted:4, names_set:1 });
+    const conv=async(phone)=>(await db.query('SELECT status,wa_name,handled_at,last_message_at FROM public.crm_conversations WHERE phone_norm=$1',[phone])).rows[0];
+    const p2=await conv(P2), p3=await conv(P3), p1=await conv(P1);
+    assert.equal(p2.status,'closed','> 3 days quiet → Selesai');
+    assert.equal(p3.status,'open');
+    assert.equal(new Date(p2.handled_at).getTime(),new Date(p2.last_message_at).getTime(),'handled at its last message → never "Perlu dibalas"');
+    assert.ok(Math.abs(new Date(p2.last_message_at).getTime()-(Date.now()-239*3600e3))<5000,'last_message_at = newest imported message');
+    assert.equal(p2.wa_name,'Toko Lama');
+    assert.equal(p1.wa_name,'Nama WA','existing name kept');
+    const reads=(await db.query('SELECT user_id FROM public.crm_conversation_reads ORDER BY user_id')).rows.map(r=>r.user_id);
+    assert.deepEqual(reads,[A,A],'read markers only for real users, only on chats the import created');
+    const list=(await db.query('SELECT public.crm_inbox_list_v2($1,100) AS j',[A])).rows[0].j;
+    const imported=list.find(r=>r.phone_norm===P3);
+    assert.deepEqual([imported.waiting_since,imported.unread],[null,0],'not "Perlu dibalas", nothing unread');
+    assert.equal((await db.query(`SELECT count(*)::integer AS n FROM public.crm_messages WHERE provider_message_id LIKE '%${W(1)}'`)).rows[0].n,1,'Kirimi copy not duplicated');
+    assert.deepEqual(await run([JSON.stringify(rows),[A],'{}']),{ rows:5, conversations_new:0, messages_inserted:0, names_set:0 });
+    const access=await db.query("SELECT has_function_privilege('anon','public.crm_import_wa_history(jsonb,uuid[],jsonb)','EXECUTE') AS a, has_function_privilege('authenticated','public.crm_import_wa_history(jsonb,uuid[],jsonb)','EXECUTE') AS b");
+    assert.deepEqual(access.rows[0],{a:false,b:false});
+  } finally {
+    await db.close();
+  }
+});

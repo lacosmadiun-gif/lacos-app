@@ -1169,6 +1169,29 @@
     $('ai-paste-btn').hidden=!aiOn();
     if(state.chat) renderChat();
   }
+  const CHANNEL_STORE={ quarantine:'Belum diproses', 'pending/history':'Riwayat chat', 'pending/large':'Riwayat (potongan besar)',
+    'pending/smb_app_state_sync':'Kontak HP kantor', 'pending/invalid':'ID WABA/nomor tidak cocok' };
+  function channelSection(st) {
+    const out=[ce('h4','','WhatsApp kantor (Dualhook)')];
+    if(st.missing?.length) out.push(ce('p','warning',`Secret Worker belum lengkap: ${st.missing.join(', ')}.`));
+    if(st.ids_match===false && st.seen) out.push(ce('p','warning',`Meta mengirim WABA ${st.seen.waba_id} / nomor ${st.seen.phone_number_id||'-'}, tidak sama dengan secret CRM_WABA_ID / CRM_PHONE_NUMBER_ID.`));
+    const waiting=Object.entries(st.storage||{}).filter(([k,v])=>CHANNEL_STORE[k] && v.count>0);
+    const line=ce('p','muted channel-store',waiting.length?waiting.map(([k,v])=>`${CHANNEL_STORE[k]}: ${v.count}`).join(' · '):'Tidak ada event yang menunggu.');
+    out.push(line);
+    if(waiting.length) out.push(button('Proses yang tersimpan',()=>action(async()=>{
+      const total={done:0,failed:0,invalid:0};
+      for(let i=0;i<40;i++) {
+        const r=await post('/crm/channel/replay');
+        for(const k of Object.keys(total)) total[k]+=Number(r?.[k])||0;
+        line.textContent=`Diproses ${total.done}…`;
+        if(!r?.more || (!r.done && !r.failed)) break;
+      }
+      line.textContent=`Selesai: ${total.done} diproses${total.failed?`, ${total.failed} gagal (dicoba lagi nanti)`:''}${total.invalid?`, ${total.invalid} dilewati`:''}.`;
+      state.conversations=await api('/crm/conversations'); renderInbox();
+    })));
+    out.push(ce('p','muted','Riwayat chat ≤ 6 bulan dikirim Meta sekali saat nomor disambungkan; diimpor tanpa notifikasi, tanpa "belum dibaca", chat > 3 hari langsung Selesai.'));
+    return out;
+  }
   async function inboxSettingsDialog() {
     const data=await api('/crm/settings'); if(!data.available) throw new Error('Pengaturan Inbox belum tersedia: migrasi database belum diterapkan');
     const p=data.policy, box=ce('div','inbox-settings');
@@ -1197,6 +1220,12 @@
         ...(data.ai_key?[]:[ce('p','warning','Kunci API belum dipasang di Worker (secret CRM_ANTHROPIC_API_KEY). Asisten tetap mati sampai kunci dipasang.')]),
         ...(u?[ce('p','muted ai-usage',`Hari ini ${u.today_calls} panggilan · ±${usd(u.today_cost_usd)}. Bulan ini ${u.month_calls} panggilan · ±${usd(u.month_cost_usd)}.`)]:[]),
         ce('p','muted','Isi chat yang diproses dikirim ke Anthropic. Batas per orang: 30 panggilan per jam. Hasil yang sama tidak ditagih dua kali.'));
+    }
+    // Nomor kantor lewat Dualhook: status kanal + proses event yang tersimpan (riwayat 6 bulan,
+    // potongan besar, event yang dulu id-nya tidak cocok). Admin saja; Worker menolak selain itu.
+    if(state.health?.provider==='dualhook' && state.user?.role==='admin') {
+      const st=await api('/crm/channel/status').catch(()=>null);
+      if(st) box.append(...channelSection(st));
     }
     dialog('Pengaturan Inbox',box,[button('Batal',closeDialog),button('Simpan',()=>action(async()=>{
       await patch('/crm/settings',{ sla_minutes:Number(sla.input.value), warn_minutes:Number(warn.input.value), work_start:start.input.value, work_end:end.input.value,

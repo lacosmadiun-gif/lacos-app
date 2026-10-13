@@ -11,6 +11,7 @@
 import { KirimiSendError } from './kirimi-pilot.js';
 import { attachInboundMedia, rememberWaName, ACK_STATUS, ALLOWED_FROM } from './kirimi-webhook.js';
 import { onInbound } from './inbound.js';
+import { normalizeWhatsapp } from '../whatsapp-phone.js';
 
 export const DUALHOOK_API = 'https://api.dualhook.com/v25.0';
 const PHONE = /^62\d{8,13}$/;
@@ -21,7 +22,7 @@ export const QUARANTINE = 'crm-webhooks/quarantine/';
 export const PENDING = 'crm-webhooks/meta/pending/';
 const MEDIA_TYPES = new Set(['image','video','audio','document','sticker']);
 const TYPE_LABEL = { location:'Lokasi', contacts:'Kontak', interactive:'Jawaban tombol', button:'Jawaban tombol',
-  reaction:'Reaksi', order:'Pesanan katalog', unsupported:'Pesan jenis baru' };
+  reaction:'Reaksi', order:'Pesanan katalog', unsupported:'Pesan jenis baru', media_placeholder:'Media' };
 const clean = (v, max) => typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+/g, ' ').trim().slice(0, max) : '';
 
 // Terima pesan ke Inbox: saklar + id nomor & WABA (penyaring envelope) + nomor kantor
@@ -137,13 +138,80 @@ export async function applyMetaStatus(env, sbFetch, s) {
   return true;
 }
 
-// Media lewat Runtime API (URL CDN Meta tidak pernah dibuka langsung). Tanpa kunci = penanda saja.
+// Media lewat Runtime API (URL CDN Meta tidak pernah dibuka langsung). Gagal → alasannya
+// dicatat di provider_payload.media_error (tanpa kunci: 'no_api_key'), supaya terlihat dari DB.
 const mediaJob = (env, sbFetch, stored, content, providerPayload, fetchImpl) => {
-  if (!content.media || !stored.inserted || !apiKey(env)) return null;
+  if (!content.media || !stored.inserted) return null;
+  const markFailed = (reason) => db(env, sbFetch, `/crm_messages?id=eq.${stored.inserted.id}`, { method:'PATCH',
+    body:JSON.stringify({ provider_payload:{ ...providerPayload, media_error:String(reason).slice(0,80) } }) }).catch(() => {});
+  if (!apiKey(env)) return markFailed('no_api_key');
+  let reason = null;
   return attachInboundMedia(env, sbFetch, stored.conversationId, stored.inserted.id, {
     url:`${DUALHOOK_API}/${content.media.id}/content`, headers:{ Authorization:`Bearer ${apiKey(env)}` },
-    type:content.media.type, fileName:content.media.fileName, anyDocument:true }, fetchImpl, providerPayload);
+    type:content.media.type, fileName:content.media.fileName, anyDocument:true, onFail:(r) => { reason = r; } }, fetchImpl, providerPayload)
+    .then(att => att?.id ? att : markFailed(reason || 'unknown'));
 };
+
+// ── Riwayat (≤ 180 hari, sekali saat sambung) & kontak HP kantor ─────────
+const HISTORY_STATUS = { READ:'read', PLAYED:'read', DELIVERED:'delivered', SENT:'sent', ERROR:'failed', FAILED:'failed' };
+const IMPORT_BATCH = 500;
+
+// value.history[] → baris untuk crm_import_wa_history. Arah dari pengirim: nomor kantor =
+// keluar (diketik di HP, provider 'wa_app'); selain itu masuk ('wa_history' — sengaja bukan
+// 'dualhook', supaya pesan lama tidak membuka jendela balas 24 jam). Riwayat yang ditolak
+// dibagikan saat sambung → { declined:[kode] }.
+export function historyRows(value, office) {
+  const rows = [], declined = [];
+  for (const chunk of Array.isArray(value?.history) ? value.history : []) {
+    if (Array.isArray(chunk?.errors) && chunk.errors.length) { declined.push(...chunk.errors.map(e => clean(String(e?.code ?? e?.title ?? 'error'), 40))); continue; }
+    for (const thread of Array.isArray(chunk?.threads) ? chunk.threads : []) {
+      const phone = String(thread?.id || '');
+      if (!PHONE.test(phone) || phone === office) continue;
+      for (const m of Array.isArray(thread.messages) ? thread.messages : []) {
+        const wamid = String(m?.id || ''), at = isoAt(m?.timestamp);
+        if (!WAMID.test(wamid) || !at) continue;
+        const out = String(m.from || '') === office;
+        const content = metaContent(m);
+        rows.push({ phone, wamid, direction:out ? 'outbound' : 'inbound', kind:content.kind, body:content.body,
+          status:out ? (HISTORY_STATUS[String(m.history_context?.status || '').toUpperCase()] || 'sent') : 'received',
+          created_at:at, payload:{ provider:out ? 'wa_app' : 'wa_history', history:true, ...content.payload } });
+      }
+    }
+  }
+  return { rows, declined };
+}
+
+// value.state_sync[] (kontak di HP kantor) → { nomor: nama } untuk chat yang belum bernama.
+export function contactNames(value) {
+  const names = {};
+  for (const item of Array.isArray(value?.state_sync) ? value.state_sync : []) {
+    if (item?.type !== 'contact' || item.action === 'remove') continue;
+    const phone = normalizeWhatsapp(item.contact?.phone_number);
+    const name = clean(item.contact?.full_name || item.contact?.first_name, 80).replace(/\s+/g, ' ');
+    if (phone && name) names[phone] = name;
+  }
+  return names;
+}
+
+// User CRM aktif (crm:view / all) = yang diberi penanda dibaca di chat hasil impor.
+async function crmReaders(env, sbFetch) {
+  const users = await db(env, sbFetch, '/app_users?active=eq.true&select=id,roles(permissions)');
+  return users.filter(u => Array.isArray(u.roles?.permissions) && (u.roles.permissions.includes('all') || u.roles.permissions.includes('crm:view'))).map(u => u.id);
+}
+
+export async function importWaHistory(env, sbFetch, rows, names = {}) {
+  const total = { rows:0, conversations_new:0, messages_inserted:0, names_set:0 };
+  const readers = rows.length ? await crmReaders(env, sbFetch) : [];
+  const calls = [];
+  for (let i = 0; i < rows.length; i += IMPORT_BATCH) calls.push({ p_messages:rows.slice(i, i + IMPORT_BATCH), p_readers:readers, p_names:{} });
+  if (Object.keys(names).length) calls.push({ p_messages:[], p_readers:[], p_names:names });
+  for (const args of calls) {
+    const res = await sbFetch(env, '/rpc/crm_import_wa_history', { method:'POST', body:JSON.stringify(args) });
+    if (!res.ok || !res.data || typeof res.data !== 'object') throw new Error('crm_import_wa_history gagal');
+    for (const k of Object.keys(total)) total[k] += Number(res.data[k]) || 0;
+  }
+  return total;
+}
 
 // Satu envelope Meta yang sudah lolos validEnvelope. later(job) = sesudah respons.
 // → { pending:[field…] }: field yang belum diproses (riwayat, kontak HP, jenis baru) —
@@ -190,6 +258,15 @@ export async function processMetaPayload(env, sbFetch, payload, { later = () => 
         }
       } else if (change.field === 'message_echoes') {
         // Echo pesan yang dikirim lewat API = pesan CRM sendiri; sudah tercatat saat dikirim.
+      } else if (change.field === 'history') {
+        // Tanpa onInbound: pesan lama tidak membuka chat, menugaskan, atau memberi tahu.
+        const { rows, declined } = historyRows(v, office);
+        if (rows.length) await importWaHistory(env, sbFetch, rows);
+        if (declined.length) later(db(env, sbFetch, '/crm_audit', { method:'POST', body:JSON.stringify({ actor_id:null,
+          action:'wa_history_declined', entity_type:'channel', entity_id:null, details:{ codes:[...new Set(declined)].slice(0,5) } }) }));
+      } else if (change.field === 'smb_app_state_sync') {
+        const names = contactNames(v);
+        if (Object.keys(names).length) await importWaHistory(env, sbFetch, [], names);
       } else {
         pending.add(change.field);
       }
