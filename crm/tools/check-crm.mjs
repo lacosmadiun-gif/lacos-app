@@ -44,6 +44,9 @@ const API = 'https://api.lacosindonesia.com';
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'application/javascript', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 // Respons gagal yang memang bagian skenario — browser tetap mencatatnya sebagai
 // error console. Error console lain = gagal.
+// 4×4 PNG hijau — cukup untuk membuktikan foto menutupi inisial.
+const AVATAR_PNG='iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGPQ6w6HIwbiOAC3sxEBvcZG2wAAAABJRU5ErkJggg==';
+const AVATAR_FILES=['6281234567002'];
 const ALLOWED_ERRORS = [
   // profil untuk nomor chat yang belum jadi kontak
   /status of 404 .*\/crm\/contacts\/6289900011122$/,
@@ -59,6 +62,8 @@ const ALLOWED_ERRORS = [
   /status of 404 .*\/crm\/conversations\/00000000-0000-4000-8000-000000009999$/,
   // pilot Kirimi: hasil kirim yang belum pasti (skenario sengaja)
   /status of 502 .*\/crm\/conversations\/[0-9a-f-]+\/send$/,
+  // foto profil WhatsApp yang berkasnya hilang → kembali ke inisial (skenario sengaja)
+  /status of 404 .*\/crm\/avatars\/6281234567005\?v=/,
 ];
 const ME='11111111-1111-4111-8111-111111111111', OTHER='22222222-2222-4222-8222-222222222222';
 const id=(n)=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
@@ -154,7 +159,7 @@ function setPhone(customerId,phone) {
   const oldKey=c.contact_key; c.phone_norm=phone; c.contact_key=phone; c.customers[0].telepon=phone; if(valueOf[oldKey]) valueOf[phone]=valueOf[oldKey];
   return c;
 }
-export async function mockApi(page,{permissions,log,quick=quickReplies,features={inbox_reads:true,quick_replies:true,opportunity_details:true,quotes:true},bodies=[],role='cs',triage=null,search=null,ai=null,testChannel=null,pilot=null,send=null,health=null,reply=null,money=true}) {
+export async function mockApi(page,{permissions,log,quick=quickReplies,features={inbox_reads:true,quick_replies:true,opportunity_details:true,quotes:true},bodies=[],role='cs',triage=null,search=null,ai=null,testChannel=null,pilot=null,send=null,health=null,reply=null,money=true,avatars={}}) {
   await page.route(`${API}/**`, async route=>{
     const req=route.request(), u=new URL(req.url()), p=u.pathname, m=req.method();
     log.push(`${m} ${p}`);
@@ -174,6 +179,12 @@ export async function mockApi(page,{permissions,log,quick=quickReplies,features=
       return route.fulfill({status:200,body:a.body,headers:{'Content-Type':a.type,'Content-Disposition':`attachment; filename="${a.name}"; filename*=UTF-8''${encodeURIComponent(a.name)}`,
         'Access-Control-Allow-Origin':ORIGIN,'Access-Control-Allow-Credentials':'true','Access-Control-Expose-Headers':'Content-Disposition'}}); }
     if(/^\/crm\/conversations\/[0-9a-f-]+\/attachments$/.test(p) && m==='POST') { log.push(`UPLOAD ${p}`); return json({id:id(1801),filename:'mockup.png',mime_type:'image/png',byte_size:1200},201); }
+    // Foto profil WhatsApp (Whapi): peta nomor → versi; berkasnya hanya ada untuk AVATAR_FILES.
+    if(p==='/crm/avatars') return json({avatars});
+    const avatarM=p.match(/^\/crm\/avatars\/(\d+)$/);
+    if(avatarM && m==='GET') { log.push(`AVATAR ${avatarM[1]} v=${u.searchParams.get('v')}`); return AVATAR_FILES.includes(avatarM[1])
+      ? route.fulfill({status:200,contentType:'image/png',headers:{'Cache-Control':'private, max-age=31536000, immutable'},body:Buffer.from(AVATAR_PNG,'base64')})
+      : json({error:'Foto profil tidak ada'},404); }
     if(p==='/crm/tasks' && m==='GET') return json(u.searchParams.get('status')==='done'?[{...tasks()[0],id:id(1009),status:'done',completed_at:at(-5*H),title:'Kirim daftar harga'}]:tasks());
     if(m!=='GET' && req.postData()) bodies.push({path:p,method:m,body:JSON.parse(req.postData())});
     // Triase (Fase 1): daftar v2 + tenggat, pengguna CRM, pengaturan Inbox, ambil chat.
@@ -1602,6 +1613,15 @@ const clipboardStub=()=>{ window.__copied=null; Object.defineProperty(navigator,
   check('[ciut] fokus pindah ke tombol buka di rel', await page.evaluate(()=>document.activeElement?.id)==='wa-list-expand');
   const railTxt=await page.locator('#wa-rail-unread').textContent(), railLabel=await page.locator('#wa-list-expand').getAttribute('aria-label');
   check(`[ciut] rel menunjukkan jumlah belum dibaca (${railTxt})`, unreadRows>0 && railTxt===String(unreadRows) && railLabel.includes(`${unreadRows} pesan belum dibaca`));
+  // Rel ala Telegram: avatar tiap chat di daftar (urutan sama), badge belum dibaca, klik = buka chat.
+  const railChats=page.locator('#wa-rail-chats .wa-rail-chat');
+  const railNames=await railChats.evaluateAll(els=>els.map(e=>e.getAttribute('aria-label').split(',')[0]));
+  check(`[ciut] rel berisi avatar semua chat di daftar (${railNames.length})`, railNames.length===4 && railNames[0]==='Budi Santoso');
+  check('[ciut] badge belum dibaca di avatar rel', await railChats.nth(0).locator('.wa-unread').textContent()==='2' && (await railChats.nth(0).getAttribute('title')).includes('2 pesan belum dibaca'));
+  await railChats.nth(1).click(); await page.waitForTimeout(500);
+  check('[ciut] klik avatar membuka chat itu dan menyorotnya', (await page.locator('.wa-chat-head').textContent()).includes('Toko Kopi Senja')
+    && await railChats.nth(1).getAttribute('aria-current')==='true' && await page.locator('#wa-rail-chats .wa-rail-chat.active').count()===1);
+  await shot(page,'ciut-rel-avatar-1280.png');
   await page.keyboard.press('/'); await page.waitForTimeout(200);
   check('[ciut] "/" membuka daftar lagi dan fokus ke cari', await page.locator('#wa-list').isVisible() && await page.evaluate(()=>document.activeElement?.id)==='conversation-search');
   await page.click('#wa-list-collapse'); await page.waitForTimeout(200);
@@ -1806,6 +1826,37 @@ for (const width of [1280,1440,1920]) {
   check('[desainer] Pipeline tanpa nilai peluang', await page.locator('.pipeline-amount').count()===0 && await rp()===0 && /^\d+ peluang/.test(await page.locator('#pipeline-summary').textContent()));
   await page.goto(`${BASE}#reports`); await page.waitForTimeout(700);
   check('[desainer] tautan #reports dialihkan ke Inbox', await page.locator('#page-inbox').isVisible() && !(await page.locator('#page-reports').isVisible()));
+  await ctx.close();
+}
+// ── Foto profil WhatsApp (Whapi): menutupi inisial, rusak = inisial, tidak berkedip saat polling ──
+{
+  const {ctx,page}=await newContext({width:1280,label:'foto'});
+  const log=[];
+  await mockApi(page,{permissions:['crm:view','crm:inbox_manage'],log,avatars:{'6281234567002':'0123456789abcdef','6281234567005':'fedcba9876543210'}});
+  // Tiap <img> foto yang disisipkan dicatat: sudah siap tampil saat masuk DOM atau belum.
+  await page.addInitScript(()=>{ window.__fotoBaru=[]; new MutationObserver(list=>{ for(const r of list) for(const n of r.addedNodes) if(n.nodeType===1)
+    for(const img of n.matches?.('.wa-avatar-img')?[n]:n.querySelectorAll?.('.wa-avatar-img')||[]) window.__fotoBaru.push(img.complete&&img.naturalWidth>0); })
+    .observe(document,{childList:true,subtree:true}); });
+  await page.goto(BASE); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(800);
+  const row=(name)=>page.locator('#conversation-list .wa-row',{hasText:name});
+  const foto=await row('Budi Santoso').locator('.wa-avatar-img').evaluate(img=>({src:img.getAttribute('src'),w:img.naturalWidth,cover:getComputedStyle(img).objectFit,
+    size:img.getBoundingClientRect().width===img.parentElement.getBoundingClientRect().width}));
+  check(`[foto] chat bernomor berfoto menampilkan foto WhatsApp (${foto.w}px, ${foto.src.slice(0,15)}…)`, foto.w===128 && foto.src.startsWith('data:image/jpeg') && foto.cover==='cover' && foto.size);
+  check('[foto] chat tanpa foto tetap inisial', await row('Toko Kopi Senja').locator('.wa-avatar-img').count()===0 && (await row('Toko Kopi Senja').locator('.wa-avatar').textContent())==='TK');
+  check('[foto] berkas foto hilang (404) → kembali ke inisial', await row('Pecel Bu Darmi').locator('.wa-avatar-img').count()===0 && (await row('Pecel Bu Darmi').locator('.wa-avatar').textContent())==='RM');
+  check('[foto] peta foto dimuat sekali saat buka, bukan tiap polling', log.filter(l=>l==='GET /crm/avatars').length===1);
+  // Polling daftar (8 detik) menggambar ulang baris: foto yang sama harus langsung siap, tanpa kedip inisial.
+  await page.evaluate(()=>{ window.__fotoBaru=[]; });
+  await page.waitForFunction(()=>window.__fotoBaru.length>0,null,{timeout:12000}).catch(()=>{});
+  const ulang=await page.evaluate(()=>window.__fotoBaru);
+  check(`[foto] digambar ulang oleh polling: foto langsung tampil (${ulang.join(',')})`, ulang.length>0 && ulang.every(Boolean));
+  check('[foto] tiap foto diunduh sekali dengan versinya, termasuk yang gagal (tidak diulang tiap polling)', log.filter(l=>l.startsWith('AVATAR')).join('|')==='AVATAR 6281234567002 v=0123456789abcdef|AVATAR 6281234567005 v=fedcba9876543210'
+    || log.filter(l=>l.startsWith('AVATAR')).sort().join('|')==='AVATAR 6281234567002 v=0123456789abcdef|AVATAR 6281234567005 v=fedcba9876543210');
+  await row('Budi Santoso').click(); await page.waitForTimeout(500);
+  check('[foto] kepala chat memakai foto yang sama', await page.locator('.wa-chat-head .wa-avatar-img').count()===1);
+  await page.click('#wa-list-collapse'); await page.waitForTimeout(250);
+  check('[foto] rel avatar (daftar diciutkan) memakai foto', await page.locator('#wa-rail-chats .wa-rail-chat').first().locator('.wa-avatar-img').count()===1);
+  await shot(page,'foto-profil-rel-1280.png');
   await ctx.close();
 }
 await browser.close();

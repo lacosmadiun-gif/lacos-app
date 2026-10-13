@@ -2,7 +2,7 @@
   'use strict';
   const API = ['localhost','127.0.0.1'].includes(location.hostname) ? 'http://localhost:8787' : 'https://api.lacosindonesia.com';
   const $ = (id) => document.getElementById(id);
-  const state = { user:null, health:null, page:'inbox', conversations:[], opportunities:[], campaigns:[], templates:[], contacts:[], users:[], selectedConversation:null, contactFilter:'all' };
+  const state = { user:null, health:null, page:'inbox', conversations:[], opportunities:[], campaigns:[], templates:[], contacts:[], users:[], selectedConversation:null, contactFilter:'all', avatars:{} };
   const names = { inbox:'Inbox',pipeline:'Pipeline',tasks:'Tugas',campaign:'Campaign',contacts:'Kontak',contact:'Profil kontak',reports:'Laporan' };
   const stages = { prospect:'Prospek',quote:'Penawaran',negotiation:'Negosiasi',deal:'Deal',lost:'Gagal' };
   const campaignStatuses = { draft:'Draft',pending_approval:'Menunggu persetujuan',approved:'Disetujui',scheduled:'Terjadwal',sending:'Mengirim',completed:'Selesai',cancelled:'Dibatalkan',blocked:'Terblokir' };
@@ -267,7 +267,39 @@
   }
   const initials=(name)=>String(name||'?').replace(/[^\p{L}\p{N} ]/gu,' ').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'#';
   const avatarTone=(key)=>{ let h=0; for(const ch of String(key)) h=(h*31+ch.charCodeAt(0))>>>0; return h%6; };
-  function avatar(name,key,size='') { const node=ce('span',`wa-avatar tone-${avatarTone(key)} ${size}`.trim(),/^\d+$/.test(String(name))?'':initials(name)); if(/^\d+$/.test(String(name))) node.append(icon('chat',18)); node.setAttribute('aria-hidden','true'); return node; }
+  // Foto profil WhatsApp (Whapi, diisi cron Worker) menutupi inisial; gagal dimuat = inisial.
+  // Diunduh sekali per versi (cookie sesi ikut), dikecilkan ke 128px, disimpan sebagai data: URL —
+  // gambar data: tampil seketika, jadi daftar yang digambar ulang tiap polling tidak berkedip.
+  const AVATAR_PX=128, avatarPhotos=new Map(), avatarReady=new Map(); // `nomor:versi` → Promise / data URL (null = gagal)
+  function avatarPhoto(key,v) {
+    const id=`${key}:${v}`;
+    if(!avatarPhotos.has(id)) avatarPhotos.set(id,fetch(`${API}/crm/avatars/${encodeURIComponent(key)}?v=${encodeURIComponent(v)}`,{credentials:'include'}).then(async res=>{
+      if(!res.ok) throw new Error(`HTTP ${res.status}`);
+      const bmp=await createImageBitmap(await res.blob()), side=Math.min(bmp.width,bmp.height), c=document.createElement('canvas'), g=c.getContext('2d');
+      c.width=c.height=AVATAR_PX; g.fillStyle='#fff'; g.fillRect(0,0,AVATAR_PX,AVATAR_PX);
+      g.drawImage(bmp,(bmp.width-side)/2,(bmp.height-side)/2,side,side,0,0,AVATAR_PX,AVATAR_PX); bmp.close?.();
+      return c.toDataURL('image/jpeg',0.86);
+    }).catch(()=>null).then(url=>{ avatarReady.set(id,url); return url; }));
+    return avatarPhotos.get(id);
+  }
+  function avatar(name,key,size='') {
+    const node=ce('span',`wa-avatar tone-${avatarTone(key)} ${size}`.trim(),/^\d+$/.test(String(name))?'':initials(name)); if(/^\d+$/.test(String(name))) node.append(icon('chat',18));
+    const v=key && state.avatars[key];
+    if(v) { const id=`${key}:${v}`, put=(url)=>{ if(!url) return; const img=ce('img','wa-avatar-img'); img.alt=''; img.src=url; node.append(img); };
+      if(avatarReady.has(id)) put(avatarReady.get(id)); else avatarPhoto(key,v).then(put); }
+    node.setAttribute('aria-hidden','true'); return node;
+  }
+  // Peta nomor → versi foto, disegarkan paling sering 10 menit sekali (cron mengisi pelan).
+  let avatarsAt=0;
+  function loadAvatars() {
+    if(Date.now()-avatarsAt<600000) return;
+    avatarsAt=Date.now();
+    api('/crm/avatars').then(r=>{
+      const next=r?.avatars && typeof r.avatars==='object' ? r.avatars : {};
+      if(JSON.stringify(next)===JSON.stringify(state.avatars)) return;
+      state.avatars=next; if(state.page==='inbox' && state.conversations?.length) renderInbox();
+    }).catch(()=>{});
+  }
   const dayKey=(d)=>`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
   function relativeDay(value) {
     const d=new Date(value), today=new Date(), yesterday=new Date(); yesterday.setDate(today.getDate()-1);
@@ -409,6 +441,24 @@
       return row;
     }));
     if(found) list.append(found);
+    renderRail(rows);
+  }
+  // Daftar chat diciutkan (desktop): rel berisi avatar chat yang sama dengan daftar (filter, cari,
+  // urutan ikut), badge belum dibaca, chat terbuka disorot — seperti rel Telegram. Nama di tooltip.
+  // Hanya digambar saat rel tampil; setListCollapsed menggambarnya ulang saat diciutkan.
+  function renderRail(rows) {
+    const rail=$('wa-rail-chats');
+    if(!$('wa').classList.contains('list-collapsed')) return rail.replaceChildren();
+    rail.replaceChildren(...rows.map(c=>{
+      const name=contactName(c.phone_norm)||c.wa_name||c.phone_norm, unread=Number(c.unread)||0, active=c.id===state.selectedConversation;
+      const b=ce('button',`wa-rail-chat${active?' active':''}${unread?' unread':''}`); b.type='button'; b.setAttribute('role','listitem');
+      const label=`${name}${unread?`, ${unread} pesan belum dibaca`:''}`;
+      b.title=label; b.setAttribute('aria-label',label); if(active) b.setAttribute('aria-current','true');
+      b.append(avatar(name,c.phone_norm)); if(unread) b.append(ce('span','wa-unread',unread>99?'99+':String(unread)));
+      b.addEventListener('click',()=>action(()=>openConversation(c.id)));
+      return b;
+    }));
+    rail.querySelector('.active')?.scrollIntoView({block:'nearest'});
   }
   // ── Cari isi pesan (features.inbox_search) ──────────────────────────────────
   // Kata kunci dibersihkan sama seperti Worker (token huruf/angka, huruf tunggal
@@ -573,6 +623,7 @@
     $('wa').classList.toggle('list-collapsed',on);
     ['wa-list-collapse','wa-list-expand'].forEach(id=>$(id).setAttribute('aria-expanded',String(!on)));
     if(on && state.selecting) setSelecting(false);
+    if(state.conversations?.length) renderInbox(); // rel avatar digambar / dikosongkan
     if(save) prefSet('crm.chatListMini',on);
     if(focus) $(on?'wa-list-expand':'wa-list-collapse').focus();
   }
@@ -1155,6 +1206,7 @@
   let inboxTick=0;
   function pollInbox() {
     if(state.page!=='inbox' || document.visibilityState!=='visible') return;
+    if(inboxTick%2===0) loadAvatars();
     if(inboxTick++%2===0) api('/crm/conversations').then(rows=>{ state.conversations=rows; if(state.chat){ const c=rows.find(x=>x.id===state.chat.id); if(c) c.unread=0; } renderInbox(); refreshTriageBar(); }).catch(()=>{});
     refreshChat().catch(()=>{});
   }
@@ -2445,7 +2497,7 @@
       $('new-opportunity').hidden=!allowed('crm:pipeline_manage');
       document.querySelector('.nav-item[data-page="reports"]').hidden=!moneyOn();
       $('new-lead').hidden=!canWork(); $('import-contacts').hidden=!canWork(); $('new-task').hidden=!canWork();
-      loadOpenTasks(); startNotifPoll(); updatePushToggle({resync:true}).catch(()=>{});
+      loadOpenTasks(); startNotifPoll(); loadAvatars(); updatePushToggle({resync:true}).catch(()=>{});
       const fromHash=routeFromHash(location.hash);
       if(fromHash?.[1].filter && contactFilters[fromHash[1].filter]) state.contactFilter=fromHash[1].filter;
       const start=fromHash?fromHash[0]:'inbox';
