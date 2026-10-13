@@ -131,7 +131,8 @@ export async function saveKirimiMedia(env, sbFetch, conversationId, media, fetch
   const timer = setTimeout(() => controller.abort(), 20000);
   let key = null;
   try {
-    const res = await fetchImpl(media.url, { signal:controller.signal });
+    // headers: kunci Runtime API Dualhook (media Meta); URL Kirimi tidak butuh.
+    const res = await fetchImpl(media.url, { signal:controller.signal, ...(media.headers ? { headers:media.headers } : {}) });
     if (!res.ok || Number(res.headers.get('Content-Length')) > MAX_MEDIA_BYTES) return null;
     const bytes = await readCapped(res.body, MAX_MEDIA_BYTES);
     if (!bytes?.byteLength) return null;

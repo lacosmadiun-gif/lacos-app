@@ -431,6 +431,8 @@ body.wa-fullscreen{overflow:hidden}
 /* Ruang kosong selebar jam+centang supaya meta tidak menimpa baris terakhir (teknik WhatsApp). */
 .wa-spacer{display:inline-block;width:46px;height:1px}
 .wa-spacer.out{width:66px}
+.wa-spacer.out.phone{width:88px}
+.wa-via{font-weight:700;letter-spacing:.02em}
 .wa-meta{position:absolute;right:var(--space-8);bottom:var(--space-4);display:flex;align-items:center;gap:var(--space-2);font-size:var(--fs-10-5);color:var(--text3)}
 .wa-ticks{display:inline-flex;color:var(--text3)}
 .wa-ticks.read{color:var(--info)}

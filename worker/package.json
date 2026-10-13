@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "test:crm": "node --test tests/crm-handler.test.mjs tests/crm-ai.test.mjs tests/crm-sla.test.mjs tests/crm-inbound.test.mjs tests/crm-migration.test.mjs tests/crm-dualhook-webhook.test.mjs tests/crm-kirimi-pilot.test.mjs tests/crm-kirimi-waba.test.mjs tests/crm-uang.test.mjs tests/crm-avatars.test.mjs tests/crm-reminders.test.mjs tests/order-phone-guard.test.mjs",
+    "test:crm": "node --test tests/crm-handler.test.mjs tests/crm-ai.test.mjs tests/crm-sla.test.mjs tests/crm-inbound.test.mjs tests/crm-migration.test.mjs tests/crm-dualhook-webhook.test.mjs tests/crm-kirimi-pilot.test.mjs tests/crm-kirimi-waba.test.mjs tests/crm-dualhook.test.mjs tests/crm-uang.test.mjs tests/crm-avatars.test.mjs tests/crm-reminders.test.mjs tests/order-phone-guard.test.mjs",
     "test:order": "node --test tests/order-status-claim.test.mjs tests/order-finalisasi.test.mjs tests/timeline-orders.test.mjs tests/stok-mutasi.test.mjs",
     "test:akses": "node --test tests/akses-uang.test.mjs",
     "test:hpp": "node --test tests/bom-cost.test.mjs tests/stock-count-migration.test.mjs tests/stock-count-handler.test.mjs tests/hpp-periodik.test.mjs tests/mutasi-dobel-migration.test.mjs tests/potong-stok-ganda-migration.test.mjs && node ../scripts/test-sales-expenses.mjs",

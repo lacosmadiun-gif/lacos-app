@@ -218,7 +218,59 @@ katalog (`/crm/catalog`, asisten AI "ekstrak") tidak termasuk — sama dengan ER
 
 Urutan aman: migrasi Supabase → Worker pada domain API → penyesuaian ERP/landing → Pages CRM. Jangan mempublikasikan frontend CRM sebelum skema dan Worker yang cocok aktif. Kredensial dan webhook WhatsApp hanya boleh berada di Worker setelah provider dan nomor tervalidasi.
 
-## Nomor kantor: WABA Coexistence lewat Kirimi (kanal resmi)
+## Nomor kantor lewat Dualhook (kanal resmi sejak 2026-10-13)
+
+Kirimi tidak meneruskan pesan yang diketik CS di WA Business HP kantor, dan juga tidak meneruskan riwayat chat. Data produksi 12–13 Okt: 45 pesan masuk, 0 balasan HP. Karena itu nomor kantor dipindah ke **Dualhook** (Developer $12/bulan, tanpa markup per pesan).
+
+Dualhook hanya lapisan konfigurasi. Lewat *Webhook Override*, Meta mengirim event Cloud API asli **langsung** ke Worker `https://api.lacosindonesia.com/crm/webhook/<CRM_WEBHOOK_PATH_TOKEN>`, termasuk `smb_message_echoes` (balasan HP) dan `history` (riwayat ≤ 180 hari, sekali saat sambung). Kirim pesan dan unduh media memakai Runtime API Dualhook `https://api.dualhook.com/v25.0/…` dengan kunci `dh_live_…`, yang terikat ke satu nomor.
+
+- **Penerima** (`dualhook-webhook.js`):
+  - GET handshake memakai `CRM_WEBHOOK_VERIFY_TOKEN`.
+  - POST disimpan utuh ke R2 `crm-webhooks/quarantine/` **sebelum** dijawab 200, lalu diproses sesudah respons (`dualhook.js`).
+  - Berhasil → salinan karantina dihapus, karena isinya sudah di `crm_messages`.
+  - Field yang belum diimpor (`history`, `smb_app_state_sync`, event akun/template) → `crm-webhooks/meta/pending/<field>/`.
+  - Envelope WABA/nomor lain → `pending/invalid/`.
+  - Saat menguras karantina, berkas > 512 KB (potongan riwayat) dipindah ke `pending/large/` tanpa di-parse, supaya batas CPU paket gratis tidak menyumbat antrean.
+  - Gagal (DB) → tetap di karantina. Tiap webhook berikutnya menguras 3, dan admin bisa `POST /crm/channel/replay` (10 per panggilan).
+- **`messages`**:
+  - Pesan pelanggan → Inbox (`provider_message_id` `wa:<wamid>`, `provider_payload.provider='dualhook'`), `created_at` = waktu WhatsApp.
+  - Teks dan media diunduh lewat `/v25.0/<media_id>/content`, karena URL CDN Meta tidak pernah dibuka langsung.
+  - Lokasi (dengan link peta), kartu kontak, jawaban tombol, reaksi, dan jenis baru tampil sebagai penanda.
+  - `contacts[].profile.name` → `wa_name`.
+  - Nomor kantor, nomor luar +62, dan BSUID tanpa nomor dilewati.
+  - `onInbound`: buka lagi, tugaskan, beri tahu. Pesan > 1 jam (replay) tidak memberi tahu.
+- **`statuses`**: dicocokkan lewat wamid; status hanya naik. `failed` menyimpan `error` dan `error_code` Meta untuk tooltip centang gagal.
+- **`smb_message_echoes`** (diketik di HP kantor):
+  - Dicatat sebagai pesan **keluar** (`provider='wa_app'`, status `sent`), dengan label **HP** di gelembung.
+  - Karena itu chat otomatis keluar dari "Perlu dibalas"; tidak perlu lagi menekan "Sudah dibalas di HP".
+  - Edit dan hapus dari HP memperbarui pesan aslinya.
+  - `message_echoes` (echo pesan API = pesan CRM sendiri) diabaikan.
+- **Kirim**:
+  - `POST /v25.0/<CRM_PHONE_NUMBER_ID>/messages`: teks, gambar, atau dokumen sebagai `link` bertanda tangan (sama dengan jalur WABA lama).
+  - 4xx = pasti ditolak, dengan alasan dan kode Meta. 5xx, timeout, atau jawaban tanpa wamid = belum pasti.
+  - Jendela 24 jam dihitung dari pesan masuk lewat kanal resmi mana pun (Kirimi WABA atau Dualhook), karena jendela itu milik nomor, bukan provider.
+  - Dualhook didahulukan kalau Kirimi WABA juga masih menyala. `/crm/health` → `provider:'dualhook'`.
+
+Konfigurasi Worker (**Secret**):
+
+| Secret | Isi |
+|---|---|
+| `CRM_DUALHOOK_ENABLED` | `true` |
+| `CRM_WABA_ID`, `CRM_PHONE_NUMBER_ID` | id dari Dualhook → Connection |
+| `CRM_DUALHOOK_API_KEY` | Connection → Overview → Outbound API key, `dh_live_…`; hanya untuk kirim dan unduh media |
+| `CRM_WEBHOOK_PATH_TOKEN`, `CRM_WEBHOOK_VERIFY_TOKEN` | sudah terpasang |
+| `CRM_WHATSAPP_PRODUCTION_NUMBER`, `APP_SECRET` | sudah ada |
+
+Tanpa kunci `dh_live_`, pesan tetap masuk Inbox, tapi media hanya tampil sebagai penanda dan kirim dari CRM mati. Matikan Kirimi: `CRM_KIRIMI_WABA_ENABLED=false`.
+
+Tes: `worker/tests/crm-dualhook.test.mjs`; UI: skenario `[dualhook]` di `check-crm.mjs`.
+
+**Belum:**
+- impor `history`: riwayat 6 bulan, menunggu di `meta/pending/history/`;
+- kontak HP (`smb_app_state_sync`);
+- notifikasi admin untuk event akun dan template.
+
+## Nomor kantor: WABA Coexistence lewat Kirimi (12–13 Okt 2026, digantikan Dualhook)
 
 Nomor kantor tersambung ke Meta sebagai **WABA Coexistence** lewat Kirimi (Meta Tech Provider). Nomornya tetap dipakai di **WA Business HP kantor**; Kirimi tercantum di *Perangkat Tertaut*. CRM memakai jalur API-nya: `worker/modules/crm/kirimi-waba.js` (kirim, link media, jendela 24 jam) dan `kirimi-waba-webhook.js` (event). Pilot QR di bawah tetap terpisah dan tetap menolak nomor kantor.
 

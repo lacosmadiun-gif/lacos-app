@@ -188,8 +188,10 @@
     if(reply===undefined && phone && phone===chatPhone()) reply=chatReply();
     return reply ? Boolean(reply.open) : (channelReady() || testNumber(phone));
   };
+  // Kanal resmi nomor kantor (Cloud API): Kirimi WABA, lalu Dualhook sejak 13 Okt 2026.
+  const officialVia = (via) => via==='kirimi_waba' || via==='dualhook';
   // Cloud API (WABA) hanya menerima gambar JPEG/PNG; WebP hanya lewat pilot QR.
-  const sendableMime = () => chatReply()?.via==='kirimi_waba' ? /^(image\/(jpeg|png)|application\/pdf)$/ : /^(image\/(jpeg|png|webp)|application\/pdf)$/;
+  const sendableMime = () => officialVia(chatReply()?.via) ? /^(image\/(jpeg|png)|application\/pdf)$/ : /^(image\/(jpeg|png|webp)|application\/pdf)$/;
   const contactName = (phone) => state.contacts.find(x=>x.phone_norm===phone)?.name;
   function rawCloseDialog() { if($('dialog').open) $('dialog').close(); $('dialog-body').replaceChildren(); $('dialog-actions').replaceChildren(); }
   function closeDialog() { if(!dismiss('dialog')) rawCloseDialog(); }
@@ -775,7 +777,7 @@
   // ── Lampiran yang akan dikirim (balas) ─────────────────────────────────
   function stageFile(file) {
     if(!state.chat || !file) return;
-    if(!sendableMime().test(file.type)) return notice(chatReply()?.via==='kirimi_waba'?'Yang bisa dikirim: gambar JPG/PNG atau PDF.':'Yang bisa dikirim: gambar JPG/PNG/WebP atau PDF.',true);
+    if(!sendableMime().test(file.type)) return notice(officialVia(chatReply()?.via)?'Yang bisa dikirim: gambar JPG/PNG atau PDF.':'Yang bisa dikirim: gambar JPG/PNG/WebP atau PDF.',true);
     if(file.size<1 || file.size>10485760) return notice('Lampiran harus 1–10 MB.',true);
     if(state.chat.staged?.url) URL.revokeObjectURL(state.chat.staged.url);
     state.chat.staged={ file, url:file.type.startsWith('image/')?URL.createObjectURL(file):null, uploadedId:null };
@@ -802,8 +804,11 @@
       const sticker=m.kind==='media' && m.media_type==='sticker';
       const bubble=ce('div',`wa-bubble${m.kind==='media'?' has-media':''}${sticker?' sticker':''}`); const body=ce('span','wa-text',m.body ?? (m.kind==='media'?'':'Pesan'));
       if(m.kind==='media') bubble.append(mediaView(m));
-      body.append(ce('span',`wa-spacer${out?' out':''}`));
-      const meta=ce('span','wa-meta'); meta.append(ce('time','',clock(m.created_at))); if(out){ const t=ticks(m.status,m); if(t) meta.append(t); }
+      // Diketik di WA Business HP kantor (echo Dualhook), bukan dari CRM.
+      const fromPhone=out && m.via==='wa_app';
+      body.append(ce('span',`wa-spacer${out?' out':''}${fromPhone?' phone':''}`));
+      const meta=ce('span','wa-meta'); if(fromPhone){ const v=ce('span','wa-via','HP'); v.title='Dikirim dari WA Business HP kantor'; meta.append(v); }
+      meta.append(ce('time','',clock(m.created_at))); if(out){ const t=ticks(m.status,m); if(t) meta.append(t); }
       bubble.append(body,meta); wrap.append(bubble); frag.append(wrap); prev=m;
     }
     return frag;
@@ -889,7 +894,7 @@
     const staged=canAttach ? state.chat.staged : null;
     let picker=null, stagedEl=null;
     if(canAttach) {
-      picker=ce('input'); picker.type='file'; picker.accept=chatReply()?.via==='kirimi_waba'?'image/jpeg,image/png,application/pdf':'image/jpeg,image/png,image/webp,application/pdf'; picker.hidden=true;
+      picker=ce('input'); picker.type='file'; picker.accept=officialVia(chatReply()?.via)?'image/jpeg,image/png,application/pdf':'image/jpeg,image/png,image/webp,application/pdf'; picker.hidden=true;
       picker.addEventListener('change',()=>{ stageFile(picker.files?.[0]); picker.value=''; });
       input.addEventListener('paste',e=>{ const f=[...(e.clipboardData?.files||[])][0]; if(f){ e.preventDefault(); stageFile(f); } });
       if(staged) {
@@ -934,7 +939,7 @@
   function composerNote() {
     const r=chatReply(), qr='Nomor uji: balasan dikirim lewat Kirimi QR (jalur tidak resmi, khusus pengembangan).';
     if(r?.via==='kirimi_qr') return qr;
-    if(r?.via==='kirimi_waba') {
+    if(officialVia(r?.via)) {
       if(!r.open) return r.reason||'Chat ini belum bisa dibalas dari CRM.';
       const until=Date.parse(r.until), left=until-Date.now();
       // Diingatkan saat sisa < 3 jam; sebelumnya tidak perlu mengganggu.
@@ -2485,12 +2490,12 @@
       state.user=session.user; renderAccount(session.user); $('login').hidden=true;$('app').hidden=false;
       const health=await api('/crm/health'); state.health=health;
       // Versi pendek untuk ponsel supaya judul halaman tidak terjepit; teks lengkap tetap di tooltip.
-      { const off=health.channel==='disconnected', test=off&&Boolean(health.test_channel), waba=health.provider==='kirimi_waba', b=$('channel-badge');
+      { const off=health.channel==='disconnected', test=off&&Boolean(health.test_channel), waba=officialVia(health.provider), b=$('channel-badge');
         const full=test?'WhatsApp uji (Kirimi)':off?'WhatsApp belum terhubung':waba?'WhatsApp kantor terhubung':'WhatsApp terhubung';
         b.className=`badge ${off?'disconnected':'ok'}`;
         b.replaceChildren(ce('span','cb-long',full),ce('span','cb-short',test?'WA uji':off?'WA nonaktif':'WA aktif'));
         b.title=test?'Hanya chat nomor uji yang bisa dibalas, lewat Kirimi QR (tidak resmi)'
-          :waba?'Nomor kantor lewat WhatsApp resmi (Kirimi WABA). Dari CRM, balasan bebas hanya dalam 24 jam sejak pesan terakhir pelanggan.':full; }
+          :waba?`Nomor kantor lewat WhatsApp resmi (${health.provider==='dualhook'?'Dualhook':'Kirimi WABA'}). Dari CRM, balasan bebas hanya dalam 24 jam sejak pesan terakhir pelanggan.`:full; }
       $('pilot-send').hidden=!health.pilot?.ready;
       setupTriage();
       $('ai-paste-btn').hidden=!aiOn();
