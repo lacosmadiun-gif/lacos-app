@@ -2928,10 +2928,10 @@ ${portfolioUrls}
     // lognya ditolak sampai disetujui admin (lihat createAdmsPushHandler).
     if (path.startsWith('/iclock/')) return handleAdmsPush(request, env);
 
-    // Dualhook/Meta verifies this public callback before Embedded Signup. Raw
-    // events remain private and quarantined until WABA/phone IDs are confirmed.
+    // Nomor kantor lewat Dualhook (Webhook Override Meta): GET handshake + event Meta
+    // asli; disimpan ke karantina R2 dulu, lalu ke Inbox (dualhook-webhook.js).
     if (path === '/crm/webhook') return err('Channel WhatsApp belum terhubung',503,origin);
-    if (path.startsWith('/crm/webhook/')) return handleCrmDualhookWebhook(request, env);
+    if (path.startsWith('/crm/webhook/')) return handleCrmDualhookWebhook(request, env, sbFetch, ctx);
     if (path.startsWith('/crm/kirimi-webhook/')) return handleCrmKirimiWebhook(request, env, sbFetch, ctx);
     // Nomor kantor (WABA Coexistence lewat Kirimi) dan link lampiran bertanda tangan yang diunduh Meta.
     if (path.startsWith('/crm/kirimi-waba-webhook/')) return handleCrmKirimiWabaWebhook(request, env, sbFetch, ctx);

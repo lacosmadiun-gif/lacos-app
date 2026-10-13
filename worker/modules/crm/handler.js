@@ -9,6 +9,8 @@ import { normalizeWhatsapp } from '../whatsapp-phone.js';
 import { crmPolicy, policyPatch, slaFor, calendarRange, workMinutesBetween, triageState } from './sla.js';
 import { canInbox, waitingSince } from './inbound.js';
 import { avatarKey, runCrmAvatars, AVATAR_MIME } from './avatars.js';
+import { dualhookReady, dualhookInboundReady, sendDualhookReply, dualhookProviderId } from './dualhook.js';
+import { drainQuarantine } from './dualhook-webhook.js';
 import { sendPushToMany } from '../web-push.js';
 import { AI_TASKS, AI_PROMPT_VERSION, AI_MAX_CHARS, AI_MIN_PASTE, AI_USER_HOURLY, chatTranscript, userMessage, catalogReference,
   quickReplyReference, inputHash, shapeResult, wibDayStart, wibMonthStart } from './ai-tasks.js';
@@ -84,7 +86,7 @@ class CrmConflict extends Error {}
 
 // ai: klien Claude dari ai.js (createCrmAi), diinjeksi seperti erp — tes handler
 // memakai AI palsu dan tidak memuat SDK. null = asisten AI tidak tersedia.
-export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconnectedCrmProvider, erp = null, push = sendPushToMany, ai = null, kirimi = sendKirimiMessage, waba = sendWabaReply, avatars = runCrmAvatars }) {
+export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconnectedCrmProvider, erp = null, push = sendPushToMany, ai = null, kirimi = sendKirimiMessage, waba = sendWabaReply, dualhook = sendDualhookReply, avatars = runCrmAvatars }) {
   const can = (user, permission) => Array.isArray(user?.permissions) &&
     (user.permissions.includes('all') || user.permissions.includes(permission));
   const api = async (env, path, options) => {
@@ -461,14 +463,19 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
   };
   // Jalur balas chat ini: pilot QR (nomor uji yang menulis ke perangkat dummy),
   // WABA kantor (jendela 24 jam sejak pesan masuk terakhir lewat WABA), atau tidak ada.
+  // Kanal resmi nomor kantor: Dualhook (sejak 2026-10-13) mendahului Kirimi WABA.
+  const officialVia = (env) => dualhookReady(env) ? 'dualhook' : wabaReady(env) ? 'kirimi_waba' : null;
+  // Jendela 24 jam Meta milik nomor kantor, bukan milik provider: pesan masuk lewat
+  // Kirimi WABA maupun Dualhook sama-sama membukanya.
+  const OFFICIAL_INBOUND = ['kirimi_waba','dualhook'];
   const replyFor = async (env, conv, nowMs = Date.now()) => {
-    const wabaOn = wabaReady(env), qrTest = isKirimiTestNumber(env, conv.phone_norm);
+    const official = officialVia(env), wabaOn = Boolean(official), qrTest = isKirimiTestNumber(env, conv.phone_norm);
     if (!wabaOn && !qrTest) return replyRoute({ wabaOn, qrTest });
     const inbound = `/crm_messages?conversation_id=eq.${conv.id}&direction=eq.inbound&select=created_at,provider:provider_payload->>provider&order=created_at.desc&limit=1`;
     const [latestInbound] = await api(env, inbound);
-    let latestWaba = latestInbound?.provider === 'kirimi_waba' ? latestInbound : null;
-    if (wabaOn && latestInbound && !latestWaba) [latestWaba] = await api(env, `${inbound}&provider_payload->>provider=eq.kirimi_waba`);
-    return replyRoute({ wabaOn, qrTest, latestInbound, latestWaba, nowMs });
+    let latestWaba = OFFICIAL_INBOUND.includes(latestInbound?.provider) ? latestInbound : null;
+    if (wabaOn && latestInbound && !latestWaba) [latestWaba] = await api(env, `${inbound}&provider_payload->>provider=in.(${OFFICIAL_INBOUND.join(',')})`);
+    return replyRoute({ wabaOn, qrTest, latestInbound, latestWaba, nowMs, via:official || 'kirimi_waba' });
   };
   const CHANNELS = {
     kirimi_qr: {
@@ -482,6 +489,12 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
       call:(env, phone, message, rowId, media) => waba(env, phone, { text:message, media:media ? { url:media.url, type:media.type, filename:media.filename } : null }),
       providerId:(env, result) => wabaProviderId(result.wamid),
       audit:'waba_message',
+      rejected:(reason) => `WhatsApp kantor menolak pesan${reason}, tidak ada yang terkirim.`,
+      uncertain:(reason) => `Hasil kirim belum pasti${reason}. Cek chat ini di WA Business HP kantor sebelum mengirim ulang.`,
+    },    dualhook: {
+      call:(env, phone, message, rowId, media) => dualhook(env, phone, { text:message, media:media ? { url:media.url, type:media.type, filename:media.filename } : null }),
+      providerId:(env, result) => dualhookProviderId(result.wamid),
+      audit:'dualhook_message',
       rejected:(reason) => `WhatsApp kantor menolak pesan${reason}, tidak ada yang terkirim.`,
       uncertain:(reason) => `Hasil kirim belum pasti${reason}. Cek chat ini di WA Business HP kantor sebelum mengirim ulang.`,
     },
@@ -549,8 +562,8 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
       if (path === '/crm/health' && method === 'GET') {
         // Kanal resmi aktif = nomor kantor lewat WABA. Campaign tetap mati: belum ada
         // pengiriman template massal (rute /send campaign menjawab 503).
-        const wabaOn = wabaReady(env);
-        const health = { ...(wabaOn ? { channel:'connected', provider:'kirimi_waba', can_send:true, estimated_cost_available:false } : await provider.health()),
+        const official = officialVia(env), wabaOn = Boolean(official);
+        const health = { ...(wabaOn ? { channel:'connected', provider:official, can_send:true, estimated_cost_available:false } : await provider.health()),
           campaigns:false, features:await features(env) };
         if (wabaOn) health.reply = { max_text:WABA_MAX_TEXT, max_caption:WABA_MAX_CAPTION, window_hours:24 };
         const pilotReady = kirimiPilotReady(env);
@@ -561,6 +574,13 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         if (pilotReady && can(user,'crm:inbox_manage'))
           health.test_channel = { provider:'kirimi_qr', numbers:kirimiTestNumbers(env), max_text:KIRIMI_MAX_TEXT };
         return ok(health, origin);
+      }
+      if (path === '/crm/channel/replay' && method === 'POST') {
+        // Admin: proses event Meta yang masih di karantina (mis. diterima sebelum saklar
+        // Dualhook dinyalakan). Webhook berikutnya juga menguras beberapa sekaligus.
+        if (user.role !== 'admin' || !can(user,'crm:campaign_approve')) return err('Hanya admin CRM',403,origin);
+        if (!dualhookInboundReady(env) || !env.CRM_PRIVATE_BUCKET) return err('Kanal Dualhook belum siap',503,origin);
+        return ok(await drainQuarantine(env, sbFetch, { limit:10 }),origin);
       }
       if (path === '/crm/session' && method === 'GET') return ok({ user: { id: user.userId, name: user.nama || user.email, role: user.role, permissions: user.permissions || [] } }, origin);
       if (path === '/crm/pilot/send' && method === 'POST') {
@@ -830,7 +850,7 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
           if (!route.via) return disconnected(origin);
           if (!can(user,'crm:inbox_manage')) return err('Akses ditolak',403,origin);
           if (!route.open) return err(route.reason,422,origin);
-          const viaWaba = route.via === 'kirimi_waba';
+          const viaWaba = route.via === 'kirimi_waba' || route.via === 'dualhook';   // Cloud API: aturan media sama
           const body = await read(request);
           const message = typeof body?.body === 'string' ? body.body.trim() : '';
           // Lampiran: diunggah dulu ke /attachments chat ini, lalu dikirim dengan caption opsional.
@@ -935,7 +955,7 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
           const older = before ? `&created_at=lt.${encodeURIComponent(before)}` : '';
           const [messages, notes, attachments] = await Promise.all([
             // attachment_id/media_type: lampiran pesan media (provider_payload), untuk ditampilkan di gelembung.
-            api(env,`/crm_messages?conversation_id=eq.${id}${older}&select=id,direction,kind,body,status,created_at,attachment_id:provider_payload->>attachment_id,media_type:provider_payload->>media_type,error:provider_payload->>error,error_code:provider_payload->>error_code&order=created_at.desc,id.desc&limit=${THREAD_PAGE+1}`),
+            api(env,`/crm_messages?conversation_id=eq.${id}${older}&select=id,direction,kind,body,status,created_at,via:provider_payload->>provider,attachment_id:provider_payload->>attachment_id,media_type:provider_payload->>media_type,error:provider_payload->>error,error_code:provider_payload->>error_code&order=created_at.desc,id.desc&limit=${THREAD_PAGE+1}`),
             api(env,`/crm_notes?conversation_id=eq.${id}${older}&select=*,author:app_users!crm_notes_created_by_fkey(nama)&order=created_at.desc,id.desc&limit=${THREAD_PAGE+1}`),
             before ? null : api(env,`/crm_attachments?conversation_id=eq.${id}&select=id,filename,mime_type,byte_size,created_at&order=created_at.asc&limit=200`),
           ]);

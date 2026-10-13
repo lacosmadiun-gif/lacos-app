@@ -349,8 +349,9 @@ function crm({permissions=['crm:view','crm:inbox_manage'],phone=CUSTOMER,lastIn=
     }
     if (p.startsWith('/crm_messages?id=eq.m1&select=')) return {ok:true,data:msg?[{...msg}]:[]};
     if (p.startsWith(`/crm_messages?conversation_id=eq.${CONV}&direction=eq.inbound`)) {
-      const onlyWaba=p.includes('provider_payload->>provider=eq.kirimi_waba');
-      return {ok:true,data:lastIn && (!onlyWaba || lastIn.provider==='kirimi_waba')?[lastIn]:[]};
+      // Kanal resmi = Kirimi WABA atau Dualhook (jendela 24 jam milik nomor kantor).
+      const only=p.match(/provider_payload->>provider=in\.\(([^)]*)\)/);
+      return {ok:true,data:lastIn && (!only || only[1].split(',').includes(lastIn.provider))?[lastIn]:[]};
     }
     if (p.startsWith('/crm_attachments?id=eq.')) return {ok:true,data:attachment&&p.includes(`id=eq.${attachment.id}&conversation_id=eq.${CONV}`)?[attachment]:[]};
     const data=p.startsWith(`/app_users?id=eq.${USER_ID}`)?[{id:USER_ID,active:true,role:'cs',roles:{kind:'cs',nama:'CS',permissions}}]

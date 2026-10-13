@@ -1859,6 +1859,25 @@ for (const width of [1280,1440,1920]) {
   await shot(page,'foto-profil-rel-1280.png');
   await ctx.close();
 }
+// ── Nomor kantor lewat Dualhook (pengganti Kirimi): kanal resmi yang sama + balasan dari HP ──
+{
+  details[id(601)].messages.push({id:id(1790),direction:'outbound',kind:'text',body:'Dibalas dari HP kantor',status:'sent',created_at:ago(0.005),via:'wa_app'});
+  const {ctx,page}=await newContext({width:1280,label:'dualhook'});
+  await mockApi(page,{permissions:['crm:view','crm:inbox_manage'],log:[],
+    health:{channel:'connected',provider:'dualhook',can_send:true,campaigns:false,reply:{max_text:4096,max_caption:1024,window_hours:24}},
+    reply:()=>({via:'dualhook',open:true,until:new Date(Date.now()+20*3600e3).toISOString(),reason:null})});
+  await page.goto(`${BASE}#inbox?c=${id(601)}`); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(700);
+  const badge=page.locator('#channel-badge');
+  check('[dualhook] badge: WhatsApp kantor terhubung, tooltip menyebut Dualhook', (await badge.textContent()).includes('WhatsApp kantor terhubung') && (await badge.getAttribute('title')).includes('Dualhook'));
+  check('[dualhook] chat dalam jendela 24 jam terbuka di mode Balas', await page.locator('.wa-mode.active').textContent()==='Balas');
+  const echo=page.locator('#wa-thread .wa-msg.out',{hasText:'Dibalas dari HP kantor'});
+  check('[dualhook] balasan yang diketik di HP kantor bertanda "HP"', await echo.locator('.wa-via').textContent()==='HP' && (await echo.locator('.wa-via').getAttribute('title')).includes('HP kantor'));
+  check('[dualhook] balasan dari CRM tanpa tanda HP', await page.locator('#wa-thread .wa-msg.out .wa-via').count()===1);
+  const accept=await page.evaluate(()=>{ const i=document.querySelector('input[type=file]'); return i?.accept||null; });
+  check(`[dualhook] lampiran mengikuti aturan Cloud API (JPG/PNG/PDF) — ${accept}`, accept===null || accept==='image/jpeg,image/png,application/pdf');
+  await shot(page,'dualhook-echo-hp-1280.png');
+  await ctx.close();
+}
 await browser.close();
 console.log(checks.join('\n'));
 console.log(errors.length?`CONSOLE ERRORS:\n${errors.join('\n')}`:'no console errors');

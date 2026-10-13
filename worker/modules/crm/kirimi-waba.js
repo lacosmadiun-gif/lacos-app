@@ -129,16 +129,18 @@ export async function handleCrmMediaLink(request, env, sbFetch, nowMs = Date.now
 // latestInbound: { created_at, provider } pesan masuk terakhir di chat ini;
 // latestWaba: pesan masuk terakhir lewat WABA (boleh sama). Hasil dipakai rute
 // kirim (Worker) dan composer (UI) supaya keduanya menilai dengan aturan yang sama.
-export function replyRoute({ wabaOn, qrTest, latestInbound = null, latestWaba = null, nowMs = Date.now() }) {
+// via = kanal resmi yang aktif ('kirimi_waba' | 'dualhook'); latestWaba = pesan masuk
+// terakhir lewat kanal resmi mana pun (jendela 24 jam milik nomor, bukan provider).
+export function replyRoute({ wabaOn, qrTest, latestInbound = null, latestWaba = null, nowMs = Date.now(), via = 'kirimi_waba' }) {
   // Nomor uji yang terakhir menulis ke perangkat QR dummy dibalas lewat QR.
-  if (qrTest && (!wabaOn || (latestInbound && latestInbound.provider !== 'kirimi_waba') || (!latestInbound && !latestWaba)))
+  if (qrTest && (!wabaOn || (latestInbound && !['kirimi_waba','dualhook'].includes(latestInbound.provider)) || (!latestInbound && !latestWaba)))
     return { via:'kirimi_qr', open:true, until:null, reason:null };
   if (!wabaOn) return { via:null, open:false, until:null, reason:'Kanal WhatsApp belum terhubung' };
   const last = Date.parse(latestWaba?.created_at || '');
-  if (!Number.isFinite(last)) return { via:'kirimi_waba', open:false, until:null,
+  if (!Number.isFinite(last)) return { via, open:false, until:null,
     reason:'Pelanggan belum pernah menulis ke nomor kantor sejak CRM tersambung. Mulai chat dari WA Business di HP.' };
   const until = last + WABA_WINDOW_MS;
-  if (until <= nowMs) return { via:'kirimi_waba', open:false, until:new Date(until).toISOString(),
+  if (until <= nowMs) return { via, open:false, until:new Date(until).toISOString(),
     reason:'Sudah lewat 24 jam sejak pesan terakhir pelanggan. WhatsApp hanya mengizinkan template dari CRM; balas dari WA Business di HP.' };
-  return { via:'kirimi_waba', open:true, until:new Date(until).toISOString(), reason:null };
+  return { via, open:true, until:new Date(until).toISOString(), reason:null };
 }
