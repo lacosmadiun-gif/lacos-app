@@ -4,10 +4,10 @@
 // Every valid envelope is first stored in private R2 quarantine (so the one-time
 // history/contact sync can never be lost), then — once dualhookInboundReady (switch +
 // WABA/phone IDs + office number) — processed into the Inbox after the response
-// (dualhook.js). Processed → quarantine copy deleted; fields not imported yet (history,
-// smb_app_state_sync, account events) → kept under meta/pending/<field>/. A failure
-// leaves the object in quarantine; later webhooks drain a few at a time, and admins can
-// drain more via POST /crm/channel/replay.
+// (dualhook.js). Processed → quarantine copy deleted; fields not processed (account and
+// template events) → kept under meta/pending/<field>/. A failure leaves the object in
+// quarantine; later webhooks drain a few at a time, and admins can drain more — including
+// large history chunks and envelopes once stored as invalid — via POST /crm/channel/replay.
 import { dualhookInboundReady, dualhookReady, processMetaPayload, QUARANTINE, PENDING } from './dualhook.js';
 
 const MAX_BODY_BYTES = 10 * 1024 * 1024;
@@ -91,44 +91,66 @@ export async function settleWebhook(env, sbFetch, key, body, payload, { fetchImp
   const jobs = [];
   const later = (job) => { if (job) jobs.push(Promise.resolve(job).catch(e => console.warn('[dualhook] lanjutan gagal', String(e?.message || e).slice(0,160)))); };
   const { pending } = await processMetaPayload(env, sbFetch, payload, { later, fetchImpl });
-  if (pending.length) await env.CRM_PRIVATE_BUCKET.put(`${PENDING}${pending.sort().join('+').slice(0,120)}/${key.split('/').pop()}`, body, {
+  const target = pending.length ? `${PENDING}${pending.sort().join('+').slice(0,120)}/${key.split('/').pop()}` : null;
+  // Sumbernya bisa sudah di pending/ (penguras riwayat): jangan menghapus berkas yang sama.
+  if (target && target !== key) await env.CRM_PRIVATE_BUCKET.put(target, body, {
     httpMetadata:{ contentType:'application/json' }, customMetadata:{ received_at:new Date().toISOString(), status:'pending' } });
-  await env.CRM_PRIVATE_BUCKET.delete(key);
+  if (target !== key) await env.CRM_PRIVATE_BUCKET.delete(key);
   await Promise.all(jobs);
   return { pending };
 }
 
-// Older quarantined envelopes (missed while the switch was off, or a failed attempt).
-// Envelopes that no longer match the configured WABA/phone are moved to pending/invalid/.
-export async function drainQuarantine(env, sbFetch, { limit = DRAIN_PER_WEBHOOK, skip = null, fetchImpl = fetch } = {}) {
-  const listed = await env.CRM_PRIVATE_BUCKET.list({ prefix:RAW_PREFIX, limit:limit + 1 });
+// Yang dikuras tiap webhook: karantina + riwayat/kontak yang menunggu sejak sebelum impornya ada.
+export const DRAIN_PREFIXES = [RAW_PREFIX, `${PENDING}history`, `${PENDING}smb_app_state_sync`];
+// Admin (POST /crm/channel/replay): ditambah potongan besar & event yang dulu id-nya tidak cocok.
+export const REPLAY_PREFIXES = [...DRAIN_PREFIXES, `${PENDING}large/`, `${PENDING}invalid/`];
+const REPLAY_MAX_BYTES = 8 * 1024 * 1024;
+
+// Envelope lama (diterima saat saklar mati, gagal diproses, atau menunggu impor riwayat).
+// Id yang tidak cocok → pending/invalid/; terlalu besar untuk putaran webhook → pending/large/.
+export async function drainQuarantine(env, sbFetch, { limit = DRAIN_PER_WEBHOOK, skip = null, fetchImpl = fetch,
+  prefixes = [RAW_PREFIX], maxBytes = DRAIN_MAX_BYTES } = {}) {
   const result = { done:0, failed:0, invalid:0, more:false };
-  for (const item of listed.objects || []) {
-    if (item.key === skip) continue;
-    if (result.done + result.failed + result.invalid >= limit) { result.more = true; break; }
-    const object = await env.CRM_PRIVATE_BUCKET.get(item.key);
-    if (!object) continue;
-    const body = new Uint8Array(await object.arrayBuffer());
-    if (body.byteLength > DRAIN_MAX_BYTES) {
-      await env.CRM_PRIVATE_BUCKET.put(`${PENDING}large/${item.key.split('/').pop()}`, body, { httpMetadata:{ contentType:'application/json' } });
-      await env.CRM_PRIVATE_BUCKET.delete(item.key);
-      result.invalid += 1;
-      continue;
+  // Potongan > 512 KB (hanya lewat replay admin): satu per panggilan — tombol mengulang sendiri.
+  let heavy = false;
+  const busy = () => heavy || result.done + result.failed + result.invalid >= limit;
+  const move = async (from, to, body) => {
+    if (from === to) return;
+    await env.CRM_PRIVATE_BUCKET.put(to, body, { httpMetadata:{ contentType:'application/json' } });
+    await env.CRM_PRIVATE_BUCKET.delete(from);
+  };
+  for (const prefix of prefixes) {
+    const listed = await env.CRM_PRIVATE_BUCKET.list({ prefix, limit:limit + 1 });
+    for (const item of listed.objects || []) {
+      if (item.key === skip) continue;
+      if (busy()) { result.more = true; break; }
+      const object = await env.CRM_PRIVATE_BUCKET.get(item.key);
+      if (!object) continue;
+      const body = new Uint8Array(await object.arrayBuffer());
+      const name = item.key.split('/').pop();
+      if (body.byteLength > maxBytes) {
+        await move(item.key, `${PENDING}large/${name}`, body);   // sudah di large/ → tetap di tempat
+        result.invalid += 1;
+        continue;
+      }
+      let payload = null;
+      try { payload = JSON.parse(new TextDecoder('utf-8', { fatal:true }).decode(body)); } catch { /* invalid below */ }
+      if (!validEnvelope(payload, env)) {
+        await move(item.key, `${PENDING}invalid/${name}`, body);
+        result.invalid += 1;
+        continue;
+      }
+      heavy = body.byteLength > DRAIN_MAX_BYTES;
+      try { await settleWebhook(env, sbFetch, item.key, body, payload, { fetchImpl }); result.done += 1; }
+      catch { result.failed += 1; }
     }
-    let payload = null;
-    try { payload = JSON.parse(new TextDecoder('utf-8', { fatal:true }).decode(body)); } catch { /* invalid below */ }
-    if (!validEnvelope(payload, env)) {
-      await env.CRM_PRIVATE_BUCKET.put(`${PENDING}invalid/${item.key.split('/').pop()}`, body, { httpMetadata:{ contentType:'application/json' } });
-      await env.CRM_PRIVATE_BUCKET.delete(item.key);
-      result.invalid += 1;
-      continue;
-    }
-    try { await settleWebhook(env, sbFetch, item.key, body, payload, { fetchImpl }); result.done += 1; }
-    catch { result.failed += 1; }
+    if (listed.truncated) result.more = true;
+    if (busy()) { if (prefix !== prefixes[prefixes.length - 1]) result.more = true; break; }
   }
-  if (listed.truncated) result.more = true;
   return result;
 }
+export const replayStored = (env, sbFetch, { limit = 5, fetchImpl = fetch } = {}) =>
+  drainQuarantine(env, sbFetch, { limit, fetchImpl, prefixes:REPLAY_PREFIXES, maxBytes:REPLAY_MAX_BYTES });
 
 // Untuk admin (GET /crm/channel/status): secret mana yang belum lengkap, isi karantina &
 // pending, dan id WABA/nomor yang benar-benar dikirim Meta (dari event terbaru; bukan rahasia).
@@ -234,7 +256,7 @@ export async function handleCrmDualhookWebhook(request, env, sbFetch = null, ctx
     ctx.waitUntil((async () => {
       try { await settleWebhook(env, sbFetch, key, body, payload, { fetchImpl }); }
       catch (e) { console.warn('[dualhook] tertahan di karantina', String(e?.message || e).slice(0,160)); return; }
-      await drainQuarantine(env, sbFetch, { skip:key, fetchImpl }).catch(() => {});
+      await drainQuarantine(env, sbFetch, { skip:key, fetchImpl, prefixes:DRAIN_PREFIXES }).catch(() => {});
     })());
   }
   return plain('OK', 200);

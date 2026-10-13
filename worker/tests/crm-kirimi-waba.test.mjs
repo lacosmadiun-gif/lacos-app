@@ -90,7 +90,7 @@ test('the public media route serves only signed, sendable attachments and says n
     '99999999-9999-4999-8999-999999999999':{object_key:'crm/c/webp',filename:'x.webp',mime_type:'image/webp'} };
   const e={...env,CRM_PRIVATE_BUCKET:{get:async(key)=>objects[key]||null}};
   const sbFetch=async(_env,path)=>{ const id=path.match(/id=eq\.([0-9a-f-]+)/)[1]; return {ok:true,data:rows[id]?[rows[id]]:[]}; };
-  const get=async(id,{tamper=false,method='GET'}={})=>{ let u=await signedMediaUrl(e,'https://api.lacosindonesia.com',id,now); if(tamper) u=u.replace(/sig=./,'sig=f');
+  const get=async(id,{tamper=false,method='GET'}={})=>{ let u=await signedMediaUrl(e,'https://api.lacosindonesia.com',id,now); if(tamper) u=u.replace(/sig=(.)/,(_m,c)=>`sig=${c==='f'?'0':'f'}`);   // selalu beda dari aslinya (dulu 1/16 tetap sama)
     return handleCrmMediaLink(new Request(u,{method}),e,sbFetch,now); };
   const ok=await get(ATT);
   assert.equal(ok.status,200);

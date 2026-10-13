@@ -2,8 +2,9 @@
 // Runtime API Dualhook. Payload mengikuti format Cloud API Meta; semua data sintetis.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dualhookReady, dualhookInboundReady, metaContent, processMetaPayload, sendDualhookReply, applyMetaStatus } from '../modules/crm/dualhook.js';
-import { handleCrmDualhookWebhook, drainQuarantine, channelStatus } from '../modules/crm/dualhook-webhook.js';
+import { dualhookReady, dualhookInboundReady, metaContent, processMetaPayload, sendDualhookReply, applyMetaStatus,
+  historyRows, contactNames, importWaHistory } from '../modules/crm/dualhook.js';
+import { handleCrmDualhookWebhook, drainQuarantine, replayStored, channelStatus } from '../modules/crm/dualhook-webhook.js';
 import { createCrmHandler } from '../modules/crm/handler.js';
 
 const WABA='2600000000000001', PHONE_ID='2600000000000002', OFFICE='628333333333', CUSTOMER='628555555555';
@@ -17,7 +18,7 @@ const inbound=(n,extra)=>({ from:CUSTOMER, id:WAMID(n), timestamp:String(TS+n), 
 
 // DB palsu: percakapan + pesan dengan UNIQUE(provider_message_id), cukup untuk alur webhook.
 function fakeDb({ fail=false }={}) {
-  const conversations=[], messages=[], patches=[], attachments=[], gets=[];
+  const conversations=[], messages=[], patches=[], attachments=[], gets=[], imports=[], audits=[];
   const sbFetch=async(_env,path,options={})=>{
     const method=options.method||'GET', p=decodeURIComponent(path), body=options.body?JSON.parse(options.body):null;
     if (method==='GET') gets.push(p);
@@ -43,9 +44,13 @@ function fakeDb({ fail=false }={}) {
       hits.forEach(m=>Object.assign(m,body)); return { ok:true, data:hits };
     }
     if (p==='/crm_attachments' && method==='POST') { const row={ id:'a1', ...body }; attachments.push(row); return { ok:true, data:[row] }; }
+    if (p==='/rpc/crm_import_wa_history') { imports.push(body); return { ok:true, data:{ rows:body.p_messages.length, conversations_new:1, messages_inserted:body.p_messages.length, names_set:Object.keys(body.p_names).length } }; }
+    if (p.startsWith('/app_users?active=eq.true')) return { ok:true, data:[{ id:'u-cs', roles:{ permissions:['crm:view','crm:inbox_manage'] } },
+      { id:'u-admin', roles:{ permissions:['all'] } }, { id:'u-prod', roles:{ permissions:['produksi'] } }] };
+    if (p==='/crm_audit' && method==='POST') { audits.push(body); return { ok:true, data:[] }; }
     return { ok:true, data:[] };   // onInbound & lainnya: tidak relevan di sini
   };
-  return { sbFetch, conversations, messages, patches, attachments, gets };
+  return { sbFetch, conversations, messages, patches, attachments, gets, imports, audits };
 }
 let clock=Date.parse('2026-10-13T06:00:00Z');
 const uploaded=new Map();
@@ -155,12 +160,74 @@ test('a reply typed on the office phone (smb_message_echoes) is an outbound mess
   assert.equal(db.messages.length,2);
 });
 
-test('history, phone contacts and account events are left pending; API echoes of CRM\'s own sends are ignored',async()=>{
+test('history is imported in one RPC per chunk; phone contacts name chats; account events stay pending; API echoes ignored',async()=>{
   const db=fakeDb();
-  assert.deepEqual(await run(envelope('history',{ history:[{ metadata:{ phase:0, chunk_order:1, progress:100 }, threads:[] }] }),db),{pending:['history']});
-  assert.deepEqual(await run(envelope('smb_app_state_sync',{ state_sync:[] }),db),{pending:['smb_app_state_sync']});
+  const hist=envelope('history',{ history:[{ metadata:{ phase:0, chunk_order:1, progress:100 }, threads:[{ id:CUSTOMER, messages:[
+    { from:CUSTOMER, id:WAMID(11), timestamp:String(TS-86400*30), type:'text', text:{ body:'Mau tanya harga neon' }, history_context:{ status:'READ' } },
+    { from:OFFICE, id:WAMID(12), timestamp:String(TS-86400*30+60), type:'text', text:{ body:'Siap kak' }, history_context:{ status:'READ' } }] }] }] });
+  assert.deepEqual(await run(hist,db),{pending:[]});
+  assert.equal(db.imports.length,1);
+  assert.deepEqual(db.imports[0].p_readers,['u-cs','u-admin'],'CRM users get read markers; others do not');
+  assert.deepEqual(db.imports[0].p_messages.map(r=>[r.direction,r.status,r.payload.provider,r.body]),
+    [['inbound','received','wa_history','Mau tanya harga neon'],['outbound','read','wa_app','Siap kak']]);
+  assert.equal(db.gets.filter(p=>p.startsWith('/crm_conversations?id=eq.')).length,0,'no onInbound: no reopen, assignment or notification');
+  await run(envelope('smb_app_state_sync',{ state_sync:[{ type:'contact', contact:{ full_name:'Pak Budi Neon', phone_number:'+62 855-5555-555' }, action:'add', metadata:{ timestamp:String(TS) } }] }),db);
+  assert.deepEqual(db.imports[1],{ p_messages:[], p_readers:[], p_names:{ [CUSTOMER]:'Pak Budi Neon' } });
+  assert.deepEqual(await run(envelope('account_update',{ event:'VERIFIED_ACCOUNT' }),db),{pending:['account_update']});
   assert.deepEqual(await run(envelope('message_echoes',{ message_echoes:[{ from:OFFICE, to:CUSTOMER, id:WAMID(5), type:'text', text:{ body:'x' } }] }),db),{pending:[]});
   assert.equal(db.messages.length,0);
+});
+
+test('history rows: direction from the sender, statuses mapped, media placeholders kept as markers, bad rows skipped',()=>{
+  const { rows, declined }=historyRows({ history:[
+    { threads:[{ id:CUSTOMER, messages:[
+      { from:OFFICE, id:WAMID(21), timestamp:String(TS), type:'text', text:{ body:'a' }, history_context:{ status:'DELIVERED' } },
+      { from:OFFICE, id:WAMID(22), timestamp:String(TS), type:'text', text:{ body:'b' }, history_context:{ status:'ERROR' } },
+      { from:CUSTOMER, id:WAMID(23), timestamp:String(TS), type:'media_placeholder' },
+      { from:CUSTOMER, id:'bukan-wamid', timestamp:String(TS), type:'text', text:{ body:'x' } },
+      { from:CUSTOMER, id:WAMID(24), type:'text', text:{ body:'tanpa waktu' } }] },
+      { id:OFFICE, messages:[{ from:OFFICE, id:WAMID(25), timestamp:String(TS), type:'text', text:{ body:'catatan sendiri' } }] },
+      { id:'14155550123', messages:[{ from:'14155550123', id:WAMID(26), timestamp:String(TS), type:'text', text:{ body:'luar negeri' } }] }] },
+    { errors:[{ code:2593109, title:'History sync is turned off' }] }] }, OFFICE);
+  assert.deepEqual(rows.map(r=>[r.wamid,r.direction,r.status,r.kind,r.body]),[
+    [WAMID(21),'outbound','delivered','text','a'],[WAMID(22),'outbound','failed','text','b'],
+    [WAMID(23),'inbound','received','text','[Media — buka WhatsApp di HP untuk melihat]']]);
+  assert.ok(rows.every(r=>r.payload.history===true && r.created_at===new Date(TS*1000).toISOString()));
+  assert.deepEqual(declined,['2593109']);
+});
+
+test('phone contacts: numbers normalised, removals and nameless entries ignored',()=>{
+  assert.deepEqual(contactNames({ state_sync:[
+    { type:'contact', contact:{ full_name:'  Toko   Senja ', phone_number:'0855-5555-555' }, action:'add' },
+    { type:'contact', contact:{ first_name:'Dewi', phone_number:'6281200000001' }, action:'add' },
+    { type:'contact', contact:{ phone_number:'6281200000002' }, action:'add' },
+    { type:'contact', contact:{ full_name:'Hapus', phone_number:'6281200000003' }, action:'remove' },
+    { type:'other', contact:{ full_name:'X', phone_number:'6281200000004' } }] }),
+    { [CUSTOMER]:'Toko Senja', '6281200000001':'Dewi' });
+});
+
+test('large history is imported in batches of 500; a declined share is audited',async()=>{
+  const db=fakeDb();
+  const many=Array.from({length:1201},(_,i)=>({ from:CUSTOMER, id:WAMID(1000+i), timestamp:String(TS-i), type:'text', text:{ body:`m${i}` } }));
+  await run(envelope('history',{ history:[{ metadata:{ phase:1, chunk_order:2, progress:40 }, threads:[{ id:CUSTOMER, messages:many }] }] }),db);
+  assert.deepEqual(db.imports.map(c=>c.p_messages.length),[500,500,201]);
+  assert.deepEqual(await importWaHistory(env, db.sbFetch, [], {}),{ rows:0, conversations_new:0, messages_inserted:0, names_set:0 });
+  await run(envelope('history',{ history:[{ errors:[{ code:2593109, title:'History sync is turned off' }] }] }),db);
+  assert.deepEqual(db.audits.at(-1),{ actor_id:null, action:'wa_history_declined', entity_type:'channel', entity_id:null, details:{ codes:['2593109'] } });
+});
+
+test('media that cannot be fetched says why in provider_payload.media_error',async()=>{
+  const image=envelope('messages',{ messages:[inbound(1,{type:'image',image:{id:'987654321012',mime_type:'image/jpeg'}})] });
+  const jobs=[]; const db=fakeDb();
+  await processMetaPayload({...env,CRM_DUALHOOK_API_KEY:''}, db.sbFetch, image, { later:(j)=>{ if (j) jobs.push(j); } });
+  await Promise.all(jobs);
+  assert.equal(db.messages[0].provider_payload.media_error,'no_api_key');
+  const denied=fakeDb(), jobs2=[];
+  await processMetaPayload({...env,CRM_PRIVATE_BUCKET:bucket()}, denied.sbFetch, image, { later:(j)=>{ if (j) jobs2.push(j); },
+    fetchImpl:async()=>new Response('{"error":"unauthorized"}',{status:401}) });
+  await Promise.all(jobs2);
+  assert.deepEqual(denied.messages[0].provider_payload,{ provider:'dualhook', media_type:'image', media_error:'http_401' });
+  assert.equal(denied.attachments.length,0);
 });
 
 // ── Webhook: karantina dulu, lalu Inbox sesudah respons ──
@@ -178,14 +245,60 @@ test('webhook answers 200 once the raw payload is safe, then files it into the I
   assert.deepEqual([...R2.objects.keys()],[],'processed → no copy kept (content is in crm_messages)');
 });
 
-test('one-time history sync is kept under meta/pending/history/ — never lost, never half-imported',async()=>{
+test('one-time history sync goes straight into the Inbox; nothing is left behind in storage',async()=>{
   const R2=bucket(), db=fakeDb(), c=ctx();
-  await handleCrmDualhookWebhook(post(envelope('history',{ history:[{ metadata:{ phase:0, chunk_order:1, progress:55 }, threads:[{ id:CUSTOMER, messages:[] }] }] })),hookEnv(R2),db.sbFetch,c);
+  await handleCrmDualhookWebhook(post(envelope('history',{ history:[{ metadata:{ phase:0, chunk_order:1, progress:55 }, threads:[{ id:CUSTOMER, messages:[inbound(31)] }] }] })),hookEnv(R2),db.sbFetch,c);
   await c.settle();
-  const keys=[...R2.objects.keys()];
-  assert.equal(keys.length,1);
-  assert.match(keys[0],/^crm-webhooks\/meta\/pending\/history\/[0-9a-f]{64}\.json$/);
-  assert.equal(JSON.parse(new TextDecoder().decode(R2.objects.get(keys[0]))).entry[0].changes[0].field,'history');
+  assert.equal(db.imports.length,1);
+  assert.deepEqual([...R2.objects.keys()],[]);
+});
+
+test('history that waited in pending/ before the importer existed is drained by later webhooks; big chunks wait for the admin replay',async()=>{
+  const old=envelope('history',{ history:[{ threads:[{ id:CUSTOMER, messages:[inbound(41)] }] }] });
+  const R2=bucket({ 'crm-webhooks/meta/pending/history/aa.json':new TextEncoder().encode(JSON.stringify(old)),
+    'crm-webhooks/meta/pending/large/bb.json':new TextEncoder().encode(JSON.stringify(old)+' '.repeat(600*1024)),
+    'crm-webhooks/meta/pending/account_update/cc.json':new TextEncoder().encode('{}') });
+  const db=fakeDb(), c=ctx();
+  await handleCrmDualhookWebhook(post(envelope('messages',{ messages:[inbound(42)] })),hookEnv(R2),db.sbFetch,c);
+  await c.settle();
+  assert.equal(db.imports.length,1,'pending history imported');
+  assert.deepEqual([...R2.objects.keys()].sort(),['crm-webhooks/meta/pending/account_update/cc.json','crm-webhooks/meta/pending/large/bb.json'],
+    'large chunk not parsed in the webhook; unsupported fields untouched');
+  const r=await replayStored(hookEnv(R2), db.sbFetch);
+  assert.equal(r.done,1);
+  assert.equal(db.imports.length,2,'admin replay imports the large chunk');
+  assert.deepEqual([...R2.objects.keys()],['crm-webhooks/meta/pending/account_update/cc.json']);
+});
+
+test('admin replay handles one large chunk per call (CPU limit) and says there is more',async()=>{
+  const big=(n)=>new TextEncoder().encode(JSON.stringify(envelope('history',{ history:[{ threads:[{ id:CUSTOMER, messages:[inbound(n)] }] }] }))+' '.repeat(600*1024));
+  const R2=bucket({ 'crm-webhooks/meta/pending/large/a.json':big(61), 'crm-webhooks/meta/pending/large/b.json':big(62),
+    'crm-webhooks/meta/pending/invalid/c.json':new TextEncoder().encode('{}') });
+  const db=fakeDb();
+  assert.deepEqual(await replayStored(hookEnv(R2), db.sbFetch),{ done:1, failed:0, invalid:0, more:true });
+  assert.deepEqual(await replayStored(hookEnv(R2), db.sbFetch),{ done:1, failed:0, invalid:0, more:true },'stops before the next prefix too');
+  assert.deepEqual(await replayStored(hookEnv(R2), db.sbFetch),{ done:0, failed:0, invalid:1, more:false });
+  assert.equal(db.imports.length,2);
+  assert.deepEqual([...R2.objects.keys()],['crm-webhooks/meta/pending/invalid/c.json']);
+});
+
+test('an envelope that is still pending after reprocessing stays where it is — never deleted or duplicated',async()=>{
+  const acct=new TextEncoder().encode(JSON.stringify(envelope('account_update',{ event:'VERIFIED_ACCOUNT' })));
+  const R2=bucket({ 'crm-webhooks/meta/pending/account_update/cc.json':acct, 'crm-webhooks/meta/pending/large/bb.json':new Uint8Array(2000).fill(32) });
+  const db=fakeDb();
+  assert.deepEqual(await drainQuarantine(hookEnv(R2), db.sbFetch, { prefixes:['crm-webhooks/meta/pending/'], maxBytes:1000 }),
+    { done:1, failed:0, invalid:1, more:false });
+  assert.deepEqual([...R2.objects.keys()].sort(),['crm-webhooks/meta/pending/account_update/cc.json','crm-webhooks/meta/pending/large/bb.json']);
+});
+
+test('admin replay re-checks events once stored as invalid: fixed ids → imported, still wrong → left where they are',async()=>{
+  const good=envelope('messages',{ messages:[inbound(51)] }), bad=envelope('messages',{ messages:[inbound(52)] }); bad.entry[0].id='2611111111111111';
+  const R2=bucket({ 'crm-webhooks/meta/pending/invalid/good.json':new TextEncoder().encode(JSON.stringify(good)),
+    'crm-webhooks/meta/pending/invalid/bad.json':new TextEncoder().encode(JSON.stringify(bad)) });
+  const db=fakeDb();
+  assert.deepEqual(await replayStored(hookEnv(R2), db.sbFetch),{ done:1, failed:0, invalid:1, more:false });
+  assert.deepEqual(db.messages.map(m=>m.body),['Halo 51']);
+  assert.deepEqual([...R2.objects.keys()],['crm-webhooks/meta/pending/invalid/bad.json']);
 });
 
 test('database down: payload stays quarantined; a later webhook drains it into the Inbox',async()=>{
