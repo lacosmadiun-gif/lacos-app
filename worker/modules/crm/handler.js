@@ -2,7 +2,9 @@
 // kirimi-waba.js) bila diaktifkan; nomor uji tetap lewat pilot Kirimi QR.
 import { disconnectedCrmProvider } from './provider.js';
 import { kirimiPilotReady, kirimiTestNumbers, isKirimiTestNumber, kirimiProviderId, sendKirimiMessage, KIRIMI_MAX_TEXT, KIRIMI_SEND_MIME } from './kirimi-pilot.js';
-import { wabaReady, sendWabaReply, wabaProviderId, replyRoute, signedMediaUrl, WABA_MAX_TEXT, WABA_MAX_CAPTION, WABA_SEND_MIME } from './kirimi-waba.js';
+import { wabaReady, sendWabaReply, wabaProviderId, replyRoute, signedMediaUrl, WABA_MAX_TEXT, WABA_MAX_CAPTION, WABA_SEND_MIME,
+  WABA_IMAGE_MAX_BYTES } from './kirimi-waba.js';
+import { createFileLink, FILE_LINK_DAYS } from './file-links.js';
 import { getPpnRate } from '../tax-settings-helper.js';
 import { enrichOrdersWithTotals } from '../orders-core-handler.js';
 import { normalizeWhatsapp } from '../whatsapp-phone.js';
@@ -98,6 +100,11 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
     try { return await request.json(); } catch { return null; }
   };
   const text = (value, max = 500) => String(value || '').trim().slice(0,max);
+  // Lampiran CRM: jenis yang disimpan apa adanya; selebihnya application/octet-stream.
+  const storeMime = (type) => WABA_SEND_MIME.test(type) || type === 'image/webp' ? type : 'application/octet-stream';
+  const sizeLabel = (n) => n >= 1048576 ? `${(n / 1048576).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.ceil(n / 1024))} KB`;
+  const fileLinkText = (caption, att, link) => `${caption ? `${caption}\n\n` : ''}📎 ${att.filename} (${sizeLabel(Number(att.byte_size) || 0)})\n` +
+    `Unduh: ${link}\nLink berlaku ${FILE_LINK_DAYS} hari.`;
   const uuid = (value) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value || '');
   const query = (table, filters = '') => `/${table}?${filters}`;
   const insert = (env, table, body) => api(env, `/${table}`, { method: 'POST', body: JSON.stringify(body) });
@@ -514,7 +521,9 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
       provider_payload:payload });
     const touch = () => api(env,`/crm_conversations?id=eq.${conversationId}`,{ method:'PATCH', body:JSON.stringify({ last_message_at:row.created_at, updated_at:nowIso() }) });
     let result;
-    try { result = await ch.call(env, phone, message, row.id, media); }
+    // Link unduhan: yang dikirim pesan teks berisi link; di CRM tetap tercatat sebagai lampiran.
+    const link = media?.type === 'link';
+    try { result = await ch.call(env, phone, link ? media.text : message, row.id, link ? null : media); }
     catch (e) {
       // KirimiSendError membawa alasan Kirimi; Error biasa = ditolak validasi klien sebelum dikirim.
       const why = e?.reason || (e?.uncertain === undefined ? String(e?.message || '').slice(0,160) : '');
@@ -864,12 +873,21 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
           if (body?.attachment_id !== undefined) {
             if (!uuid(body.attachment_id)) return err('Lampiran tidak valid',422,origin);
             if (!env.CRM_PRIVATE_BUCKET) return err('Penyimpanan privat belum dikonfigurasi',503,origin);
-            const [att] = await api(env,`/crm_attachments?id=eq.${body.attachment_id}&conversation_id=eq.${id}&select=id,object_key,filename,mime_type&limit=1`);
+            const [att] = await api(env,`/crm_attachments?id=eq.${body.attachment_id}&conversation_id=eq.${id}&select=id,object_key,filename,mime_type,byte_size&limit=1`);
             if (!att) return err('Lampiran tidak ditemukan di percakapan ini',404,origin);
-            if (!(viaWaba ? WABA_SEND_MIME : KIRIMI_SEND_MIME).test(att.mime_type))
-              return err(viaWaba ? 'WhatsApp resmi hanya menerima gambar JPG/PNG atau PDF dari CRM.' : 'Jenis lampiran ini tidak bisa dikirim ke WhatsApp. Kirim gambar JPG/PNG/WebP atau PDF.',422,origin);
             const type = att.mime_type.startsWith('image/') ? 'image' : 'document';
-            if (viaWaba) {
+            // Jenis yang tidak diterima WhatsApp (CorelDraw, AI, PSD, ZIP…, atau gambar > 5 MB di
+            // jalur resmi) → pesan teks berisi link unduhan pendek <origin>/f/<kode>, berlaku 7 hari.
+            const native = (viaWaba ? WABA_SEND_MIME : KIRIMI_SEND_MIME).test(att.mime_type) &&
+              !(viaWaba && type === 'image' && Number(att.byte_size) > WABA_IMAGE_MAX_BYTES);
+            if (!native) {
+              const exists = typeof env.CRM_PRIVATE_BUCKET.head === 'function' ? await env.CRM_PRIVATE_BUCKET.head(att.object_key) : await env.CRM_PRIVATE_BUCKET.get(att.object_key);
+              if (!exists) return err('Berkas lampiran tidak ditemukan',404,origin);
+              let link;
+              try { link = await createFileLink(env, sbFetch, url.origin, att.id, user.userId); }
+              catch { return err('Link unduhan gagal dibuat, tidak ada yang terkirim. Coba lagi.',503,origin); }
+              media = { id:att.id, type:'link', filename:att.filename, text:fileLinkText(message, att, link) };
+            } else if (viaWaba) {
               // Meta mengunduh berkasnya sendiri dari link bertanda tangan (berlaku 1 jam).
               const exists = typeof env.CRM_PRIVATE_BUCKET.head === 'function' ? await env.CRM_PRIVATE_BUCKET.head(att.object_key) : await env.CRM_PRIVATE_BUCKET.get(att.object_key);
               if (!exists) return err('Berkas lampiran tidak ditemukan',404,origin);
@@ -880,7 +898,8 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
               media = { id:att.id, type, file:{ bytes:new Uint8Array(await object.arrayBuffer()), mime:att.mime_type, filename:att.filename } };
             }
           }
-          const max = viaWaba ? (media ? WABA_MAX_CAPTION : WABA_MAX_TEXT) : KIRIMI_MAX_TEXT;
+          const max = media?.type === 'link' ? Math.min(WABA_MAX_CAPTION, KIRIMI_MAX_TEXT - 400)
+            : viaWaba ? (media ? WABA_MAX_CAPTION : WABA_MAX_TEXT) : KIRIMI_MAX_TEXT;
           if ((!message && !media) || message.length > max)
             return err(media ? `Keterangan lampiran maksimal ${max} karakter` : `Pesan wajib 1–${max} karakter`,422,origin);
           return sendRecorded(env,user,id,found[0].phone_norm,message,origin,media,route.via);
@@ -909,9 +928,10 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
           const form = await request.formData();
           const file = form.get('file');
           if (!file || typeof file.arrayBuffer !== 'function' || file.size < 1 || file.size > 10485760) return err('Lampiran harus 1–10 MB',422,origin);
-          const mime = String(file.type || 'application/octet-stream');
-          const allowed = /^(image\/(png|jpeg|webp)|application\/pdf|text\/plain)$/.test(mime);
-          if (!allowed) return err('Jenis lampiran tidak diizinkan',422,origin);
+          // Jenis apa pun boleh (CorelDraw, AI, ZIP… dikirim ke pelanggan sebagai link unduhan).
+          // Jenis yang tidak dikenal disimpan sebagai application/octet-stream: tidak pernah
+          // dibuka browser sebagai halaman, termasuk "image/x-cdr" yang bukan gambar.
+          const mime = storeMime(String(file.type || ''));
           const key = `crm/${id}/${crypto.randomUUID()}`;
           await env.CRM_PRIVATE_BUCKET.put(key, await file.arrayBuffer(), { httpMetadata:{ contentType:mime } });
           let attachmentId = null;

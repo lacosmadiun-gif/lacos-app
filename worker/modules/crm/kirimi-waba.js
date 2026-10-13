@@ -14,8 +14,11 @@ export const WAMID = /^wamid\.[A-Za-z0-9+/=_-]{10,200}$/;
 export const WABA_MAX_TEXT = 4096;
 export const WABA_MAX_CAPTION = 1024;
 export const WABA_WINDOW_MS = 24 * 3600e3;
-// Cloud API hanya menerima gambar JPEG/PNG (WebP = stiker). PDF dikirim sebagai dokumen.
-export const WABA_SEND_MIME = /^(image\/(jpeg|png)|application\/pdf)$/;
+// Cloud API hanya menerima gambar JPEG/PNG (WebP = stiker) dan dokumen PDF, TXT, Word, Excel,
+// PowerPoint (daftar resmi Meta). Jenis lain (CorelDraw, AI, PSD, ZIP…) ditolak Meta (131053) —
+// CRM mengirimnya sebagai link unduhan pendek (file-links.js).
+export const WABA_SEND_MIME = /^(image\/(jpeg|png)|application\/(pdf|msword|vnd\.ms-excel|vnd\.ms-powerpoint|vnd\.openxmlformats-officedocument\.(wordprocessingml\.document|spreadsheetml\.sheet|presentationml\.presentation))|text\/plain)$/;
+export const WABA_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 // Link media untuk Meta: cukup lama untuk unduhan asinkron Meta, pendek untuk bocor.
 export const MEDIA_LINK_SECONDS = 3600;
 

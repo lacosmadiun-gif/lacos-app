@@ -262,6 +262,9 @@ Dualhook hanya lapisan konfigurasi. Lewat *Webhook Override*, Meta mengirim even
 - **Media gagal diunduh** → `provider_payload.media_error` (`no_api_key`, `http_401`, `too_large`, `type_…`, `timeout`, …) supaya penyebabnya bisa dicek di DB.
 - **Kirim**:
   - `POST /v25.0/<CRM_PHONE_NUMBER_ID>/messages`: teks, gambar, atau dokumen sebagai `link` bertanda tangan (sama dengan jalur WABA lama).
+  - **Lampiran apa pun** (📎, ≤ 10 MB = CHECK `crm_attachments.byte_size`). Yang ada di daftar Meta dikirim sebagai file asli: gambar JPG/PNG ≤ 5 MB, PDF, TXT, Word, Excel, PowerPoint (`WABA_SEND_MIME`). Selebihnya — **CorelDraw**, AI, PSD, ZIP, WebP, gambar > 5 MB — ditolak Meta (131053), jadi dikirim sebagai **pesan teks berisi link unduhan pendek** `https://api.lacosindonesia.com/f/<kode>` (kode acak base62 10 karakter di `crm_file_links`, migrasi `20261013135330`, **berlaku 7 hari**): `📎 nama.cdr (4,0 MB) / Unduh: … / Link berlaku 7 hari.` Link gagal disimpan → 503, tidak ada yang terkirim. Di CRM tercatat sebagai lampiran (`media_type='link'`, gelembung "link unduhan").
+  - `/f/<kode>` publik (`file-links.js`): selalu unduhan (`application/octet-stream`, `attachment`, `nosniff`); kedaluwarsa = 410 dengan kalimat untuk pelanggan, selain itu 404 polos; kode berbentuk salah tidak sampai ke DB.
+  - Unggahan jenis tak dikenal disimpan `application/octet-stream` — termasuk `image/x-cdr` yang bukan gambar. Gelembung dokumen baru mengunduh berkasnya saat diklik.
   - 4xx = pasti ditolak, dengan alasan dan kode Meta. 5xx, timeout, atau jawaban tanpa wamid = belum pasti.
   - Jendela 24 jam dihitung dari pesan masuk lewat kanal resmi mana pun (Kirimi WABA atau Dualhook), karena jendela itu milik nomor, bukan provider.
   - Dualhook didahulukan kalau Kirimi WABA juga masih menyala. `/crm/health` → `provider:'dualhook'`.

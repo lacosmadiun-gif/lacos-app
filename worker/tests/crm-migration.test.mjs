@@ -402,3 +402,33 @@ test('WhatsApp history import: new chats arrive handled and read, Kirimi duplica
     await db.close();
   }
 });
+
+test('Short download links: 10-character codes only, gone with their attachment, invisible to anon',async()=>{
+  const db = new PGlite();
+  try {
+    await db.exec(`
+      CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role; CREATE SCHEMA auth;
+      CREATE TABLE auth.users(id uuid PRIMARY KEY);
+      CREATE TABLE public.customers(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), nama text NOT NULL, telepon text, email text, created_at timestamptz DEFAULT now());
+      CREATE TABLE public.leads(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), nama text NOT NULL, whatsapp text NOT NULL, brief text, status text DEFAULT 'new', created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now());
+      CREATE TABLE public.orders(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), nomor_order text UNIQUE NOT NULL, customer_id uuid, customer_nama text, status text, order_type text, catatan text);
+      CREATE TABLE public.app_users(id uuid PRIMARY KEY, role text, active boolean);
+      CREATE TABLE public.roles(nama text, kind text, permissions jsonb);
+    `);
+    for (const file of ['20261007021037_crm_core.sql','20261013135330_crm_file_links.sql'])
+      await db.exec(await readFile(new URL(`../../supabase/migrations/${file}`, import.meta.url), 'utf8'));
+    const conv=(await db.query(`INSERT INTO public.crm_conversations(phone_norm) VALUES ('6281200000001') RETURNING id`)).rows[0].id;
+    const att=(await db.query(`INSERT INTO public.crm_attachments(conversation_id,object_key,filename,mime_type,byte_size) VALUES ($1,'crm/x','desain.cdr','application/octet-stream',4194304) RETURNING id`,[conv])).rows[0].id;
+    const add=(code)=>db.query(`INSERT INTO public.crm_file_links(code,attachment_id,expires_at) VALUES ($1,$2,now()+interval '7 days')`,[code,att]);
+    await add('k7Qx2mPa9Z');
+    for (const bad of ['short','k7Qx2mPa9Z0','k7Qx2mPa9-','k7Qx2mPa9 ']) await assert.rejects(add(bad),/check/i,bad);
+    await assert.rejects(add('k7Qx2mPa9Z'),/duplicate|unique/i);
+    await db.query('DELETE FROM public.crm_attachments WHERE id=$1',[att]);
+    assert.equal((await db.query('SELECT count(*)::integer AS n FROM public.crm_file_links')).rows[0].n,0,'link removed with its attachment');
+    const access=await db.query("SELECT has_table_privilege('anon','public.crm_file_links','SELECT') AS a, has_table_privilege('authenticated','public.crm_file_links','INSERT') AS b");
+    assert.deepEqual(access.rows[0],{a:false,b:false});
+    await db.exec(await readFile(new URL('../../supabase/migrations/20261013135330_crm_file_links.sql', import.meta.url), 'utf8')); // ulang = aman
+  } finally {
+    await db.close();
+  }
+});
