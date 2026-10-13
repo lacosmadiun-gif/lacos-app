@@ -8,7 +8,7 @@
 // smb_app_state_sync, account events) → kept under meta/pending/<field>/. A failure
 // leaves the object in quarantine; later webhooks drain a few at a time, and admins can
 // drain more via POST /crm/channel/replay.
-import { dualhookInboundReady, processMetaPayload, QUARANTINE, PENDING } from './dualhook.js';
+import { dualhookInboundReady, dualhookReady, processMetaPayload, QUARANTINE, PENDING } from './dualhook.js';
 
 const MAX_BODY_BYTES = 10 * 1024 * 1024;
 const RAW_PREFIX = QUARANTINE;
@@ -65,25 +65,24 @@ async function readBoundedBody(request) {
   return body;
 }
 
-export function validEnvelope(payload, env) {
+// Struktur Cloud API yang sah (tanpa melihat id) …
+export function envelopeShape(payload) {
   if (!payload || payload.object !== 'whatsapp_business_account' ||
       !Array.isArray(payload.entry) || payload.entry.length === 0) return false;
-  return payload.entry.every(entry => {
-    if (typeof entry.id !== 'string' || !/^\d{5,30}$/.test(entry.id) ||
-        !Array.isArray(entry.changes) || entry.changes.length === 0) return false;
-    if (env.CRM_WABA_ID && entry.id !== env.CRM_WABA_ID) return false;
-    return entry.changes.every(change => {
-      if (typeof change.field !== 'string' || !/^[a-z_]{1,64}$/.test(change.field) ||
-          !change.value || typeof change.value !== 'object' || Array.isArray(change.value)) return false;
-      // These message-path fields carry metadata.phone_number_id. Management
-      // fields can have a different schema and must not be rejected for that.
-      if (env.CRM_PHONE_NUMBER_ID && ['messages', 'history', 'message_echoes', 'smb_message_echoes'].includes(change.field)) {
-        return change.value.metadata?.phone_number_id === env.CRM_PHONE_NUMBER_ID;
-      }
-      return true;
-    });
-  });
+  return payload.entry.every(entry => typeof entry.id === 'string' && /^\d{5,30}$/.test(entry.id) &&
+    Array.isArray(entry.changes) && entry.changes.length > 0 &&
+    entry.changes.every(change => typeof change.field === 'string' && /^[a-z_]{1,64}$/.test(change.field) &&
+      change.value && typeof change.value === 'object' && !Array.isArray(change.value)));
 }
+// … dan milik WABA/nomor yang dikonfigurasi. These message-path fields carry
+// metadata.phone_number_id; management fields can have a different schema.
+export function envelopeIdentity(payload, env) {
+  return payload.entry.every(entry => (!env.CRM_WABA_ID || entry.id === env.CRM_WABA_ID) &&
+    entry.changes.every(change => !env.CRM_PHONE_NUMBER_ID ||
+      !['messages', 'history', 'message_echoes', 'smb_message_echoes'].includes(change.field) ||
+      change.value.metadata?.phone_number_id === env.CRM_PHONE_NUMBER_ID));
+}
+export const validEnvelope = (payload, env) => envelopeShape(payload) && envelopeIdentity(payload, env);
 
 const hexOf = async (body) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', body)), byte => byte.toString(16).padStart(2, '0')).join('');
 
@@ -131,6 +130,45 @@ export async function drainQuarantine(env, sbFetch, { limit = DRAIN_PER_WEBHOOK,
   return result;
 }
 
+// Untuk admin (GET /crm/channel/status): secret mana yang belum lengkap, isi karantina &
+// pending, dan id WABA/nomor yang benar-benar dikirim Meta (dari event terbaru; bukan rahasia).
+const SECRET_CHECKS = {
+  CRM_DUALHOOK_ENABLED:(v) => v === 'true', CRM_WABA_ID:(v) => /^\d{5,30}$/.test(v), CRM_PHONE_NUMBER_ID:(v) => /^\d{5,30}$/.test(v),
+  CRM_WHATSAPP_PRODUCTION_NUMBER:(v) => /^62\d{8,13}$/.test(v), CRM_DUALHOOK_API_KEY:(v) => /^dh_live_\S{8,}$/.test(v.trim()),
+  APP_SECRET:(v) => v.length > 0, CRM_WEBHOOK_PATH_TOKEN:(v) => v.length >= 32, CRM_WEBHOOK_VERIFY_TOKEN:(v) => v.length >= 16 };
+export async function channelStatus(env) {
+  const missing = Object.keys(SECRET_CHECKS).filter(k => !SECRET_CHECKS[k](String(env?.[k] ?? '')));
+  const storage = {};
+  let newestKey = null, newestAt = '';
+  for (const prefix of [RAW_PREFIX, PENDING]) {
+    let cursor;
+    for (let page = 0; page < 3; page++) {
+      const listed = await env.CRM_PRIVATE_BUCKET.list({ prefix, limit:1000, ...(cursor ? { cursor } : {}) });
+      for (const o of listed.objects || []) {
+        const group = prefix === RAW_PREFIX ? 'quarantine' : `pending/${o.key.slice(PENDING.length).split('/')[0]}`;
+        const at = o.uploaded ? new Date(o.uploaded).toISOString() : null;
+        const g = storage[group] ||= { count:0, newest:null };
+        g.count += 1;
+        if (at && (!g.newest || at > g.newest)) g.newest = at;
+        if (at && at > newestAt) { newestAt = at; newestKey = o.key; }
+      }
+      if (!listed.truncated) break;
+      cursor = listed.cursor;
+    }
+  }
+  let seen = null;
+  const object = newestKey ? await env.CRM_PRIVATE_BUCKET.get(newestKey) : null;
+  if (object) {
+    try {
+      const p = JSON.parse(new TextDecoder().decode(await object.arrayBuffer()));
+      const change = p.entry?.[0]?.changes?.find(c => c?.value?.metadata) || p.entry?.[0]?.changes?.[0];
+      seen = { at:newestAt, field:change?.field || null, waba_id:p.entry?.[0]?.id || null, phone_number_id:change?.value?.metadata?.phone_number_id || null };
+    } catch { /* bukan JSON Meta */ }
+  }
+  return { inbound_ready:dualhookInboundReady(env), send_ready:dualhookReady(env), missing, storage, seen,
+    ids_match:seen ? seen.waba_id === env.CRM_WABA_ID && (!seen.phone_number_id || seen.phone_number_id === env.CRM_PHONE_NUMBER_ID) : null };
+}
+
 export async function handleCrmDualhookWebhook(request, env, sbFetch = null, ctx = null, { fetchImpl = fetch } = {}) {
   const secret = String(env.CRM_WEBHOOK_PATH_TOKEN || '');
   const verifyToken = String(env.CRM_WEBHOOK_VERIFY_TOKEN || '');
@@ -166,7 +204,17 @@ export async function handleCrmDualhookWebhook(request, env, sbFetch = null, ctx
       payload?.event === 'dualhook.test_ping' && payload?.source === 'dualhook.com') {
     return plain('OK', 200);
   }
-  if (!validEnvelope(payload, env)) return plain('Invalid webhook', 403);
+  if (!envelopeShape(payload)) return plain('Invalid webhook', 403);
+  // Id WABA/nomor tidak cocok dengan secret (mis. salah ketik saat pindah provider):
+  // disimpan di pending/invalid/ — tidak masuk Inbox, tapi juga tidak hilang. Dulu 403,
+  // dan event yang ditolak terlalu lama dibuang Meta. /crm/channel/status menunjukkan id-nya.
+  if (!envelopeIdentity(payload, env)) {
+    try {
+      await env.CRM_PRIVATE_BUCKET.put(`${PENDING}invalid/${await hexOf(body)}.json`, body, {
+        httpMetadata:{ contentType:'application/json' }, customMetadata:{ received_at:new Date().toISOString(), status:'identity_mismatch' } });
+    } catch { return plain('Storage unavailable', 503); }
+    return plain('OK (id WABA/nomor tidak cocok; disimpan, tidak diproses)', 200);
+  }
 
   // The first Coexistence history/contact sync is one-time. Persist before
   // acknowledging, so storage failures cause Meta to retry rather than lose it.

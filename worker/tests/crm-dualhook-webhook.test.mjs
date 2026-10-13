@@ -43,12 +43,15 @@ test('valid Meta webhook is durably quarantined before 200 and retry is idempote
   assert.equal(saved.size,1);
 });
 
-test('unknown WABA or phone ID cannot be ingested after identity is configured',async()=>{
+test('unknown WABA or phone ID is never ingested, but kept aside instead of being lost',async()=>{
   saved.clear();
   const strict={...env,CRM_WABA_ID:'123456789012345',CRM_PHONE_NUMBER_ID:'987654321098765'};
-  assert.equal((await handleCrmDualhookWebhook(post(envelope('999999999999999')),strict)).status,403);
-  assert.equal((await handleCrmDualhookWebhook(post(envelope(undefined,'999999999999999')),strict)).status,403);
-  assert.equal(saved.size,0);
+  assert.equal((await handleCrmDualhookWebhook(post(envelope('999999999999999')),strict)).status,200);
+  assert.equal((await handleCrmDualhookWebhook(post(envelope(undefined,'999999999999999')),strict)).status,200);
+  assert.equal(saved.size,2);
+  assert.ok([...saved.keys()].every(k=>/^crm-webhooks\/meta\/pending\/invalid\/[0-9a-f]{64}\.json$/.test(k)),'never in the quarantine that feeds the Inbox');
+  // Bukan envelope Meta sama sekali tetap ditolak.
+  assert.equal((await handleCrmDualhookWebhook(post({object:'page',entry:[]}),strict)).status,403);
 });
 
 test('storage failure is retryable and no customer payload is acknowledged',async()=>{

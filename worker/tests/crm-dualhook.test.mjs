@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dualhookReady, dualhookInboundReady, metaContent, processMetaPayload, sendDualhookReply, applyMetaStatus } from '../modules/crm/dualhook.js';
-import { handleCrmDualhookWebhook, drainQuarantine } from '../modules/crm/dualhook-webhook.js';
+import { handleCrmDualhookWebhook, drainQuarantine, channelStatus } from '../modules/crm/dualhook-webhook.js';
 import { createCrmHandler } from '../modules/crm/handler.js';
 
 const WABA='2600000000000001', PHONE_ID='2600000000000002', OFFICE='628333333333', CUSTOMER='628555555555';
@@ -47,13 +47,16 @@ function fakeDb({ fail=false }={}) {
   };
   return { sbFetch, conversations, messages, patches, attachments, gets };
 }
+let clock=Date.parse('2026-10-13T06:00:00Z');
+const uploaded=new Map();
 function bucket(initial={}) {
   const objects=new Map(Object.entries(initial));
   return { objects,
-    put:async(key,body)=>{ objects.set(key,body instanceof Uint8Array?body:new TextEncoder().encode(String(body))); },
+    put:async(key,body)=>{ uploaded.set(key,clock+=1000); objects.set(key,body instanceof Uint8Array?body:new TextEncoder().encode(String(body))); },
     get:async(key)=>objects.has(key)?{ arrayBuffer:async()=>objects.get(key).buffer.slice(0) }:null,
     delete:async(key)=>{ objects.delete(key); },
-    list:async({ prefix, limit })=>{ const keys=[...objects.keys()].filter(k=>k.startsWith(prefix)).sort(); return { objects:keys.slice(0,limit).map(key=>({ key })), truncated:keys.length>limit }; } };
+    list:async({ prefix, limit })=>{ const keys=[...objects.keys()].filter(k=>k.startsWith(prefix)).sort();
+      return { objects:keys.slice(0,limit).map(key=>({ key, uploaded:new Date(uploaded.get(key)||0) })), truncated:keys.length>limit }; } };
 }
 const run=async(payload,db,{ fetchImpl=async()=>new Response('x',{status:404}) }={})=>{
   const jobs=[]; const r=await processMetaPayload(env, db.sbFetch, payload, { later:(j)=>{ if (j) jobs.push(j); }, fetchImpl });
@@ -215,6 +218,21 @@ test('switch off: still quarantined only (as before); drain moves envelopes of a
   assert.ok(R2.objects.has('crm-webhooks/meta/pending/large/big.json') && !R2.objects.has('crm-webhooks/quarantine/big.json'));
 });
 
+test('channel status names missing secrets, counts what arrived, and shows the ids Meta actually sends',async()=>{
+  const R2=bucket(), c=ctx();
+  const wrong={...hookEnv(R2),CRM_WABA_ID:'2611111111111111',CRM_DUALHOOK_API_KEY:''};
+  await handleCrmDualhookWebhook(post(envelope('messages',{ messages:[inbound(1)] })),wrong,fakeDb().sbFetch,c);
+  await c.settle();
+  const s=await channelStatus(wrong);
+  assert.deepEqual(s.missing,['CRM_DUALHOOK_API_KEY']);
+  assert.deepEqual([s.inbound_ready,s.send_ready],[true,false]);
+  assert.equal(s.storage['pending/invalid'].count,1);
+  assert.deepEqual({...s.seen,at:undefined},{ at:undefined, field:'messages', waba_id:WABA, phone_number_id:PHONE_ID });
+  assert.equal(s.ids_match,false,'admin sees the WABA id to copy into CRM_WABA_ID');
+  const ok=await channelStatus(hookEnv(bucket()));
+  assert.deepEqual([ok.missing,ok.storage,ok.seen,ok.ids_match],[[],{},null,null]);
+});
+
 // ── Kirim lewat Runtime API ──
 test('reply goes to the Dualhook runtime (Graph-compatible) with the dh_live_ key and returns the wamid',async()=>{
   const calls=[];
@@ -291,6 +309,14 @@ test('the 24h window counts customer messages that came in through Kirimi before
   assert.equal(res.status,422);
   assert.match(res.body.error,/24 jam/);
   assert.equal(stale.sent.length,0);
+});
+
+test('channel status is for CRM admins only',async()=>{
+  assert.equal((await crm().run('/crm/channel/status')).status,403);
+  const admin=crm({ role:'admin', permissions:['all'] });
+  const s=await admin.run('/crm/channel/status');
+  assert.equal(s.status,200);
+  assert.deepEqual([s.body.inbound_ready,s.body.send_ready,s.body.missing.includes('CRM_WEBHOOK_PATH_TOKEN')],[true,true,true]);
 });
 
 test('replay of the quarantine is for CRM admins only, and only when the inbox side is configured',async()=>{
