@@ -449,17 +449,21 @@ test('Inbox can send an uploaded image with a caption; it is recorded as media l
   assert.equal(bare.calls.find(x=>x.path==='/crm_messages').body.body,null);
 });
 
-test('only images and PDFs from this conversation can be sent',async()=>{
+test('images and PDFs go as files; other types go as a download link; other conversations\' attachments never',async()=>{
   const bytes=new Uint8Array([1,2,3]);
-  const text=crm({kirimi:accept,attachment:{id:ATT,object_key:'crm/obj-1',filename:'catatan.txt',mime_type:'text/plain'}});
-  const r1=await text.handler(crmRequest(`/crm/conversations/${CONV}/send`,'POST',{body:'x',attachment_id:ATT}),bucketEnv(bytes),'',crmUser(['crm:view','crm:inbox_manage']));
-  assert.equal(r1.status,422);
+  const text=crm({kirimi:accept,attachment:{id:ATT,object_key:'crm/obj-1',filename:'catatan.txt',mime_type:'text/plain',byte_size:3}});
+  const r1=await text.handler(crmRequest(`/crm/conversations/${CONV}/send`,'POST',{body:'x',attachment_id:ATT}),{...bucketEnv(bytes),APP_SECRET:'s'},'',crmUser(['crm:view','crm:inbox_manage']));
+  assert.equal(r1.status,201);
+  assert.equal(text.sent[0].file,undefined,'no file upload to Kirimi — only text with the link');
+  assert.match(text.sent[0].message,new RegExp(`^x\\n\\n📎 catatan\\.txt \\(1 KB\\)\\nUnduh: https://api\\.lacosindonesia\\.com/crm/file/${ATT}\\?exp=\\d+&sig=[0-9a-f]{64}\\nLink berlaku 7 hari\\.$`));
+  const noSecret=crm({kirimi:accept,attachment:{id:ATT,object_key:'crm/obj-1',filename:'catatan.txt',mime_type:'text/plain',byte_size:3}});
+  assert.equal((await noSecret.handler(crmRequest(`/crm/conversations/${CONV}/send`,'POST',{body:'x',attachment_id:ATT}),bucketEnv(bytes),'',crmUser(['crm:view','crm:inbox_manage']))).status,503);
   const other=crm({kirimi:accept,attachment:null});
   const r2=await other.handler(crmRequest(`/crm/conversations/${CONV}/send`,'POST',{body:'x',attachment_id:ATT}),bucketEnv(bytes),'',crmUser(['crm:view','crm:inbox_manage']));
   assert.equal(r2.status,404);
   const bad=crm({kirimi:accept});
   assert.equal((await bad.handler(crmRequest(`/crm/conversations/${CONV}/send`,'POST',{body:'x',attachment_id:'bukan-uuid'}),bucketEnv(bytes),'',crmUser(['crm:view','crm:inbox_manage']))).status,422);
-  assert.equal(text.sent.length+other.sent.length+bad.sent.length,0);
+  assert.equal(noSecret.sent.length+other.sent.length+bad.sent.length,0);
 });
 
 test('Kirimi file send is multipart with the file, caption and clientMsgId',async()=>{

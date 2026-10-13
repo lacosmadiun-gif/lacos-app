@@ -2,8 +2,8 @@
 // bentuk event = "Contoh Payload" dashboard Kirimi (WABA → Webhook).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { wabaReady, sendWabaReply, wabaMessageId, signedMediaUrl, mediaLinkValid, handleCrmMediaLink, replyRoute,
-  MEDIA_LINK_SECONDS } from '../modules/crm/kirimi-waba.js';
+import { wabaReady, sendWabaReply, wabaMessageId, signedMediaUrl, signedFileUrl, mediaLinkValid, handleCrmMediaLink, handleCrmFileLink,
+  replyRoute, MEDIA_LINK_SECONDS, FILE_LINK_SECONDS } from '../modules/crm/kirimi-waba.js';
 import { handleCrmKirimiWabaWebhook, KIRIMI_SAMPLE_WAMID, wabaAccountEvent } from '../modules/crm/kirimi-waba-webhook.js';
 import { KirimiSendError } from '../modules/crm/kirimi-pilot.js';
 import { createCrmHandler } from '../modules/crm/handler.js';
@@ -354,6 +354,7 @@ function crm({permissions=['crm:view','crm:inbox_manage'],phone=CUSTOMER,lastIn=
       return {ok:true,data:lastIn && (!only || only[1].split(',').includes(lastIn.provider))?[lastIn]:[]};
     }
     if (p.startsWith('/crm_attachments?id=eq.')) return {ok:true,data:attachment&&p.includes(`id=eq.${attachment.id}&conversation_id=eq.${CONV}`)?[attachment]:[]};
+    if (p==='/crm_attachments'&&method==='POST') return {ok:true,data:[{id:'99999999-9999-4999-8999-999999999999',...JSON.parse(options.body)}]};
     const data=p.startsWith(`/app_users?id=eq.${USER_ID}`)?[{id:USER_ID,active:true,role:'cs',roles:{kind:'cs',nama:'CS',permissions}}]
       :p===`/crm_conversations?id=eq.${CONV}&limit=1`?[{id:CONV,phone_norm:phone,status:'open'}]
       :[];
@@ -361,7 +362,7 @@ function crm({permissions=['crm:view','crm:inbox_manage'],phone=CUSTOMER,lastIn=
   };
   const send=async(e,to,message)=>{ sent.push({to,message}); return waba(e,to,message); };
   const handler=createCrmHandler({sbFetch,...helpers,waba:send,...(kirimi?{kirimi}:{})});
-  const e={...env,CRM_PRIVATE_BUCKET:{get:async(k)=>objects[k]||null,head:async(k)=>objects[k]?{size:1}:null}};
+  const e={...env,CRM_PRIVATE_BUCKET:{get:async(k)=>objects[k]||null,head:async(k)=>objects[k]?{size:1}:null,put:async(k,v,o)=>{ objects[k]={v,o}; }}};
   return { run:(req,user=crmUser(permissions),envOverride=e)=>handler(req,envOverride,'',user), calls, sent, row:()=>msg, env:e };
 }
 const accept=async()=>({wamid:WAMID,data_keys:['message_id']});
@@ -422,7 +423,7 @@ test('a test number that wrote to the office number is answered from the office 
 });
 
 test('WABA attachments go as a signed link; WebP and long captions are refused before anything is written',async()=>{
-  const png={id:ATT,object_key:'crm/c/png',filename:'mockup.png',mime_type:'image/png'};
+  const png={id:ATT,object_key:'crm/c/png',filename:'mockup.png',mime_type:'image/png',byte_size:2048};
   const {run,sent,calls}=crm({waba:accept,attachment:png,objects:{'crm/c/png':{}}});
   const res=await run(crmRequest(`/crm/conversations/${CONV}/send`,'POST',{body:'Mockupnya kak',attachment_id:ATT}));
   assert.equal(res.status,201);
@@ -432,13 +433,85 @@ test('WABA attachments go as a signed link; WebP and long captions are refused b
   assert.equal(`${link.origin}${link.pathname}`,`https://api.lacosindonesia.com/crm/media/${ATT}`);
   assert.equal(await mediaLinkValid(env,ATT,link.searchParams.get('exp'),link.searchParams.get('sig')),true);
   assert.deepEqual(calls.find(c=>c.path==='/crm_messages'&&c.method==='POST').body.provider_payload,{provider:'kirimi_waba',sent_by:USER_ID,attachment_id:ATT,media_type:'image'});
-  const webp=crm({waba:accept,attachment:{...png,mime_type:'image/webp'},objects:{'crm/c/png':{}}});
-  const r2=await webp.run(crmRequest(`/crm/conversations/${CONV}/send`,'POST',{attachment_id:ATT}));
-  assert.equal(r2.status,422);
-  assert.match(r2.body.error,/JPG\/PNG atau PDF/);
+  // Word/Excel/PowerPoint ada di daftar dokumen Meta → dikirim sebagai dokumen asli.
+  const docx=crm({waba:accept,attachment:{...png,filename:'penawaran.docx',mime_type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'},objects:{'crm/c/png':{}}});
+  assert.equal((await docx.run(crmRequest(`/crm/conversations/${CONV}/send`,'POST',{attachment_id:ATT}))).status,201);
+  assert.deepEqual([docx.sent[0].message.media.type,docx.sent[0].message.media.filename],['document','penawaran.docx']);
   const long=crm({waba:accept,attachment:png,objects:{'crm/c/png':{}}});
   assert.equal((await long.run(crmRequest(`/crm/conversations/${CONV}/send`,'POST',{body:'x'.repeat(1025),attachment_id:ATT}))).status,422);
-  assert.equal(webp.sent.length+long.sent.length,0);
+  assert.equal(long.sent.length,0);
+});
+
+test('files WhatsApp does not accept (CorelDraw, WebP, images > 5 MB) go as a 7-day download link; the CRM still shows the file',async()=>{
+  const cdr={id:ATT,object_key:'crm/c/cdr',filename:'desain neon.cdr',mime_type:'application/octet-stream',byte_size:4194304};
+  const c=crm({waba:accept,attachment:cdr,objects:{'crm/c/cdr':{}}});
+  const now=Date.now();
+  const res=await c.run(crmRequest(`/crm/conversations/${CONV}/send`,'POST',{body:'Ini file desainnya kak',attachment_id:ATT}));
+  assert.equal(res.status,201);
+  assert.equal(c.sent[0].message.media,null,'Meta only gets text — never a .cdr it would reject');
+  const m=c.sent[0].message.text.match(/^Ini file desainnya kak\n\n📎 desain neon\.cdr \(4,0 MB\)\nUnduh: (\S+)\nLink berlaku 7 hari\.$/);
+  assert.ok(m,c.sent[0].message.text);
+  const link=new URL(m[1]);
+  assert.equal(`${link.origin}${link.pathname}`,`https://api.lacosindonesia.com/crm/file/${ATT}`);
+  assert.ok(Math.abs(Number(link.searchParams.get('exp'))-(now/1000+FILE_LINK_SECONDS))<5);
+  const ins=c.calls.find(x=>x.path==='/crm_messages'&&x.method==='POST').body;
+  assert.deepEqual([ins.kind,ins.body,ins.provider_payload.media_type,ins.provider_payload.attachment_id],['media','Ini file desainnya kak','link',ATT]);
+  for (const att of [{...cdr,mime_type:'image/webp',filename:'stiker.webp'},{...cdr,mime_type:'image/png',filename:'besar.png',byte_size:6*1024*1024}]) {
+    const x=crm({waba:accept,attachment:att,objects:{'crm/c/cdr':{}}});
+    assert.equal((await x.run(crmRequest(`/crm/conversations/${CONV}/send`,'POST',{attachment_id:ATT}))).status,201);
+    assert.equal(x.sent[0].message.media,null);
+    assert.match(x.sent[0].message.text,new RegExp(`^📎 ${att.filename.replace('.','\\.')} .*\\/crm\\/file\\/${ATT}\\?`,'s'));
+  }
+  const gone=crm({waba:accept,attachment:cdr,objects:{}});
+  assert.equal((await gone.run(crmRequest(`/crm/conversations/${CONV}/send`,'POST',{attachment_id:ATT}))).status,404);
+  const long=crm({waba:accept,attachment:cdr,objects:{'crm/c/cdr':{}}});
+  assert.equal((await long.run(crmRequest(`/crm/conversations/${CONV}/send`,'POST',{body:'x'.repeat(1025),attachment_id:ATT}))).status,422);
+  assert.equal(gone.sent.length+long.sent.length,0);
+});
+
+test('download link: always a download, says so when expired, and media/file links are not interchangeable',async()=>{
+  const now=Date.parse('2026-10-13T10:00:00Z');
+  // WebP lewat nomor kantor = link: tetap diunduh sebagai berkas, tidak pernah ditampilkan browser.
+  const rows={ [ATT]:{object_key:'crm/c/cdr',filename:'desain neon.cdr',mime_type:'image/webp'} };
+  const e={...env,CRM_PRIVATE_BUCKET:{get:async(k)=>k==='crm/c/cdr'?{body:'CDR',size:3}:null}};
+  const sbFetch=async(_env,path)=>{ const id=path.match(/id=eq\.([0-9a-f-]+)/)[1]; return {ok:true,data:rows[id]?[rows[id]]:[]}; };
+  const get=(u,at=now,method='GET')=>handleCrmFileLink(new Request(u,{method}),e,sbFetch,at);
+  const url=await signedFileUrl(e,'https://api.lacosindonesia.com',ATT,now);
+  const ok=await get(url,now+6*86400e3);
+  assert.equal(ok.status,200);
+  assert.equal(ok.headers.get('Content-Type'),'application/octet-stream');
+  assert.match(ok.headers.get('Content-Disposition'),/^attachment; filename="desain neon.cdr"/);
+  assert.equal(ok.headers.get('X-Content-Type-Options'),'nosniff');
+  assert.equal(await ok.text(),'CDR');
+  const late=await get(url,now+FILE_LINK_SECONDS*1000+60e3);
+  assert.equal(late.status,410);
+  assert.match(await late.text(),/kedaluwarsa/);
+  assert.equal((await get(url.replace(/sig=(.)/,(_m,ch)=>`sig=${ch==='f'?'0':'f'}`))).status,404);
+  assert.equal((await get(url.replace(/sig=(.)/,(_m,ch)=>`sig=${ch==='f'?'0':'f'}`),now+FILE_LINK_SECONDS*1000+60e3)).status,404,'a forged link is never "expired"');
+  // Link Meta (1 jam) tidak membuka rute unduhan, dan link unduhan tidak membuka rute Meta.
+  const media=await signedMediaUrl(e,'https://api.lacosindonesia.com',ATT,now);
+  assert.equal((await get(media.replace('/crm/media/','/crm/file/'))).status,404);
+  assert.equal((await handleCrmMediaLink(new Request(url.replace('/crm/file/','/crm/media/')),e,sbFetch,now)).status,404);
+  assert.equal((await get(url,now,'POST')).status,405);
+  assert.equal((await get(url.replace(ATT,'12345678-1234-4234-8234-123456789012'))).status,404);
+});
+
+test('upload: any file type; unknown types are stored as application/octet-stream, never as what the browser claims',async()=>{
+  const upload=async(name,type,size=3)=>{
+    const c=crm({waba:accept});
+    const form=new FormData(); form.append('file',new File([new Uint8Array(size)],name,{type}));
+    const res=await c.run(new Request(`https://api.lacosindonesia.com/crm/conversations/${CONV}/attachments`,{method:'POST',body:form}));
+    return { status:res.status, row:c.calls.find(x=>x.path==='/crm_attachments'&&x.method==='POST')?.body };
+  };
+  for (const [name,type,stored] of [['desain.cdr','image/x-cdr','application/octet-stream'],['desain.cdr','','application/octet-stream'],
+    ['logo.ai','application/postscript','application/octet-stream'],['halaman.html','text/html','application/octet-stream'],
+    ['foto.png','image/png','image/png'],['harga.pdf','application/pdf','application/pdf'],
+    ['rab.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']]) {
+    const r=await upload(name,type);
+    assert.equal(r.status,201,name);
+    assert.deepEqual([r.row.filename,r.row.mime_type],[name,stored],`${name} ${type}`);
+  }
+  assert.equal((await upload('besar.cdr','',10485761)).status,422);
 });
 
 test('a rejected WABA send leaves nothing; an uncertain one stays visible as failed',async()=>{

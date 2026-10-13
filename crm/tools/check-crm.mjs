@@ -152,6 +152,7 @@ const ATTACH={
   [id(1801)]:{type:'image/png',name:'mockup-logo.png',body:solidPng(240,160,[205,35,44])},
   [id(1802)]:{type:'application/pdf',name:'penawaran-neon.pdf',body:Buffer.from('%PDF-1.4\n% contoh\n')},
   [id(1803)]:{type:'image/png',name:'stiker.png',body:solidPng(96,96,[250,200,40])},
+  [id(1804)]:{type:'application/octet-stream',name:'desain-neon.cdr',body:Buffer.from('RIFF0000CDRvrsn')},
 };
 const normPhone=(raw)=>{ let d=String(raw||'').replace(/\D/g,''); if(d.startsWith('0')) d='62'+d.slice(1); return /^62\d{8,13}$/.test(d)?d:null; };
 function setPhone(customerId,phone) {
@@ -175,7 +176,7 @@ export async function mockApi(page,{permissions,log,quick=quickReplies,features=
     if(send && p==='/crm/pilot/send' && m==='POST') { const b=JSON.parse(req.postData()); bodies.push({path:p,method:m,body:b}); const r=send(null,b.message,b); return json(r.body,r.status); }
     // Lampiran privat: unduh sebagai blob (gelembung media) dan unggah multipart.
     const attGet=p.match(/^\/crm\/attachments\/([0-9a-f-]+)$/);
-    if(attGet && m==='GET') { const a=ATTACH[attGet[1]]; if(!a) return json({error:'Lampiran tidak ditemukan'},404);
+    if(attGet && m==='GET') { log.push(`ATTGET ${attGet[1]}`); const a=ATTACH[attGet[1]]; if(!a) return json({error:'Lampiran tidak ditemukan'},404);
       return route.fulfill({status:200,body:a.body,headers:{'Content-Type':a.type,'Content-Disposition':`attachment; filename="${a.name}"; filename*=UTF-8''${encodeURIComponent(a.name)}`,
         'Access-Control-Allow-Origin':ORIGIN,'Access-Control-Allow-Credentials':'true','Access-Control-Expose-Headers':'Content-Disposition'}}); }
     if(/^\/crm\/conversations\/[0-9a-f-]+\/attachments$/.test(p) && m==='POST') { log.push(`UPLOAD ${p}`); return json({id:id(1801),filename:'mockup.png',mime_type:'image/png',byte_size:1200},201); }
@@ -1779,6 +1780,9 @@ for (const width of [1280,1440,1920]) {
     [id(603)]:{via:'kirimi_waba',open:false,until:ago(96),reason:'Sudah lewat 24 jam sejak pesan terakhir pelanggan. WhatsApp hanya mengizinkan template dari CRM; balas dari WA Business di HP.'},
   };
   details[id(601)].messages.push({id:id(1760),direction:'outbound',kind:'text',body:'Pesan yang ditolak WhatsApp',status:'failed',created_at:ago(0.01),error:'Re-engagement message',error_code:'131047'});
+  // File CorelDraw yang dikirim sebagai link unduhan (WhatsApp resmi tidak menerima .cdr).
+  details[id(601)].messages.push({id:id(1761),direction:'outbound',kind:'media',body:'File desainnya kak',status:'sent',created_at:ago(0.02),attachment_id:id(1804),media_type:'link'});
+  (details[id(601)].attachments||=[]).push({id:id(1804),filename:'desain-neon.cdr',mime_type:'application/octet-stream',byte_size:4194304,created_at:ago(0.02)});
   const send=(conv,body)=>{ const row=msg(1770+bodies.length,'outbound',body,0,'sent'); details[conv].messages.push(row); return {status:201,body:{...row,conversation_id:conv}}; };
   const {ctx,page}=await newContext({width:1280,label:'waba'});
   await mockApi(page,{permissions:['crm:view','crm:inbox_manage','crm:campaign_manage'],log,bodies,send,
@@ -1792,10 +1796,19 @@ for (const width of [1280,1440,1920]) {
   check('[waba] a failed message explains why (Meta code translated)', (await failedTick.getAttribute('title')).includes('lewat 24 jam sejak pesan terakhir pelanggan'));
   await page.locator('.wa-composer textarea').fill('Siap kak, kami cek dulu'); await page.keyboard.press('Enter'); await page.waitForTimeout(700);
   check('[waba] reply posted to /send', bodies.some(b=>b.path===`/crm/conversations/${id(601)}/send` && b.body.body==='Siap kak, kami cek dulu'));
-  await page.setInputFiles('.wa-composer input[type=file]',{name:'stiker.webp',mimeType:'image/webp',buffer:Buffer.from('RIFF0000WEBPVP8 ')});
-  check('[waba] WebP refused before upload: official WhatsApp takes JPG/PNG or PDF', (await page.locator('#notice').textContent()).includes('JPG/PNG atau PDF')
-    && await page.locator('.wa-staged').count()===0 && !log.some(l=>l.startsWith('UPLOAD')));
-  check('[waba] file picker offers only JPG/PNG/PDF', await page.locator('.wa-composer input[type=file]').getAttribute('accept')==='image/jpeg,image/png,application/pdf');
+  const cdrBubble=page.locator('#wa-thread .wa-msg.out',{hasText:'File desainnya kak'}).locator('.wa-doc');
+  check('[waba] CorelDraw sent as a link: file name + "link unduhan" in its bubble', (await cdrBubble.textContent()).includes('desain-neon.cdr')
+    && (await cdrBubble.textContent()).includes('link unduhan'));
+  check('[waba] documents are not downloaded just by opening the chat', !log.includes(`ATTGET ${id(1804)}`));
+  await cdrBubble.click(); await page.waitForTimeout(400);
+  check('[waba] clicking the file downloads it', log.includes(`ATTGET ${id(1804)}`));
+  check('[waba] file picker takes any file', !(await page.locator('.wa-composer input[type=file]').getAttribute('accept')));
+  await page.setInputFiles('.wa-composer input[type=file]',{name:'desain-baru.cdr',mimeType:'application/octet-stream',buffer:Buffer.from('RIFF0000CDRvrsn')});
+  check('[waba] a .cdr is staged and says it goes as a download link', (await page.locator('.wa-staged').textContent()).includes('link unduhan'));
+  await shot(page,'waba-cdr-staged-1280-dark.png');
+  await page.locator('.wa-composer textarea').fill('Revisi desain kak'); await page.keyboard.press('Enter'); await page.waitForTimeout(800);
+  const cdrSent=bodies.find(b=>b.path===`/crm/conversations/${id(601)}/send` && b.body.attachment_id);
+  check('[waba] .cdr uploaded, then sent with its caption', log.some(l=>l.startsWith('UPLOAD')) && cdrSent?.body.body==='Revisi desain kak');
   await shot(page,'waba-reply-1280-dark.png');
   await page.locator('#conversation-list .wa-row',{hasText:'Toko Kopi Senja'}).click(); await page.waitForTimeout(500);
   check('[waba] window closing within 3 hours is announced with its time', /Jendela balas 24 jam tutup (besok )?pukul \d{2}\.\d{2}/.test(await page.locator('.wa-composer-note').textContent()));
@@ -1877,7 +1890,7 @@ for (const width of [1280,1440,1920]) {
   check('[dualhook] balasan yang diketik di HP kantor bertanda "HP"', await echo.locator('.wa-via').textContent()==='HP' && (await echo.locator('.wa-via').getAttribute('title')).includes('HP kantor'));
   check('[dualhook] balasan dari CRM tanpa tanda HP', await page.locator('#wa-thread .wa-msg.out .wa-via').count()===1);
   const accept=await page.evaluate(()=>{ const i=document.querySelector('input[type=file]'); return i?.accept||null; });
-  check(`[dualhook] lampiran mengikuti aturan Cloud API (JPG/PNG/PDF) — ${accept}`, accept===null || accept==='image/jpeg,image/png,application/pdf');
+  check(`[dualhook] lampiran: file apa pun (yang ditolak WhatsApp jadi link unduhan) — ${accept}`, !accept);
   await shot(page,'dualhook-echo-hp-1280.png');
   await ctx.close();
 }

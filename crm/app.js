@@ -191,7 +191,13 @@
   // Kanal resmi nomor kantor (Cloud API): Kirimi WABA, lalu Dualhook sejak 13 Okt 2026.
   const officialVia = (via) => via==='kirimi_waba' || via==='dualhook';
   // Cloud API (WABA) hanya menerima gambar JPEG/PNG; WebP hanya lewat pilot QR.
-  const sendableMime = () => officialVia(chatReply()?.via) ? /^(image\/(jpeg|png)|application\/pdf)$/ : /^(image\/(jpeg|png|webp)|application\/pdf)$/;
+  // File apa pun boleh dilampirkan. Yang tidak diterima WhatsApp (CorelDraw, AI, ZIP…, WebP/gambar
+  // > 5 MB di nomor kantor) dikirim Worker sebagai link unduhan 7 hari — aturan sama dengan
+  // WABA_SEND_MIME / KIRIMI_SEND_MIME di Worker.
+  const OFFICIAL_FILE=/^(image\/(jpeg|png)|application\/(pdf|msword|vnd\.ms-excel|vnd\.ms-powerpoint|vnd\.openxmlformats-officedocument\.(wordprocessingml\.document|spreadsheetml\.sheet|presentationml\.presentation))|text\/plain)$/;
+  const sentAsLink = (file) => officialVia(chatReply()?.via)
+    ? !OFFICIAL_FILE.test(file.type) || (file.type.startsWith('image/') && file.size>5*1048576)
+    : !/^(image\/(jpeg|png|webp)|application\/pdf)$/.test(file.type);
   const contactName = (phone) => state.contacts.find(x=>x.phone_norm===phone)?.name;
   function rawCloseDialog() { if($('dialog').open) $('dialog').close(); $('dialog-body').replaceChildren(); $('dialog-actions').replaceChildren(); }
   function closeDialog() { if(!dismiss('dialog')) rawCloseDialog(); }
@@ -732,12 +738,15 @@
     return mediaCache.get(id);
   }
   function clearMediaCache() { for(const p of mediaCache.values()) p.then(f=>URL.revokeObjectURL(f.url)).catch(()=>{}); mediaCache.clear(); }
-  const MEDIA_LABEL={ image:'Gambar', sticker:'Stiker', audio:'Pesan suara', ptt:'Pesan suara', voice:'Pesan suara', video:'Video', document:'Dokumen' };
+  const MEDIA_LABEL={ image:'Gambar', sticker:'Stiker', audio:'Pesan suara', ptt:'Pesan suara', voice:'Pesan suara', video:'Video', document:'Dokumen', link:'File' };
   const fileSize=(n)=>n>=1048576?`${(n/1048576).toFixed(1)} MB`:`${Math.max(1,Math.ceil(n/1024))} KB`;
   function mediaView(m) {
     const box=ce('div','wa-media-box'), label=ce('span','wa-media'), text=ce('span','',MEDIA_LABEL[m.media_type]||'Media');
     label.append(icon('clip',14),text); box.append(label);
     if(!m.attachment_id) return box; // berkasnya belum/tidak tersimpan
+    // Dokumen (CorelDraw, PDF, ZIP…) baru diunduh saat diklik — bukan tiap chat dibuka.
+    const meta=(state.chat?.data?.attachments||[]).find(a=>a.id===m.attachment_id);
+    if(meta && !/^(image|audio|video)\//.test(meta.mime_type)) { box.replaceChildren(docLink(meta,m)); return box; }
     mediaBlob(m.attachment_id).then(f=>{
       const thread=$('wa-thread'), atBottom=thread && thread.scrollHeight-thread.scrollTop-thread.clientHeight<80;
       const keepBottom=()=>{ const t=$('wa-thread'); if(atBottom && t) t.scrollTop=t.scrollHeight; };
@@ -752,6 +761,17 @@
       box.replaceChildren(el); keepBottom();
     }).catch(()=>{ text.textContent=`${MEDIA_LABEL[m.media_type]||'Media'} (gagal dimuat)`; });
     return box;
+  }
+  function docLink(meta,m) {
+    const el=ce('a','wa-doc'); el.href=`${API}/crm/attachments/${meta.id}`; el.target='_blank'; el.rel='noopener';
+    const size=ce('small','',m.media_type==='link'?`${fileSize(meta.byte_size)} · link unduhan`:fileSize(meta.byte_size));
+    if(m.media_type==='link') el.title='Pelanggan menerima link unduhan (berlaku 7 hari) — WhatsApp tidak menerima file jenis ini.';
+    el.append(icon('note',18),ce('span','wa-doc-name',meta.filename),size);
+    el.addEventListener('click',e=>{ e.preventDefault(); size.textContent='Mengunduh…';
+      mediaBlob(meta.id).then(f=>{ const a=ce('a'); a.href=f.url; a.download=f.name||meta.filename; document.body.append(a); a.click(); a.remove(); })
+        .catch(()=>notice('File gagal diunduh',true))
+        .finally(()=>{ size.textContent=m.media_type==='link'?`${fileSize(meta.byte_size)} · link unduhan`:fileSize(meta.byte_size); }); });
+    return el;
   }
   function mediaDialog(f,m) {
     const box=ce('div','media-view'), img=ce('img'); img.src=f.url; img.alt=MEDIA_LABEL[m.media_type]||'Gambar'; box.append(img);
@@ -777,10 +797,9 @@
   // ── Lampiran yang akan dikirim (balas) ─────────────────────────────────
   function stageFile(file) {
     if(!state.chat || !file) return;
-    if(!sendableMime().test(file.type)) return notice(officialVia(chatReply()?.via)?'Yang bisa dikirim: gambar JPG/PNG atau PDF.':'Yang bisa dikirim: gambar JPG/PNG/WebP atau PDF.',true);
     if(file.size<1 || file.size>10485760) return notice('Lampiran harus 1–10 MB.',true);
     if(state.chat.staged?.url) URL.revokeObjectURL(state.chat.staged.url);
-    state.chat.staged={ file, url:file.type.startsWith('image/')?URL.createObjectURL(file):null, uploadedId:null };
+    state.chat.staged={ file, url:/^image\/(jpeg|png|webp|gif)$/.test(file.type)?URL.createObjectURL(file):null, uploadedId:null, link:sentAsLink(file) };
     state.chat.composerMode='reply';
     const old=$('conversation-detail').querySelector('.wa-composer'); if(old) { const fresh=composerBar(state.chat.id); old.replaceWith(fresh); fresh.querySelector('textarea')?.focus(); }
   }
@@ -894,13 +913,15 @@
     const staged=canAttach ? state.chat.staged : null;
     let picker=null, stagedEl=null;
     if(canAttach) {
-      picker=ce('input'); picker.type='file'; picker.accept=officialVia(chatReply()?.via)?'image/jpeg,image/png,application/pdf':'image/jpeg,image/png,image/webp,application/pdf'; picker.hidden=true;
+      picker=ce('input'); picker.type='file'; picker.hidden=true;
       picker.addEventListener('change',()=>{ stageFile(picker.files?.[0]); picker.value=''; });
       input.addEventListener('paste',e=>{ const f=[...(e.clipboardData?.files||[])][0]; if(f){ e.preventDefault(); stageFile(f); } });
       if(staged) {
         stagedEl=ce('div','wa-staged');
         if(staged.url) { const img=ce('img'); img.src=staged.url; img.alt=''; stagedEl.append(img); } else stagedEl.append(icon('note',22));
-        stagedEl.append(ce('span','wa-staged-name',staged.file.name),ce('small','',fileSize(staged.file.size)),
+        const size=ce('small','',staged.link?`${fileSize(staged.file.size)} · dikirim sebagai link unduhan`:fileSize(staged.file.size));
+        if(staged.link) size.title='WhatsApp tidak menerima file jenis ini. Pelanggan menerima pesan berisi link unduhan yang berlaku 7 hari.';
+        stagedEl.append(ce('span','wa-staged-name',staged.file.name),size,
           iconButton('close','Batalkan lampiran',()=>{ if(staged.url) URL.revokeObjectURL(staged.url); state.chat.staged=null; const fresh=composerBar(id); bar.replaceWith(fresh); fresh.querySelector('textarea')?.focus(); }));
         input.placeholder='Tambahkan keterangan (opsional)';
       }
@@ -930,7 +951,7 @@
     // WhatsApp Web: Enter mengirim, Shift+Enter baris baru.
     input.addEventListener('keydown',e=>{ if(quick.handleKey(e) || mention?.handleKey(e)) return; if(e.key==='Escape' && !emoji.el.hidden){ e.preventDefault(); e.stopPropagation(); emoji.close(); return; } if(e.key==='Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); submit(); } });
     input.addEventListener('blur',()=>setTimeout(()=>{ quick.close(); mention?.close(); },150));
-    row.append(emojiBtn,...(canAttach?[iconButton('clip','Lampirkan gambar atau PDF',()=>picker.click(),'wa-attach'),picker]:[]),input,send);
+    row.append(emojiBtn,...(canAttach?[iconButton('clip','Lampirkan file',()=>picker.click(),'wa-attach'),picker]:[]),input,send);
     bar.append(quick.el,...(mention?[mention.el]:[]),emoji.el,modes,...(stagedEl?[stagedEl]:[]),row);
     const note=composerNote(); if(note) bar.append(ce('p','wa-composer-note',note));
     return bar;
@@ -1363,7 +1384,7 @@
   });
   window.matchMedia?.('(max-width:759.98px)').addEventListener?.('change',()=>setChatOpen(Boolean(state.chat)));
   function labelDialog(id,current) { const f=field('Label, pisahkan dengan koma','text',current.join(', '));const box=ce('div');box.append(f.wrap);dialog('Label percakapan',box,[button('Batal',closeDialog),button('Simpan',()=>action(async()=>{await patch(`/crm/conversations/${id}`,{labels:f.input.value.split(',').map(x=>x.trim()).filter(Boolean)});closeDialog();await refreshAfterEdit();notice('Label diperbarui');}),'primary')]); }
-  function attachmentDialog(id) { const f=field('PDF, gambar, atau teks hingga 10 MB','file'); const box=ce('div'); box.append(f.wrap); dialog('Lampiran privat',box,[button('Batal',closeDialog),button('Unggah',()=>action(async()=>{ const file=f.input.files?.[0]; if(!file) throw new Error('Pilih berkas dulu'); const form=new FormData(); form.append('file',file); await api(`/crm/conversations/${id}/attachments`,{method:'POST',body:form}); closeDialog(); await refreshAfterEdit(); notice('Lampiran tersimpan'); }),'primary')]); }
+  function attachmentDialog(id) { const f=field('File apa pun hingga 10 MB','file'); const box=ce('div'); box.append(f.wrap); dialog('Lampiran privat',box,[button('Batal',closeDialog),button('Unggah',()=>action(async()=>{ const file=f.input.files?.[0]; if(!file) throw new Error('Pilih berkas dulu'); const form=new FormData(); form.append('file',file); await api(`/crm/conversations/${id}/attachments`,{method:'POST',body:form}); closeDialog(); await refreshAfterEdit(); notice('Lampiran tersimpan'); }),'primary')]); }
   // Seret berkas ke panel chat = lampirkan ke balasan (hanya chat yang bisa dibalas).
   $('conversation-detail').addEventListener('dragover',e=>{ if(state.chat && canReply(chatPhone()) && allowed('crm:inbox_manage') && [...(e.dataTransfer?.types||[])].includes('Files')) e.preventDefault(); });
   $('conversation-detail').addEventListener('drop',e=>{ const f=e.dataTransfer?.files?.[0]; if(!f || !state.chat || !canReply(chatPhone()) || !allowed('crm:inbox_manage')) return; e.preventDefault(); stageFile(f); });

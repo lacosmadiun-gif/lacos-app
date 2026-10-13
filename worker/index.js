@@ -34,7 +34,7 @@ import { disconnectedCrmProvider } from './modules/crm/provider.js';
 import { handleCrmDualhookWebhook } from './modules/crm/dualhook-webhook.js';
 import { handleCrmKirimiWebhook } from './modules/crm/kirimi-webhook.js';
 import { handleCrmKirimiWabaWebhook } from './modules/crm/kirimi-waba-webhook.js';
-import { handleCrmMediaLink } from './modules/crm/kirimi-waba.js';
+import { handleCrmMediaLink, handleCrmFileLink } from './modules/crm/kirimi-waba.js';
 import { runCrmReminders } from './modules/crm/reminders.js';
 import { createSubscriptionsHandler, runSubscriptionReminders } from './modules/subscriptions-handler.js';
 import { createClosingHarianHandler, runClosingReminders } from './modules/closing-harian-handler.js';
@@ -2936,6 +2936,8 @@ ${portfolioUrls}
     // Nomor kantor (WABA Coexistence lewat Kirimi) dan link lampiran bertanda tangan yang diunduh Meta.
     if (path.startsWith('/crm/kirimi-waba-webhook/')) return handleCrmKirimiWabaWebhook(request, env, sbFetch, ctx);
     if (path.startsWith('/crm/media/')) return handleCrmMediaLink(request, env, sbFetch);
+    // Link unduhan untuk pelanggan: file yang tidak diterima WhatsApp resmi (CorelDraw, ZIP…), 7 hari.
+    if (path.startsWith('/crm/file/')) return handleCrmFileLink(request, env, sbFetch);
 
     // Cookie-authenticated writes must originate from an allowed app origin.
     if (!['GET','HEAD','OPTIONS'].includes(request.method) &&
