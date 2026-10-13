@@ -2,8 +2,9 @@
 // kirimi-waba.js) bila diaktifkan; nomor uji tetap lewat pilot Kirimi QR.
 import { disconnectedCrmProvider } from './provider.js';
 import { kirimiPilotReady, kirimiTestNumbers, isKirimiTestNumber, kirimiProviderId, sendKirimiMessage, KIRIMI_MAX_TEXT, KIRIMI_SEND_MIME } from './kirimi-pilot.js';
-import { wabaReady, sendWabaReply, wabaProviderId, replyRoute, signedMediaUrl, signedFileUrl, WABA_MAX_TEXT, WABA_MAX_CAPTION, WABA_SEND_MIME,
+import { wabaReady, sendWabaReply, wabaProviderId, replyRoute, signedMediaUrl, WABA_MAX_TEXT, WABA_MAX_CAPTION, WABA_SEND_MIME,
   WABA_IMAGE_MAX_BYTES } from './kirimi-waba.js';
+import { createFileLink, FILE_LINK_DAYS } from './file-links.js';
 import { getPpnRate } from '../tax-settings-helper.js';
 import { enrichOrdersWithTotals } from '../orders-core-handler.js';
 import { normalizeWhatsapp } from '../whatsapp-phone.js';
@@ -103,7 +104,7 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
   const storeMime = (type) => WABA_SEND_MIME.test(type) || type === 'image/webp' ? type : 'application/octet-stream';
   const sizeLabel = (n) => n >= 1048576 ? `${(n / 1048576).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.ceil(n / 1024))} KB`;
   const fileLinkText = (caption, att, link) => `${caption ? `${caption}\n\n` : ''}📎 ${att.filename} (${sizeLabel(Number(att.byte_size) || 0)})\n` +
-    `Unduh: ${link}\nLink berlaku 7 hari.`;
+    `Unduh: ${link}\nLink berlaku ${FILE_LINK_DAYS} hari.`;
   const uuid = (value) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value || '');
   const query = (table, filters = '') => `/${table}?${filters}`;
   const insert = (env, table, body) => api(env, `/${table}`, { method: 'POST', body: JSON.stringify(body) });
@@ -876,15 +877,16 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
             if (!att) return err('Lampiran tidak ditemukan di percakapan ini',404,origin);
             const type = att.mime_type.startsWith('image/') ? 'image' : 'document';
             // Jenis yang tidak diterima WhatsApp (CorelDraw, AI, PSD, ZIP…, atau gambar > 5 MB di
-            // jalur resmi) → pesan teks berisi link unduhan bertanda tangan, berlaku 7 hari.
+            // jalur resmi) → pesan teks berisi link unduhan pendek <origin>/f/<kode>, berlaku 7 hari.
             const native = (viaWaba ? WABA_SEND_MIME : KIRIMI_SEND_MIME).test(att.mime_type) &&
               !(viaWaba && type === 'image' && Number(att.byte_size) > WABA_IMAGE_MAX_BYTES);
             if (!native) {
-              if (!env.APP_SECRET) return err('Link unduhan belum bisa dibuat: APP_SECRET Worker belum diisi',503,origin);
               const exists = typeof env.CRM_PRIVATE_BUCKET.head === 'function' ? await env.CRM_PRIVATE_BUCKET.head(att.object_key) : await env.CRM_PRIVATE_BUCKET.get(att.object_key);
               if (!exists) return err('Berkas lampiran tidak ditemukan',404,origin);
-              media = { id:att.id, type:'link', filename:att.filename,
-                text:fileLinkText(message, att, await signedFileUrl(env, url.origin, att.id)) };
+              let link;
+              try { link = await createFileLink(env, sbFetch, url.origin, att.id, user.userId); }
+              catch { return err('Link unduhan gagal dibuat, tidak ada yang terkirim. Coba lagi.',503,origin); }
+              media = { id:att.id, type:'link', filename:att.filename, text:fileLinkText(message, att, link) };
             } else if (viaWaba) {
               // Meta mengunduh berkasnya sendiri dari link bertanda tangan (berlaku 1 jam).
               const exists = typeof env.CRM_PRIVATE_BUCKET.head === 'function' ? await env.CRM_PRIVATE_BUCKET.head(att.object_key) : await env.CRM_PRIVATE_BUCKET.get(att.object_key);

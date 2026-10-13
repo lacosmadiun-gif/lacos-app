@@ -2,8 +2,9 @@
 // bentuk event = "Contoh Payload" dashboard Kirimi (WABA → Webhook).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { wabaReady, sendWabaReply, wabaMessageId, signedMediaUrl, signedFileUrl, mediaLinkValid, handleCrmMediaLink, handleCrmFileLink,
-  replyRoute, MEDIA_LINK_SECONDS, FILE_LINK_SECONDS } from '../modules/crm/kirimi-waba.js';
+import { wabaReady, sendWabaReply, wabaMessageId, signedMediaUrl, mediaLinkValid, handleCrmMediaLink, replyRoute,
+  MEDIA_LINK_SECONDS } from '../modules/crm/kirimi-waba.js';
+import { handleCrmShortFile, createFileLink, fileCode, FILE_CODE, FILE_LINK_DAYS } from '../modules/crm/file-links.js';
 import { handleCrmKirimiWabaWebhook, KIRIMI_SAMPLE_WAMID, wabaAccountEvent } from '../modules/crm/kirimi-waba-webhook.js';
 import { KirimiSendError } from '../modules/crm/kirimi-pilot.js';
 import { createCrmHandler } from '../modules/crm/handler.js';
@@ -335,8 +336,8 @@ const helpers={ok:(body)=>({status:200,body}),err:(message,status)=>({status,bod
 const crmUser=(permissions)=>({userId:USER_ID,role:'cs',permissions,nama:'CS'});
 const crmRequest=(path,method='GET',body)=>new Request(`https://api.lacosindonesia.com${path}`,{method,...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
 // lastIn: pesan masuk terakhir { created_at, provider }.
-function crm({permissions=['crm:view','crm:inbox_manage'],phone=CUSTOMER,lastIn={created_at:recent(60),provider:'kirimi_waba'},waba,kirimi=null,attachment=null,objects={}}={}) {
-  const calls=[], sent=[]; let msg=null;
+function crm({permissions=['crm:view','crm:inbox_manage'],phone=CUSTOMER,lastIn={created_at:recent(60),provider:'kirimi_waba'},waba,kirimi=null,attachment=null,objects={},linkStatus=201}={}) {
+  const calls=[], sent=[], links=[]; let msg=null;
   const sbFetch=async(_env,path,options={})=>{
     const method=options.method||'GET', p=decodeURIComponent(path);
     if (method!=='GET') calls.push({path:p,method,body:options.body?JSON.parse(options.body):null});
@@ -355,6 +356,7 @@ function crm({permissions=['crm:view','crm:inbox_manage'],phone=CUSTOMER,lastIn=
     }
     if (p.startsWith('/crm_attachments?id=eq.')) return {ok:true,data:attachment&&p.includes(`id=eq.${attachment.id}&conversation_id=eq.${CONV}`)?[attachment]:[]};
     if (p==='/crm_attachments'&&method==='POST') return {ok:true,data:[{id:'99999999-9999-4999-8999-999999999999',...JSON.parse(options.body)}]};
+    if (p==='/crm_file_links'&&method==='POST') { if (linkStatus>=300) return {ok:false,status:linkStatus,data:{message:'x'}}; links.push(JSON.parse(options.body)); return {ok:true,status:201,data:''}; }
     const data=p.startsWith(`/app_users?id=eq.${USER_ID}`)?[{id:USER_ID,active:true,role:'cs',roles:{kind:'cs',nama:'CS',permissions}}]
       :p===`/crm_conversations?id=eq.${CONV}&limit=1`?[{id:CONV,phone_norm:phone,status:'open'}]
       :[];
@@ -363,7 +365,7 @@ function crm({permissions=['crm:view','crm:inbox_manage'],phone=CUSTOMER,lastIn=
   const send=async(e,to,message)=>{ sent.push({to,message}); return waba(e,to,message); };
   const handler=createCrmHandler({sbFetch,...helpers,waba:send,...(kirimi?{kirimi}:{})});
   const e={...env,CRM_PRIVATE_BUCKET:{get:async(k)=>objects[k]||null,head:async(k)=>objects[k]?{size:1}:null,put:async(k,v,o)=>{ objects[k]={v,o}; }}};
-  return { run:(req,user=crmUser(permissions),envOverride=e)=>handler(req,envOverride,'',user), calls, sent, row:()=>msg, env:e };
+  return { run:(req,user=crmUser(permissions),envOverride=e)=>handler(req,envOverride,'',user), calls, sent, links, row:()=>msg, env:e };
 }
 const accept=async()=>({wamid:WAMID,data_keys:['message_id']});
 
@@ -442,58 +444,80 @@ test('WABA attachments go as a signed link; WebP and long captions are refused b
   assert.equal(long.sent.length,0);
 });
 
-test('files WhatsApp does not accept (CorelDraw, WebP, images > 5 MB) go as a 7-day download link; the CRM still shows the file',async()=>{
+test('files WhatsApp does not accept (CorelDraw, WebP, images > 5 MB) go as a short 7-day download link; the CRM still shows the file',async()=>{
   const cdr={id:ATT,object_key:'crm/c/cdr',filename:'desain neon.cdr',mime_type:'application/octet-stream',byte_size:4194304};
   const c=crm({waba:accept,attachment:cdr,objects:{'crm/c/cdr':{}}});
   const now=Date.now();
   const res=await c.run(crmRequest(`/crm/conversations/${CONV}/send`,'POST',{body:'Ini file desainnya kak',attachment_id:ATT}));
   assert.equal(res.status,201);
   assert.equal(c.sent[0].message.media,null,'Meta only gets text — never a .cdr it would reject');
-  const m=c.sent[0].message.text.match(/^Ini file desainnya kak\n\n📎 desain neon\.cdr \(4,0 MB\)\nUnduh: (\S+)\nLink berlaku 7 hari\.$/);
+  const m=c.sent[0].message.text.match(/^Ini file desainnya kak\n\n📎 desain neon\.cdr \(4,0 MB\)\nUnduh: https:\/\/api\.lacosindonesia\.com\/f\/([A-Za-z0-9]{10})\nLink berlaku 7 hari\.$/);
   assert.ok(m,c.sent[0].message.text);
-  const link=new URL(m[1]);
-  assert.equal(`${link.origin}${link.pathname}`,`https://api.lacosindonesia.com/crm/file/${ATT}`);
-  assert.ok(Math.abs(Number(link.searchParams.get('exp'))-(now/1000+FILE_LINK_SECONDS))<5);
+  assert.equal(c.links.length,1);
+  assert.deepEqual([c.links[0].code,c.links[0].attachment_id,c.links[0].created_by],[m[1],ATT,USER_ID]);
+  assert.ok(Math.abs(Date.parse(c.links[0].expires_at)-(now+FILE_LINK_DAYS*86400e3))<5000);
   const ins=c.calls.find(x=>x.path==='/crm_messages'&&x.method==='POST').body;
   assert.deepEqual([ins.kind,ins.body,ins.provider_payload.media_type,ins.provider_payload.attachment_id],['media','Ini file desainnya kak','link',ATT]);
   for (const att of [{...cdr,mime_type:'image/webp',filename:'stiker.webp'},{...cdr,mime_type:'image/png',filename:'besar.png',byte_size:6*1024*1024}]) {
     const x=crm({waba:accept,attachment:att,objects:{'crm/c/cdr':{}}});
     assert.equal((await x.run(crmRequest(`/crm/conversations/${CONV}/send`,'POST',{attachment_id:ATT}))).status,201);
     assert.equal(x.sent[0].message.media,null);
-    assert.match(x.sent[0].message.text,new RegExp(`^📎 ${att.filename.replace('.','\\.')} .*\\/crm\\/file\\/${ATT}\\?`,'s'));
+    assert.match(x.sent[0].message.text,new RegExp(`^📎 ${att.filename.replace('.','\\.')} .*\\/f\\/[A-Za-z0-9]{10}\\n`,'s'));
   }
   const gone=crm({waba:accept,attachment:cdr,objects:{}});
   assert.equal((await gone.run(crmRequest(`/crm/conversations/${CONV}/send`,'POST',{attachment_id:ATT}))).status,404);
   const long=crm({waba:accept,attachment:cdr,objects:{'crm/c/cdr':{}}});
   assert.equal((await long.run(crmRequest(`/crm/conversations/${CONV}/send`,'POST',{body:'x'.repeat(1025),attachment_id:ATT}))).status,422);
-  assert.equal(gone.sent.length+long.sent.length,0);
+  // Link gagal disimpan → tidak ada yang dikirim, tidak ada pesan tercatat.
+  const noLink=crm({waba:accept,attachment:cdr,objects:{'crm/c/cdr':{}},linkStatus:500});
+  assert.equal((await noLink.run(crmRequest(`/crm/conversations/${CONV}/send`,'POST',{attachment_id:ATT}))).status,503);
+  assert.equal(noLink.calls.filter(x=>x.path==='/crm_messages'&&x.method==='POST').length,0);
+  assert.equal(gone.sent.length+long.sent.length+noLink.sent.length,0);
 });
 
-test('download link: always a download, says so when expired, and media/file links are not interchangeable',async()=>{
+test('short codes: 10 base62 characters, random; a clash (23505) gets one new code, other failures stop',async()=>{
+  const codes=new Set(Array.from({length:200},fileCode));
+  assert.equal(codes.size,200);
+  assert.ok([...codes].every(c=>FILE_CODE.test(c)));
+  const tries=[];
+  const clashOnce=async(_e,_p,o)=>{ tries.push(JSON.parse(o.body).code); return tries.length===1?{ok:false,status:409,data:{code:'23505'}}:{ok:true,status:201,data:''}; };
+  const url=await createFileLink({},clashOnce,'https://api.lacosindonesia.com',ATT,USER_ID);
+  assert.equal(url,`https://api.lacosindonesia.com/f/${tries[1]}`);
+  assert.notEqual(tries[0],tries[1]);
+  let n=0;
+  await assert.rejects(createFileLink({},async()=>{ n++; return {ok:false,status:409,data:{code:'23505'}}; },'o',ATT,USER_ID));
+  assert.equal(n,2);
+  n=0;
+  await assert.rejects(createFileLink({},async()=>{ n++; return {ok:false,status:500,data:{}}; },'o',ATT,USER_ID));
+  assert.equal(n,1);
+});
+
+test('short link /f/<code>: always a download, says so when expired, 404 for anything else',async()=>{
   const now=Date.parse('2026-10-13T10:00:00Z');
   // WebP lewat nomor kantor = link: tetap diunduh sebagai berkas, tidak pernah ditampilkan browser.
-  const rows={ [ATT]:{object_key:'crm/c/cdr',filename:'desain neon.cdr',mime_type:'image/webp'} };
+  const rows={ k7Qx2mPa9Z:{expires_at:new Date(now+86400e3).toISOString(),attachment:{object_key:'crm/c/cdr',filename:'desain neon.cdr'}},
+    OLDold0000:{expires_at:new Date(now-1000).toISOString(),attachment:{object_key:'crm/c/cdr',filename:'lama.cdr'}},
+    GoneGone00:{expires_at:new Date(now+86400e3).toISOString(),attachment:{object_key:'crm/c/hilang',filename:'x.cdr'}} };
   const e={...env,CRM_PRIVATE_BUCKET:{get:async(k)=>k==='crm/c/cdr'?{body:'CDR',size:3}:null}};
-  const sbFetch=async(_env,path)=>{ const id=path.match(/id=eq\.([0-9a-f-]+)/)[1]; return {ok:true,data:rows[id]?[rows[id]]:[]}; };
-  const get=(u,at=now,method='GET')=>handleCrmFileLink(new Request(u,{method}),e,sbFetch,at);
-  const url=await signedFileUrl(e,'https://api.lacosindonesia.com',ATT,now);
-  const ok=await get(url,now+6*86400e3);
+  const seen=[];
+  const sbFetch=async(_env,path)=>{ seen.push(path); const code=path.match(/code=eq\.([A-Za-z0-9]+)/)[1]; return {ok:true,data:rows[code]?[rows[code]]:[]}; };
+  const get=(code,method='GET')=>handleCrmShortFile(new Request(`https://api.lacosindonesia.com/f/${code}`,{method}),e,sbFetch,now);
+  const ok=await get('k7Qx2mPa9Z');
   assert.equal(ok.status,200);
   assert.equal(ok.headers.get('Content-Type'),'application/octet-stream');
   assert.match(ok.headers.get('Content-Disposition'),/^attachment; filename="desain neon.cdr"/);
   assert.equal(ok.headers.get('X-Content-Type-Options'),'nosniff');
   assert.equal(await ok.text(),'CDR');
-  const late=await get(url,now+FILE_LINK_SECONDS*1000+60e3);
+  const late=await get('OLDold0000');
   assert.equal(late.status,410);
   assert.match(await late.text(),/kedaluwarsa/);
-  assert.equal((await get(url.replace(/sig=(.)/,(_m,ch)=>`sig=${ch==='f'?'0':'f'}`))).status,404);
-  assert.equal((await get(url.replace(/sig=(.)/,(_m,ch)=>`sig=${ch==='f'?'0':'f'}`),now+FILE_LINK_SECONDS*1000+60e3)).status,404,'a forged link is never "expired"');
-  // Link Meta (1 jam) tidak membuka rute unduhan, dan link unduhan tidak membuka rute Meta.
-  const media=await signedMediaUrl(e,'https://api.lacosindonesia.com',ATT,now);
-  assert.equal((await get(media.replace('/crm/media/','/crm/file/'))).status,404);
-  assert.equal((await handleCrmMediaLink(new Request(url.replace('/crm/file/','/crm/media/')),e,sbFetch,now)).status,404);
-  assert.equal((await get(url,now,'POST')).status,405);
-  assert.equal((await get(url.replace(ATT,'12345678-1234-4234-8234-123456789012'))).status,404);
+  assert.equal((await get('Tidakada00')).status,404);
+  assert.equal((await get('GoneGone00')).status,404,'file missing from storage');
+  const lookups=seen.length;
+  for (const bad of ['short','k7Qx2mPa9Z0','k7Qx2mPa9%','k7Qx2mPa9Z/x']) assert.equal((await get(bad)).status,404,bad);
+  assert.equal(seen.length,lookups,'malformed codes never reach the database');
+  assert.equal((await get('k7Qx2mPa9Z','POST')).status,405);
+  assert.equal((await get('k7Qx2mPa9Z','HEAD')).status,200);
 });
 
 test('upload: any file type; unknown types are stored as application/octet-stream, never as what the browser claims',async()=>{

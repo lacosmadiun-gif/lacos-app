@@ -16,13 +16,11 @@ export const WABA_MAX_CAPTION = 1024;
 export const WABA_WINDOW_MS = 24 * 3600e3;
 // Cloud API hanya menerima gambar JPEG/PNG (WebP = stiker) dan dokumen PDF, TXT, Word, Excel,
 // PowerPoint (daftar resmi Meta). Jenis lain (CorelDraw, AI, PSD, ZIP…) ditolak Meta (131053) —
-// CRM mengirimnya sebagai link unduhan (signedFileUrl).
+// CRM mengirimnya sebagai link unduhan pendek (file-links.js).
 export const WABA_SEND_MIME = /^(image\/(jpeg|png)|application\/(pdf|msword|vnd\.ms-excel|vnd\.ms-powerpoint|vnd\.openxmlformats-officedocument\.(wordprocessingml\.document|spreadsheetml\.sheet|presentationml\.presentation))|text\/plain)$/;
 export const WABA_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 // Link media untuk Meta: cukup lama untuk unduhan asinkron Meta, pendek untuk bocor.
 export const MEDIA_LINK_SECONDS = 3600;
-// Link unduhan untuk pelanggan (file yang tidak bisa dikirim lewat WhatsApp resmi).
-export const FILE_LINK_SECONDS = 7 * 86400;
 
 // Saklar + kredensial + id. Id Meta dan nomor kantor bukan kredensial, tapi
 // disimpan sebagai Secret supaya tidak terhapus deploy (Worker ini tanpa keep_vars).
@@ -88,30 +86,23 @@ export async function sendWabaReply(env, to, { text = '', media = null } = {}, {
 const enc = new TextEncoder();
 const hex = (buf) => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2,'0')).join('');
 const linkKey = (env) => crypto.subtle.importKey('raw', enc.encode(String(env.APP_SECRET || '')), { name:'HMAC', hash:'SHA-256' }, false, ['sign']);
-const LINKS = { media:{ prefix:'crm-media-link:v1', path:'/crm/media/', seconds:MEDIA_LINK_SECONDS },
-  file:{ prefix:'crm-file-link:v1', path:'/crm/file/', seconds:FILE_LINK_SECONDS } };
-const linkMessage = (kind, id, exp) => enc.encode(`${LINKS[kind].prefix}:${String(id).toLowerCase()}:${exp}`);
-const signLink = async (env, kind, id, exp) => hex(await crypto.subtle.sign('HMAC', await linkKey(env), linkMessage(kind, id, exp)));
-const signedUrl = async (env, kind, origin, id, nowMs) => {
-  const exp = Math.floor(nowMs / 1000) + LINKS[kind].seconds;
-  return `${origin}${LINKS[kind].path}${id}?exp=${exp}&sig=${await signLink(env, kind, id, exp)}`;
-};
-// → 'ok' | 'expired' (tanda tangan asli, waktunya lewat) | false
-async function linkState(env, kind, id, exp, sig, nowMs) {
-  if (!env.APP_SECRET || !/^\d{9,12}$/.test(String(exp || '')) || !/^[0-9a-f]{64}$/.test(String(sig || ''))) return false;
-  const now = Math.floor(nowMs / 1000), e = Number(exp);
-  if (e > now + LINKS[kind].seconds + 60) return false;
-  const expected = await signLink(env, kind, id, exp);
-  let diff = 0;
-  for (let i = 0; i < 64; i++) diff |= expected.charCodeAt(i) ^ sig.charCodeAt(i);
-  if (diff !== 0) return false;
-  return e < now ? 'expired' : 'ok';
+const linkMessage = (id, exp) => enc.encode(`crm-media-link:v1:${String(id).toLowerCase()}:${exp}`);
+
+export async function signedMediaUrl(env, origin, attachmentId, nowMs = Date.now()) {
+  const exp = Math.floor(nowMs / 1000) + MEDIA_LINK_SECONDS;
+  const sig = hex(await crypto.subtle.sign('HMAC', await linkKey(env), linkMessage(attachmentId, exp)));
+  return `${origin}/crm/media/${attachmentId}?exp=${exp}&sig=${sig}`;
 }
 
-export const signedMediaUrl = (env, origin, attachmentId, nowMs = Date.now()) => signedUrl(env, 'media', origin, attachmentId, nowMs);
-export const signedFileUrl = (env, origin, attachmentId, nowMs = Date.now()) => signedUrl(env, 'file', origin, attachmentId, nowMs);
-export const mediaLinkValid = async (env, attachmentId, exp, sig, nowMs = Date.now()) =>
-  (await linkState(env, 'media', attachmentId, exp, sig, nowMs)) === 'ok';
+export async function mediaLinkValid(env, attachmentId, exp, sig, nowMs = Date.now()) {
+  if (!env.APP_SECRET || !/^\d{9,12}$/.test(String(exp || '')) || !/^[0-9a-f]{64}$/.test(String(sig || ''))) return false;
+  const now = Math.floor(nowMs / 1000), e = Number(exp);
+  if (e < now || e > now + MEDIA_LINK_SECONDS + 60) return false;
+  const expected = hex(await crypto.subtle.sign('HMAC', await linkKey(env), linkMessage(attachmentId, exp)));
+  let diff = 0;
+  for (let i = 0; i < 64; i++) diff |= expected.charCodeAt(i) ^ sig.charCodeAt(i);
+  return diff === 0;
+}
 
 // GET /crm/media/:id?exp&sig — publik (dipanggil Meta), tanpa cookie/CORS.
 // Semua kegagalan = 404 polos, tidak membedakan "kedaluwarsa" dari "tidak ada".
@@ -123,37 +114,17 @@ export async function handleCrmMediaLink(request, env, sbFetch, nowMs = Date.now
   const id = url.pathname.slice('/crm/media/'.length);
   if (!UUID.test(id) || !env.CRM_PRIVATE_BUCKET || typeof sbFetch !== 'function') return notFound();
   if (!(await mediaLinkValid(env, id, url.searchParams.get('exp'), url.searchParams.get('sig'), nowMs))) return notFound();
-  return serveAttachment(request, env, sbFetch, id, { only:WABA_SEND_MIME, download:false, notFound });
-}
-
-// GET /crm/file/:id?exp&sig — link unduhan yang dikirim ke pelanggan (berlaku 7 hari). Selalu
-// unduhan (application/octet-stream, attachment), jenis apa pun. Kedaluwarsa = 410 dengan
-// penjelasan, karena yang membuka link ini pelanggan; selain itu 404 polos.
-export async function handleCrmFileLink(request, env, sbFetch, nowMs = Date.now()) {
-  const plain = (text, status) => new Response(text, { status, headers:{ 'Content-Type':'text/plain; charset=utf-8', 'Cache-Control':'no-store', 'X-Robots-Tag':'noindex' } });
-  const notFound = () => plain('Not found', 404);
-  if (!['GET','HEAD'].includes(request.method)) return new Response('Method not allowed', { status:405 });
-  const url = new URL(request.url);
-  const id = url.pathname.slice('/crm/file/'.length);
-  if (!UUID.test(id) || !env.CRM_PRIVATE_BUCKET || typeof sbFetch !== 'function') return notFound();
-  const state = await linkState(env, 'file', id, url.searchParams.get('exp'), url.searchParams.get('sig'), nowMs);
-  if (state === 'expired') return plain('Tautan unduhan ini sudah kedaluwarsa. Minta Lacos Indonesia mengirim ulang file-nya lewat WhatsApp.', 410);
-  if (state !== 'ok') return notFound();
-  return serveAttachment(request, env, sbFetch, id, { only:null, download:true, notFound });
-}
-
-async function serveAttachment(request, env, sbFetch, id, { only, download, notFound }) {
   const found = await sbFetch(env, `/crm_attachments?id=eq.${id}&select=object_key,filename,mime_type&limit=1`).catch(() => null);
   const row = found?.ok && Array.isArray(found.data) ? found.data[0] : null;
-  if (!row || (only && !only.test(row.mime_type))) return notFound();
+  if (!row || !WABA_SEND_MIME.test(row.mime_type)) return notFound();
   const object = await env.CRM_PRIVATE_BUCKET.get(row.object_key);
   if (!object) return notFound();
   const filename = row.filename || 'lampiran';
   const asciiName = filename.replace(/[^\x20-\x7e]|["\\]/g,'_');
   return new Response(request.method === 'HEAD' ? null : object.body, { headers:{
-    'Content-Type':download ? 'application/octet-stream' : row.mime_type,
+    'Content-Type':row.mime_type,
     ...(object.size ? { 'Content-Length':String(object.size) } : {}),
-    'Content-Disposition':`${download ? 'attachment' : 'inline'}; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(filename)}`,
+    'Content-Disposition':`inline; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(filename)}`,
     'Cache-Control':'private, no-store', 'X-Content-Type-Options':'nosniff', 'X-Robots-Tag':'noindex' } });
 }
 
