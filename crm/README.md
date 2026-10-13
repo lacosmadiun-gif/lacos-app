@@ -229,7 +229,12 @@ Dualhook hanya lapisan konfigurasi. Lewat *Webhook Override*, Meta mengirim even
   - POST disimpan utuh ke R2 `crm-webhooks/quarantine/` **sebelum** dijawab 200, lalu diproses sesudah respons (`dualhook.js`).
   - Berhasil → salinan karantina dihapus, karena isinya sudah di `crm_messages`.
   - Field yang belum diimpor (`history`, `smb_app_state_sync`, event akun/template) → `crm-webhooks/meta/pending/<field>/`.
-  - Envelope WABA/nomor lain → `pending/invalid/`.
+  - Envelope dengan id WABA/nomor yang tidak cocok dengan secret → **disimpan** di `pending/invalid/` (200), bukan ditolak. Dulu 403, dan Meta membuang event yang ditolak terlalu lama.
+  - **Status untuk admin:** buka `https://api.lacosindonesia.com/crm/channel/status` saat login. Isinya:
+    - `missing`: nama secret yang belum lengkap;
+    - `storage`: jumlah dan waktu terakhir per karantina/pending;
+    - `seen`: id WABA/nomor dari event terbaru;
+    - `ids_match`.
   - Saat menguras karantina, berkas > 512 KB (potongan riwayat) dipindah ke `pending/large/` tanpa di-parse, supaya batas CPU paket gratis tidak menyumbat antrean.
   - Gagal (DB) → tetap di karantina. Tiap webhook berikutnya menguras 3, dan admin bisa `POST /crm/channel/replay` (10 per panggilan).
 - **`messages`**:

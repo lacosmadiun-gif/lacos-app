@@ -10,7 +10,7 @@ import { crmPolicy, policyPatch, slaFor, calendarRange, workMinutesBetween, tria
 import { canInbox, waitingSince } from './inbound.js';
 import { avatarKey, runCrmAvatars, AVATAR_MIME } from './avatars.js';
 import { dualhookReady, dualhookInboundReady, sendDualhookReply, dualhookProviderId } from './dualhook.js';
-import { drainQuarantine } from './dualhook-webhook.js';
+import { drainQuarantine, channelStatus } from './dualhook-webhook.js';
 import { sendPushToMany } from '../web-push.js';
 import { AI_TASKS, AI_PROMPT_VERSION, AI_MAX_CHARS, AI_MIN_PASTE, AI_USER_HOURLY, chatTranscript, userMessage, catalogReference,
   quickReplyReference, inputHash, shapeResult, wibDayStart, wibMonthStart } from './ai-tasks.js';
@@ -574,6 +574,12 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         if (pilotReady && can(user,'crm:inbox_manage'))
           health.test_channel = { provider:'kirimi_qr', numbers:kirimiTestNumbers(env), max_text:KIRIMI_MAX_TEXT };
         return ok(health, origin);
+      }
+      if (path === '/crm/channel/status' && method === 'GET') {
+        // Admin: apakah nomor kantor (Dualhook) siap, dan apa yang sudah diterima dari Meta.
+        if (user.role !== 'admin' || !can(user,'crm:campaign_approve')) return err('Hanya admin CRM',403,origin);
+        if (!env.CRM_PRIVATE_BUCKET) return err('Penyimpanan privat belum dikonfigurasi',503,origin);
+        return ok(await channelStatus(env),origin);
       }
       if (path === '/crm/channel/replay' && method === 'POST') {
         // Admin: proses event Meta yang masih di karantina (mis. diterima sebelum saklar
