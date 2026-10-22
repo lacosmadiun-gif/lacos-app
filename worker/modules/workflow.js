@@ -7,6 +7,7 @@ export const TIMELINE_ACTIVE_STATUSES = [
   'revision_requested',
   'design_approved',
   'ready_for_production',
+  'ready_for_assembly',
   'in_production',
   'production_done',
   'handover_pending',
@@ -29,6 +30,17 @@ export const FINALISASI_STATUSES = [
   'installation_done',
 ];
 
+// Tahap produksi dikerjakan dua tim (keputusan pemilik, 2026-10-22): operator mesin
+// (cetak/cutting) lalu tim fabrikasi (rakit/finishing). Dulu satu status "Sedang Diproduksi"
+// menampung keduanya — kartunya tidak bisa bilang apakah cutting sudah beres, dan 39% "Mulai"
+// & "Selesai Produksi" ditekan berselang < 2 menit (Agt–Okt 2026).
+//   ready_for_production = antre cetak/cutting (nama lama dipertahankan: riwayat, CRM, Trello)
+//   ready_for_assembly   = siap dirakit: cutting selesai, atau dikirim desain tanpa cutting
+//   in_production        = sedang dirakit/finishing
+// Cutting cukup "antre → selesai" (tanpa status "sedang dicutting"). Pekerjaan yang cuma
+// cetak/cutting (jasa cutting, gravir, stiker) langsung production_done tanpa lewat rakit.
+// ready_for_production → in_production tetap sah untuk klien lama ("Mulai Produksi").
+//
 // Transisi status order yang sah (PUT /orders/:id). Order direct boleh confirmed → done
 // langsung (penjualan di toko) — dicek terpisah di handler karena butuh order_type.
 export const VALID_TRANSITIONS = {
@@ -38,8 +50,9 @@ export const VALID_TRANSITIONS = {
   design_in_progress: ['design_review', 'cancelled'],
   design_review: ['design_approved', 'revision_requested', 'cancelled'],
   revision_requested: ['design_in_progress', 'cancelled'],
-  design_approved: ['ready_for_production', 'cancelled'],
-  ready_for_production: ['in_production', 'cancelled'],
+  design_approved: ['ready_for_production', 'ready_for_assembly', 'cancelled'],
+  ready_for_production: ['ready_for_assembly', 'production_done', 'in_production', 'cancelled'],
+  ready_for_assembly: ['in_production', 'production_done', 'cancelled'],
   in_production: ['production_done', 'cancelled'],
   production_done: ['done', 'installation_scheduled', 'handover_pending'],
   handover_pending: ['done', 'installation_scheduled', 'picked_up'],
@@ -77,8 +90,13 @@ export const STATUS_ACTIONS = {
   'design_review→design_approved': 'Desain disetujui customer',
   'design_review→revision_requested': 'Revisi diminta',
   'revision_requested→design_in_progress': 'Revisi dimulai',
-  'design_approved→ready_for_production': 'File dikirim ke produksi',
+  'design_approved→ready_for_production': 'File dikirim ke cetak/cutting',
+  'design_approved→ready_for_assembly': 'File dikirim langsung ke rakit (tanpa cetak/cutting)',
+  'ready_for_production→ready_for_assembly': 'Cetak/cutting selesai, lanjut rakit',
+  'ready_for_production→production_done': 'Cetak/cutting selesai, tanpa rakit',
   'ready_for_production→in_production': 'Mulai produksi',
+  'ready_for_assembly→in_production': 'Mulai dirakit',
+  'ready_for_assembly→production_done': 'Rakit selesai',
   'in_production→production_done': 'Produksi selesai',
   'production_done→handover_pending': 'Produk siap serah terima',
   'production_done→installation_scheduled': 'Pemasangan dijadwalkan',
@@ -100,6 +118,6 @@ export function aksiStatus(dari, ke, caraSerah = null) {
 // production_done ada di tab Finalisasi (serah), sama dengan kolom Timeline.
 export const ORDER_TABS = {
   design: ['design_in_progress', 'design_review', 'revision_requested', 'design_approved'],
-  produksi: ['ready_for_production', 'in_production'],
+  produksi: ['ready_for_production', 'ready_for_assembly', 'in_production'],
   serah: FINALISASI_STATUSES,
 };

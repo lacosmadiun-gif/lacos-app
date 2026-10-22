@@ -10,7 +10,10 @@ export function getTrelloStatusConfig(env, status) {
     design_review: { boardName: designBoard, listName: env.TRELLO_LIST_ON_PROGRESS || 'On Progress' },
     revision_requested: { boardName: designBoard, listName: env.TRELLO_LIST_DROP || 'Drop' },
     ready_for_production: { boardName: designBoard, listName: env.TRELLO_LIST_DONE_DESIGN || 'Done' },
-    in_production: { boardName: productionBoard, listName: env.TRELLO_LIST_CUTTING || 'Cutting Order List' },
+    // Siap dirakit (cutting selesai / tanpa cutting): pindah ke papan produksi, sama dengan
+    // in_production dulu. TRELLO_LIST_ASSEMBLY memisahnya ke list rakit kalau dibuat.
+    ready_for_assembly: { boardName: productionBoard, listName: env.TRELLO_LIST_ASSEMBLY || env.TRELLO_LIST_CUTTING || 'Cutting Order List' },
+    in_production: { boardName: productionBoard, listName: env.TRELLO_LIST_ASSEMBLY || env.TRELLO_LIST_CUTTING || 'Cutting Order List' },
     production_done: { boardName: productionBoard, listName: env.TRELLO_LIST_CUTTING || 'Cutting Order List' },
     handover_pending: { boardName: productionBoard, listName: env.TRELLO_LIST_HANDOVER || env.TRELLO_LIST_CUTTING || 'Cutting Order List' },
     picked_up: { boardName: productionBoard, listName: env.TRELLO_LIST_HANDOVER_DONE || env.TRELLO_LIST_HANDOVER || env.TRELLO_LIST_CUTTING || 'Cutting Order List' },

@@ -2786,7 +2786,8 @@ async function handleRoles(request, env, origin, id, user) {
     if (!o) return err('Gagal ambil roles', 500, origin);
     return ok(data, origin);
   }
-  const ROLE_KINDS = ['admin', 'cs', 'design', 'production'];
+  // cutting = operator mesin cetak/cutting (2026-10-22); production = tim fabrikasi/rakit.
+  const ROLE_KINDS = ['admin', 'cs', 'design', 'cutting', 'production'];
   if (method === 'POST') {
     const body = await request.json();
     if (!body.nama) return err('Nama role wajib diisi', 400, origin);

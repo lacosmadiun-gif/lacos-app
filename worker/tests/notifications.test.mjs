@@ -165,9 +165,30 @@ test('order: penerima via roles.kind, baris in-app ditulis sebelum push', async 
   assert.deepEqual(out.recipients, [PROD_ID]);
   assert.deepEqual(urutan, ['insert', 'push']);
   const ins = calls.find(c => c.method === 'POST');
-  assert.deepEqual(ins.body, { user_id: null, role_tag: 'production', title: 'File Siap Diproduksi', body: 'INV-1 · Kafe', type: 'order', ref_id: ORDER, read: false });
+  // Belum ada akun berkategori cutting → tim produksi yang menerima antrean cetak/cutting.
+  assert.deepEqual(ins.body, { user_id: null, role_tag: 'production', title: 'File Siap Dicetak/Cutting', body: 'INV-1 · Kafe', type: 'order', ref_id: ORDER, read: false });
   assert.match(calls.find(c => c.path.startsWith('/push_subscriptions')).path, new RegExp(`user_id=in\\.\\(${PROD_ID}\\)`));
-  assert.deepEqual(pushed[0].payload, { title: 'File Siap Diproduksi', body: 'INV-1 · Kafe', tag: `order-${ORDER}`, url: `/?order=${ORDER}` });
+  assert.deepEqual(pushed[0].payload, { title: 'File Siap Dicetak/Cutting', body: 'INV-1 · Kafe', tag: `order-${ORDER}`, url: `/?order=${ORDER}` });
+});
+
+test('order: antrean cetak/cutting ke operator mesin; siap dirakit ke tim fabrikasi', async () => {
+  const CUT_ID = '44444444-4444-4444-8444-444444444444';
+  const run = async (newStatus, users) => {
+    const { sbFetch, calls } = fakeSb([
+      ['GET', /^\/app_users\?active=eq\.true/, () => users],
+      ['POST', /^\/notifications$/, () => ({ ok: true, status: 201, data: '' })],
+      ['GET', /^\/push_subscriptions\?/, () => []],
+    ]);
+    const out = await notifyOrderStatus({ sbFetch, env: {}, orderId: ORDER, order: { nomor_order: 'INV-2' }, newStatus, sendPush: async () => {} });
+    return { out, ins: calls.find(c => c.method === 'POST').body };
+  };
+  const denganOperator = [...USERS, { id: CUT_ID, roles: { kind: 'cutting' } }];
+  const antre = await run('ready_for_production', denganOperator);
+  assert.deepEqual([antre.ins.role_tag, antre.ins.title], ['cutting', 'File Siap Dicetak/Cutting']);
+  assert.deepEqual(antre.out.recipients, [CUT_ID], 'tim fabrikasi tidak ikut menerima antrean mesin');
+  const rakit = await run('ready_for_assembly', denganOperator);
+  assert.deepEqual([rakit.ins.role_tag, rakit.ins.title], ['production', 'Siap Dirakit']);
+  assert.deepEqual(rakit.out.recipients, [PROD_ID]);
 });
 
 test('order: assignee ber-kind cocok & aktif → pribadi; assignee nonaktif → broadcast; status lain → tidak ada', async () => {
