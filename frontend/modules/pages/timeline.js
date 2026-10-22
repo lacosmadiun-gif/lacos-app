@@ -19,8 +19,9 @@
             confirmed:            { roles: ['design', 'admin'],              msg: n => `Order baru perlu didesain: ${n}` },
             design_review:        { roles: ['cs', 'admin'],                  msg: n => `Desain siap di-review: ${n}` },
             revision_requested:   { roles: ['design', 'admin'],              msg: n => `Revisi diminta untuk: ${n}` },
-            design_approved:      { roles: ['design', 'admin'],              msg: n => `Desain disetujui, kirim ke produksi: ${n}` },
-            ready_for_production: { roles: ['production', 'admin'],          msg: n => `File siap diproduksi: ${n}` },
+            design_approved:      { roles: ['design', 'admin'],              msg: n => `Desain disetujui, kirim ke cetak/cutting: ${n}` },
+            ready_for_production: { roles: ['cutting', 'admin'],             msg: n => `File siap dicetak/cutting: ${n}` },
+            ready_for_assembly:   { roles: ['production', 'admin'],          msg: n => `Siap dirakit: ${n}` },
             production_done:      { roles: ['cs', 'admin'],                  msg: n => `Produksi selesai: ${n}` },
             installation_done:    { roles: ['cs', 'admin'],                  msg: n => `Pemasangan selesai: ${n}` },
           };
@@ -351,10 +352,12 @@
                 const nxt = window.AppWorkflow.nextAction(order, { roleCategory: _userRoleCategory, userRole: _userRole });
 
                 const targetColDef = TL_COLS.find(c => c.key === targetColKey);
-                const isValidNextStage = nxt && targetColDef && targetColDef.statuses.includes(nxt.next);
+                // Pilihan kedua ikut sah: kartu antrean cutting yang diseret ke Finalisasi =
+                // "Selesai, tanpa Rakit"; kartu desain yang diseret ke Rakit = "Langsung ke Rakit".
+                const tujuan = [nxt, nxt?.alt].find(a => a && !a.finalisasi && targetColDef?.statuses.includes(a.next));
 
-                if (isValidNextStage) {
-                  tlQuickAction(order.id, nxt.next);
+                if (tujuan) {
+                  tlQuickAction(order.id, tujuan.next);
                 } else {
                   toast(`Drag ke kolom lain hanya berlaku untuk tahap pekerjaan berikutnya secara berurutan`, 'warning');
                 }
@@ -448,8 +451,12 @@
           const TL_COLS = [
             { key:'antrian', label:'Antrian',  sub:'Menunggu dikerjakan', get color(){ return _stc('--st-blue','#4fa3e0'); }, statuses:['confirmed'] },
             { key:'desain',  label:'Desain',   sub:'Proses kreatif',      get color(){ return _stc('--st-purple','#a78bfa'); }, statuses:['design_in_progress','design_review','revision_requested','design_approved'] },
-            { key:'produksi',label:'Produksi', sub:'Cetak & finishing',   get color(){ return _stc('--st-orange','#fb923c'); }, statuses:['ready_for_production','in_production'] },
-            { key:'serah',   label:'Finalisasi', sub:'Koordinasi CS',      get color(){ return _stc('--st-teal','#14b8a6'); }, statuses:['production_done','handover_pending','picked_up','installation_scheduled','installation_done'] },
+            // Produksi dua tim (2026-10-22): antrean mesin cetak/cutting, lalu tim fabrikasi.
+            // Kunci 'produksi' dipertahankan untuk kolom rakit — pilihan tab HP & urutan kartu
+            // yang tersimpan di localStorage tetap berlaku untuk tim produksi.
+            { key:'cutting', label:'Cetak & Cutting', tab:'Cutting', sub:'Antrean mesin', get color(){ return _stc('--st-sky','#38bdf8'); }, statuses:['ready_for_production'] },
+            { key:'produksi',label:'Rakit & Finishing', tab:'Rakit', sub:'Tim fabrikasi', get color(){ return _stc('--st-orange','#fb923c'); }, statuses:['ready_for_assembly','in_production'] },
+            { key:'serah',   label:'Finalisasi', tab:'Final', sub:'Koordinasi CS',      get color(){ return _stc('--st-teal','#14b8a6'); }, statuses:['production_done','handover_pending','picked_up','installation_scheduled','installation_done'] },
           ];
 
           // ── Tab kolom (HP) ──
@@ -466,7 +473,7 @@
             try { simpan = localStorage.getItem(_tlKolomKey()); } catch {}
             if (TL_COLS.some(c => c.key === simpan)) return (_tlKolomHp = simpan);
             // Bawaan tidak di-cache: peran bisa belum terbaca saat render pertama (skeleton).
-            return _userRoleCategory === 'production' ? 'produksi' : _userRoleCategory === 'design' ? 'desain' : 'serah';
+            return _userRoleCategory === 'cutting' ? 'cutting' : _userRoleCategory === 'production' ? 'produksi' : _userRoleCategory === 'design' ? 'desain' : 'serah';
           }
           function _tlRenderKolomTabs(perCol) {
             const aktif = _tlKolomHpAktif();
@@ -476,7 +483,7 @@
             if (!el) return;
             el.innerHTML = TL_COLS.map(col => {
               const n = perCol ? (perCol.find(p => p.col.key === col.key)?.items.length ?? 0) : '';
-              return `<button type="button" role="tab" class="tl-col-tab" data-kolom="${col.key}" aria-selected="${col.key === aktif}" style="--tl-col:${col.color}" onclick="tlPilihKolom('${col.key}')">${col.label}<b>${n}</b></button>`;
+              return `<button type="button" role="tab" class="tl-col-tab" data-kolom="${col.key}" aria-selected="${col.key === aktif}" title="${col.label}" style="--tl-col:${col.color}" onclick="tlPilihKolom('${col.key}')">${col.tab || col.label}<b>${n}</b></button>`;
             }).join('');
           }
           function tlPilihKolom(key) {
@@ -491,9 +498,10 @@
             design_in_progress:     'Sedang Didesain',
             design_review:          'Menunggu Approval',
             revision_requested:     'Revisi Desain',
-            design_approved:        'Siap Kirim ke Produksi',
-            ready_for_production:   'Menunggu Produksi',
-            in_production:          'Sedang Diproduksi',
+            design_approved:        'Siap Kirim ke Cetak/Cutting',
+            ready_for_production:   'Antri Cetak/Cutting',
+            ready_for_assembly:     'Siap Dirakit',
+            in_production:          'Sedang Dirakit',
             production_done:        'Siap Diserahkan',
             handover_pending:       'Menunggu Pengambilan',
             picked_up:              'Diambil Customer',
@@ -624,6 +632,7 @@
               ${o.catatan ? `<div class="kcard-note">${mdLiteInline(o.catatan)}</div>` : '<div style="height:2px"></div>'}
               <div class="kcard-footer" ondragstart="event.stopPropagation()">
                 ${nxt ? `<button class="kcard-qbtn" onclick="event.stopPropagation();${nxt.finalisasi ? `bukaFinalisasi('${o.id}')` : `tlQuickAction('${o.id}','${nxt.next}',this)`}">${esc(nxt.label)}</button>` : ''}
+                ${nxt?.alt ? `<button class="kcard-qbtn kcard-qbtn--alt" onclick="event.stopPropagation();tlQuickAction('${o.id}','${nxt.alt.next}',this)">${esc(nxt.alt.label)}</button>` : ''}
                 ${flagHtml}
               </div>
               ${dlHtml}
@@ -991,13 +1000,6 @@
             const order = ORDERS.find(o => o.id === orderId) || TIMELINE_ORDERS.find(o => o.id === orderId);
             if (!order) { toast('Order tidak ditemukan', 'error'); return; }
             try {
-              if (nextStatus === 'production_done') {
-                const attachments = await api('GET', `/orders/${orderId}/attachments`).catch(() => []);
-                if (!attachments || !attachments.length) {
-                  toast('Upload minimal 1 foto dokumentasi produksi dulu!', 'error');
-                  return;
-                }
-              }
               const res = await api('PUT', `/orders/${orderId}`, { status: nextStatus });
               // Update local state
               const tIdx = TIMELINE_ORDERS.findIndex(o => o.id === orderId);

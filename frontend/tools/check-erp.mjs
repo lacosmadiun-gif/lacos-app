@@ -279,7 +279,7 @@ for (const [who, expect, tanpa] of [
   // Kartu mana pun yang langkahnya langsung PUT (bukan sheet Selesaikan) dan tidak butuh foto produksi
   const qOid = await page.evaluate(() => [...document.querySelectorAll('.kcard .kcard-qbtn')]
     .find(b => { const oc = b.getAttribute('onclick') || ''; return oc.includes('tlQuickAction') && !oc.includes('production_done'); })?.closest('.kcard')?.dataset.oid || null);
-  const qbtn = page.locator(`.kcard[data-oid="${qOid}"] .kcard-qbtn`);
+  const qbtn = page.locator(`.kcard[data-oid="${qOid}"] .kcard-qbtn:not(.kcard-qbtn--alt)`);
   const adaQ = qOid ? await qbtn.count() : 0;
   log.length = 0;
   if (adaQ) { await qbtn.dblclick(); await page.waitForTimeout(1500); }
@@ -307,7 +307,7 @@ for (const [who, expect, tanpa] of [
   check('chip Telat: hanya order telat + aria-pressed', JSON.stringify(tersaring) === JSON.stringify([id(908), id(911)]) && (await page.locator('.tl-chip--telat').getAttribute('aria-pressed')) === 'true', JSON.stringify(tersaring));
   check('chip Telat: subjudul "2 dari N order aktif"', /^2 dari \d+ order aktif$/.test(await text(page, '#timeline-sub')), await text(page, '#timeline-sub'));
   await page.locator('.tl-chip--telat').click(); await page.waitForTimeout(300);
-  check('chip Telat ditekan lagi: semua kartu kembali', (await page.locator('#kanban-board .kcard').count()) === 7, String(await page.locator('#kanban-board .kcard').count()));
+  check('chip Telat ditekan lagi: semua kartu kembali', (await page.locator('#kanban-board .kcard').count()) === 9, String(await page.locator('#kanban-board .kcard').count()));
   await shot(page, 'timeline-finalisasi-1440.png');
 
   // Selesaikan dari kartu → sheet, belum ada PUT. Sisa tagihan 908 = 2,5 jt − DP 1 jt.
@@ -410,6 +410,59 @@ for (const [who, expect, tanpa] of [
   log.length = 0;
   await page.evaluate(() => saveOutflow()); await page.waitForTimeout(800);
   check('kerugian melebihi stok: ditolak di form, tanpa jurnal', !log.some(l => l === 'POST /pembukuan') && (await text(page, '#toast')).includes('tinggal'), await text(page, '#toast'));
+  await ctx.close();
+}
+
+// 8c. Produksi dua tim (2026-10-22): kolom Cetak & Cutting (antrean mesin) terpisah dari Rakit &
+//     Finishing (tim fabrikasi). Cutting cukup antre → selesai; pekerjaan cuma cutting langsung
+//     selesai tanpa rakit; aturan "wajib foto dokumentasi" dihapus (tanpa dialog, tanpa lampiran).
+{
+  const { ctx, page, log, bodies } = await open({ user: USERS.cutting, label: 'produksi-dua-tim' });
+  await go(page, 'timeline', 1500);
+  const papan = await page.evaluate(() => [...document.querySelectorAll('#kanban-board > .kanban-col')].map(c => ({
+    k: c.dataset.kolom, judul: c.querySelector('.kanban-col-title')?.textContent.trim(), kartu: [...c.querySelectorAll('.kcard')].map(x => x.dataset.oid),
+  })));
+  check('Timeline: lima kolom, Cetak & Cutting sebelum Rakit & Finishing',
+    papan.map(c => c.k).join() === 'antrian,desain,cutting,produksi,serah' && papan[2].judul === 'Cetak & Cutting' && papan[3].judul === 'Rakit & Finishing', JSON.stringify(papan.map(c => [c.k, c.judul])));
+  const kolomDari = oid => papan.find(c => c.kartu.includes(oid))?.k;
+  check('Timeline: antre cutting (916) di Cetak & Cutting; siap & sedang dirakit (917, 907) di Rakit',
+    kolomDari(id(916)) === 'cutting' && kolomDari(id(917)) === 'produksi' && kolomDari(id(907)) === 'produksi', JSON.stringify([kolomDari(id(916)), kolomDari(id(917)), kolomDari(id(907))]));
+  const tahap = async n => text(page, `.kcard[data-oid="${id(n)}"] .kcard-type`);
+  check('kartu: "Antri Cetak/Cutting", "Siap Dirakit", "Sedang Dirakit"', (await tahap(916)) === 'Antri Cetak/Cutting' && (await tahap(917)) === 'Siap Dirakit' && (await tahap(907)) === 'Sedang Dirakit',
+    JSON.stringify([await tahap(916), await tahap(917), await tahap(907)]));
+  const tombol = n => page.evaluate(oid => [...document.querySelectorAll(`.kcard[data-oid="${oid}"] .kcard-qbtn`)].map(b => b.textContent.trim()), id(n));
+  check('operator cutting: kartu antrean = "Cetak/Cutting Selesai" + "Selesai, tanpa Rakit"', JSON.stringify(await tombol(916)) === JSON.stringify(['Cetak/Cutting Selesai', 'Selesai, tanpa Rakit']), JSON.stringify(await tombol(916)));
+  check('operator cutting: kartu rakit tanpa tombol', (await tombol(917)).length === 0 && (await tombol(907)).length === 0, JSON.stringify([await tombol(917), await tombol(907)]));
+  await shot(page, 'timeline-produksi-dua-tim-1440.png');
+  // Modal order: pilihan kedua = tombol kedua; "Selesai, tanpa Rakit" langsung PUT, tanpa dialog foto
+  await page.evaluate(i => openOrdFromTimeline(i), id(916)); await page.waitForTimeout(1200);
+  check('modal: "Cetak/Cutting Selesai" + tombol kedua "Selesai, tanpa Rakit"', (await text(page, '#mo-ord-act')) === 'Cetak/Cutting Selesai' && (await text(page, '#mo-ord-act2')) === 'Selesai, tanpa Rakit',
+    JSON.stringify([await text(page, '#mo-ord-act'), await text(page, '#mo-ord-act2')]));
+  log.length = 0; bodies.length = 0;
+  await page.locator('#mo-ord-act2').click(); await page.waitForTimeout(1500);
+  const put916 = bodies.filter(b => b.m === 'PUT' && b.p === `/orders/${id(916)}`);
+  check('tanpa rakit: 1 PUT production_done, tanpa dialog foto', put916.length === 1 && put916[0].body.status === 'production_done' && (await page.locator('#mo-prod-foto').count()) === 0, JSON.stringify(put916.map(b => b.body)));
+  await page.evaluate(() => cModal('mo-ord')); await page.waitForTimeout(300);
+  await ctx.close();
+}
+{
+  // Tim fabrikasi: kartu Siap Dirakit = "Mulai Rakit" + "Rakit Selesai"; cutting selesai memindahkan kartu
+  const { ctx, page, bodies } = await open({ user: USERS.produksi, label: 'produksi-rakit' });
+  await go(page, 'timeline', 1500);
+  const tombol = n => page.evaluate(oid => [...document.querySelectorAll(`.kcard[data-oid="${oid}"] .kcard-qbtn`)].map(b => b.textContent.trim()), id(n));
+  check('tim fabrikasi: Siap Dirakit = "Mulai Rakit" + "Rakit Selesai"; Sedang Dirakit = "Rakit Selesai"',
+    JSON.stringify(await tombol(917)) === JSON.stringify(['Mulai Rakit', 'Rakit Selesai']) && JSON.stringify(await tombol(907)) === JSON.stringify(['Rakit Selesai']), JSON.stringify([await tombol(917), await tombol(907)]));
+  check('tim fabrikasi: tetap bisa menandai cutting selesai (sebelum akun operator dipindah)', (await tombol(916))[0] === 'Cetak/Cutting Selesai', JSON.stringify(await tombol(916)));
+  bodies.length = 0;
+  await page.locator(`.kcard[data-oid="${id(916)}"] .kcard-qbtn:not(.kcard-qbtn--alt)`).click(); await page.waitForTimeout(1500);
+  const kolom916 = await page.evaluate(oid => document.querySelector(`.kcard[data-oid="${oid}"]`)?.closest('.kanban-col')?.dataset.kolom, id(916));
+  check('Cetak/Cutting Selesai: PUT ready_for_assembly, kartu pindah ke Rakit "Siap Dirakit"',
+    bodies.some(b => b.m === 'PUT' && b.p === `/orders/${id(916)}` && b.body.status === 'ready_for_assembly') && kolom916 === 'produksi' && (await text(page, `.kcard[data-oid="${id(916)}"] .kcard-type`)) === 'Siap Dirakit', String(kolom916));
+  bodies.length = 0;
+  await page.locator(`.kcard[data-oid="${id(917)}"] .kcard-qbtn--alt`).click(); await page.waitForTimeout(1500);
+  const kolom917 = await page.evaluate(oid => document.querySelector(`.kcard[data-oid="${oid}"]`)?.closest('.kanban-col')?.dataset.kolom, id(917));
+  check('Rakit Selesai tanpa "Mulai" & tanpa lampiran: PUT production_done, kartu ke Finalisasi',
+    bodies.some(b => b.m === 'PUT' && b.p === `/orders/${id(917)}` && b.body.status === 'production_done') && kolom917 === 'serah' && (await page.locator('#toast .toast-item.error').count()) === 0, String(kolom917));
   await ctx.close();
 }
 
@@ -1119,21 +1172,33 @@ for (const who of ['desain', 'kasir']) {
   await ctx.close();
 }
 // roleCategory = roles.kind dari JWT (USERS.staf di harness tidak membawanya)
-for (const [who, user, harap] of [['desain', USERS.desain, 'desain'], ['produksi', { ...USERS.staf, roleCategory: 'production' }, 'produksi']]) {
+for (const [who, user, harap] of [['desain', USERS.desain, 'desain'], ['produksi', { ...USERS.staf, roleCategory: 'production' }, 'produksi'], ['cutting', USERS.cutting, 'cutting']]) {
   const { ctx, page } = await open({ width: 390, touch: true, user, label: `hp-timeline-${who}` });
   await go(page, 'timeline', 1800);
-  const tab = await page.evaluate(() => document.querySelector('#tl-col-tabs .tl-col-tab[aria-selected="true"]')?.dataset.kolom);
-  check(`[HP] Timeline ${who}: tab bawaan ${harap}`, tab === harap, String(tab));
+  const { tab, kolom } = await page.evaluate(() => ({
+    tab: document.querySelector('#tl-col-tabs .tl-col-tab[aria-selected="true"]')?.dataset.kolom,
+    kolom: [...document.querySelectorAll('#kanban-board > .kanban-col')].filter(c => c.getClientRects().length).map(c => c.dataset.kolom).join(),
+  }));
+  // Kolom yang tampil ikut diperiksa: aturan "satu kolom" di CSS ditulis per kunci kolom.
+  check(`[HP] Timeline ${who}: tab bawaan ${harap}, hanya kolom itu yang tampil`, tab === harap && kolom === harap, JSON.stringify({ tab, kolom }));
   await ctx.close();
 }
-{
-  const { ctx, page } = await open({ width: 1440, label: 'timeline-1440-tab' });
+// Layar laptop (1366) dan 1440: kelima kolom muat tanpa gulir samping.
+for (const lebarLayar of [1440, 1366]) {
+  const { ctx, page } = await open({ width: lebarLayar, label: `timeline-${lebarLayar}-tab` });
   await go(page, 'timeline', 1500);
-  const d = await page.evaluate(() => ({
-    tab: getComputedStyle(document.getElementById('tl-col-tabs')).display,
-    kolom: [...document.querySelectorAll('#kanban-board > .kanban-col')].filter(c => c.getClientRects().length).length,
-  }));
-  check('[1440] Timeline: tab kolom tersembunyi, keempat kolom tampil', d.tab === 'none' && d.kolom === 4, JSON.stringify(d));
+  const d = await page.evaluate(() => {
+    const board = document.getElementById('kanban-board');
+    const cols = [...board.querySelectorAll(':scope > .kanban-col')].filter(c => c.getClientRects().length);
+    return {
+      tab: getComputedStyle(document.getElementById('tl-col-tabs')).display,
+      kolom: cols.length,
+      gulirSamping: board.scrollWidth - board.clientWidth,
+      lebar: cols.map(c => Math.round(c.getBoundingClientRect().width)),
+    };
+  });
+  check(`[${lebarLayar}] Timeline: tab kolom tersembunyi, kelima kolom tampil`, d.tab === 'none' && d.kolom === 5, JSON.stringify(d));
+  check(`[${lebarLayar}] Timeline: kelima kolom muat tanpa gulir samping (lebar 220–304)`, d.gulirSamping <= 0 && d.lebar.every(w => w >= 220 && w <= 304), JSON.stringify(d));
   await ctx.close();
 }
 

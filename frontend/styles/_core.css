@@ -1371,7 +1371,9 @@
       .tl-col-tabs { display: none; }
     }
 
-    .kanban-col { flex: 0 0 304px; width: 304px; min-width: 304px; max-width: 304px; display: flex; flex-direction: column; background: rgba(255,255,255,.025); border: 1px solid var(--border); border-radius: var(--r2); padding: var(--space-10); gap: var(--space-8); }
+    /* Lima kolom sejak tahap produksi dipisah (2026-10-22): lebar 220–304px, supaya di layar
+       laptop (1366) dan 1440 kelimanya muat tanpa gulir samping — dulu empat kolom tetap 304px. */
+    .kanban-col { container-type: inline-size; flex: 1 1 220px; width: auto; min-width: 220px; max-width: 304px; display: flex; flex-direction: column; background: rgba(255,255,255,.025); border: 1px solid var(--border); border-radius: var(--r2); padding: var(--space-10); gap: var(--space-8); }
     .kanban-col-body { display: flex; flex-direction: column; gap: var(--space-9); overflow-y: auto; padding-right: 2px; }
     .kanban-col-body > * { flex-shrink: 0; }
     .kanban-col-body::-webkit-scrollbar { width: 3px; }
@@ -1409,10 +1411,15 @@
     .tl-cal-month-marker { position:absolute; top:0; bottom:0; width:1px; background:var(--border); z-index:1; pointer-events:none; }
     .tl-cal-month-label { position:absolute; top:0; font-size:var(--fs-10); font-weight:700; color:var(--text3); text-transform:uppercase; letter-spacing:.4px; background:var(--card); padding:0 4px; border-radius:3px; }
     .kanban-col-hd { display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:var(--r-sm);border:1px solid;margin-bottom:var(--space-2); }
-    .kanban-col-hd-l { display:flex;align-items:center;gap:var(--space-8); }
+    /* Kolom sempit (lima kolom di laptop): judul tetap satu baris, keterangan dipotong "…" —
+       kepala setinggi sama, kartu di semua kolom mulai sejajar. */
+    .kanban-col-hd-l { display:flex;align-items:center;gap:var(--space-8);min-width:0; }
     .kanban-col-dot { width:7px;height:7px;border-radius:50%;flex-shrink:0; }
-    .kanban-col-title { font-size:var(--fs-11);font-weight:700;text-transform:uppercase;letter-spacing:.6px; }
-    .kanban-col-sub { font-size:var(--fs-10);color:var(--text3); }
+    .kanban-col-title { font-size:var(--fs-11);font-weight:700;text-transform:uppercase;letter-spacing:.6px;white-space:nowrap; }
+    .kanban-col-sub { font-size:var(--fs-10);color:var(--text3);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+    /* Kolom < 280px (lima kolom di laptop): keterangan disembunyikan, bukan dipotong jadi "Ant…".
+       Peramban tanpa container query tetap memotongnya dengan "…". */
+    @container (max-width: 279.98px) { .kanban-col-sub { display: none; } }
     .kanban-col-cnt { font-size:var(--fs-11);font-weight:800;padding:2px 9px;border-radius:10px;min-width:24px;text-align:center; }
     .kcard { background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px 11px;cursor:pointer;transition:transform var(--dur-150) cubic-bezier(0.2,0,0,1), border-color var(--dur-150) ease, box-shadow var(--dur-150) ease;position:relative;overflow:hidden; }
     .kcard[draggable="true"] { cursor: grab; user-select: none; }
@@ -1440,7 +1447,7 @@
     .kcard-thumb.no-img { min-height:auto; }
     .kcard-thumb.no-img img { display:none; }
     .kcard-thumb.no-img .kcard-thumb-fb { display:flex; }
-    .kcard-footer { display:flex;align-items:center;justify-content:space-between;gap:var(--space-6); }
+    .kcard-footer { display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-6); }
     .kcard-flags { margin-left:auto;display:flex;align-items:center;justify-content:flex-end;gap:var(--space-4);min-height:22px; }
     .kcard-flag {min-width: 24px;height: 24px;border-radius:5px;border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center;gap:var(--space-3);padding:0 4px;background:var(--card2);color:var(--text3);font-size:var(--fs-10);font-weight:800;line-height:1;}
     .kcard-flag svg { width:11px;height:11px;display:block; }
@@ -1448,6 +1455,9 @@
     .kcard-qbtn {font-family:var(--font);border:1px solid rgba(255,255,255,.16);border-radius:var(--r-sm);padding:5px 10px;font-size:var(--fs-10);font-weight:800;cursor:pointer;white-space:nowrap;transition:all var(--dur-120);flex-shrink:0;background:var(--accent);color:#fff;/* box-shadow:0 8px 18px rgba(232,41,58,.22); */}
     .kcard-qbtn:hover { background:var(--accent2);transform:translateY(-1px);box-shadow:0 10px 22px rgba(232,41,58,.28); }
     .kcard-qbtn:disabled { opacity:.6;cursor:default;transform:none;box-shadow:none; }
+    /* Pilihan kedua (order-workflow.js `alt`): "Selesai, tanpa Rakit", "Langsung ke Rakit". */
+    .kcard-qbtn--alt { background:transparent;color:var(--text2);border-color:var(--border2); }
+    .kcard-qbtn--alt:hover { background:var(--card2);color:var(--text);box-shadow:none; }
     /* Layar sentuh: ±22px terlalu kecil untuk jari (target minimal ~40px). */
     @media (pointer: coarse) {
       .kcard-qbtn { min-height: 40px; padding: var(--space-8) var(--space-14); font-size: var(--fs-12); }
@@ -7339,12 +7349,14 @@
   }
 
   /* Tab kolom: satu kolom selebar layar (data-kolom-hp dari timeline.js). Tanpa atribut
-     papan tetap jadi scroller 4 kolom di atas.
+     papan tetap jadi scroller 5 kolom di atas. Kolom baru WAJIB ditambahkan ke daftar di
+     bawah — tanpa barisnya, tab kolom itu menampilkan semua kolom.
      Satu kolom = satu gulir halaman, seperti daftar biasa di HP: batas tinggi kolom
      (100vh − N px) dan .content overflow:hidden khas kanban desktop dilepas. Batas itu
      meleset di HP — kolom penuh memanjang ke balik bottom nav, kartu terakhir tertutup. */
   #kanban-board[data-kolom-hp="antrian"] > .kanban-col:not([data-kolom="antrian"]),
   #kanban-board[data-kolom-hp="desain"] > .kanban-col:not([data-kolom="desain"]),
+  #kanban-board[data-kolom-hp="cutting"] > .kanban-col:not([data-kolom="cutting"]),
   #kanban-board[data-kolom-hp="produksi"] > .kanban-col:not([data-kolom="produksi"]),
   #kanban-board[data-kolom-hp="serah"] > .kanban-col:not([data-kolom="serah"]) { display: none; }
   #kanban-board[data-kolom-hp] > .kanban-col {

@@ -8,7 +8,7 @@
           const ORD_ST = window.AppWorkflow.ORDER_STATUS_META;
           const ORD_NEXT_MAP = window.AppWorkflow.ORDER_NEXT_MAP;
 
-          const CAN_CANCEL = ['draft', 'negotiation', 'confirmed', 'design_in_progress', 'design_review', 'revision_requested', 'design_approved', 'ready_for_production', 'in_production'];
+          const CAN_CANCEL = ['draft', 'negotiation', 'confirmed', 'design_in_progress', 'design_review', 'revision_requested', 'design_approved', 'ready_for_production', 'ready_for_assembly', 'in_production'];
 
           function ordBadge(s) {
             const t = ORD_ST[s] || ORD_ST.draft;

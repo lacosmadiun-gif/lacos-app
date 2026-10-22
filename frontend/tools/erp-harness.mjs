@@ -78,6 +78,9 @@ function fixtures() {
     order(910, 'LCS-2610-0053', 'installation_scheduled', customers[2], 'design_prod', `${day(3)}T03:00:00Z`, { deadline: day(10) }), // lunas
     order(911, 'LCS-2610-0054', 'confirmed', customers[1], 'design_prod', `${day(6)}T03:00:00Z`, { deadline: day(8), deadline_time: '09:00:00' }), // telat per jam
     order(912, 'LCS-2610-0055', 'design_review', customers[2], 'design_prod', `${day(5)}T03:00:00Z`, { deadline: day(8) }), // tenggat hari ini, tanpa jam → belum telat
+    // Produksi dua tim (2026-10-22): antrean mesin cetak/cutting, lalu tim fabrikasi
+    order(916, 'LCS-2610-0056', 'ready_for_production', customers[0], 'design_prod', `${day(1)}T05:00:00Z`, { deadline: day(14) }), // cuma cutting
+    order(917, 'LCS-2610-0057', 'ready_for_assembly', customers[3], 'design_prod', `${day(2)}T05:00:00Z`, { deadline: day(13) }),  // cutting selesai
   ];
   const item = (n, orderId, tipe, nama, qty, harga, satuan, extra = {}) => ({
     id: id(n), order_id: id(orderId), tipe, ref_id: null, nama, qty, harga_satuan: harga, satuan, hpp: Math.round(harga * 0.55),
@@ -98,6 +101,8 @@ function fixtures() {
     item(1913, 910, 'produk', 'Huruf timbul stainless', 1, 3200000, 'paket'),
     item(1914, 911, 'produk', 'Papan nama akrilik', 1, 850000, 'unit'),
     item(1915, 912, 'produk', 'Neon flex "Buka"', 1, 1100000, 'unit'),
+    item(1916, 916, 'custom', 'Jasa cutting laser akrilik 3 mm', 2, 175000, 'lembar'),
+    item(1917, 917, 'produk', 'Huruf timbul akrilik 5 mm', 8, 275000, 'huruf'),
   ];
   const pay = (n, orderId, tipe, nominal, tanggal) => ({ id: id(n), order_id: id(orderId), tipe, nominal, catatan: null, created_at: tanggal, tanggal, inflow_id: null, nomor_seq: 1 });
   const payments = [pay(2901, 901, 'dp', 3000000, `${day(2)}T03:00:00Z`), pay(2902, 902, 'pelunasan', 8450000, '2026-09-20T03:00:00Z'), pay(2907, 907, 'dp', 2850000, `${day(4)}T03:00:00Z`),
@@ -106,6 +111,7 @@ function fixtures() {
   const statusSejak = {
     [id(901)]: `${day(3)}T03:00:00Z`, [id(907)]: `${day(5)}T03:00:00Z`, [id(908)]: `${day(7)}T09:00:00Z`,
     [id(909)]: '2026-09-20T03:00:00Z', [id(910)]: `${day(6)}T03:00:00Z`, [id(911)]: `${day(7)}T02:00:00Z`, [id(912)]: `${day(8)}T01:00:00Z`,
+    [id(916)]: `${day(7)}T08:00:00Z`, [id(917)]: `${day(7)}T09:30:00Z`,
   };
   const enrich = o => {
     const sub = items.filter(i => i.order_id === o.id).reduce((s, i) => s + i.qty * i.harga_satuan, 0);
@@ -186,6 +192,8 @@ export const USERS = {
   // Digital Marketing: roles.kind NULL di produksi → roleCategory null → Dashboard "ops".
   desainer: { userId: 'u-desainer', email: 'dara@lacos.test', nama: 'Dara Desainer', role: 'Designer', roleCategory: 'design', permissions: ['timeline:view', 'timeline:cs_actions', 'timeline:revision_request', 'timeline:design_actions', 'timeline:upload_proof', 'timeline:approve_design', 'timeline:production_actions', 'timeline:spk_manage', 'timeline:production_photo', 'timeline:material_audit', 'timeline:checklist_edit', 'timeline:set_deadline', 'timeline:print_spk', 'timeline:upload_attachment', 'timeline:reopen', 'calc:see_hpp', 'calc:edit_margin'] },
   produksi: { userId: 'u-produksi', email: 'pandu@lacos.test', nama: 'Pandu Produksi', role: 'Production', roleCategory: 'production', permissions: ['dashboard', 'timeline', 'timeline_production_actions', 'database'] },
+  // Operator mesin cetak/cutting — peran "Cetak & Cutting" dari migrasi 20261022061719 (izin disalin dari Production)
+  cutting: { userId: 'u-cutting', email: 'cahyo@lacos.test', nama: 'Cahyo Cutting', role: 'Cetak & Cutting', roleCategory: 'cutting', permissions: ['dashboard', 'timeline', 'timeline_production_actions', 'database'] },
   marketing: { userId: 'u-marketing', email: 'mira@lacos.test', nama: 'Mira Marketing', role: 'Digital Marketing', roleCategory: null, permissions: ['on', 'marketing:view', 'marketing:see_budget', 'marketing:leads_manage', 'portfolio:view', 'portfolio:manage', 'blog:view', 'blog:manage', 'media:view', 'media:upload'] },
 };
 

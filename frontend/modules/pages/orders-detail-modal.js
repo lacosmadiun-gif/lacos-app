@@ -429,7 +429,7 @@
             const canRefund = showFinanceValues && canRefundPerm && refundMax > 0;
             const lockOrdEdits = !canEditFields; // alias lama: gating khusus EDIT FIELD order
             // canEditItems: tambah/edit/hapus item — dibuka sepanjang fase desain, dikunci begitu
-            // "Kirim File ke Produksi" (status jadi ready_for_production ke atas), karena setelah itu
+            // dikirim ke produksi (antrean cetak/cutting atau langsung ke rakit), karena setelah itu
             // BOM/qty dipakai buat potong stok & COGS.
             const ITEM_EDITABLE_STATUSES = ['draft', 'negotiation', 'confirmed', 'design_in_progress', 'design_review', 'revision_requested', 'design_approved'];
             const canEditItems = !isReadOnly && ITEM_EDITABLE_STATUSES.includes(o.status);
@@ -475,6 +475,10 @@
               if (hasPermission('penjualan') && o.status === 'design_review') {
                 act2Label = 'Minta Revisi';
                 act2Kind = 'revision';
+              } else if (nxt?.alt) {
+                // Pilihan kedua tahap produksi: "Langsung ke Rakit", "Selesai, tanpa Rakit", dst.
+                act2Label = nxt.alt.label;
+                act2Next = nxt.alt.next;
               }
             }
             // ── Danger action ──
@@ -645,10 +649,10 @@
             const _stageLbls = { design: 'Desain', production: 'Produksi', delivery: 'Finalisasi' };
             const getStageCls = (key) => {
               const ordSt = o.status;
-              const dDone = ['design_approved', 'ready_for_production', 'in_production', 'production_done', 'handover_pending', 'picked_up', 'installation_scheduled', 'installation_done', 'done'].includes(ordSt);
+              const dDone = ['design_approved', 'ready_for_production', 'ready_for_assembly', 'in_production', 'production_done', 'handover_pending', 'picked_up', 'installation_scheduled', 'installation_done', 'done'].includes(ordSt);
               const pDone = ['production_done', 'handover_pending', 'picked_up', 'installation_scheduled', 'installation_done', 'done'].includes(ordSt);
               const dAct  = ['confirmed', 'design_in_progress', 'design_review', 'revision_requested'].includes(ordSt);
-              const pAct  = ['design_approved', 'ready_for_production', 'in_production'].includes(ordSt);
+              const pAct  = ['design_approved', 'ready_for_production', 'ready_for_assembly', 'in_production'].includes(ordSt);
               if (key === 'design')     return dDone ? 'stg-done' : dAct ? 'stg-act' : '';
               if (key === 'production') return pDone ? 'stg-done' : pAct ? 'stg-act' : '';
               if (key === 'delivery')   return ['picked_up', 'installation_done', 'done'].includes(ordSt) ? 'stg-done' : ['production_done', 'handover_pending', 'installation_scheduled'].includes(ordSt) ? 'stg-act' : '';
