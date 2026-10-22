@@ -43,6 +43,33 @@
 - `nextAction(o, {roleCategory, userRole})` di order-workflow.js — satu-satunya logika `cs_direct`
   (kartu, seret kartu, modal). `_tlQuickAction` tidak lagi menimpa `_oj` (order di modal).
 
+## Produksi dua tim: Cetak & Cutting → Rakit & Finishing (2026-10-22)
+
+Keputusan pemilik: operator mesin (cetak/cutting) dan tim fabrikasi (rakit) orang yang berbeda;
+cutting cukup "antre → selesai"; aturan wajib foto dokumentasi dihapus.
+
+- Kolom: Antrian | Desain | **Cetak & Cutting** (`cutting`: `ready_for_production`) | **Rakit &
+  Finishing** (kunci lama `produksi`: `ready_for_assembly`, `in_production`) | Finalisasi. Kunci
+  `produksi` dipertahankan supaya pilihan tab HP & urutan kartu di localStorage tetap berlaku.
+- Status baru `ready_for_assembly` ("Siap Dirakit"): sesudah cutting selesai, ATAU langsung dari
+  desain (order tanpa cutting). `ready_for_production` = "Antri Cetak/Cutting". Pekerjaan yang cuma
+  cutting/gravir/stiker: `ready_for_production → production_done` ("Selesai, tanpa Rakit").
+  `ready_for_production → in_production` tetap sah untuk klien lama.
+- `ORDER_NEXT_MAP` punya `alt` (pilihan kedua) → tombol kecil `.kcard-qbtn--alt` di kartu, `#mo-ord-act2`
+  di modal, dan sah sebagai tujuan seret kartu. Peta baru `cutting`; `production` tetap bisa menandai
+  cutting selesai (akun produksi yang ada tidak macet sebelum operator dipindah ke peran baru).
+- Peran: `roles.kind = 'cutting'` ("Cetak & Cutting", migrasi `20261022061719`, dijalankan pemilik di
+  SQL Editor). Notifikasi `ready_for_production` → cutting, cadangan production kalau belum ada akun
+  cutting aktif (`ORDER_NOTIF_TRIGGERS.cadangan`); `ready_for_assembly` → production.
+- Aturan HP "satu kolom" di `_core.css` ditulis PER KUNCI kolom — kolom baru wajib ditambah barisnya
+  (tanpa itu tab kolom itu menampilkan semua kolom; check-erp kini memeriksa kolom yang tampil).
+- Desktop: kolom 220–304px (`flex: 1 1 220px`) supaya lima kolom muat di 1366/1440; judul satu baris,
+  keterangan kolom disembunyikan di kolom < 280px (`@container`, satu-satunya container query app).
+- Data yang mendasari (Agt–Okt 2026): 109/280 "Mulai/Selesai Produksi" berselang < 2 menit; 267/279
+  "Mulai Produksi" dari satu akun "Operator"; cutting saja median 1,3 jam vs rakit 25 jam; 55/285 order
+  file desainnya diganti sesudah dikirim ke produksi (belum ada notifikasi — usulan lanjutan); hanya
+  18/279 order punya foto dari akun produksi (aturan "wajib foto" menghitung file desain).
+
 ## Gap Yang Sudah Difix ✅
 
 | ID | Prioritas | Deskripsi | Status |

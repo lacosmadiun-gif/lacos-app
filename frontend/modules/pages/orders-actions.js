@@ -104,18 +104,14 @@
               }
             }
             // Validasi: item masih bisa diedit sepanjang fase desain (lihat canEditItems di
-            // orders-detail-modal.js) — pastikan tetap ada minimal 1 item begitu dikirim ke produksi.
-            if (next === 'ready_for_production' && !_ojItems.length) {
+            // orders-detail-modal.js) — pastikan tetap ada minimal 1 item begitu dikirim ke produksi
+            // (antrean cetak/cutting, atau langsung ke rakit).
+            if ((next === 'ready_for_production' || next === 'ready_for_assembly') && _oj.status === 'design_approved' && !_ojItems.length) {
               toast('Minimal ada 1 item sebelum kirim ke produksi!', 'error');
               return;
             }
-            // Validasi: wajib foto sebelum production_done
-            if (next === 'production_done') {
-              if (!_ojAttachments.length) {
-                showProdFotoDialog();
-                return;
-              }
-            }
+            // Aturan "wajib foto dokumentasi sebelum produksi selesai" dihapus (keputusan pemilik,
+            // 2026-10-22) — foto tetap bisa diunggah lewat Lampiran.
 
             // Pre-warn stok minus — hanya langkah yang memang memotong stok (sama dengan
             // Worker): produksi selesai, atau penjualan langsung Dikonfirmasi → Selesai.

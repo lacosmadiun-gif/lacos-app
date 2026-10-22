@@ -22,8 +22,10 @@
     design_review: st('Menunggu Approval', '--st-amber', '#f59e0b'),
     revision_requested: st('Revisi', '--st-orange', '#fb923c'),
     design_approved: st('Desain Disetujui', '--st-green', '#34d399'),
-    ready_for_production: st('Terkirim ke Produksi', '--st-green2', '#22c55e'),
-    in_production: st('Produksi', '--st-amber', '#f59e0b'),
+    // Produksi dua tim (2026-10-22): antre cetak/cutting → siap dirakit → sedang dirakit.
+    ready_for_production: st('Antri Cetak/Cutting', '--st-sky', '#38bdf8'),
+    ready_for_assembly: st('Siap Dirakit', '--st-orange', '#fb923c'),
+    in_production: st('Sedang Dirakit', '--st-amber', '#f59e0b'),
     production_done: st('Produksi Selesai', '--st-blue', '#4fa3e0'),
     handover_pending: st('Menunggu Finalisasi', '--st-teal', '#14b8a6'),
     picked_up: st('Diambil Customer', '--st-emerald', '#10b981'),
@@ -37,6 +39,17 @@
   // klik Finalisasi bertahap (siap diserahkan → diambil → selesai) selalu beruntun dalam
   // 2 menit oleh CS (data Agt–Okt 2026). Status bertahap lama tetap diselesaikan dari sini.
   const SELESAIKAN = { label: 'Selesaikan', next: 'done', finalisasi: true };
+
+  // Tahap produksi dua tim (keputusan pemilik, 2026-10-22). `alt` = pilihan kedua: tombol
+  // kecil di kartu Timeline & tombol kedua di modal order.
+  //   Desain   : kirim ke antrean cetak/cutting, atau langsung ke rakit (order tanpa cutting).
+  //   Mesin    : cukup "antre → selesai" — lanjut ke rakit, atau selesai tanpa rakit (jasa
+  //              cutting, gravir, stiker). Tidak ada status "sedang dicutting".
+  //   Fabrikasi: mulai rakit → rakit selesai; yang tak perlu "mulai" bisa langsung selesai.
+  const KIRIM_FILE = { label: 'Kirim ke Cetak/Cutting', next: 'ready_for_production', alt: { label: 'Langsung ke Rakit', next: 'ready_for_assembly' } };
+  const CUTTING_SELESAI = { label: 'Cetak/Cutting Selesai', next: 'ready_for_assembly', alt: { label: 'Selesai, tanpa Rakit', next: 'production_done' } };
+  const MULAI_RAKIT = { label: 'Mulai Rakit', next: 'in_production', alt: { label: 'Rakit Selesai', next: 'production_done' } };
+  const RAKIT_SELESAI = { label: 'Rakit Selesai', next: 'production_done' };
 
   const ORDER_NEXT_MAP = {
     cs: {
@@ -64,11 +77,18 @@
       confirmed: { label: 'Mulai Desain', next: 'design_in_progress' },
       revision_requested: { label: 'Mulai Revisi', next: 'design_in_progress' },
       design_in_progress: { label: 'Selesai Desain', next: 'design_review' },
-      design_approved: { label: 'Kirim File ke Produksi', next: 'ready_for_production' },
+      design_approved: { ...KIRIM_FILE },
     },
+    // Operator mesin cetak/cutting (roles.kind = 'cutting').
+    cutting: {
+      ready_for_production: { ...CUTTING_SELESAI },
+    },
+    // Tim produksi/fabrikasi. Tetap bisa menandai cetak/cutting selesai: sebelum akun operator
+    // dipindah ke peran Cetak & Cutting, akun produksi yang ada tidak boleh kehilangan tombol.
     production: {
-      ready_for_production: { label: 'Mulai Produksi', next: 'in_production' },
-      in_production: { label: 'Selesai Produksi', next: 'production_done' },
+      ready_for_production: { ...CUTTING_SELESAI },
+      ready_for_assembly: { ...MULAI_RAKIT },
+      in_production: { ...RAKIT_SELESAI },
       installation_scheduled: { label: 'Pemasangan Selesai', next: 'installation_done' },
     },
     admin: {
@@ -78,9 +98,10 @@
       design_in_progress:     { label: 'Selesai Desain',        next: 'design_review' },
       revision_requested:     { label: 'Mulai Revisi',          next: 'design_in_progress' },
       design_review:          { label: 'Setujui Desain',        next: 'design_approved' },
-      design_approved:        { label: 'Kirim File ke Produksi',next: 'ready_for_production' },
-      ready_for_production:   { label: 'Mulai Produksi',        next: 'in_production' },
-      in_production:          { label: 'Selesai Produksi',      next: 'production_done' },
+      design_approved:        { ...KIRIM_FILE },
+      ready_for_production:   { ...CUTTING_SELESAI },
+      ready_for_assembly:     { ...MULAI_RAKIT },
+      in_production:          { ...RAKIT_SELESAI },
       production_done:        { ...SELESAIKAN },
       handover_pending:       { ...SELESAIKAN },
       installation_scheduled: { ...SELESAIKAN },
@@ -96,6 +117,7 @@
     if (roleCategory) return roleCategory;
     const r = String(userRole || '').toLowerCase();
     const hp = typeof globalScope.hasPermission === 'function' ? globalScope.hasPermission : null;
+    if (r.includes('cutting') || r.includes('cetak')) return 'cutting';
     if (r.includes('production') || r.includes('produksi') || r.includes('prod') || (hp && hp('timeline_production_actions') && !hp('penjualan'))) {
       return 'production';
     }

@@ -292,7 +292,7 @@ kas/bank. Worker `worker/modules/closing-harian-handler.js`, UI
 `worker/modules/notifications-handler.js` + `order-notifications.js`; UI di
 `frontend/modules/core/app-runtime.js` (bell) & `app-bootstrap.js` (push).
 
-- **`role_tag` = `roles.kind`** (`design`/`production`/`cs`), dicocokkan dengan JWT
+- **`role_tag` = `roles.kind`** (`design`/`cutting`/`production`/`cs`), dicocokkan dengan JWT
   `roleCategory` — **bukan** `role` (= `roles.nama`, bebas diubah admin). Sebelum
   2026-10-08 filter memakai nama peran, sehingga bell Designer/Production/CS selalu kosong.
   Penerima push order juga dicari lewat `roles(kind)`, bukan kolom teks `app_users.role`
@@ -524,10 +524,33 @@ Valid transitions (`VALID_TRANSITIONS` di `worker/modules/workflow.js` — satu 
 `frontend/tools/erp-harness.mjs` memvalidasi dengannya juga):
 - draft → confirmed → design_in_progress → ... → done
 - design_in_progress → design_review → design_approved → ready_for_production → in_production → production_done
+- Produksi dua tim (2026-10-22): design_approved → (ready_for_production | ready_for_assembly);
+  ready_for_production → (ready_for_assembly | production_done | in_production); ready_for_assembly →
+  (in_production | production_done) — lihat **Produksi dua tim** di bawah
 - Finalisasi: production_done → (done | installation_scheduled | handover_pending); handover_pending →
   (done | installation_scheduled | picked_up); installation_scheduled → (done | installation_done);
   picked_up / installation_done → done. Order direct: confirmed → done (penjualan langsung)
 - Any status → cancelled (except done is terminal — cannot cancel done order)
+
+**Produksi dua tim — Cetak & Cutting → Rakit & Finishing (2026-10-22).** Operator mesin (cetak/cutting)
+dan tim fabrikasi orang yang berbeda (keputusan pemilik). Dulu satu "Sedang Diproduksi" untuk keduanya:
+kartu tidak bisa bilang apakah cutting sudah beres, dan 109/280 "Mulai/Selesai Produksi" (Agt–Okt)
+ditekan berselang < 2 menit.
+- `ready_for_production` = **Antri Cetak/Cutting** (nama lama dipertahankan: riwayat, CRM, Trello).
+  Cutting cukup antre → selesai: **Cetak/Cutting Selesai** → `ready_for_assembly`, atau **Selesai, tanpa
+  Rakit** → `production_done` (jasa cutting, gravir, stiker).
+- `ready_for_assembly` = **Siap Dirakit** — sesudah cutting, atau dari desain lewat **Langsung ke Rakit**
+  (order tanpa cutting). `in_production` = **Sedang Dirakit**. Stok tetap dipotong sekali di `production_done`.
+- Timeline 5 kolom: Antrian | Desain | Cetak & Cutting | Rakit & Finishing | Finalisasi. Pilihan kedua
+  (`alt` di `ORDER_NEXT_MAP`, `order-workflow.js`) = tombol kecil di kartu + `#mo-ord-act2` di modal.
+- Peran `roles.kind = 'cutting'` ("Cetak & Cutting"): tombol antrean mesin saja, tab HP bawaan Cutting.
+  `production` (fabrikasi) tetap bisa menandai cutting selesai. Notifikasi "File Siap Dicetak/Cutting" ke
+  cutting — cadangan production selama belum ada akun cutting aktif; "Siap Dirakit" ke production.
+- **Aturan "wajib foto dokumentasi sebelum produksi selesai" dihapus** (Worker, kartu, modal, dialog
+  `#mo-prod-foto`) — pemeriksaannya menghitung file desain; hanya 18/279 order punya foto produksi.
+- DB: CHECK `orders_status_check` + `roles_kind_check` (migrasi `20261022061719_produksi_cetak_cutting`,
+  dijalankan pemilik di SQL Editor SEBELUM Worker ini online; ikut membuat peran Cetak & Cutting).
+- Tes: `npm --prefix worker run test:order` (`order-cetak-cutting`, migrasi di PGlite), check-erp §8c.
 
 **Safety note:** Order status is immutable once 'done'. If post-done cancellation becomes a business requirement, implement journal reversal logic in `orders-core-handler.js` before allowing that transition.
 

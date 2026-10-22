@@ -7,7 +7,8 @@
           function getDashRole() {
             if (isAdmin()) return 'admin';
             if (_userRoleCategory === 'design' || (hasPermission('timeline_design_actions') && !hasPermission('penjualan'))) return 'design';
-            if (_userRoleCategory === 'production' || (hasPermission('timeline_production_actions') && !hasPermission('penjualan'))) return 'production';
+            // Operator cetak/cutting (kind 'cutting') memakai dashboard produksi.
+            if (_userRoleCategory === 'production' || _userRoleCategory === 'cutting' || (hasPermission('timeline_production_actions') && !hasPermission('penjualan'))) return 'production';
             if (_userRoleCategory === 'cs' || hasPermission('penjualan')) return 'cs';
             return 'ops';
           }
@@ -41,7 +42,7 @@
               return ORDERS.filter(o => ['confirmed','design_in_progress','design_review','revision_requested','design_approved'].includes(o.status));
             }
             if (role === 'production') {
-              return ORDERS.filter(o => ['ready_for_production','in_production','production_done','handover_pending','picked_up','installation_scheduled','installation_done'].includes(o.status));
+              return ORDERS.filter(o => ['ready_for_production','ready_for_assembly','in_production','production_done','handover_pending','picked_up','installation_scheduled','installation_done'].includes(o.status));
             }
             if (role === 'cs') {
               return ORDERS.filter(o => !['cancelled','done'].includes(o.status));
@@ -802,10 +803,11 @@
             }
             if (role === 'production') {
               const ready = dashCountStatuses(['ready_for_production'], ORDERS);
+              const siapRakit = dashCountStatuses(['ready_for_assembly'], ORDERS);
               const inProd = dashCountStatuses(['in_production'], ORDERS);
               const handover = dashCountStatuses(['production_done','handover_pending','picked_up','installation_scheduled','installation_done'], ORDERS);
-              setDashCard('d-kpi-1', { label: 'Siap Produksi', value: String(ready), sub: 'menunggu dikerjakan', color: 'var(--success)', onclick: "go('timeline')" });
-              setDashCard('d-kpi-2', { label: 'Sedang Produksi', value: String(inProd), sub: 'dalam pengerjaan', color: 'var(--warning)', onclick: "go('timeline')" });
+              setDashCard('d-kpi-1', { label: 'Antri Cetak/Cutting', value: String(ready), sub: 'menunggu mesin', color: 'var(--success)', onclick: "go('timeline')" });
+              setDashCard('d-kpi-2', { label: 'Rakit & Finishing', value: String(siapRakit + inProd), sub: `${siapRakit} siap · ${inProd} dirakit`, color: 'var(--warning)', onclick: "go('timeline')" });
               setDashCard('d-kpi-3', { label: 'Finalisasi', value: String(handover), sub: 'QC, ambil, atau pasang', color: 'var(--info)', onclick: "go('timeline')" });
               return;
             }
@@ -865,8 +867,9 @@
                 design_review:        { label:'Review Desain',    bg:'rgba(245,158,11,.15)',  color:'#f59e0b' },
                 revision_requested:   { label:'Revisi',           bg:'rgba(251,146,60,.15)',  color:'#fb923c' },
                 design_approved:      { label:'Desain OK',        bg:'rgba(52,211,153,.15)',  color:'#34d399' },
-                ready_for_production: { label:'Ke Produksi',      bg:'rgba(34,197,94,.15)',   color:'#22c55e' },
-                in_production:        { label:'Produksi',         bg:'var(--warning-dim)',    color:'var(--warning)' },
+                ready_for_production: { label:'Antri Cutting',    bg:'rgba(56,189,248,.15)',  color:'#38bdf8' },
+                ready_for_assembly:   { label:'Siap Dirakit',     bg:'rgba(251,146,60,.15)',  color:'#fb923c' },
+                in_production:        { label:'Dirakit',          bg:'var(--warning-dim)',    color:'var(--warning)' },
                 production_done:      { label:'Produksi Selesai', bg:'var(--info-dim)',        color:'var(--info)' },
                 handover_pending:     { label:'Finalisasi',       bg:'rgba(20,184,166,.15)',  color:'#14b8a6' },
                 picked_up:            { label:'Diambil',          bg:'rgba(16,185,129,.15)',  color:'#10b981' },
@@ -997,8 +1000,8 @@
             }
             if (role === 'production') {
               return [
-                { keys:['ready_for_production'], color:'var(--success)', label:'Siap' },
-                { keys:['in_production'], color:'var(--warning)', label:'Produksi' },
+                { keys:['ready_for_production'], color:'#38bdf8', label:'Cutting' },
+                { keys:['ready_for_assembly','in_production'], color:'var(--warning)', label:'Rakit' },
                 { keys:['production_done'], color:'var(--info)', label:'QC' },
                 { keys:['handover_pending','picked_up','installation_scheduled','installation_done'], color:'#14b8a6', label:'Final' },
               ];
@@ -1008,7 +1011,7 @@
                 { keys:['draft'], color:'#6b7280', label:'Draft' },
                 { keys:['confirmed'], color:'var(--info)', label:'Konfirmasi' },
                 { keys:['design_in_progress','design_review','revision_requested','design_approved'], color:'#a78bfa', label:'Desain' },
-                { keys:['ready_for_production','in_production','production_done'], color:'var(--warning)', label:'Produksi' },
+                { keys:['ready_for_production','ready_for_assembly','in_production','production_done'], color:'var(--warning)', label:'Produksi' },
                 { keys:['handover_pending','picked_up','installation_scheduled','installation_done'], color:'#14b8a6', label:'Final' },
               ];
             }
@@ -1016,7 +1019,7 @@
               { keys:['draft'], color:'#6b7280', label:'Draft' },
               { keys:['confirmed'], color:'var(--info)', label:'Konfirmasi' },
               { keys:['design_in_progress','design_review','revision_requested','design_approved'], color:'#a78bfa', label:'Desain' },
-              { keys:['ready_for_production','in_production','production_done'], color:'var(--warning)', label:'Produksi' },
+              { keys:['ready_for_production','ready_for_assembly','in_production','production_done'], color:'var(--warning)', label:'Produksi' },
               { keys:['handover_pending','picked_up','installation_scheduled','installation_done'], color:'#14b8a6', label:'Final' },
             ];
           }
@@ -1097,8 +1100,9 @@
               { key:'design_review',        label:'Review Desain',    color:'#f59e0b' },
               { key:'revision_requested',   label:'Revisi',           color:'#fb923c' },
               { key:'design_approved',      label:'Desain OK',        color:'#34d399' },
-              { key:'ready_for_production', label:'Ke Produksi',      color:'#22c55e' },
-              { key:'in_production',        label:'Produksi',         color:'var(--warning)' },
+              { key:'ready_for_production', label:'Antri Cutting',    color:'#38bdf8' },
+              { key:'ready_for_assembly',   label:'Siap Dirakit',     color:'#fb923c' },
+              { key:'in_production',        label:'Dirakit',          color:'var(--warning)' },
               { key:'production_done',      label:'Produksi Selesai', color:'var(--info)' },
               { key:'handover_pending',     label:'Finalisasi',       color:'#14b8a6' },
               { key:'picked_up',            label:'Diambil Customer', color:'#10b981' },
@@ -1109,8 +1113,8 @@
             ];
             const roleKeys = {
               design: ['confirmed','design_in_progress','design_review','revision_requested','design_approved'],
-              production: ['ready_for_production','in_production','production_done','handover_pending','picked_up','installation_scheduled','installation_done'],
-              cs: ['draft','confirmed','design_in_progress','design_review','revision_requested','design_approved','ready_for_production','in_production','production_done','handover_pending','picked_up','installation_scheduled','installation_done'],
+              production: ['ready_for_production','ready_for_assembly','in_production','production_done','handover_pending','picked_up','installation_scheduled','installation_done'],
+              cs: ['draft','confirmed','design_in_progress','design_review','revision_requested','design_approved','ready_for_production','ready_for_assembly','in_production','production_done','handover_pending','picked_up','installation_scheduled','installation_done'],
             }[role];
             const statusDef = roleKeys ? allStatusDef.filter(s => roleKeys.includes(s.key)) : allStatusDef;
             const counts = {};
@@ -1178,10 +1182,11 @@
               return;
             }
             if (role === 'production') {
-              const ready = dashCountStatuses(['ready_for_production'], ORDERS);
+              const antreCutting = dashCountStatuses(['ready_for_production'], ORDERS);
+              const siapRakit = dashCountStatuses(['ready_for_assembly'], ORDERS);
               const lowStock = dashLowStockMaterials().length;
               const handover = dashCountStatuses(['production_done','handover_pending','picked_up','installation_scheduled','installation_done'], ORDERS);
-              setHealthCard('d-hutang-card', { label:'Siap Dikerjakan', badge:'ready', value:String(ready), sub:'order menunggu produksi', color:'var(--success)', onclick:"go('timeline')" });
+              setHealthCard('d-hutang-card', { label:'Siap Dikerjakan', badge:'ready', value:String(antreCutting + siapRakit), sub:`${antreCutting} antre cutting · ${siapRakit} siap dirakit`, color:'var(--success)', onclick:"go('timeline')" });
               setHealthCard('d-piutang-card', { label:'Stok Rendah', badge: lowStock ? `${lowStock} item` : 'aman', value:String(lowStock), sub:'material di bawah stok minimum', color: lowStock ? 'var(--warning)' : 'var(--success-bright)', borderColor: lowStock ? 'rgba(251,146,60,.25)' : 'var(--border)', onclick:"go('database')" });
               setHealthCard('d-overdue-card', { label:'Finalisasi', badge:'finalisasi', value:String(handover), sub:'koordinasi ambil atau pasang', color:'var(--info)', onclick:"go('timeline')" });
               return;

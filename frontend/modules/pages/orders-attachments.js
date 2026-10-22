@@ -451,66 +451,6 @@
             return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/></svg>';
           }
 
-          function renderProdFotoList() {
-            const list = document.getElementById('prod-foto-list');
-            const btn = document.getElementById('prod-foto-confirm');
-            if (!list) return;
-            if (!_ojAttachments.length) {
-              list.innerHTML = '<div style="font-size:11px;color:var(--text3);text-align:center;padding:8px 0">Belum ada foto</div>';
-              btn.disabled = true; btn.style.opacity = '.5'; btn.style.cursor = 'not-allowed';
-              return;
-            }
-            btn.disabled = false; btn.style.opacity = '1'; btn.style.cursor = 'pointer';
-            list.innerHTML = `<div style="display:grid;gap:6px">${_ojAttachments.map((a, attIdx) => {
-              const attUrl = orderAttachmentUrl(a);
-              const canPreviewImage = isOrderImageAttachment(a) && attUrl;
-              const openControl = attUrl
-                ? (canPreviewImage
-                  ? `<button type="button" class="btn btn-sm btn-ghost" onclick="openOrderAttachmentPreview(${attIdx})" style="font-size:11px;color:var(--accent)">Lihat</button>`
-                  : `<a href="${esc(attUrl)}" target="_blank" rel="noopener noreferrer" style="font-size:11px;color:var(--accent)">Lihat</a>`)
-                : '';
-              return `
-              <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius: var(--r-sm);background:var(--card2)">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
-                <span style="flex:1;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.file_name || a.name || 'Foto')}</span>
-                ${openControl}
-              </div>`;
-            }).join('')}
-            </div>`;
-          }
-
-          function showProdFotoDialog() {
-            renderProdFotoList();
-            oModal('mo-prod-foto');
-          }
-
-          async function onProdFotoPicked(ev) {
-            const file = ev?.target?.files?.[0];
-            if (!file || !_oj?.id) return;
-            const fd = new FormData();
-            fd.append('file', file);
-            const listEl = document.getElementById('prod-foto-list');
-            if (listEl) listEl.innerHTML = '<div style="text-align:center;padding:12px;color:var(--text3)"><span class="spinner" style="display:inline-block;margin-right:6px"></span>Mengupload...</div>';
-            try {
-              await apiForm('POST', `/orders/${_oj.id}/attachments`, fd);
-              await refreshOrdAttachments();
-              renderProdFotoList();
-              renderOrdModal();
-              toast('Foto berhasil diupload');
-            } catch { toast('Gagal upload foto', 'error'); }
-            if (ev?.target) ev.target.value = '';
-          }
-
-          async function confirmProdSelesai() {
-            const btn = document.getElementById('prod-foto-confirm');
-            if (!_ojAttachments.length) { toast('Upload foto dulu!', 'error'); return; }
-            btn.disabled = true; btn.textContent = 'Memproses...';
-            try {
-              cModal('mo-prod-foto');
-              await advOrdStatus('production_done');
-            } catch { btn.disabled = false; btn.textContent = 'Konfirmasi Selesai'; }
-          }
-
           async function delOrdAttachment(attId) {
             if (!_oj?.id || !attId) return;
             showConfirm(

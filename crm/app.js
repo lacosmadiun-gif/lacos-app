@@ -1916,7 +1916,7 @@
   const ERP_URL='https://app.lacosindonesia.com/';
   const erpOrderUrl=(id)=>`${ERP_URL}?order=${encodeURIComponent(id)}#penjualan`;
   // Label sama dengan ERP (frontend/modules/order-workflow.js).
-  const erpStatuses={ draft:'Draft', negotiation:'Negosiasi', confirmed:'Dikonfirmasi', design_in_progress:'Sedang Didesain', design_review:'Menunggu Approval', revision_requested:'Revisi', design_approved:'Desain Disetujui', ready_for_production:'Terkirim ke Produksi', in_production:'Produksi', production_done:'Produksi Selesai', handover_pending:'Menunggu Finalisasi', picked_up:'Diambil Customer', installation_scheduled:'Jadwal Pemasangan', installation_done:'Pemasangan Selesai', done:'Selesai', cancelled:'Dibatalkan' };
+  const erpStatuses={ draft:'Draft', negotiation:'Negosiasi', confirmed:'Dikonfirmasi', design_in_progress:'Sedang Didesain', design_review:'Menunggu Approval', revision_requested:'Revisi', design_approved:'Desain Disetujui', ready_for_production:'Antri Cetak/Cutting', ready_for_assembly:'Siap Dirakit', in_production:'Sedang Dirakit', production_done:'Produksi Selesai', handover_pending:'Menunggu Finalisasi', picked_up:'Diambil Customer', installation_scheduled:'Jadwal Pemasangan', installation_done:'Pemasangan Selesai', done:'Selesai', cancelled:'Dibatalkan' };
   const erpLabel=(s)=>erpStatuses[s]||orderStatus(s);
   const orderOpen=(o)=>Boolean(o?.order_id) && ['draft','negotiation'].includes(o.erp_order?.status);
   async function loadCatalog() { if(!state.catalog) state.catalog=await api('/crm/catalog'); return state.catalog; }
