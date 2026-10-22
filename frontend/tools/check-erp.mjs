@@ -488,6 +488,22 @@ const bukaNota = async page => {
   check('nota: berkas PNG sah, lebar A4, kertas kosong di bawah dipangkas', sz.png && Math.abs(sz.w - 1191) <= 2 && sz.h > 700 && sz.h < 1000, JSON.stringify(sz));
   if (OUT) fs.writeFileSync(path.join(OUT, 'nota.png'), buf);
   check('nota: toast petunjuk lampirkan di WhatsApp', (await text(page, '#toast')).includes('Gambar diunduh'));
+  // Rekening transfer = rekening perusahaan (sejak 22 Okt 2026) — dibaca dari teks PDF-nya dan
+  // dari HTML cetak Dot Matrix (window.open di-stub), bukan dari kode.
+  const rekening = await page.evaluate(async () => {
+    const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await (await fetch(_pdfPreviewImage.url)).arrayBuffer()), isEvalSupported: false }).promise;
+    const isi = await (await pdf.getPage(1)).getTextContent();
+    let dm = '';
+    const asli = window.open;
+    window.open = () => ({ document: { write: s => { dm += s; }, close() {} } });
+    try { await printNotaDotMatrixHTML(); } finally { window.open = asli; }
+    // pdf.js merapatkan spasi ganda ("Transfer Payment  :" → "Transfer Payment :")
+    return { pdf: isi.items.map(i => i.str).join(' ').replace(/\s+/g, ' '), dm };
+  });
+  check('nota PDF: transfer ke BCA 1773 115 757 a/n CV. Langgeng Cipto Sejahtera, rekening lama tidak ada',
+    rekening.pdf.includes('Transfer Payment : BCA 1773 115 757 a/n CV. Langgeng Cipto Sejahtera') && !/1772 645 206|Ayu Kusuma/.test(rekening.pdf), rekening.pdf.slice(0, 400));
+  check('nota Dot Matrix: rekening transfer yang sama',
+    rekening.dm.includes('Pembayaran Transfer:</strong> BCA 1773 115 757 a/n CV. Langgeng Cipto Sejahtera') && !/1772 645 206|Ayu Kusuma/.test(rekening.dm), rekening.dm.length);
   // Salin: clipboard di-stub supaya isinya bisa diperiksa
   await page.evaluate(() => { navigator.clipboard.write = async items => { const b = await items[0].getType('image/png'); window.__clip = { types: items[0].types, size: b.size }; }; });
   await page.click('#pdf-img-copy'); await page.waitForTimeout(800);

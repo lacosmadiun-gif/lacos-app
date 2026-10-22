@@ -1,4 +1,7 @@
           // ── NOTA / FAKTUR PDF ──
+          // Rekening tujuan transfer di Nota/Faktur — satu sumber untuk PDF dan cetak Dot Matrix.
+          // Rekening perusahaan sejak 22 Okt 2026 (dulu rekening pribadi).
+          const _ORDER_DOC_REKENING = { nomor: 'BCA 1773 115 757', atasNama: 'CV. Langgeng Cipto Sejahtera' };
           function _orderDocMoney(n) {
             return n == null ? '-' : 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0});
           }
@@ -379,7 +382,7 @@
     <div class="footer-left">
       <div class="terbilang-box">Terbilang: ${esc(data.terbilang_total)}</div>
       <div class="bank-box">
-        <strong>Pembayaran Transfer:</strong> BCA 1772 645 206 a/n Ayu Kusuma
+        <strong>Pembayaran Transfer:</strong> ${esc(_ORDER_DOC_REKENING.nomor)} a/n ${esc(_ORDER_DOC_REKENING.atasNama)}
       </div>
       ${data.catatan ? `<div style="margin-top:4px;">Catatan: ${esc(data.catatan)}</div>` : ''}
     </div>
@@ -866,8 +869,8 @@
             doc.setFont('helvetica', 'normal');
             doc.setFontSize(8.5);
             doc.setTextColor(60, 60, 60);
-            doc.text('Transfer Payment  :  BCA 1772 645 206', mR, y, { align: 'right' });
-            doc.text('a/n Ayu Kusuma', mR, y + 5, { align: 'right' });
+            doc.text('Transfer Payment  :  ' + _ORDER_DOC_REKENING.nomor, mR, y, { align: 'right' });
+            doc.text('a/n ' + _ORDER_DOC_REKENING.atasNama, mR, y + 5, { align: 'right' });
 
             y += 12;
             hr(y); y += 3;

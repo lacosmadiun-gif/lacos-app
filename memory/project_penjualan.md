@@ -37,7 +37,13 @@ dicetak fisik (**Dot Matrix**) saat pengambilan. Keduanya dari pratinjau Nota (`
   pratinjau terbuka, karena Safari menolak `share()` kalau jeda sejak ketukan terlalu lama
   (`NotAllowedError` → "ketuk sekali lagi", ketukan kedua langsung). Laptop: **Unduh gambar**
   + **Salin gambar** (clipboard, tempel Ctrl+V di WhatsApp Web).
-- Uji: `frontend/tools/check-erp.mjs` bagian 9.
+- **Rekening transfer** di Nota (PDF `_printNotaLegacy` & Dot Matrix) = satu konstanta
+  `_ORDER_DOC_REKENING` di `order-documents.js`. Sejak 22 Okt 2026: rekening perusahaan
+  BCA 1773 115 757 a/n CV. Langgeng Cipto Sejahtera (dulu rekening pribadi). Template
+  `invoice` yang kelak dibuat di Template Manager menulis rekeningnya sendiri sebagai label —
+  ganti di sana juga; `templates/accurate-faktur-penjualan-lacos.visual-designer.json` sudah
+  memakai rekening baru.
+- Uji: `frontend/tools/check-erp.mjs` bagian 9 (termasuk teks rekening di PDF & Dot Matrix).
 
 ## Gap Yang Sudah Difix ✅
 
