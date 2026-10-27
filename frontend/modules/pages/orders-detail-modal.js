@@ -578,9 +578,10 @@
               const tipeLabel = p.tipe === 'dp' && p.nomor_seq ? `DP #${p.nomor_seq}` : isRefund ? 'Refund' : p.tipe;
               // Pembayaran order selesai tidak bisa dihapus (Worker menolak) — pakai Refund.
               const bisaHapus = isRefund ? canRefundPerm : (canManagePayment && o.status !== 'done');
+              // Catatan tampil di bawah nominal: alasan refund, atau "Tunai — diterima …, kembalian …".
               return `<div class="od-pay-row"${isRefund && p.catatan ? ` title="${esc(p.catatan)}"` : ''}>
                 <span style="font-size:10px;font-weight:700;text-transform:uppercase;color:${isRefund ? 'var(--danger-soft)' : 'var(--text3)'};min-width:72px">${esc(tipeLabel)}</span>
-                <span style="flex:1;font-weight:500${isRefund ? ';color:var(--danger-soft)' : ''}">${isRefund ? '−' + idr(Math.abs(Number(p.nominal) || 0)) : idr(p.nominal)}</span>
+                <span style="flex:1;font-weight:500${isRefund ? ';color:var(--danger-soft)' : ''}">${isRefund ? '−' + idr(Math.abs(Number(p.nominal) || 0)) : idr(p.nominal)}${p.catatan ? `<span class="od-pay-cat">${esc(p.catatan)}</span>` : ''}</span>
                 <span class="u-t10 u-text3">${new Date(p.created_at).toLocaleDateString('id-ID')}</span>
                 <button aria-label="${isRefund ? 'Batalkan refund' : 'Hapus'}" class="btn-icon" onclick="delOrdPay('${p.id}')" style="display:${bisaHapus ? 'block' : 'none'}">${xS}</button>
               </div>`;
@@ -632,11 +633,17 @@
                 <div class="od-section-title" style="margin-bottom:6px">Catat Pembayaran</div>
                 ${_payTipeHtml}
                 <div style="display:flex;gap:6px;align-items:center;margin:6px 0">
-                  <input class="inp spn u-f1 u-border" id="pay-nom" type="text" inputmode="numeric" placeholder="Nominal..." autocomplete="off" oninput="this.value=fmtNomInput(this.value)">
+                  <input class="inp spn u-f1 u-border" id="pay-nom" type="text" inputmode="numeric" placeholder="Nominal..." autocomplete="off" data-sisa="${sisa}" oninput="this.value=fmtNomInput(this.value);hitungKembalian()">
                   <button class="btn btn-ghost btn-sm" onclick="fillPayNominal(${sisa})" style="flex-shrink:0;font-size:11px;padding:0 8px;height:33px;white-space:nowrap;min-height:33px">Isi Sisa</button>
                   <button class="btn btn-acc btn-sm" id="pay-add-btn" onclick="addOrdPay()" style="flex-shrink:0;width:33px;height:33px;padding:0;display:flex;align-items:center;justify-content:center;min-height:33px" title="Catat"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg></button>
                 </div>
                 ${_cselHtml('pay-account-sel', [{val:'',label:'— Pilih akun —'}, ...ACCOUNTS.map(a => ({val:a.id,label:`${esc(a.nama)} (${a.tipe})`}))], '', 'font-size:11px')}
+                <div class="pay-tunai" id="pay-tunai" hidden>
+                  <label class="pay-tunai-lbl" for="pay-terima">Uang dari pelanggan</label>
+                  <input class="inp spn u-border" id="pay-terima" type="text" inputmode="numeric" placeholder="Uang diterima..." autocomplete="off" oninput="this.value=fmtNomInput(this.value);hitungKembalian()">
+                  <div class="pay-tunai-cepat" id="pay-tunai-cepat"></div>
+                  <div class="pay-kembalian" id="pay-kembalian" aria-live="polite"></div>
+                </div>
               </div>` : '') + refundFormHtml;
             // ── Snapshot banner ──
             const snapBannerHtml = isTimelineSnapshot
@@ -1033,6 +1040,8 @@
             else if (!hasDPPayment && _payTipe === 'pelunasan') _payTipe = 'dp';
             else if (_payTipe !== 'dp' && _payTipe !== 'lunas' && _payTipe !== 'pelunasan') _payTipe = !hasDPPayment ? 'dp' : 'pelunasan';
             setPayTipe(_payTipe);
+            // Akun kas → kalkulator uang diterima & kembalian (orders-items-payments.js).
+            CSEL_ONCHANGE['pay-account-sel'] = () => hitungKembalian();
             document.querySelectorAll('#mo-ord-main input[type="number"]:not(.spn)').forEach(_wrapNumInp);
             applyRpPrefixIn(document.getElementById('mo-ord-main'));
             ['produk', 'material'].forEach((x) => {

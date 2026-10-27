@@ -8,7 +8,7 @@
 // (P&L, P&L per order, arus kas, neraca), katalog produk, gerbang izin HR, dan bell
 // notifikasi (desainer: klik membuka order, tandai semua, logout membersihkan), dan
 // nota retail sebagai PNG (unduh/salin di laptop, lembar bagikan di HP), refund &
-// konfirmasi hapus pembayaran, tutup buku (tanggal default, Buka Kembali = Admin), serta
+// konfirmasi hapus pembayaran, pembayaran tunai (uang diterima → kembalian), tutup buku (tanggal default, Buka Kembali = Admin), serta
 // gaji per orang di HR (akun gaji hanya untuk izin payroll, penerima dipilih per karyawan, tab
 // HR Gaji Manual + Tautkan/pecah), payroll bulanan dibayar tgl 25 (rentang gaji vs absensi,
 // payroll basi), panduan agent Python, serta ekspor Excel buku besar / Mutasi Kas, Komparasi
@@ -581,6 +581,58 @@ const bukaNota = async page => {
   await go(page, 'penjualan', 1200);
   await page.evaluate(i => openOrd(i), id(901)); await page.waitForTimeout(800);
   check('refund: kasir tanpa izin refund tidak melihat tombolnya', (await page.locator('#mo-ord button', { hasText: 'Refund ke pelanggan' }).count()) === 0);
+  await ctx.close();
+}
+
+// 11b. Pembayaran tunai: uang dari pelanggan → kembalian (order 901, sisa Rp 3.000.000).
+// Nominal yang dicatat = tagihan; uang diterima & kembalian hanya di catatan pembayaran.
+for (const width of [1440, 390]) {
+  const { ctx, page, log, bodies } = await open({ width, touch: width === 390, label: `tunai-${width}` });
+  await go(page, 'penjualan', 1200);
+  await page.evaluate(i => openOrd(i), id(901)); await page.waitForTimeout(800);
+  const pilihAkun = tipe => page.evaluate(t => {
+    const akun = ACCOUNTS.find(a => a.tipe === t);
+    csPick(document.getElementById('pay-account-sel').closest('.csel').querySelector(`.csel-item[data-val="${akun.id}"]`));
+    return akun.id;
+  }, tipe);
+  const tampil = () => page.locator('#pay-tunai').evaluate(el => !el.hidden && getComputedStyle(el).display !== 'none');
+  check(`tunai ${width}: kalkulator tersembunyi sebelum akun dipilih`, !(await tampil()));
+  await pilihAkun('bank');
+  check(`tunai ${width}: akun bank → tanpa kalkulator`, !(await tampil()));
+  const kasId = await pilihAkun('kas');
+  check(`tunai ${width}: akun kas → kalkulator tampil`, await tampil());
+  await page.fill('#pay-nom', '2.973.500');
+  const chip = await page.locator('#pay-tunai-cepat .pay-tunai-chip').allTextContents();
+  check(`tunai ${width}: pilihan cepat "Uang pas" + pecahan di atas tagihan`, JSON.stringify(chip) === JSON.stringify(['Uang pas', '2.975.000', '2.980.000', '3.000.000']), JSON.stringify(chip));
+  await page.fill('#pay-terima', '2.900.000');
+  check(`tunai ${width}: uang kurang → "Uang kurang Rp 73.500"`, (await text(page, '#pay-kembalian')).replace(/\s+/g, ' ') === 'Uang kurang Rp 73.500', await text(page, '#pay-kembalian'));
+  log.length = 0;
+  await page.locator('#pay-add-btn').click(); await page.waitForTimeout(400);
+  check(`tunai ${width}: uang kurang → tidak ada POST`, !log.some(l => l.startsWith('POST ')), log.join(','));
+  await page.locator('#pay-tunai-cepat .pay-tunai-chip', { hasText: '3.000.000' }).click();
+  check(`tunai ${width}: pilih 3.000.000 → kembalian Rp 26.500`, (await text(page, '#pay-kembalian')).replace(/\s+/g, ' ') === 'Kembalian Rp 26.500', await text(page, '#pay-kembalian'));
+  check(`tunai ${width}: tanpa scroll samping`, (await overflowX(page)) <= 0);
+  await shot(page, `order-tunai-kembalian-${width}.png`);
+  log.length = 0; bodies.length = 0;
+  await page.locator('#pay-add-btn').dblclick(); await page.waitForTimeout(1500);
+  const kirim = bodies.filter(b => b.m === 'POST' && b.p === `/orders/${id(901)}/payments`);
+  check(`tunai ${width}: ketukan ganda = 1 POST, nominal = tagihan, catatan uang & kembalian`, kirim.length === 1
+    && JSON.stringify(kirim[0].body) === JSON.stringify({ tipe: 'pelunasan', nominal: 2973500, account_id: kasId, catatan: 'Tunai — diterima Rp 3.000.000, kembalian Rp 26.500' }), JSON.stringify(kirim));
+  check(`tunai ${width}: toast menyebut kembalian`, (await text(page, '#toast')).includes('kembalian Rp 26.500'), await text(page, '#toast'));
+  check(`tunai ${width}: riwayat bayar menampilkan catatan tunai`, (await text(page, '#mo-ord .od-pay-cat')).includes('diterima Rp 3.000.000'), await text(page, '#mo-ord'));
+  // Sisa Rp 26.500. Uang pelanggan Rp 50.000 terlanjur diketik sebagai nominal → tawarkan hitung kembalian.
+  await pilihAkun('kas');
+  await page.fill('#pay-nom', '50.000');
+  check(`tunai ${width}: nominal > sisa → peringatan + "Hitung kembalian"`, (await text(page, '#pay-kembalian')).includes('melebihi sisa tagihan Rp 26.500'), await text(page, '#pay-kembalian'));
+  log.length = 0;
+  await page.locator('#pay-add-btn').click(); await page.waitForTimeout(300);
+  check(`tunai ${width}: simpan nominal > sisa tanpa uang diterima → konfirmasi, belum POST`,
+    await page.locator('#mo-confirm').evaluate(el => el.classList.contains('on')) && !log.some(l => l.startsWith('POST ')), log.join(','));
+  await page.locator('#mo-confirm .btn-ghost').click(); await page.waitForTimeout(300);
+  await page.locator('#pay-kembalian button', { hasText: 'Hitung kembalian' }).click();
+  const isi = await page.evaluate(() => [document.getElementById('pay-nom').value, document.getElementById('pay-terima').value]);
+  check(`tunai ${width}: "Hitung kembalian" → nominal 26.500, uang diterima 50.000, kembalian Rp 23.500`,
+    JSON.stringify(isi) === JSON.stringify(['26.500', '50.000']) && (await text(page, '#pay-kembalian')).replace(/\s+/g, ' ') === 'Kembalian Rp 23.500', JSON.stringify(isi) + ' ' + await text(page, '#pay-kembalian'));
   await ctx.close();
 }
 

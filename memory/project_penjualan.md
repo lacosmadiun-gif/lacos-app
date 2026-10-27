@@ -45,6 +45,20 @@ dicetak fisik (**Dot Matrix**) saat pengambilan. Keduanya dari pratinjau Nota (`
   memakai rekening baru.
 - Uji: `frontend/tools/check-erp.mjs` bagian 9 (termasuk teks rekening di PDF & Dot Matrix).
 
+## Pembayaran tunai — uang diterima & kembalian (2026-10-27)
+
+- Form Catat Pembayaran di modal order: akun bertipe `kas` → blok "Uang dari pelanggan"
+  (`#pay-tunai`), pilihan cepat Uang pas + maks 3 pecahan di atas tagihan (5rb/10rb/20rb/50rb/100rb),
+  kembalian/kurang langsung terhitung. Akun bank → blok tersembunyi, alur lama.
+- Nominal yang dikirim = yang dibayarkan ke order; uang diterima & kembalian masuk `catatan`
+  pembayaran (Worker sudah menerimanya, tidak dipakai jurnal) dan tampil di Riwayat Bayar
+  (`.od-pay-cat`, juga alasan refund).
+- Uang diterima < nominal → ditolak (toast). Nominal tunai > sisa tanpa uang diterima → tombol
+  "Hitung kembalian" (nominal jadi sisa, angka tadi jadi uang diterima) + konfirmasi saat simpan.
+- Belum: kolom terstruktur `uang_diterima/kembalian`, cetak di nota, laci kasir otomatis (ESP32 /
+  drawer-kick printer struk) — usulan, belum ada keputusan perangkat.
+- Uji: `check-erp.mjs` §11b (1440 & 390 sentuh).
+
 ## Gap Yang Sudah Difix ✅
 
 | ID | Prioritas | Deskripsi | Status |

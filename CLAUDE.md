@@ -365,6 +365,15 @@ saja tidak bisa. DB: CHECK `order_payments_tipe_check` + `order_payments_nominal
 Jangan lagi mencatat refund sebagai jurnal manual ke akun pendapatan yang ditautkan ke
 order — `pl-orders` akan menghitungnya dua kali.
 
+**Pembayaran tunai — uang diterima & kembalian (2026-10-27)** (`orders-items-payments.js`
+`hitungKembalian`, hanya UI): form Catat Pembayaran dengan akun ber-`accounts.tipe = 'kas'` menampilkan
+"Uang dari pelanggan" + pilihan cepat (Uang pas, pecahan di atas tagihan) → kembalian. **Nominal yang
+dicatat tetap tagihan** (jurnal & saldo kas = uang yang tinggal di laci); uang diterima & kembalian
+hanya di `order_payments.catatan` (`Tunai — diterima Rp X, kembalian Rp Y`, tampil di Riwayat Bayar).
+Nominal tunai > sisa tagihan tanpa uang diterima → tawaran "Hitung kembalian" + konfirmasi sebelum
+POST — uang pelanggan yang diketik sebagai nominal dulu menggelembungkan kas sebesar kembaliannya
+(selisih di Closing Harian). Worker tidak berubah. Tes: check-erp §11b.
+
 Tes: `npm --prefix worker run test:keuangan` — memakai emulator PostgREST bersama
 `scripts/postgrest-emulator.mjs` (baca + tulis + `maxRows` 1000) yang juga dipakai
 `scripts/gen-erp-fixtures.mjs`.

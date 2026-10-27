@@ -5426,6 +5426,73 @@
             border-bottom: none;
           }
 
+          /* Catatan pembayaran di bawah nominal: alasan refund, "Tunai — diterima …, kembalian …" */
+          .od-pay-cat {
+            display: block;
+            margin-top: var(--space-2);
+            font-size: var(--fs-10-5);
+            font-weight: 400;
+            color: var(--text3);
+          }
+
+          /* Kalkulator tunai (akun bertipe kas): uang dari pelanggan → kembalian.
+             orders-items-payments.js hitungKembalian(). */
+          .pay-tunai {
+            display: grid;
+            gap: var(--space-6);
+            margin-top: var(--space-8);
+            padding: var(--space-8) var(--space-10);
+            border: 1px dashed var(--border2);
+            border-radius: var(--r-sm);
+          }
+          /* display:grid di atas mengalahkan [hidden] bawaan browser */
+          .pay-tunai[hidden] { display: none; }
+          .pay-tunai-lbl {
+            font-size: var(--fs-10);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .4px;
+            color: var(--text3);
+          }
+          .pay-tunai-cepat {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--space-6);
+          }
+          .pay-tunai-cepat:empty { display: none; }
+          .pay-tunai-chip {
+            padding: 4px 10px;
+            font-family: var(--font);
+            font-size: var(--fs-11);
+            font-weight: 600;
+            color: var(--text2);
+            background: var(--card2);
+            border: 1px solid var(--border2);
+            border-radius: var(--r-pill);
+            cursor: pointer;
+          }
+          .pay-tunai-chip:hover { color: var(--text); border-color: var(--accent); }
+          @media (pointer: coarse) {
+            .pay-tunai-chip { min-height: 40px; padding: var(--space-8) var(--space-14); font-size: var(--fs-12); }
+          }
+          .pay-kembalian {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--space-6);
+            font-size: var(--fs-12);
+            color: var(--text3);
+          }
+          .pay-kembalian strong {
+            font-size: var(--fs-14);
+            font-weight: 800;
+            color: var(--text2);
+          }
+          .pay-kembalian.is-ok strong { font-size: 18px; color: var(--success-bright); }
+          .pay-kembalian.is-kurang strong { color: var(--danger-soft); }
+          .pay-kembalian.is-warn { color: var(--warning); }
+
           .od-sum-row {
             display: flex;
             justify-content: space-between;
