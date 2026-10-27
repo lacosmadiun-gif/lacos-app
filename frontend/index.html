@@ -20,9 +20,9 @@
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./assets/app.css?v=20261027-kembalian-tunai">
-  <script src="./modules/order-workflow.js?v=20261027-kembalian-tunai"></script>
-  <script src="./modules/core/app-state.js?v=20261027-kembalian-tunai"></script>
+  <link rel="stylesheet" href="./assets/app.css?v=20261027-modal-order-rapi">
+  <script src="./modules/order-workflow.js?v=20261027-modal-order-rapi"></script>
+  <script src="./modules/core/app-state.js?v=20261027-modal-order-rapi"></script>
 </head>
 
 <body>
@@ -3447,9 +3447,9 @@
         <div class="overlay" id="mo-ord">
           <div class="modal od-modal-split">
             <div class="mhd" style="position:sticky;top:0;z-index:5;background:var(--card);flex-shrink:0">
-              <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0">
+              <div class="od-hd-judul">
                 <span class="mtitle" id="mo-ord-num">INV-...</span>
-                <span id="mo-ord-badge" style="font-size:10px;font-weight:700;padding:2px 10px;border-radius:20px"></span>
+                <span id="mo-ord-badge"></span>
                 <span id="mo-ord-audit-badge" onclick="openMaterialAudit()" style="display:none;font-size:10px;font-weight:700;padding:2px 10px;border-radius:20px;cursor:pointer"></span>
                 <button class="btn-icon" id="mo-ord-finance-btn" onclick="toggleFinanceInfo()"
                   title="Toggle finance info"
@@ -3464,7 +3464,6 @@
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
-            <div class="od-hero" id="mo-ord-hero"></div>
             <div class="od-split">
               <div class="od-split-main" id="mo-ord-main"></div>
               <div class="od-split-rail" id="mo-ord-rail"></div>
@@ -4263,8 +4262,8 @@
           </div>
         </div>
 
-        <script src="./modules/module-manifest.js?v=20261027-kembalian-tunai"></script>
-        <script src="./modules/module-loader.js?v=20261027-kembalian-tunai"></script>
+        <script src="./modules/module-manifest.js?v=20261027-modal-order-rapi"></script>
+        <script src="./modules/module-loader.js?v=20261027-modal-order-rapi"></script>
 
 </body>
 

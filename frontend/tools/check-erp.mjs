@@ -78,6 +78,16 @@ for (const width of [1440, 390]) for (const theme of ['dark', 'light']) {
   await page.evaluate(i => openOrd(i), id(901)); await page.waitForTimeout(800);
   const det = await text(page, '#mo-ord');
   check('order berjalan: item & total tampil', det.includes('Senja Coffee') && det.includes('6.000.000'));
+  // Modal dirapikan (27 Okt 2026): tanpa stepper "Progres Pengerjaan", tanpa kartu Status/Deadline
+  // yang mengulang judul & kolom kiri, satu blok Pembayaran, tipe terkunci = label diam.
+  const rail = await text(page, '#mo-ord-rail');
+  check('modal order: tanpa "Progres Pengerjaan" & tanpa kartu Status/Deadline di rail',
+    !det.includes('Progres Pengerjaan') && (await page.locator('#mo-ord .od-rail-kpi').count()) === 0, rail.slice(0, 160));
+  check('modal order: blok Pembayaran "50% terbayar", nominal terbayar tidak diulang di atas bar',
+    rail.includes('Pembayaran 50% terbayar') && rail.split('3.000.000').length - 1 === 3, rail.slice(0, 300));
+  check('modal order: tipe terkunci tampil sebagai label, "Dibuat" berlabel, checklist kosong tidak tampil',
+    (await text(page, '#mo-ord .od-type-tetap')) === 'Produksi Full timeline' && (await page.locator('#mo-ord .od-seg button', { hasText: 'Direct' }).count()) === 0
+      && det.includes('Dibuat 02 Okt 2026') && !det.includes('Belum ada checklist item'), det.slice(0, 200));
   await shot(page, 'order-detail-1440.png');
   await ctx.close();
 }

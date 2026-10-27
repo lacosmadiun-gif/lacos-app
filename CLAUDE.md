@@ -1023,6 +1023,17 @@ dibuktikan identik (`erp-style-dump` 1440 & 820: 0 selisih, elemen baru semuanya
   satu strip, Export pindah ke sheet. `.ord-filter-group[hidden]` — DARI/SAMPAI dulu selalu tampil.
   Kartu order pertama 390×844: 65% → 40% tinggi layar.
 
+**Modal order dirapikan (2026-10-27, semua lebar)** — tidak ada yang tampil dua kali:
+- Stepper **"Progres Pengerjaan"** (`#mo-ord-hero`) dibuang di kedua mode — 3 tahap lama, sudah tidak
+  cocok dengan Timeline 5 kolom; status = lencana judul. CSS `.od-stage-*` tinggal sebagai komponen
+  design system (tidak dipakai aplikasi).
+- Rail Penjualan: kartu Status/Deadline (berjalan) dan Ringkasan Total/Status/Terbayar/Sisa (draft)
+  dibuang → satu blok **Pembayaran** (`payBlockHtml`: judul + "N% terbayar"/"Lunas"/"Belum dibayar",
+  bar, baris ringkasan, Riwayat Bayar) untuk draft & berjalan. Mode Timeline tidak berubah.
+- Tipe order terkunci (sesudah konfirmasi) = label `.od-type-tetap`, bukan segmen Produksi/Direct
+  yang dipudarkan. Checklist kosong yang tidak bisa diisi (mode Penjualan) tidak ditampilkan. Tanggal
+  dibuat berlabel "Dibuat …". Judul HP: nomor tidak dipatah, `.od-hd-judul` gap 6px di HP.
+
 ## Ratchet utang CSS
 
 ```bash

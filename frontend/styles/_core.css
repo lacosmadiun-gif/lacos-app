@@ -4560,7 +4560,6 @@
           }
           .od-rail-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-8); }
           .od-rail-kpi { padding: var(--space-9) var(--space-10); border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--card); }
-          .od-rail-kpi.tot { background: var(--accent-dim); border-color: rgba(232,41,58,.22); }
           .od-snapshot-head {border: 1px solid var(--border);border-radius: var(--r-sm);background: var(--card);padding: var(--space-12);margin-bottom: var(--space-14);}
           .od-snapshot-top { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-12); margin-bottom: var(--space-10); }
           .od-snapshot-name { min-width: 0; font-size: 18px; font-weight: 800; color: var(--text); line-height: 1.2; }
@@ -4570,6 +4569,47 @@
           .od-snapshot-label { margin-bottom: var(--space-4); font-size: var(--fs-10); font-weight: 800; letter-spacing: .45px; text-transform: uppercase; color: var(--text3); }
           .od-snapshot-val { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-12); font-weight: 700; color: var(--text2); }
           .od-paybar-slim { height: 6px; border-radius: 99px; background: var(--card2); overflow: hidden; border: 1px solid var(--border); margin-bottom: var(--space-4); }
+          /* Blok Pembayaran rail Penjualan: judul + "50% terbayar"/"Lunas", bar, baris ringkasan */
+          .od-pay-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-8); margin-bottom: var(--space-6); }
+          .od-pay-pct { font-size: var(--fs-11); font-weight: 700; color: var(--success); white-space: nowrap; }
+          .od-sum-list { display: flex; flex-direction: column; gap: var(--space-7); margin-top: var(--space-8); }
+          .od-pay-pct.is-belum { color: var(--text3); }
+          /* Judul modal order: nomor tidak dipatah ("LCS-2610-" / "0042") di HP; lencana status
+             yang mengalah (elipsis) kalau baris judul tetap sempit. Jarak & padding HP lebih
+             rapat supaya "Sedang Didesain" muat di 390px bersama tiga tombol ikon. */
+          .od-hd-judul { display: flex; align-items: center; gap: var(--space-6); flex: 1; min-width: 0; }
+          #mo-ord-num { white-space: nowrap; flex-shrink: 0; }
+          #mo-ord-badge {
+            min-width: 0;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: var(--fs-10);
+            font-weight: 700;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+          @media (--dari-tablet) {
+            .od-hd-judul { gap: var(--space-10); }
+            #mo-ord-badge { padding: 2px 10px; }
+          }
+          /* Tipe order yang sudah terkunci: label diam, bukan dua tombol segmen yang dipudarkan. */
+          .od-type-tetap {
+            flex: 1;
+            align-self: stretch;
+            display: flex;
+            align-items: center;
+            gap: var(--space-8);
+            min-width: 0;
+            padding: var(--space-8) var(--space-12);
+            background: var(--card2);
+            border: 1px solid var(--border2);
+            border-radius: 10px;
+            font-size: var(--fs-12-5);
+            font-weight: 600;
+            color: var(--text);
+          }
+          .od-type-tetap small { font-size: var(--fs-10); color: var(--text3); font-weight: 500; }
           .od-paybar-slim-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg,var(--success),var(--success-bright)); transition: width .4s ease; }
           .od-stage-row { display: flex; align-items: flex-start; }
           .od-stage-node { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); flex: 1; text-align: center; min-width: 0; }
@@ -4646,11 +4686,7 @@
                1 kolom, garis atas, dan batas tinggi 45vh sudah jadi keadaan
                dasar sejak ditulis mobile-first. */
             .od-snapshot-grid { grid-template-columns: 1fr; }
-            .od-hero .od-stage-row { max-width: 100%; }
           }
-          .od-hero { padding: 8px 20px 10px; background: var(--bg2); border-bottom: 1px solid var(--border); flex-shrink: 0; display: none; }
-          .od-hero.show { display: block; }
-          .od-hero .od-stage-row { max-width: 420px; }
           .od-rail-tabs { display: flex; border-bottom: 1px solid var(--border); margin: -14px -16px 12px; }
           .od-rail-tab-btn { padding: 8px 14px; font-size: var(--fs-11); font-weight: 700; color: var(--text3); border-bottom: 2px solid transparent; cursor: pointer; background: none; border-top: none; border-left: none; border-right: none; font-family: var(--font); transition: color var(--dur-150), border-color var(--dur-150); }
           .od-rail-tab-btn.on { color: var(--text); border-bottom-color: var(--accent); }
@@ -4673,13 +4709,6 @@
             font-size: var(--fs-12);
             text-overflow: ellipsis;
             white-space: nowrap;
-          }
-          #mo-ord.timeline-card-mode .od-hero {
-            padding: 10px 20px 12px;
-            background: var(--card);
-          }
-          #mo-ord.timeline-card-mode .od-hero .od-stage-row {
-            max-width: none;
           }
           /* Varian timeline juga mobile-first: lebar kolom kanan hanya berlaku
              dari desktop ke atas. Garis panel TIDAK diatur di sini supaya
@@ -4918,7 +4947,7 @@
             border: 1px solid var(--border);
             border-radius: var(--r);
             padding: var(--space-10) var(--space-12);
-            margin-bottom: var(--space-32);
+            margin-bottom: var(--space-20);
           }
           .od-info-group > .od-section {
             margin-bottom: var(--space-10);

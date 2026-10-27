@@ -59,6 +59,18 @@ dicetak fisik (**Dot Matrix**) saat pengambilan. Keduanya dari pratinjau Nota (`
   drawer-kick printer struk) — usulan, belum ada keputusan perangkat.
 - Uji: `check-erp.mjs` §11b (1440 & 390 sentuh).
 
+## Modal order dirapikan (2026-10-27)
+
+- Permintaan pemilik: modal Penjualan "kurang rapi", "Progres Pengerjaan" cuma noise. Stepper 3 tahap
+  (`#mo-ord-hero`) dibuang di semua mode.
+- Prinsip: tidak ada yang tampil dua kali. Status hanya di lencana judul, deadline hanya di kolom kiri,
+  angka bayar hanya di blok Pembayaran (`payBlockHtml`, dipakai draft & berjalan).
+- Tipe terkunci = label diam (`.od-type-tetap`); checklist kosong read-only disembunyikan;
+  "Dibuat 02 Okt 2026"; jarak kartu info → Item 32 → 20px.
+- Belum disentuh (bisa berikutnya): kotak "Area Risiko" merah di dasar kolom kiri, kode mati
+  `customerSectionHtml` cabang non-snapshot di `renderOrdModal`.
+- Uji: `check-erp.mjs` §3 (tiga cek modal rapi).
+
 ## Gap Yang Sudah Difix ✅
 
 | ID | Prioritas | Deskripsi | Status |
