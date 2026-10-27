@@ -4610,6 +4610,21 @@
             color: var(--text);
           }
           .od-type-tetap small { font-size: var(--fs-10); color: var(--text3); font-weight: 500; }
+          /* Batalkan/Hapus order di dasar kolom kiri — kalem: garis atas, teks redup, tombol teks
+             merah. Dulu kotak merah "Area Risiko" yang selalu menarik mata di tiap order. */
+          .od-bahaya {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--space-12);
+            margin-top: var(--space-8);
+            padding-top: var(--space-12);
+            border-top: 1px solid var(--border);
+          }
+          .od-bahaya-judul { margin-bottom: var(--space-2); font-size: var(--fs-12); font-weight: 600; color: var(--text2); }
+          .od-bahaya-ket { font-size: var(--fs-11); line-height: 1.45; color: var(--text3); }
+          .od-bahaya-btn { flex-shrink: 0; color: var(--danger-soft); }
+          .od-bahaya-btn:hover { background: var(--danger-dim); border-color: var(--danger-dim); }
           .od-paybar-slim-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg,var(--success),var(--success-bright)); transition: width .4s ease; }
           .od-stage-row { display: flex; align-items: flex-start; }
           .od-stage-node { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); flex: 1; text-align: center; min-width: 0; }

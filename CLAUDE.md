@@ -1033,6 +1033,8 @@ dibuktikan identik (`erp-style-dump` 1440 & 820: 0 selisih, elemen baru semuanya
 - Tipe order terkunci (sesudah konfirmasi) = label `.od-type-tetap`, bukan segmen Produksi/Direct
   yang dipudarkan. Checklist kosong yang tidak bisa diisi (mode Penjualan) tidak ditampilkan. Tanggal
   dibuat berlabel "Dibuat …". Judul HP: nomor tidak dipatah, `.od-hd-judul` gap 6px di HP.
+- Kotak merah "Area Risiko" → baris kalem `.od-bahaya` ("Batalkan order" / "Hapus order", garis atas,
+  tombol teks merah). Pengamannya tetap dialog konfirmasi `cancelOrder`/`delOrder`.
 
 ## Ratchet utang CSS
 

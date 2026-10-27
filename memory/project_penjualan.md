@@ -67,8 +67,10 @@ dicetak fisik (**Dot Matrix**) saat pengambilan. Keduanya dari pratinjau Nota (`
   angka bayar hanya di blok Pembayaran (`payBlockHtml`, dipakai draft & berjalan).
 - Tipe terkunci = label diam (`.od-type-tetap`); checklist kosong read-only disembunyikan;
   "Dibuat 02 Okt 2026"; jarak kartu info → Item 32 → 20px.
-- Belum disentuh (bisa berikutnya): kotak "Area Risiko" merah di dasar kolom kiri, kode mati
-  `customerSectionHtml` cabang non-snapshot di `renderOrdModal`.
+- "Area Risiko" (kotak merah) → baris kalem `.od-bahaya` + tombol teks merah; konfirmasi tetap
+  (permintaan pemilik, 27 Okt).
+- Belum disentuh (bisa berikutnya): kode mati `customerSectionHtml` cabang non-snapshot di
+  `renderOrdModal`.
 - Uji: `check-erp.mjs` §3 (tiga cek modal rapi).
 
 ## Gap Yang Sudah Difix ✅

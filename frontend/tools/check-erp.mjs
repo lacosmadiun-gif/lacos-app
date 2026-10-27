@@ -88,6 +88,13 @@ for (const width of [1440, 390]) for (const theme of ['dark', 'light']) {
   check('modal order: tipe terkunci tampil sebagai label, "Dibuat" berlabel, checklist kosong tidak tampil',
     (await text(page, '#mo-ord .od-type-tetap')) === 'Produksi Full timeline' && (await page.locator('#mo-ord .od-seg button', { hasText: 'Direct' }).count()) === 0
       && det.includes('Dibuat 02 Okt 2026') && !det.includes('Belum ada checklist item'), det.slice(0, 200));
+  // Batalkan order: baris kalem (bukan kotak merah "Area Risiko"), tetap lewat dialog konfirmasi
+  check('modal order: "Batalkan order" kalem, tanpa "Area Risiko"', !det.includes('Area Risiko')
+    && (await text(page, '#mo-ord .od-bahaya')).startsWith('Batalkan order') && (await page.locator('#mo-ord .btn-danger').count()) === 0, await text(page, '#mo-ord .od-bahaya'));
+  await page.locator('#mo-ord .od-bahaya-btn').click(); await page.waitForTimeout(300);
+  check('modal order: tombol Batalkan membuka konfirmasi dulu', await page.locator('#mo-confirm').evaluate(el => el.classList.contains('on'))
+    && (await text(page, '#conf-title')) === 'Batalkan Order');
+  await page.locator('#mo-confirm .btn-ghost').click(); await page.waitForTimeout(300);
   await shot(page, 'order-detail-1440.png');
   await ctx.close();
 }

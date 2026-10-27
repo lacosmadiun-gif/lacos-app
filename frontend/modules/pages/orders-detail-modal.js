@@ -482,26 +482,20 @@
               }
             }
             // ── Danger action ──
+            // Sengaja kalem: baris bergaris atas di dasar kolom kiri + tombol teks merah. Pengamannya
+            // dialog konfirmasi (cancelOrder/delOrder), bukan kotak merah "Area Risiko" di tiap order.
+            const _bahayaHtml = (judul, ket, aksi, label) => `
+              <div class="od-bahaya">
+                <div class="u-min0">
+                  <div class="od-bahaya-judul">${judul}</div>
+                  <div class="od-bahaya-ket">${ket}</div>
+                </div>
+                <button class="btn btn-ghost btn-sm od-bahaya-btn" onclick="${aksi}">${label}</button>
+              </div>`;
             const dangerActionHtml = canShowDangerAction && CAN_CANCEL.includes(o.status)
-              ? `<div style="border:1px solid rgba(232,41,58,.24);background:rgba(232,41,58,.07);border-radius: var(--r-sm);padding:10px 12px;margin-top:4px">
-                  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
-                    <div class="u-min0">
-                      <div class="od-section-title" style="margin:0 0 3px;color:var(--accent2)">Area Risiko</div>
-                      <div style="font-size:11px;color:var(--text2);line-height:1.45">Batalkan hanya jika order memang tidak lanjut. Sistem akan menolak jika stok produksi sudah dipotong.</div>
-                    </div>
-                    <button class="btn btn-danger btn-sm u-shrink0" onclick="cancelOrder()">Batalkan</button>
-                  </div>
-                </div>`
+              ? _bahayaHtml('Batalkan order', 'Hanya jika order memang tidak lanjut. Sistem menolak kalau stok produksi sudah dipotong.', 'cancelOrder()', 'Batalkan')
               : canShowDangerAction && (o.status === 'done' || o.status === 'cancelled')
-                ? `<div style="border:1px solid rgba(232,41,58,.24);background:rgba(232,41,58,.07);border-radius: var(--r-sm);padding:10px 12px;margin-top:4px">
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
-                      <div class="u-min0">
-                        <div class="od-section-title" style="margin:0 0 3px;color:var(--accent2)">Area Risiko</div>
-                        <div style="font-size:11px;color:var(--text2);line-height:1.45">Hapus order hanya untuk koreksi data. Sistem akan menolak jika stok produksi sudah dipotong.</div>
-                      </div>
-                      <button class="btn btn-danger btn-sm u-shrink0" onclick="delOrder()">Hapus</button>
-                    </div>
-                  </div>`
+                ? _bahayaHtml('Hapus order', 'Hanya untuk koreksi data. Sistem menolak kalau stok produksi sudah dipotong.', 'delOrder()', 'Hapus')
                 : '';
             // ── SVGs ──
             const dotS = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>`;
