@@ -22,16 +22,18 @@ Data yang dicatat sesudah backup terakhir (paling lama ±24 jam) tidak ada di ba
 
 ### 1. Izin Google Drive (rclone)
 
-1. Di laptop Windows, buka PowerShell lalu pasang rclone:
+1. Di laptop Windows, buka PowerShell (tidak perlu Administrator), lalu tempel ketiga baris
+   ini sekaligus — pasang rclone, perbarui PATH sesi ini (tanpa itu: *"rclone is not
+   recognized"* sampai PowerShell dibuka ulang), lalu minta izin Drive:
    ```powershell
-   winget install Rclone.Rclone
-   ```
-   Tutup dan buka lagi PowerShell. (Tanpa winget: unduh dari https://rclone.org/downloads/.)
-2. Jalankan:
-   ```powershell
+   winget install --id Rclone.Rclone -e
+   $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')
    rclone authorize "drive" "eyJzY29wZSI6ImRyaXZlLmZpbGUifQ"
    ```
-   Browser terbuka. Login dengan **akun Google tempat backup akan disimpan**, lalu izinkan.
+   Tanpa winget ("winget is not recognized" / "No package found"): unduh zip *Windows –
+   Intel/AMD 64 Bit* dari https://rclone.org/downloads/, ekstrak, `cd` ke foldernya, lalu
+   `.\rclone.exe authorize "drive" "eyJzY29wZSI6ImRyaXZlLmZpbGUifQ"`.
+2. Browser terbuka. Login dengan **akun Google tempat backup akan disimpan**, lalu izinkan.
    Kalau muncul layar "Google hasn't verified this app", pilih *Advanced* → *Go to rclone*.
    Teks aneh di akhir perintah itu berarti `{"scope":"drive.file"}`: rclone hanya bisa
    melihat dan mengubah berkas yang ia buat sendiri, bukan isi Drive Anda yang lain.
