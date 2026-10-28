@@ -706,7 +706,8 @@ for (const [who, adminSaja] of [['admin', true], ['gaji', false]]) {
     put.overtime_start_time === null && put.payroll_hours_per_day === 8, JSON.stringify(put));
   await ctx.close();
 }
-// Tarif harian (keputusan pemilik 28 Okt 2026): daftar "Rp 75.000/hari", form Dasar Gaji → daily_rate
+// Tarif harian (keputusan pemilik 28 Okt 2026): daftar "Rp 75.000/hari", form Dasar Gaji → daily_rate,
+// no work no pay di modal cuti, kuota cuti profil baru otomatis
 {
   const { ctx, page, bodies } = await open({ label: 'hr-tarif-harian' });
   await go(page, 'hr', 1500);
@@ -734,6 +735,20 @@ for (const [who, adminSaja] of [['admin', true], ['gaji', false]]) {
   await page.locator('#m-hr-emp button[type="submit"]').click(); await page.waitForTimeout(500);
   check('Form: gaji sebulan (3,2 jt) tertinggal di kolom tarif harian → ditolak, tidak terkirim',
     !bodies.some(b => b.m === 'PUT') && (await page.locator('#m-hr-emp').isVisible()));
+  // No work no pay & kuota cuti otomatis (pemilik 28 Okt 2026)
+  const kuotaHarian = await page.evaluate(() => hrLeaveQuotaHtml('00000000-0000-4000-8000-000000000303'));
+  check('Cuti: pekerja harian → "dibayar per hari", tanpa sisa kuota', kuotaHarian.includes('dibayar per hari') && !kuotaHarian.includes('Sisa kuota'), kuotaHarian);
+  await page.evaluate(() => cModal('m-hr-emp')); await page.waitForTimeout(300);
+  await page.evaluate(() => openEmployeeModal()); await page.waitForTimeout(500);
+  check('Profil baru: kuota cuti kosong bertanda "Otomatis"',
+    (await page.locator('#hr-emp-quota').inputValue()) === '' && (await page.locator('#hr-emp-quota').getAttribute('placeholder')) === 'Otomatis');
+  await page.fill('#hr-emp-nama', 'Karyawan Baru Uji');
+  await page.fill('#hr-emp-basic', '1500000');
+  bodies.length = 0;
+  await page.locator('#m-hr-emp button[type="submit"]').click(); await page.waitForTimeout(600);
+  const baru = bodies.find(b => b.m === 'POST' && b.p === '/hr/employees')?.body || {};
+  check('Profil baru: kuota kosong tidak dikirim — Worker menghitung dari bulan masuk',
+    baru.nama === 'Karyawan Baru Uji' && baru.basic_salary === 1500000 && !('leave_quota' in baru), JSON.stringify(baru));
   await ctx.close();
 }
 {

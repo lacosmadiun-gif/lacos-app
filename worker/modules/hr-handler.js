@@ -3,7 +3,7 @@ import { createJournalEntry } from './journal-helper.js';
 import { getPayrollSettings } from './payroll-helper.js';
 import { employmentRange, workDates, wibDay } from './attendance-policy.js';
 import {
-  asArray, hrCaps, isUuid, isIsoDate, cleanText, toAmount, todayWib, addDays,
+  asArray, hrCaps, isUuid, isIsoDate, cleanText, toAmount, todayWib, addDays, kuotaCutiAwal,
   sbFetchAll, sbRpc, sbErrorMessage, logHrAudit, findClosedPeriod, closedPeriodMessage,
   resolveCashCoa, findPayrollsCovering, markPayrollsStale, payrollPeriodLabel,
 } from './hr-common.js';
@@ -106,11 +106,6 @@ function buildEmployeePatch(body, { partial }) {
     if (v && !isIsoDate(v)) return { error: `Tanggal ${f} tidak valid` };
     patch[f] = v || null;
   }
-  if (has('leave_quota') || !partial) {
-    const q = body.leave_quota === undefined || body.leave_quota === '' ? 12 : Number(body.leave_quota);
-    if (!Number.isInteger(q) || q < 0 || q > 365) return { error: 'Kuota cuti harus bilangan bulat 0–365' };
-    patch.leave_quota = q;
-  }
   for (const f of ['basic_salary', 'allowance']) {
     if (!has(f) && partial) continue;
     const v = body[f] === undefined || body[f] === '' || body[f] === null ? 0 : toAmount(body[f]);
@@ -129,6 +124,15 @@ function buildEmployeePatch(body, { partial }) {
   if (patch.daily_rate && patch.basic_salary > 0) return { error: 'Isi gaji pokok bulanan ATAU tarif harian, bukan keduanya' };
   if (patch.daily_rate) patch.basic_salary = 0;
   else if (patch.basic_salary > 0 && !has('daily_rate')) patch.daily_rate = null;
+  // Kuota kosong = otomatis: sisa bulan tahun ini sejak bulan masuk, pekerja harian 0 (28 Okt 2026).
+  if (has('leave_quota') || !partial) {
+    const kosong = body.leave_quota === undefined || body.leave_quota === '' || body.leave_quota === null;
+    const q = kosong
+      ? kuotaCutiAwal({ joinDate: isIsoDate(body.join_date) ? body.join_date : null, today: todayWib(), harian: Boolean(patch.daily_rate) })
+      : Number(body.leave_quota);
+    if (!Number.isInteger(q) || q < 0 || q > 365) return { error: 'Kuota cuti harus bilangan bulat 0–365' };
+    patch.leave_quota = q;
+  }
   if (has('pay_cycle') || !partial) {
     const c = body.pay_cycle || 'monthly';
     if (!['monthly', 'weekly'].includes(c)) return { error: 'pay_cycle harus "monthly" atau "weekly"' };

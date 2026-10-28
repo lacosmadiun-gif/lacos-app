@@ -513,14 +513,36 @@ assert.throws(
   const skip = runWeek(week('2026-11-02', '2026-11-07'), harian('h'));
   assert.ok(!skip.warnings.some(w => w.includes('belum diisi')), skip.warnings.join('\n'));
 
-  // Mangkir: dipotong pas satu tarif; kuota cuti dipakai lebih dulu
+  // Mangkir: dipotong pas satu tarif
   const bolos = item(runWeek(week('2026-11-02', '2026-11-07'), harian('h'), { skip: ['2026-11-04'] }), 'h');
   assert.equal(bolos.absence_deduction, 75000);
   assert.equal(bolos.attendance_reward, 0, 'mangkir menghapus tunjangan');
   assert.equal(bolos.net_salary, 375000);
-  const pakaiKuota = item(runWeek(week('2026-11-02', '2026-11-07'), harian('h', { leave_quota: 3 }), { skip: ['2026-11-04'] }), 'h');
-  assert.equal(pakaiKuota.leave_quota_used, 1);
-  assert.equal(pakaiKuota.absence_deduction, 0);
+
+  // No work no pay (pemilik 28 Okt 2026): kuota cuti tidak menutup mangkir pekerja harian
+  const adaKuota = item(runWeek(week('2026-11-02', '2026-11-07'), harian('h', { leave_quota: 3 }), { skip: ['2026-11-04'] }), 'h');
+  assert.equal(adaKuota.leave_quota_used, 0);
+  assert.equal(adaKuota.absence_deduction, 75000);
+
+  // …sakit/izin/cuti yang disetujui juga tidak dibayar, dan tunjangan minggu itu hilang
+  for (const leave_type of ['sick', 'permission', 'annual', 'unpaid']) {
+    const cuti = item(runWeek(week('2026-11-02', '2026-11-07'), harian('h', { leave_quota: 3 }), {
+      skip: ['2026-11-04'],
+      rest: { leaves: [{ employee_id: 'h', status: 'approved', leave_type, start_date: '2026-11-04', end_date: '2026-11-04' }] },
+    }), 'h');
+    assert.equal(cuti.absence_deduction, 75000, `${leave_type}: satu tarif dipotong`);
+    assert.equal(cuti.attendance_reward, 0, `${leave_type}: tunjangan minggu itu hilang`);
+    assert.equal(cuti.leave_quota_used, 0);
+    assert.equal(cuti.net_salary, 375000);
+    if (leave_type !== 'unpaid') assert.ok(cuti.notes.includes('No work no pay: 1 hari cuti/sakit/izin tidak dibayar'), cuti.notes);
+  }
+  // Pembanding: karyawan bulanan yang sakit tetap dibayar penuh & tunjangan ¼ tetap
+  const bulananSakit = item(runWeek(week('2026-11-02', '2026-11-07'), staff('m2', { pay_cycle: 'weekly', basic_salary: 2500000 }), {
+    skip: ['2026-11-04'],
+    rest: { leaves: [{ employee_id: 'm2', status: 'approved', leave_type: 'sick', start_date: '2026-11-04', end_date: '2026-11-04' }] },
+  }), 'm2');
+  assert.equal(bulananSakit.absence_deduction, 0);
+  assert.equal(bulananSakit.attendance_reward, 25000);
 
   // Libur di kalender tidak dibayar (dan bukan mangkir)
   const libur = item(runWeek(week('2026-11-02', '2026-11-07'), harian('h'), {

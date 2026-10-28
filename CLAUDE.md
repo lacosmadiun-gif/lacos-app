@@ -133,11 +133,27 @@ yang mengirim `basic_salary: 0` saja tidak menyentuh tarif. Snapshot finalisasi 
 snapshot lama tanpa kolom itu = bulanan. Migrasi `20261028095452_tarif_harian_karyawan` (expand, sudah
 diterapkan). Tes: `test-payroll-compute.mjs` (blok tarif harian), `test-hr-handlers.mjs`, `test:hr`,
 check-erp "Tarif harian".
+- **No work no pay** (keputusan pemilik, 28 Okt): pekerja harian dipotong satu tarif untuk SEMUA hari
+  tidak masuk — cuti/sakit/izin yang disetujui juga (`payroll-compute.js`, `cutiDisetujui`); kuota cuti
+  tidak menutup mangkirnya; hari tidak masuk apa pun menghapus tunjangan absensi periode itu (jatah
+  mingguan 25rb). Kuotanya 0 → cuti tahunan ditolak saat disetujui, jadi ajukan "di luar tanggungan"
+  (modal cuti memberitahu). Hari `no_data` (mesin mati) tetap dibayar.
+
+**Kuota cuti (keputusan pemilik, 28 Okt 2026)** = 1 hari per bulan, 12 setahun, aturan mulai Oktober
+2026 (kuota 2026 = 3, diisi manual untuk semua karyawan). `kuotaCutiAwal` (`hr-common.js`): profil
+baru tanpa kuota = sisa bulan tahun itu sejak bulan masuk (Nov = 2), pekerja harian 0; form HR
+mengirim kuota kosong supaya Worker menghitungnya. Tiap Januari (mulai 2027) cron `runLeaveQuotaReset`
+→ fungsi DB `hr_leave_quota_annual_reset(tahun)`: aktif = 12, sisa tahun lalu **hangus**, masuk tengah
+tahun = sisa bulannya, harian 0, yang keluar sebelum 1 Jan tidak disentuh; sekali per tahun lewat
+`hr_leave_quota_resets(year)`, audit `leave_quota`/`annual_reset`. Migrasi
+`20261028104220_kuota_cuti_tahunan` (expand, sudah diterapkan). Tes: `test:hr` (fungsi di PGlite),
+`test-hr-handlers.mjs` (kuota awal + cron).
 
 **Potongan absen** dihitung dari `attendance_logs` PER HARI: hari kerja yang lewat tanpa
 satu pun tap dari SIAPA PUN (termasuk PIN belum dimapping) = `no_data` (mesin/agent mati) —
 tidak mangkir, tidak menggugurkan reward, disebut di peringatan payroll. Cuti disetujui
-bertipe `annual`/`sick`/`permission` menahan potongan; hanya `unpaid` yang memotong.
+bertipe `annual`/`sick`/`permission` menahan potongan; hanya `unpaid` yang memotong — kecuali
+pekerja harian (no work no pay, lihat di atas).
 
 **Parameter di settings** (bukan hardcode): `overtime_rate_per_hour` (default
 25000), `payroll_workdays_per_week` (default 6 = Senin–Sabtu), `payroll_cutoff_day`
@@ -182,7 +198,7 @@ toleransi 0) — 08.16 = telat 1 menit × **Rp300** (`attendance_late_deduction_
 - **Tunjangan absensi** = `attendance_punctual_reward` 100rb − `attendance_punctual_late_cut` 25rb per
   HARI telat (4× telat = 0, tidak minus). Hilang seluruhnya kalau mangkir, tap tidak lengkap (lupa
   tap — kalau tidak, telat bisa disiasati dengan tidak tap masuk), atau pulang cepat; cuti/sakit/
-  izin disetujui tidak menghilangkan. **Karyawan mingguan: ¼ per payroll mingguan** (25rb/minggu,
+  izin disetujui tidak menghilangkan (pekerja harian: menghilangkan — no work no pay). **Karyawan mingguan: ¼ per payroll mingguan** (25rb/minggu,
   `WEEKLY_REWARD_SHARE` di `payroll-compute.js`; potongan per telat tidak diskala → telat sekali
   dalam seminggu = 0). `late_cut` 0 = cara lama.
 - **Lembur dari tombol Lembur di mesin** (`overtime_start_time` 17:00; NULL = cara lama: SPKL ×

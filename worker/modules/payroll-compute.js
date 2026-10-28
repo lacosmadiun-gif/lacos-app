@@ -33,6 +33,8 @@
  *   - Pekerja harian (`daily_rate`): upah = tarif × hari kerja (kalender perusahaan ikut — libur
  *     tidak dibayar), potongan per hari mangkir = tarif, lembur per jam = tarif ÷ hoursPerDay.
  *     Dulu hanya gaji bulanan ÷ hari kerja bulan itu, sehingga tarif hariannya bergeser tiap bulan.
+ *   - Pekerja harian = no work no pay: cuti/sakit/izin yang disetujui juga dipotong, mangkir tidak
+ *     ditutup kuota cuti, dan hari tidak masuk apa pun menghapus tunjangan absensi periode itu.
  */
 
 import {
@@ -219,13 +221,21 @@ export function computePayrollItems({
     if (daily > 0) notes.push(`Upah harian ${formatIdr(daily)} × ${workdayCount(range.start, range.end)} hari kerja`);
 
     const summary = summaries.get(emp.id) || {};
-    const quota = Math.max(0, Number(emp.leave_quota) || 0) + (restoredQuota.get(emp.id) || 0);
+    // Pekerja harian = no work no pay (pemilik 28 Okt 2026): kuota cuti tidak menutup mangkir, dan
+    // cuti/sakit/izin yang disetujui dipotong seperti cuti di luar tanggungan.
+    const cutiDisetujui = daily > 0 ? Number(summary.leave_days) || 0 : 0;
+    const quota = daily > 0 ? 0 : Math.max(0, Number(emp.leave_quota) || 0) + (restoredQuota.get(emp.id) || 0);
     // Tarif harian dari gaji PENUH periode ÷ hari kerja RENTANG ABSENSI — sama untuk
     // karyawan penuh maupun proporsional, jadi potongan per hari konsisten. Pekerja harian:
     // potongan per hari = tarifnya sendiri, juga saat rentang absensi ≠ periode gaji (bulanan).
     const comp = calculateAttendanceCompensation({
-      summary, settings, grossSalary: (daily > 0 ? daily * attWorkdays : fullBasic) + fullAllow, workdays: attWorkdays, leaveQuota: quota,
+      summary: cutiDisetujui ? { ...summary, unpaid_leave_days: (Number(summary.unpaid_leave_days) || 0) + cutiDisetujui } : summary,
+      settings, grossSalary: (daily > 0 ? daily * attWorkdays : fullBasic) + fullAllow, workdays: attWorkdays, leaveQuota: quota,
     });
+    if (cutiDisetujui) notes.push(`No work no pay: ${cutiDisetujui} hari cuti/sakit/izin tidak dibayar`);
+    // Mangkir sudah menggugurkan tunjangan untuk semua orang; pekerja harian juga karena cuti apa pun.
+    const tidakMasuk = daily > 0 && comp.unpaidLeaveDays > 0;
+    if (tidakMasuk && comp.attendanceReward > 0) notes.push('Tunjangan absensi periode ini hilang — ada hari tidak masuk (no work no pay)');
     const exit = emp.exit_date ? String(emp.exit_date).slice(0, 10) : null;
     const leaving = Boolean(exit && exit <= to);
 
@@ -256,7 +266,7 @@ export function computePayrollItems({
     const rBasic = rupiah(basic);
     const rAllow = rupiah(allow);
     const rOt = rupiah(otPay);
-    const rReward = rupiah(comp.attendanceReward);
+    const rReward = tidakMasuk ? 0 : rupiah(comp.attendanceReward);
     // Potongan mangkir tidak boleh melebihi upah pokok periode itu sendiri.
     const rAbsence = Math.min(rupiah(comp.absenceDeduction), rBasic + rAllow);
     const wage = Math.max(0, rBasic + rAllow + rOt + rReward - rAbsence);

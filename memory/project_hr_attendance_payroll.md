@@ -117,9 +117,14 @@ Pemilik memutuskan: perbaiki semua temuan; gaji bulanan = bulan kalender, **diba
   pemilik — payroll melewatinya). Satu karyawan mingguan dibayar **tarif harian** (`daily_rate`,
   fitur dibuat hari itu: pemilik ingin pas tarif × hari kerja, bukan gaji bulanan ÷ hari kerja
   bulan itu). Angkanya di profil HR & hr_audit_log, bukan di repo.
-- **Kuota cuti 2026 = 3 hari untuk semua karyawan** (pemilik 28 Okt; dulu 12; belum ada cuti
-  terpakai). Tidak ada reset tahunan otomatis — awal 2027 tanyakan kuota baru dan ubah manual.
-  Profil baru masih berbawaan 12 (form & Worker) — sesuaikan saat membuat profil tahun ini.
+- **Kuota cuti = 1 hari per bulan** (pemilik 28 Okt; aturan mulai Okt 2026 → kuota 2026 = 3 untuk
+  semua, dulu 12; belum ada cuti terpakai). Profil baru: otomatis sisa bulan tahun itu; tiap Januari
+  mulai 2027 cron mengisi ulang 12, sisa hangus (CLAUDE.md "Kuota cuti"). Cek awal Januari 2027:
+  `select * from hr_leave_quota_resets` harus memuat 2027.
+- Pekerja harian = **no work no pay** (pemilik 28 Okt, saat sadar pekerja hariannya tidak dibayar
+  kalau tidak masuk): cuti/sakit/izin tidak dibayar, kuota 0, hari tidak masuk apa pun menghapus
+  tunjangan minggu itu. Sebelumnya pemilik sempat bilang "tetap ada cuti" — keputusan 28 Okt
+  menggantikannya.
 - Terbuka: lembur hari Minggu/libur,
   parser XLS laporan mesin yang memuat tombol Lembur (butuh contoh file dari mesin).
 

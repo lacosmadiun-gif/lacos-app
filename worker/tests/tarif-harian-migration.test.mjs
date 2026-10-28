@@ -24,11 +24,11 @@ test('migrasi tarif harian: kolom nullable, gaji bulanan XOR tarif harian, idemp
     assert.equal(Number((await one(d, 'SELECT daily_rate FROM public.employee_profiles WHERE id = 2')).daily_rate), 75000);
 
     await assert.rejects(d.query('UPDATE public.employee_profiles SET daily_rate = 75000 WHERE id = 1'), /employee_profiles_daily_rate_check/, 'gaji bulanan + tarif harian sekaligus');
-    await assert.rejects(d.query('UPDATE public.employee_profiles SET basic_salary = 2210000 WHERE id = 2'), /employee_profiles_daily_rate_check/, 'form lama mengisi gaji pokok pada profil harian');
+    await assert.rejects(d.query('UPDATE public.employee_profiles SET basic_salary = 1950000 WHERE id = 2'), /employee_profiles_daily_rate_check/, 'form lama mengisi gaji pokok pada profil harian');
     await assert.rejects(d.query('UPDATE public.employee_profiles SET daily_rate = 0 WHERE id = 2'), /employee_profiles_daily_rate_check/, '0 = pakai NULL');
 
     // Kembali ke bulanan: kosongkan tarif dulu (Worker menulis keduanya dalam satu PATCH).
-    await d.query('UPDATE public.employee_profiles SET daily_rate = NULL, basic_salary = 2210000 WHERE id = 2');
+    await d.query('UPDATE public.employee_profiles SET daily_rate = NULL, basic_salary = 1950000 WHERE id = 2');
   } finally {
     await d.close();
   }

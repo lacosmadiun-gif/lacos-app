@@ -898,7 +898,7 @@ const HR_ACTION_LABEL = {
   revoke: 'persetujuan dibatalkan', disburse: 'dicairkan', cancel: 'dibatalkan', repayment: 'dilunasi sebagian',
   manual_edit: 'diubah manual', leave_approved: 'dipotong (cuti disetujui)', leave_revoked: 'dikembalikan (cuti dibatalkan)',
   payroll_absence: 'dipakai untuk hari mangkir', payroll_restore: 'dikembalikan (payroll dihitung ulang)',
-  map: 'dipetakan', unmap: 'dilepas',
+  map: 'dipetakan', unmap: 'dilepas', annual_reset: 'diisi ulang awal tahun (sisa hangus)',
   link: 'ditautkan ke karyawan', split: 'dipecah per karyawan', unlink: 'tautan karyawan dilepas',
 };
 
@@ -2393,9 +2393,10 @@ async function openEmployeeModal(empId = null) {
             ${own ? locked('Kuota Cuti', `${Number(emp.leave_quota) || 0} hari`) : `
             <div>
               <label class="lbl">Kuota Cuti (hari)</label>
-              <input type="number" id="hr-emp-quota" class="inp" min="0" max="365" step="1" value="${Number(emp?.leave_quota ?? 12) || 0}">
+              <input type="number" id="hr-emp-quota" class="inp" min="0" max="365" step="1" ${emp ? `value="${Number(emp.leave_quota) || 0}"` : 'placeholder="Otomatis"'}>
             </div>`}
           </div>
+          ${own ? '' : `<div class="hr-hint">Kuota cuti 1 hari per bulan; tiap Januari kembali 12, sisa tahun lalu hangus.${emp ? '' : ' Kosongkan = otomatis: sisa bulan tahun ini sejak bulan masuk.'} Pekerja harian: cuti tidak dibayar (kuota 0).</div>`}
           <div class="hr-form-grid">
             ${own ? locked('Tanggal Masuk', hrDate(emp.join_date)) : `
             <div>
@@ -2484,7 +2485,8 @@ async function submitEmployeeForm(ev, empId) {
     // Field terkunci (profil sendiri) tidak dirender, jadi tidak ikut dikirim.
     if (el('hr-emp-user')) payload.user_id = g('hr-emp-user') || null;
     if (el('hr-emp-status')) payload.employment_status = g('hr-emp-status');
-    if (el('hr-emp-quota')) {
+    // Profil baru tanpa kuota → Worker menghitungnya dari tanggal masuk & dasar gaji.
+    if (el('hr-emp-quota') && (empId || g('hr-emp-quota') !== '')) {
       const q = Number(g('hr-emp-quota') || 0);
       if (!Number.isInteger(q) || q < 0 || q > 365) throw hrFail('Kuota cuti harus bilangan bulat 0–365');
       payload.leave_quota = q;
@@ -2544,6 +2546,13 @@ function hrLeaveQuotaHtml(empId) {
   if (!emp) return '';
   const sisa = Number(emp.leave_quota) || 0;
   const mine = emp.user_id && emp.user_id === hrMe();
+  // Pekerja harian = no work no pay (pemilik 28 Okt 2026): payroll memotong semua hari tidak masuk.
+  if (hrTarifHarian(emp)) {
+    return `
+    <div class="hr-quota">
+      <span>${mine ? 'Anda' : esc(emp.nama || 'Karyawan ini')} dibayar per hari — cuti, sakit, dan izin tidak dibayar. Ajukan sebagai cuti di luar tanggungan.</span>
+    </div>`;
+  }
   return `
     <div class="hr-quota">
       <span>Sisa kuota cuti tahunan ${mine ? 'Anda' : esc(emp.nama || 'karyawan')}</span>

@@ -4,7 +4,7 @@ import {
   buildAttendanceLedger, datesWithTaps, employmentRange, summarizeAttendance, trackedSinceMap, wibDay, workDates,
 } from './attendance-policy.js';
 import {
-  asArray, attendanceCaps, hrCaps, isUuid, isIsoDate, isMonth, todayWib, monthWib,
+  asArray, attendanceCaps, hrCaps, isUuid, isIsoDate, isMonth, todayWib, monthWib, kuotaCutiAwal,
   wibDayStartUtc, addDays, monthBounds, parseWibTimestamp, cleanText, sbFetchAll,
   sbErrorMessage, logHrAudit, findPayrollsCovering, markPayrollsStale, payrollPeriodLabel,
 } from './hr-common.js';
@@ -959,7 +959,8 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
           method: 'POST',
           headers: { Prefer: 'return=representation' },
           body: JSON.stringify(toCreate.map(k => ({
-            nama: nameByKey.get(k), leave_quota: 12, basic_salary: 0, allowance: 0, pay_cycle: 'monthly',
+            // Nama dari mesin = karyawan yang sudah bekerja → kuota setahun penuh (2026: sisa sejak Oktober)
+            nama: nameByKey.get(k), leave_quota: kuotaCutiAwal({ joinDate: '2000-01-01', today: todayWib() }), basic_salary: 0, allowance: 0, pay_cycle: 'monthly',
           }))),
         });
         if (!inserted.ok) return err(sbErrorMessage(inserted, 'Gagal membuat profil karyawan'), 500, origin);
