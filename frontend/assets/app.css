@@ -9482,6 +9482,7 @@
 
 .att-num-ok   { color: var(--success); }
 .att-num-warn { color: var(--warning); }
+.att-num-ot { color: var(--info); }
 .att-strong   { color: var(--text); }
 /* ══════════════════════════════════════════════════════════════
    INVENTARIS ALAT & MESIN (TOOLS & EQUIPMENT)

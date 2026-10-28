@@ -162,6 +162,28 @@ Mingguan tidak berubah (rentang absensi = periode).
   cepat); tap pertama sesudah batas jam masuk = `incomplete`; tap 00.00–04.00 WIB ikut hari
   sebelumnya kalau hari itu ada tap (shift malam).
 
+### Aturan telat, tunjangan absensi & lembur mesin (keputusan pemilik, 2026-10-28)
+
+Semuanya parameter `settings` (diubah lewat Absensi → Kebijakan dan HR → Parameter Payroll), nilai
+produksi per 28 Okt: hari kerja Senin–Sabtu, **masuk maks 08.15** (`attendance_start_time` 08:15,
+toleransi 0) — 08.16 = telat 1 menit × **Rp300** (`attendance_late_deduction_per_minute`).
+- **Tunjangan absensi** = `attendance_punctual_reward` 100rb − `attendance_punctual_late_cut` 25rb per
+  HARI telat (4× telat = 0, tidak minus). Hilang seluruhnya kalau mangkir, tap tidak lengkap (lupa
+  tap — kalau tidak, telat bisa disiasati dengan tidak tap masuk), atau pulang cepat; cuti/sakit/
+  izin disetujui tidak menghilangkan. Hanya gaji bulanan (`rewardEnabled`). `late_cut` 0 = cara lama.
+- **Lembur dari tombol Lembur di mesin** (`overtime_start_time` 17:00; NULL = cara lama: SPKL ×
+  `overtime_rate_per_hour`). Tap Lembur (kode ZKTeco **4/5** di `attendance_logs.status`) TERAKHIR
+  sesudah jam itu; tap Pulang (1) tidak dihitung. Menit dibulatkan ke jam terdekat (17.29 → 0, 17.30
+  → 1, 18.10 → 1, 18.45 → 2), dibatasi `overtime_max_hours_per_day`. Tarif = gaji pokok BULANAN ÷
+  (hari kerja bulan tanggal lembur × `payroll_hours_per_day` 8), semua jam sama (`overtimeFromPunches`
+  di `attendance-policy.js`, uangnya di `payroll-compute.js`). SPKL tidak dibayar di mode ini
+  (peringatan). Hanya hari kerja di ledger; lembur Minggu/libur belum dihitung.
+- Sumber kode tombol: ADMS (kolom ke-3 ATTLOG) dan agent pyzk (`rec.punch` — sejak 28 Okt; dulu agent
+  mengirim cara verifikasi di `status`). **Impor XLS "Lap. Log Absen" tidak membawa tombol** (status
+  '0') → tidak pernah lembur; perlu parser laporan mesin yang memuat kolom tombol.
+- Kolom baru: migrasi `20261028052628_payroll_lembur_mesin_tunjangan` (expand, sudah diterapkan).
+  Tes: `scripts/test-attendance-policy.mjs`, `scripts/test-payroll-compute.mjs`, `test:hr`, check-erp §12b.
+
 ### Gaji manual → HR (2026-10-10)
 
 Sampai Okt 2026 gaji dicatat lewat Keuangan → Kas Keluar (Dr 5-4001 / Cr kas), satu

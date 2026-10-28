@@ -117,7 +117,7 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
       sbFetchAll(sbFetch, env, '/employee_loans?status=eq.active&select=id,user_id,employee_id,monthly_deduction,remaining_amount,created_at,journal_entries!je_id(tanggal)&order=created_at.asc,id.asc'),
       sbFetchAll(sbFetch, env, `/overtime_requests?status=eq.approved&date=gte.${att.from}&date=lte.${att.to}&select=id,user_id,employee_id,duration_hours,date&order=id.asc`),
       sbFetchAll(sbFetch, env, `/leave_requests?status=eq.approved&start_date=lte.${att.to}&end_date=gte.${att.from}&select=id,user_id,employee_id,leave_type,start_date,end_date,status,reason&order=id.asc`),
-      sbFetchAll(sbFetch, env, `/attendance_logs?punch_time=gte.${encodeURIComponent(wibDayStartUtc(att.from))}&punch_time=lt.${encodeURIComponent(wibDayStartUtc(addDays(att.to, 1)))}&select=id,employee_id,app_user_id,punch_time&order=punch_time.asc,id.asc`),
+      sbFetchAll(sbFetch, env, `/attendance_logs?punch_time=gte.${encodeURIComponent(wibDayStartUtc(att.from))}&punch_time=lt.${encodeURIComponent(wibDayStartUtc(addDays(att.to, 1)))}&select=id,employee_id,app_user_id,punch_time,status&order=punch_time.asc,id.asc`),
       sbFetchAll(sbFetch, env, `/attendance_day_adjustments?attendance_date=gte.${att.from}&attendance_date=lte.${att.to}&select=*&order=id.asc`),
       sbFetchAll(sbFetch, env, `/attendance_calendar?calendar_date=gte.${calFrom}&calendar_date=lte.${calTo}&select=*&order=calendar_date.asc`),
       // Tap pertama per karyawan — hari sebelumnya bukan mangkir (attendance-policy trackedSince).

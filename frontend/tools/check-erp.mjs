@@ -669,7 +669,7 @@ for (const [who, adminSaja] of [['admin', true], ['gaji', false]]) {
 // dan menampilkan rentang gaji vs absensi; bulan yang absensinya belum lengkap tidak bisa dihitung;
 // payroll basi menolak Bayar. Agent absensi: panduan hanya Python.
 {
-  const { ctx, page, log } = await open({ label: 'payroll-25' });
+  const { ctx, page, log, bodies } = await open({ label: 'payroll-25' });
   await go(page, 'hr', 1500);
   await page.evaluate(() => switchHrTab('payroll')); await page.waitForTimeout(500);
   const kartu = await text(page, '#hr-body');
@@ -694,6 +694,16 @@ for (const [who, adminSaja] of [['admin', true], ['gaji', false]]) {
   await page.locator('.csel-dd.open .csel-item[data-val="weekly"]').click(); await page.waitForTimeout(400);
   check('modal Hitung mingguan: pilihan tanggal + "Minggu ini"', await page.locator('#hr-pay-start').count() === 1 && (await text(page, '#hr-pay-period')).includes('Minggu ini'));
   await page.evaluate(() => cModal('m-hr-pay-period'));
+  // Parameter Payroll: lembur dari tombol Lembur di mesin (aturan 28 Okt 2026)
+  await page.evaluate(() => openPayrollSettingsModal()); await page.waitForTimeout(600);
+  check('Parameter Payroll: jam mulai lembur mesin 17:00 & jam kerja 8 dari settings',
+    (await page.locator('#hr-set-ot-start').inputValue()) === '17:00' && (await page.locator('#hr-set-hours-day').inputValue()) === '8');
+  await page.fill('#hr-set-ot-start', '');
+  bodies.length = 0;
+  await page.locator('#m-hr-pay-settings button[type="submit"]').click(); await page.waitForTimeout(600);
+  const put = bodies.find(b => b.m === 'PUT' && b.p === '/hr/payroll/settings')?.body || {};
+  check('Parameter Payroll: jam lembur dikosongkan → null (kembali ke SPKL), jam kerja ikut terkirim',
+    put.overtime_start_time === null && put.payroll_hours_per_day === 8, JSON.stringify(put));
   await ctx.close();
 }
 {

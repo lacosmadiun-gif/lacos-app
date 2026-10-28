@@ -418,4 +418,60 @@ assert.throws(
   assert.ok(late.warnings.some(w => w.includes('keluar 2026-10-28') && w.includes('belum terhitung')));
 }
 
+// ── Aturan pemilik 28 Okt 2026: lembur dari tombol Lembur mesin (gaji pokok ÷ hari kerja ×
+// 8 jam), tunjangan absensi −25rb per telat, telat dari 08.15 Rp300/menit ───────────────────
+{
+  const R = mapPayrollSettings({
+    overtime_rate_per_hour: 20000, payroll_workdays_per_week: 6, attendance_start_time: '08:15',
+    attendance_grace_minutes: 0, attendance_late_deduction_per_minute: 300, attendance_absence_consumes_leave: true,
+    attendance_punctual_reward: 100000, attendance_punctual_min_days: 1, attendance_punctual_late_cut: 25000,
+    payroll_max_deduction_pct: 50, overtime_max_hours_per_day: 4,
+    overtime_start_time: '17:00:00', payroll_hours_per_day: 8,
+  });
+  assert.equal(R.overtimeStart, '17:00');
+  assert.equal(R.hoursPerDay, 8);
+  assert.equal(R.punctualLateCut, 25000);
+  const special = ['2026-09-07', '2026-09-08', '2026-09-09'];
+  const logs = [
+    ...attend('m', '2026-09-01', '2026-09-30', { inTime: '08:10', skip: special, s: R }),
+    { employee_id: 'm', punch_time: wib('2026-09-07', '08:05') }, { employee_id: 'm', punch_time: wib('2026-09-07', '18:45'), status: '5' },
+    { employee_id: 'm', punch_time: wib('2026-09-08', '08:05') }, { employee_id: 'm', punch_time: wib('2026-09-08', '17:30'), status: '5' },
+    { employee_id: 'm', punch_time: wib('2026-09-09', '08:16') }, { employee_id: 'm', punch_time: wib('2026-09-09', '19:00'), status: '1' },
+  ];
+  const res = run({
+    s: R, employees: [staff('m')], logs, tracked: ['m'],
+    overtimes: [{ id: 'spkl-1', employee_id: 'm', duration_hours: 3, date: '2026-09-10' }],
+  });
+  const m = item(res, 'm');
+  assert.equal(m.overtime_hours, 3, '18.45 = 2 jam + 17.30 = 1 jam; Pulang 19.00 bukan lembur; SPKL tidak dihitung');
+  assert.equal(m.overtime_pay, 37500, '2.600.000 ÷ (26 hari × 8 jam) = 12.500/jam');
+  assert.equal(m.late_minutes, 1);
+  assert.equal(m.late_deduction, 300);
+  assert.equal(m.attendance_reward, 75000);
+  assert.equal(m.net_salary, 2600000 + 37500 + 75000 - 300);
+  assert.ok(res.warnings.some(w => w.includes('SPKL disetujui') && w.includes('tidak dibayar')));
+
+  // Rentang absensi melintasi dua bulan: tarif ikut bulan tanggal lembur
+  assert.equal(countWorkdays('2026-10-01', '2026-10-31', 6), 27);
+  const OKT = { pay_cycle: 'monthly', period_start: '2026-10-01', period_end: '2026-10-31' };
+  const att = { from: '2026-09-26', to: '2026-10-25' };
+  const cross = run({
+    s: R, period: OKT, attendance: att, today: '2026-10-26', employees: [staff('n')], tracked: ['n'],
+    logs: [
+      ...attend('n', att.from, att.to, { inTime: '08:00', skip: ['2026-09-28', '2026-10-05'], s: R }),
+      { employee_id: 'n', punch_time: wib('2026-09-28', '08:00') }, { employee_id: 'n', punch_time: wib('2026-09-28', '17:40'), status: '5' },
+      { employee_id: 'n', punch_time: wib('2026-10-05', '08:00') }, { employee_id: 'n', punch_time: wib('2026-10-05', '17:40'), status: '5' },
+    ],
+  });
+  assert.equal(item(cross, 'n').overtime_pay, Math.round(2600000 / (26 * 8) + 2600000 / (27 * 8)));
+
+  // Tanpa jam mulai lembur: cara lama (SPKL × tarif tetap), tombol Lembur di mesin diabaikan
+  const old = run({
+    s: { ...R, overtimeStart: null }, employees: [staff('m')], logs, tracked: ['m'],
+    overtimes: [{ id: 'spkl-1', employee_id: 'm', duration_hours: 3, date: '2026-09-10' }],
+  });
+  assert.equal(item(old, 'm').overtime_hours, 3);
+  assert.equal(item(old, 'm').overtime_pay, 60000);
+}
+
 console.log('Payroll compute tests passed.');

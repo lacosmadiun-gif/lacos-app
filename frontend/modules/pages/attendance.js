@@ -125,6 +125,11 @@ function attEarlyLeave(r) {
   const n = Number(r?.early_leave_minutes) || 0;
   return n > 0 ? `<div class="u-t11 att-num-warn">Pulang cepat ${n} mnt</div>` : '';
 }
+/** Lembur dari tombol Lembur di mesin (Kebijakan payroll: jam mulai lembur) */
+function attOvertime(r) {
+  const n = Number(r?.overtime_hours) || 0;
+  return n > 0 ? `<div class="u-t11 att-num-ot">Lembur ${n} jam</div>` : '';
+}
 function attDuration(minutes) {
   const n = Number(minutes) || 0;
   const h = Math.floor(n / 60);
@@ -669,7 +674,7 @@ function renderAttendanceDaily(rows) {
                   : '<span class="u-text3">—</span>'}
               </td>
               <td><span class="u-fw700">${attDuration(r.total_minutes)}</span></td>
-              <td>${attStatusBadge(r.status)}${attEarlyLeave(r)}</td>
+              <td>${attStatusBadge(r.status)}${attEarlyLeave(r)}${attOvertime(r)}</td>
               <td class="tdr">
                 ${r.employee_id && (!attIsMe(r.app_user_id) || attCaps().admin)
                   ? `<button class="btn btn-sm btn-ghost" onclick="openAttendanceAdjustment('${attArg(r.employee_id)}','${attArg(r.date)}','${attArg(r.status)}')">Ubah</button>`
@@ -725,7 +730,7 @@ function renderAttendanceMe(data) {
               <td>${r.check_in ? esc(attTime(r.check_in)) : '<span class="u-text3">—</span>'}</td>
               <td>${r.check_out ? esc(attTime(r.check_out)) : '<span class="u-text3">—</span>'}</td>
               <td>${attDuration(r.total_minutes)}</td>
-              <td>${attStatusBadge(r.status)}${r.late_minutes ? `<div class="u-t11 u-text3">${Number(r.late_minutes)} menit</div>` : ''}${attEarlyLeave(r)}</td>
+              <td>${attStatusBadge(r.status)}${r.late_minutes ? `<div class="u-t11 u-text3">${Number(r.late_minutes)} menit</div>` : ''}${attEarlyLeave(r)}${attOvertime(r)}</td>
               <td class="u-t12">${esc(r.note || (r.source === 'adjustment' ? 'Koreksi HR' : ''))}</td>
             </tr>`).join('')}
         </tbody>
@@ -806,7 +811,7 @@ function renderAttendanceMonthly(rows) {
                 </div>
               </td>
               <td><span class="att-device-pill">${esc(r.device_user_id)}</span></td>
-              <td class="tdr u-fw700 u-accent">${Number(r.present_days) || 0} hari</td>
+              <td class="tdr u-fw700 u-accent">${Number(r.present_days) || 0} hari${attOvertime(r)}</td>
               <td class="tdr u-fw600 ${Number(r.absent_days) > 0 ? 'u-danger' : 'u-text3'}">${Number(r.absent_days) || 0} hari</td>
               <td class="tdr u-fw600 ${late > 0 ? 'u-danger' : 'u-text3'}">${late} kali${Number(r.late_minutes) ? `<div class="u-t11">${Number(r.late_minutes)} menit</div>` : ''}${Number(r.early_leave_days) ? `<div class="u-t11 att-num-warn">pulang cepat ${Number(r.early_leave_days)}×</div>` : ''}</td>
               <td class="tdr ${inc > 0 ? 'att-num-warn' : 'u-text3'}">${inc} hari</td>
@@ -1207,9 +1212,13 @@ async function openAttendancePolicyModal() {
           <div><label class="lbl">Potongan / Menit Telat</label><input class="inp u-w100" id="att-policy-late-rate" type="number" min="0" ${dis} value="${Number(policy.attendance_late_deduction_per_minute) || 0}"></div>
         </div>
         <div class="hr-form-grid">
-          <div><label class="lbl">Reward Bulanan Tanpa Telat</label><input class="inp u-w100" id="att-policy-reward" type="number" min="0" ${dis} value="${Number(policy.attendance_punctual_reward) || 0}"></div>
-          <div><label class="lbl">Minimum Hari Hadir untuk Reward</label><input class="inp u-w100" id="att-policy-min-days" type="number" min="1" max="31" ${dis} value="${Number(policy.attendance_punctual_min_days) || 1}"></div>
+          <div><label class="lbl">Tunjangan Absensi Bulanan</label><input class="inp u-w100" id="att-policy-reward" type="number" min="0" ${dis} value="${Number(policy.attendance_punctual_reward) || 0}"></div>
+          <div><label class="lbl">Potongan Tunjangan / Kali Telat</label><input class="inp u-w100" id="att-policy-late-cut" type="number" min="0" ${dis} value="${Number(policy.attendance_punctual_late_cut) || 0}"><div class="u-t11 u-text3">0 = telat sekali, tunjangan hilang. Contoh 25.000: tunjangan 100.000 habis setelah 4× telat.</div></div>
         </div>
+        <div class="hr-form-grid">
+          <div><label class="lbl">Minimum Hari Hadir untuk Tunjangan</label><input class="inp u-w100" id="att-policy-min-days" type="number" min="1" max="31" ${dis} value="${Number(policy.attendance_punctual_min_days) || 1}"></div>
+        </div>
+        <div class="hr-note u-mb12">Tunjangan absensi hanya untuk gaji bulanan. Hilang seluruhnya kalau ada hari mangkir, tap tidak lengkap (lupa tap), atau pulang cepat; cuti, sakit, dan izin yang disetujui tidak menghilangkannya.</div>
         <label class="u-flex u-ac u-g8 u-mb12"><input id="att-policy-use-leave" type="checkbox" ${dis} ${policy.attendance_absence_consumes_leave !== false ? 'checked' : ''}><span>Ketidakhadiran tanpa alasan memakai kuota cuti sebelum memotong gaji</span></label>
         <div class="hr-note u-mb12">Nominal nol berarti aturan tersebut belum aktif. Karyawan dilacak mulai tap mesin pertamanya: hari sebelumnya (atau karyawan yang belum pernah tap) tidak dianggap mangkir dan tidak otomatis mendapat reward. Hanya tap pertama sebelum ±4 jam setelah jam masuk yang dihitung sebagai tap masuk; satu tap sore tidak dihitung telat.</div>
         <div class="hr-section">Pengecualian Kalender Kerja</div>
@@ -1240,6 +1249,7 @@ async function saveAttendancePolicy(event) {
       payroll_workdays_per_week: num('att-policy-workdays'),
       attendance_late_deduction_per_minute: num('att-policy-late-rate'),
       attendance_punctual_reward: num('att-policy-reward'),
+      attendance_punctual_late_cut: num('att-policy-late-cut'),
       attendance_punctual_min_days: num('att-policy-min-days'),
       attendance_absence_consumes_leave: document.getElementById('att-policy-use-leave').checked,
     });

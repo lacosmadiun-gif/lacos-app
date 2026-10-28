@@ -2,11 +2,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {
+  attendancePolicyDefaults,
   buildAttendanceLedger,
   calculateAttendanceCompensation,
   datesWithTaps,
   effectiveTaps,
   employmentRange,
+  overtimeFromPunches,
   summarizeAttendance,
   trackedSince,
   trackedSinceMap,
@@ -450,6 +452,70 @@ assert.equal(syntheticResult.logs.length, 52);
       { employee_id: employee.id, punch_time: '2026-09-21T08:20:00.000Z' },
     ],
   })[0].early_leave_minutes, 0);
+}
+
+// ── Aturan pemilik 28 Okt 2026: masuk maks 08.15 (Rp300/menit), tunjangan 100rb − 25rb per
+// telat (hangus kalau mangkir), lembur dari tombol Lembur di mesin sesudah 17.00 ─────────────
+{
+  const R = {
+    workdaysPerWeek: 6, startTime: '08:15', graceMinutes: 0, lateRate: 300, punctualReward: 100000,
+    punctualMinDays: 1, punctualLateCut: 25000, overtimeStart: '17:00', overtimeMaxHoursPerDay: 4,
+  };
+  const policy = attendancePolicyDefaults(R);
+  const at = (date, hhmm, status = '0') => ({ employee_id: employee.id, punch_time: new Date(`${date}T${hhmm}:00+07:00`).toISOString(), status });
+  const D = '2026-10-05';
+  const ot = (logs) => overtimeFromPunches(logs, D, policy).hours;
+  assert.equal(ot([at(D, '17:29', '5')]), 0, '29 menit lembur dibulatkan ke 0');
+  assert.equal(ot([at(D, '17:30', '5')]), 1, 'selesai 17.30 = 1 jam');
+  assert.equal(ot([at(D, '18:10', '5')]), 1, 'selesai 18.10 = 1 jam (dibulatkan terdekat)');
+  assert.equal(ot([at(D, '18:45', '5')]), 2, 'selesai 18.45 = 2 jam');
+  assert.equal(ot([at(D, '18:45', '4')]), 2, 'Lembur Masuk (4) juga tombol lembur');
+  assert.equal(ot([at(D, '19:00', '1')]), 0, 'tap Pulang sesudah 17.00 bukan lembur');
+  assert.equal(ot([at(D, '18:45', '5'), at(D, '19:40', '1')]), 2, 'tap Pulang sesudah tap Lembur tidak memperpanjang');
+  assert.equal(ot([at(D, '19:00', '0')]), 0, 'impor XLS (status 0) tidak pernah lembur');
+  assert.equal(ot([at(D, '16:50', '5')]), 0, 'tombol Lembur sebelum 17.00 = 0');
+  assert.equal(ot([at(D, '22:40', '5')]), 4, 'dibatasi 4 jam per hari');
+  assert.equal(overtimeFromPunches([at(D, '18:45', '5')], D, attendancePolicyDefaults({ ...R, overtimeStart: null })).hours, 0,
+    'tanpa jam mulai lembur = mode SPKL, mesin tidak dihitung');
+  // Tap Lembur 01.00 ikut hari sebelumnya (rollover) = 8 jam; batas 0 = tanpa batas
+  const night = buildAttendanceLedger({
+    employees: [employee], from: D, to: D, settings: { ...R, overtimeMaxHoursPerDay: 0 }, today: '2026-10-30',
+    logs: [at(D, '08:10'), at('2026-10-06', '01:00', '5')],
+  })[0];
+  assert.equal(night.overtime_hours, 8);
+  assert.equal(night.status, 'present');
+
+  // Senin 5 – Sabtu 10 Okt 2026 = 6 hari kerja
+  const days = ['2026-10-05', '2026-10-06', '2026-10-07', '2026-10-08', '2026-10-09', '2026-10-10'];
+  const week = ({ masuk = {}, skip = [], leaves = [], s = R, pulang = {} } = {}) => {
+    const logs = days.filter(d => !skip.includes(d)).flatMap(d => [at(d, masuk[d] || '08:15'), pulang[d] || at(d, '17:00', '1')]);
+    const led = buildAttendanceLedger({ employees: [employee], from: days[0], to: days[5], settings: s, today: '2026-10-30', logs, leaves });
+    return summarizeAttendance(led, [employee], s).get(employee.id);
+  };
+  const tepat = week();
+  assert.equal(tepat.late_days, 0, 'masuk tepat 08.15 tidak telat');
+  assert.equal(tepat.attendance_reward, 100000);
+  const sekali = week({ masuk: { '2026-10-06': '08:16' } });
+  assert.equal(sekali.late_minutes, 1, '08.16 = telat 1 menit');
+  assert.equal(calculateAttendanceCompensation({ summary: sekali, settings: R }).lateDeduction, 300, 'denda Rp300/menit');
+  assert.equal(sekali.attendance_reward, 75000, 'telat sekali: tunjangan −25rb');
+  const telat20 = week({ masuk: { '2026-10-06': '08:35', '2026-10-07': '08:20' } });
+  assert.equal(telat20.late_minutes, 25);
+  assert.equal(calculateAttendanceCompensation({ summary: telat20, settings: R }).lateDeduction, 7500);
+  assert.equal(telat20.attendance_reward, 50000, 'telat 2× = −50rb');
+  const empat = week({ masuk: Object.fromEntries(days.slice(0, 4).map(d => [d, '08:30'])) });
+  assert.equal(empat.attendance_reward, 0, 'telat 4× = tunjangan hilang');
+  assert.equal(week({ masuk: Object.fromEntries(days.map(d => [d, '08:30'])) }).attendance_reward, 0, 'tidak pernah minus');
+  assert.equal(week({ skip: ['2026-10-08'] }).attendance_reward, 0, 'mangkir menghilangkan tunjangan');
+  const cuti = week({
+    skip: ['2026-10-08'],
+    leaves: [{ employee_id: employee.id, status: 'approved', leave_type: 'sick', start_date: '2026-10-08', end_date: '2026-10-08' }],
+  });
+  assert.equal(cuti.attendance_reward, 100000, 'sakit/cuti yang disetujui tidak menghilangkan tunjangan');
+  assert.equal(week({ s: { ...R, punctualLateCut: 0 }, masuk: { '2026-10-06': '08:16' } }).attendance_reward, 0,
+    'tanpa potongan per telat: telat sekali tetap menggugurkan (cara lama)');
+  const lembur = week({ pulang: { '2026-10-07': at('2026-10-07', '18:45', '5'), '2026-10-08': at('2026-10-08', '19:00', '1') } });
+  assert.equal(lembur.overtime_hours, 2, 'hanya hari dengan tombol Lembur yang dihitung');
 }
 
 console.log('Attendance policy and ZKTeco XLS parser tests passed.');

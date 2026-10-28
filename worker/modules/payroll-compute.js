@@ -25,6 +25,11 @@
  *   - Kasbon yang dicairkan sesudah akhir periode tidak dipotong di periode itu.
  *   - Karyawan keluar di periode ini: seluruh sisa kasbon dipotong (dalam batas %), SPKL
  *     sesudah tanggal keluar tidak dibayar.
+ *
+ * Aturan pemilik 28 Okt 2026 (aktif kalau `settings.overtimeStart` diisi):
+ *   - Lembur dari tombol Lembur di mesin (ledger `overtime_hours`, attendance-policy), bukan SPKL.
+ *     Tarif per jam = gaji pokok BULANAN ÷ (hari kerja bulan tanggal lembur × hoursPerDay); semua
+ *     jam dibayar sama.
  */
 
 import {
@@ -134,8 +139,24 @@ export function computePayrollItems({
   }
 
   const employeeById = new Map(employees.map(e => [e.id, e]));
+  const machineOvertime = Boolean(settings.overtimeStart);
+  const hoursPerDay = Math.max(1, Number(settings.hoursPerDay) || 8);
+  const monthWorkdays = new Map();
+  /** Hari kerja bulan kalender tanggal itu (kalender perusahaan ikut) */
+  const workdaysOfMonth = (date) => {
+    const ym = String(date).slice(0, 7);
+    if (!monthWorkdays.has(ym)) {
+      const [y, m] = ym.split('-').map(Number);
+      const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+      monthWorkdays.set(ym, workdayCount(`${ym}-01`, `${ym}-${String(last).padStart(2, '0')}`));
+    }
+    return monthWorkdays.get(ym);
+  };
+  if (machineOvertime && overtimes.length) {
+    warnings.push(`${overtimes.length} SPKL disetujui di rentang absensi ini tidak dibayar — lembur dihitung dari tombol Lembur di mesin`);
+  }
   const otHoursByEmployee = new Map();
-  for (const ot of overtimes) {
+  for (const ot of machineOvertime ? [] : overtimes) {
     const emp = employeeIdOf(ot);
     if (!emp) continue;
     // SPKL di luar masa kerja (mis. sesudah tanggal keluar) tidak dibayar.
@@ -186,10 +207,25 @@ export function computePayrollItems({
     const exit = emp.exit_date ? String(emp.exit_date).slice(0, 10) : null;
     const leaving = Boolean(exit && exit <= to);
 
-    const otHours = otHoursByEmployee.get(emp.id) || 0;
+    let otHours = otHoursByEmployee.get(emp.id) || 0;
+    let otPay = otHours * (Number(settings.overtimeRate) || 0);
+    if (machineOvertime) {
+      // Per hari: tarif ikut bulan tanggal lembur (rentang absensi bisa melintasi dua bulan).
+      otHours = 0;
+      otPay = 0;
+      const monthly = Number(emp.basic_salary) || 0;
+      for (const d of summary.details || []) {
+        const h = Number(d.overtime_hours) || 0;
+        if (h <= 0 || d.excluded) continue;
+        const days = workdaysOfMonth(d.date);
+        otHours += h;
+        otPay += days > 0 ? h * monthly / (days * hoursPerDay) : 0;
+      }
+      if (otHours > 0) notes.push(`Lembur dari mesin ${otHours} jam — tarif gaji pokok ÷ (hari kerja bulan itu × ${hoursPerDay} jam)`);
+    }
     const rBasic = rupiah(basic);
     const rAllow = rupiah(allow);
-    const rOt = rupiah(otHours * (Number(settings.overtimeRate) || 0));
+    const rOt = rupiah(otPay);
     const rReward = rupiah(comp.attendanceReward);
     // Potongan mangkir tidak boleh melebihi upah pokok periode itu sendiri.
     const rAbsence = Math.min(rupiah(comp.absenceDeduction), rBasic + rAllow);

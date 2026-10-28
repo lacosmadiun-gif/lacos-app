@@ -108,16 +108,23 @@ def to_wib_iso(ts):
     return ts.isoformat()
 
 
+PUNCH_LABEL = {"0": "check_in", "1": "check_out", "4": "ot_in", "5": "ot_out"}
+
+
 def read_records(force_udp):
     zk = ZK(DEVICE_IP, port=DEVICE_PORT, timeout=5, password=0, force_udp=force_udp, ommit_ping=False)
     conn = zk.connect()
     print(f"✅ Terhubung ke mesin absensi{' UDP' if force_udp else ''} ({DEVICE_IP})!")
     try:
+        # pyzk: `punch` = tombol yang ditekan (0 Masuk, 1 Pulang, 4 Lembur Masuk, 5 Lembur Pulang),
+        # `status` = cara verifikasi (sidik jari, wajah, ...). ERP membaca tombol dari kolom
+        # `status` — sama dengan ADMS — untuk lembur. Dulu `status` berisi cara verifikasi.
         return [{
             "device_user_id": str(rec.user_id),
             "punch_time": to_wib_iso(rec.timestamp),
-            "status": str(rec.status),
-            "punch": "check_out" if str(rec.status) == "1" else "check_in",
+            "status": str(rec.punch),
+            "punch": PUNCH_LABEL.get(str(rec.punch), str(rec.punch)),
+            "verify_type": str(rec.status),
         } for rec in conn.get_attendance()]
     finally:
         conn.disconnect()

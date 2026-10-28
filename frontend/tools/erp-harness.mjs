@@ -149,6 +149,8 @@ const GAJI_MANUAL = [
 const PAYROLL_SETTINGS = {
   overtime_rate_per_hour: 25000, payroll_workdays_per_week: 6, payroll_max_deduction_pct: 50,
   overtime_max_hours_per_day: 4, payroll_cutoff_day: 25, can_edit: true,
+  // Aturan pemilik 28 Okt 2026: lembur dari tombol mesin sesudah 17.00, tunjangan −25rb/telat
+  overtime_start_time: '17:00', payroll_hours_per_day: 8, attendance_punctual_late_cut: 25000,
 };
 const PAYROLLS = [{
   id: 'pr-sep', pay_cycle: 'monthly', period_start: '2026-09-01', period_end: '2026-09-30',

@@ -153,7 +153,18 @@ export const PAYROLL_SETTINGS_FALLBACK = Object.freeze({
   maxDeductionPct: 50,
   overtimeMaxHoursPerDay: 4,
   cutoffDay: null,
+  overtimeStart: null,
+  hoursPerDay: 8,
+  punctualLateCut: 0,
 });
+
+const RE_CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** 'HH:MM' (kolom time Postgres 'HH:MM:SS' dipotong) atau null */
+function clockOrNull(value) {
+  const v = String(value ?? '').slice(0, 5);
+  return RE_CLOCK.test(v) ? v : null;
+}
 
 /** 1–28 atau null (tanpa tanggal tutup) */
 function cutoffOrNull(value) {
@@ -178,6 +189,13 @@ export function mapPayrollSettings(row = {}) {
     maxDeductionPct: Math.min(100, Math.max(0, finiteOr(row.payroll_max_deduction_pct, f.maxDeductionPct))),
     overtimeMaxHoursPerDay: Math.min(24, Math.max(0, finiteOr(row.overtime_max_hours_per_day, f.overtimeMaxHoursPerDay))),
     cutoffDay: cutoffOrNull(row.payroll_cutoff_day),
+    // Lembur dari tombol Lembur di mesin, dihitung mulai jam ini (aturan 28 Okt 2026).
+    // null = cara lama: jam SPKL yang disetujui × tarif tetap per jam.
+    overtimeStart: clockOrNull(row.overtime_start_time),
+    // Pembagi tarif lembur mesin: gaji pokok ÷ (hari kerja bulan itu × jam ini).
+    hoursPerDay: Math.min(24, Math.max(1, finiteOr(row.payroll_hours_per_day, f.hoursPerDay))),
+    // Potongan reward kehadiran per hari telat. 0 = cara lama: telat sekali, reward hangus.
+    punctualLateCut: Math.max(0, finiteOr(row.attendance_punctual_late_cut, f.punctualLateCut)),
   };
 }
 
@@ -213,6 +231,9 @@ export function payrollSettingsResponse(s) {
     payroll_max_deduction_pct: s.maxDeductionPct,
     overtime_max_hours_per_day: s.overtimeMaxHoursPerDay,
     payroll_cutoff_day: s.cutoffDay ?? null,
+    overtime_start_time: s.overtimeStart ?? null,
+    payroll_hours_per_day: s.hoursPerDay,
+    attendance_punctual_late_cut: s.punctualLateCut,
   };
 }
 
@@ -238,13 +259,13 @@ export function buildPayrollSettingsPatch(body = {}) {
   }
   if (has('attendance_start_time')) {
     const v = String(body.attendance_start_time || '');
-    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) return { error: 'Jam masuk tidak valid' };
+    if (!RE_CLOCK.test(v)) return { error: 'Jam masuk tidak valid' };
     patch.attendance_start_time = v;
   }
   if (has('attendance_end_time')) {
     // Kosong/null = aturan pulang cepat dimatikan.
     const v = body.attendance_end_time == null ? '' : String(body.attendance_end_time);
-    if (v && !/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) return { error: 'Jam pulang tidak valid' };
+    if (v && !RE_CLOCK.test(v)) return { error: 'Jam pulang tidak valid' };
     patch.attendance_end_time = v || null;
   }
   if (has('attendance_grace_minutes')) {
@@ -290,6 +311,22 @@ export function buildPayrollSettingsPatch(body = {}) {
       if (v === null) return { error: 'Tanggal tutup absensi harus 1–28 (kosongkan untuk akhir bulan)' };
       patch.payroll_cutoff_day = v;
     }
+  }
+  if (has('overtime_start_time')) {
+    // Kosong/null = lembur dari SPKL × tarif tetap (cara lama).
+    const v = body.overtime_start_time == null ? '' : String(body.overtime_start_time);
+    if (v && !RE_CLOCK.test(v)) return { error: 'Jam mulai lembur tidak valid' };
+    patch.overtime_start_time = v || null;
+  }
+  if (has('payroll_hours_per_day')) {
+    const v = Number(body.payroll_hours_per_day);
+    if (!Number.isFinite(v) || v < 1 || v > 24) return { error: 'Jam kerja per hari harus 1–24' };
+    patch.payroll_hours_per_day = Math.round(v * 10) / 10;
+  }
+  if (has('attendance_punctual_late_cut')) {
+    const v = Number(body.attendance_punctual_late_cut);
+    if (!Number.isFinite(v) || v < 0) return { error: 'Potongan reward per telat tidak valid' };
+    patch.attendance_punctual_late_cut = Math.round(v);
   }
   if (!Object.keys(patch).length) return { error: 'Tidak ada perubahan' };
   return { patch };

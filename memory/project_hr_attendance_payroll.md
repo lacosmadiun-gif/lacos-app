@@ -92,6 +92,19 @@ Pemilik memutuskan: perbaiki semua temuan; gaji bulanan = bulan kalender, **diba
   (`…_profil_dari_gaji_manual.sql`) — gaji pokok, status kerja, tanggal masuk, akun login, dan
   mapping PIN belum diisi; payroll melewati profil bergaji pokok 0 sampai diisi.
 
+## Aturan pemilik 28 Okt 2026 (telat 08.15, tunjangan, lembur mesin)
+
+- Ringkasan aturan & parameter: CLAUDE.md "Aturan telat, tunjangan absensi & lembur mesin".
+- Status produksi 28 Okt: 0 log absensi, 0 PIN dimapping, agent terakhir terlihat 13 Agu; semua profil
+  bergaji pokok 0 kecuali satu profil baru yang dibuat hari itu atas permintaan pemilik (gaji dibagi
+  dua dengan usaha project; ERP mencatat bagian retail saja — rinciannya di hr_audit_log, bukan di repo).
+  Payroll belum bisa menghitung apa pun sampai gaji pokok diisi dan log mesin masuk.
+- Keputusan pemilik saat ditanya: pembulatan lembur = terdekat; tarif = gaji ÷ (hari kerja × 8),
+  semua jam sama; tunjangan hilang hanya karena mangkir (plus lupa tap/pulang cepat — dipertahankan
+  supaya telat tidak bisa disiasati); tunjangan penuh untuk karyawan bergaji dibagi dua.
+- Terbuka: tunjangan absensi untuk karyawan MINGGUAN (sekarang tidak dapat), lembur hari Minggu/libur,
+  parser XLS laporan mesin yang memuat tombol Lembur (butuh contoh file dari mesin).
+
 ## Belum diimplementasikan
 
 BPJS, THR, PPh21, rumus pengali lembur PP 35/2021 (1/173), KPI, shift / setengah hari Sabtu / jadwal per karyawan,
