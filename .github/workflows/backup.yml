@@ -232,6 +232,10 @@ jobs:
           bash scripts/backup/pulihkan-dari-arsip.sh "$RUNNER_TEMP/lacos-erp-2026-10-01-0200.7z" "$DB_LOKAL"
           psql -At -F '|' --variable ON_ERROR_STOP=1 -f "$RUNNER_TEMP/checksum.sql" "$DB_LOKAL" > "$RUNNER_TEMP/checksum-darurat.txt"
           node scripts/backup/periksa.mjs bandingkan-hasil "$RUNNER_TEMP/checksum-sumber.txt" "$RUNNER_TEMP/checksum-darurat.txt"
-          if bash scripts/backup/pulihkan-dari-arsip.sh "$RUNNER_TEMP/lacos-erp-2026-10-01-0200.7z" "$DB_LOKAL"; then
+          # Penolakan yang diharapkan: keluarannya ke berkas, supaya anotasi ::error:: miliknya
+          # tidak tampil merah di run yang hijau.
+          if bash scripts/backup/pulihkan-dari-arsip.sh "$RUNNER_TEMP/lacos-erp-2026-10-01-0200.7z" "$DB_LOKAL" > "$RUNNER_TEMP/tolak.txt" 2>&1; then
             echo "::error::pemulihan ke database yang sudah berisi tidak ditolak"; exit 1
           fi
+          grep -q 'sudah berisi' "$RUNNER_TEMP/tolak.txt" || { cat "$RUNNER_TEMP/tolak.txt"; echo "::error::ditolak, tapi bukan karena database berisi"; exit 1; }
+          echo "Pemulihan kedua ke database yang sudah berisi ditolak, sesuai harapan."
