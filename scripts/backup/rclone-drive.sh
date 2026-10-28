@@ -3,22 +3,13 @@
 #   rclone authorize "drive" "eyJzY29wZSI6ImRyaXZlLmZpbGUifQ"
 # di laptop pemilik (lihat docs/BACKUP.md). Argumen kedua = {"scope":"drive.file"}: rclone
 # hanya bisa melihat dan mengubah berkas yang ia buat sendiri, bukan isi Drive lainnya.
-# Teks tempelan boleh masih berisi "Paste the following … --->" — JSON-nya diambil sendiri.
+# Format keluaran lama (JSON) dan baru (base64) sama-sama dibaca token-rclone.mjs.
 set -euo pipefail
 : "${RCLONE_DRIVE_TOKEN:?Secret RCLONE_DRIVE_TOKEN belum diisi — lihat docs/BACKUP.md}"
+sini=$(cd "$(dirname "$0")" && pwd)
 conf=${RCLONE_CONFIG:-$HOME/.config/rclone/rclone.conf}
 
-token=$(node -e '
-  const t = process.env.RCLONE_DRIVE_TOKEN;
-  const json = t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1);
-  let o;
-  try { o = JSON.parse(json); } catch { o = null; }
-  if (!o || !o.refresh_token) {
-    console.error("RCLONE_DRIVE_TOKEN bukan token rclone (tidak ada refresh_token) — salin seluruh baris JSON dari rclone authorize.");
-    process.exit(1);
-  }
-  process.stdout.write(JSON.stringify(o));
-')
+token=$(node "$sini/token-rclone.mjs")
 
 mkdir -p "$(dirname "$conf")"
 umask 077

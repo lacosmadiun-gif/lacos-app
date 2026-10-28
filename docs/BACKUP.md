@@ -38,7 +38,9 @@ Data yang dicatat sesudah backup terakhir (paling lama ±24 jam) tidak ada di ba
    Teks aneh di akhir perintah itu berarti `{"scope":"drive.file"}`: rclone hanya bisa
    melihat dan mengubah berkas yang ia buat sendiri, bukan isi Drive Anda yang lain.
 3. PowerShell menampilkan `Paste the following into your remote machine --->`, satu baris
-   panjang yang diawali `{"access_token":`, lalu `<---End paste`. Salin baris panjang itu.
+   panjang, lalu `<---End paste`. Salin baris panjang itu — di rclone versi baru isinya huruf
+   acak (kode base64), di versi lama diawali `{"access_token":`. Keduanya diterima; ikut
+   menyalin teks `--->`/`<---End paste` atau baris yang terpatah juga tidak apa-apa.
 
 ### 2. Alamat koneksi database
 
