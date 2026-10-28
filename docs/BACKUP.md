@@ -8,7 +8,7 @@ dipulihkan, dienkripsi, lalu disimpan di Google Drive.
 |---|---|
 | **Isi** | Seluruh database: order, jurnal & laporan keuangan, stok, HR & payroll, CRM, pengaturan, **akun login** (beserta kata sandinya), riwayat migrasi |
 | **Tidak termasuk** | Foto & lampiran (disimpan di Cloudflare R2, terpisah dari database) |
-| **Kapan** | Setiap hari pukul 02.00 WIB — GitHub Actions, workflow **Backup** (`.github/workflows/backup.yml`) |
+| **Kapan** | Setiap hari pukul 01.43 WIB — GitHub Actions, workflow **Backup** (`.github/workflows/backup.yml`). Cadangan 04.43 WIB: hanya membuat backup kalau hari itu belum ada |
 | **Di mana** | Google Drive, folder **Backup ERP Lacos**: `harian/` = 30 hari terakhir, `bulanan/` = satu backup per bulan, disimpan 12 bulan |
 | **Bentuk** | Satu berkas `lacos-erp-YYYY-MM-DD-HHMM.7z`, dienkripsi kata sandi (AES-256) |
 | **Diuji** | Setiap backup langsung dipulihkan ke database kosong di GitHub, lalu jumlah baris setiap tabel dicocokkan dan buku besar dicek seimbang |
@@ -134,6 +134,11 @@ Aplikasi masih memakai project lama sampai sambungannya diganti:
 
 ## Perawatan
 
+- **Tidak ada run sama sekali.** GitHub kadang menunda atau membuang jadwal cron saat sibuk —
+  tanpa run merah dan tanpa email (28 Okt 2026: jadwal 02.00 WIB tidak jalan). Karena itu
+  jadwalnya di menit 43, bukan 00, dan ada jadwal cadangan 04.43 WIB yang membuat backup kalau
+  hari itu belum ada. Sesekali lihat **Actions → Backup** atau folder `harian/` di Drive; kalau
+  kosong untuk hari tertentu, jalankan manual (**Run workflow**).
 - **Run merah.** Buka log run-nya. Penyebab yang paling mungkin:
   - langkah *Kirim ke Google Drive*: izin Drive dicabut atau kedaluwarsa → ulangi setup
     langkah 1, ganti secret `RCLONE_DRIVE_TOKEN`;
@@ -166,3 +171,4 @@ Semua di `scripts/backup/`, dipakai bersama oleh `backup.yml` dan `pulihkan.yml`
 | `kirim-drive.sh` | unggah via rclone + retensi harian 30 hari / bulanan 12 bulan |
 | `pulihkan-dari-arsip.sh`, `cek-tujuan.sh` | pemulihan darurat dari `.7z` + pengamannya |
 | `rclone-drive.sh`, `pasang-alat.sh` | konfigurasi rclone dari secret, alat di runner |
+| `sudah-ada.sh` | jadwal cadangan: sudah ada backup lolos-uji bertanggal hari ini di `harian/`? |

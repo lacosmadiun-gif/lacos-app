@@ -643,7 +643,8 @@ See: `worker/modules/orders-core-handler.js:600-602, 599-623`
 ## Backup database harian (2026-10-28)
 
 Supabase paket **Free = tanpa backup otomatis** (backup harian hanya Pro ke atas). Workflow
-`.github/workflows/backup.yml`, tiap 02.00 WIB: `supabase db dump` (roles, skema, data COPY,
+`.github/workflows/backup.yml`, tiap 01.43 WIB (cadangan 04.43 WIB, `sudah-ada.sh` — GitHub bisa
+membuang jadwal cron tanpa email; 28 Okt jadwal `0 19` tidak jalan): `supabase db dump` (roles, skema, data COPY,
 riwayat migrasi) → tiap tabel public produksi wajib ikut → **uji pulih** ke Supabase lokal kosong
 (jumlah baris tiap tabel = jumlah baris blok COPY di dump, buku besar seimbang) → 7z AES-256 →
 Google Drive "Backup ERP Lacos" lewat rclone (scope `drive.file`; `harian/` 30 hari, `bulanan/`
