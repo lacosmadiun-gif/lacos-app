@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bacaCopy, sqlHitung, bacaHasil, bandingkan, bandingkanHasil, cekTabel, saringPublic, ringkas } from './periksa.mjs';
+import { bacaCopy, sqlHitung, bacaHasil, bandingkan, bandingkanHasil, cekTabel, saringPublic, saringPeran, ringkas } from './periksa.mjs';
 
 // Potongan data.sql sintetis dengan bentuk keluaran `supabase db dump --data-only --use-copy`.
 const DATA = [
@@ -86,6 +86,34 @@ test('saringPublic: data auth & setval non-public dibuang, sisanya utuh', () => 
   assert.ok(s.includes('\\restrict abc123') && s.includes('\\unrestrict abc123'));
   assert.deepEqual([...bacaCopy(s).keys()], ['public.orders', 'public.kosong', 'public.journal_lines', 'public.Tabel "Aneh"']);
   assert.equal(bacaCopy(s).get('public.orders').baris, 3);
+});
+
+test('saringPeran: hanya peran buatan sendiri yang dipulihkan', () => {
+  // Bentuk keluaran `supabase db dump --role-only` (pg_dumpall --roles-only --quote-all-identifiers).
+  const roles = [
+    'SET default_transaction_read_only = off;',
+    '-- CREATE ROLE "authenticated";',
+    'CREATE ROLE "anon";',
+    'ALTER ROLE "anon" WITH INHERIT NOCREATEROLE NOCREATEDB NOLOGIN NOBYPASSRLS;',
+    'CREATE ROLE "pembaca_laporan";',
+    'ALTER ROLE "pembaca_laporan" WITH INHERIT NOCREATEROLE NOCREATEDB NOLOGIN NOBYPASSRLS;',
+    'ALTER ROLE "supabase_admin" SET "log_min_messages" TO \'fatal\';',
+    'ALTER ROLE "supabase_etl_admin" WITH REPLICATION;',
+    'ALTER ROLE "peran_lama" SET "statement_timeout" TO \'1min\';',
+    'GRANT "anon" TO "authenticator" WITH INHERIT TRUE GRANTED BY "supabase_admin";',
+    'GRANT "postgres" TO "cli_login_postgres" WITH INHERIT FALSE GRANTED BY "supabase_admin";',
+    'GRANT "pembaca_laporan" TO "authenticator" WITH INHERIT TRUE GRANTED BY "postgres";',
+    'GRANT SET ON PARAMETER "log_min_messages" TO "postgres";',
+    'GRANT SET ON PARAMETER "app.cabang" TO "pembaca_laporan", "anon";',
+  ].join('\n');
+  assert.deepEqual(saringPeran(roles, new Set(['peran_lama'])).split('\n'), [
+    'SET default_transaction_read_only = off;',
+    '-- CREATE ROLE "authenticated";',
+    'CREATE ROLE "pembaca_laporan";',
+    'ALTER ROLE "pembaca_laporan" WITH INHERIT NOCREATEROLE NOCREATEDB NOLOGIN NOBYPASSRLS;',
+    'GRANT "pembaca_laporan" TO "authenticator" WITH INHERIT TRUE;',
+    'GRANT SET ON PARAMETER "app.cabang" TO "pembaca_laporan", "anon";',
+  ]);
 });
 
 test('ringkas: total, per skema, akun login', () => {

@@ -18,9 +18,10 @@ sini=$(cd "$(dirname "$0")" && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-# Peran login CLI milik project asal; memulihkannya ditolak ("permission denied to grant
-# role postgres") — bagian troubleshooting panduan yang sama.
-grep -v 'cli_login_postgres' "$dir/roles.sql" > "$tmp/roles.sql" || true
+# Hanya peran buatan sendiri yang dipulihkan: peran bawaan Supabase (dan pengaturannya, mis.
+# log_min_messages yang hanya boleh diubah superuser) sudah disiapkan project tujuan.
+psql -At --variable ON_ERROR_STOP=1 -c 'select rolname from pg_roles' "$url" > "$tmp/peran-tujuan.txt"
+node "$sini/periksa.mjs" saring-peran "$dir/roles.sql" "$tmp/peran-tujuan.txt" > "$tmp/roles.sql"
 
 data=$dir/data.sql
 if [ "$mode" = --hanya-public ]; then

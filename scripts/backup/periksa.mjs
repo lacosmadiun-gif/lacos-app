@@ -19,6 +19,7 @@
 //   bandingkan-hasil <a.txt> <b.txt>                    dua hasil SQL harus identik
 //   cek-tabel <data.sql> <tabel-produksi.txt>           tiap tabel produksi ikut di dump
 //   saring-public <data.sql>                            data.sql tanpa skema selain public
+//   saring-peran <roles.sql> <peran-tujuan.txt>         roles.sql tanpa peran bawaan Supabase
 //
 // Keluar 0 = cocok, 1 = ada yang tidak cocok, 2 = salah pakai / berkas rusak.
 import { readFileSync } from 'node:fs';
@@ -126,6 +127,43 @@ export function saringPublic(teks) {
   return keluar.join('\n');
 }
 
+// Peran yang dibuat dan diatur Supabase sendiri di setiap project.
+const PERAN_BAWAAN = new Set(['postgres', 'anon', 'authenticated', 'service_role', 'authenticator',
+  'pgbouncer', 'dashboard_user', 'cli_login_postgres']);
+const perannyaSupabase = (r) => PERAN_BAWAAN.has(r) || /^(supabase_|pgsodium_|pg_)/.test(r);
+const PERAN_RE = new RegExp(String.raw`^(?:CREATE|ALTER|COMMENT ON) ROLE (${IDENT})`);
+const GRANT_RE = new RegExp(String.raw`^GRANT (${IDENT}) TO (${IDENT})(.*?)(?: GRANTED BY ${IDENT})?;$`);
+const PARAMETER_RE = new RegExp(String.raw`^(?:GRANT|REVOKE) .* ON PARAMETER .* (?:TO|FROM) ((?:${IDENT})(?:, ${IDENT})*)(?: WITH GRANT OPTION)?(?: GRANTED BY ${IDENT})?;$`);
+
+/**
+ * roles.sql (pg_dumpall --roles-only) tanpa pernyataan untuk peran bawaan Supabase atau peran
+ * yang sudah ada di database tujuan. Peran bawaan disiapkan project tujuan sendiri; memulihkan
+ * pengaturannya ditolak (mis. "permission denied for parameter log_min_messages" — hanya
+ * superuser) dan GRANT ke cli_login_postgres ditolak ("permission denied to grant role").
+ * Yang dipulihkan hanya peran buatan sendiri (per Okt 2026 produksi tidak punya satu pun).
+ * GRANT yang tersisa kehilangan "GRANTED BY": pemberinya jadi pengguna yang memulihkan.
+ */
+export function saringPeran(teks, adaDiTujuan = new Set()) {
+  const lewati = (r) => perannyaSupabase(r) || adaDiTujuan.has(r);
+  const keluar = [];
+  for (const baris of teks.split('\n')) {
+    const peran = baris.match(PERAN_RE);
+    if (peran) { if (!lewati(unquote(peran[1]))) keluar.push(baris); continue; }
+    const parameter = baris.match(PARAMETER_RE);
+    if (parameter) {
+      if (!parameter[1].split(', ').map(unquote).every(lewati)) keluar.push(baris);
+      continue;
+    }
+    const grant = baris.match(GRANT_RE);
+    if (grant) {
+      if (!(lewati(unquote(grant[1])) && lewati(unquote(grant[2])))) keluar.push(`GRANT ${grant[1]} TO ${grant[2]}${grant[3]};`);
+      continue;
+    }
+    keluar.push(baris);
+  }
+  return keluar.join('\n');
+}
+
 export function ringkas(dump) {
   const perSkema = new Map();
   let total = 0;
@@ -174,8 +212,13 @@ function utama(argv) {
     case 'saring-public':
       process.stdout.write(saringPublic(baca(berkas[0])));
       return 0;
+    case 'saring-peran': {
+      const ada = new Set(baca(berkas[1]).split('\n').map((s) => s.trim()).filter(Boolean));
+      process.stdout.write(saringPeran(baca(berkas[0]), ada));
+      return 0;
+    }
     default:
-      console.error('Pakai: periksa.mjs ringkas|sql-hitung|bandingkan|bandingkan-hasil|cek-tabel|saring-public …');
+      console.error('Pakai: periksa.mjs ringkas|sql-hitung|bandingkan|bandingkan-hasil|cek-tabel|saring-public|saring-peran …');
       return 2;
   }
 }
