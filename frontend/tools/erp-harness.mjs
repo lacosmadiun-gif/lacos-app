@@ -120,6 +120,8 @@ function fixtures() {
   const employees = [
     { id: id(301), user_id: 'u-admin', nama: 'Admin Uji', nik: '3577010101900001', jabatan: 'Owner', status_karyawan: 'permanent', pay_cycle: 'monthly', basic_salary: 6500000, join_date: '2024-01-02', exit_date: null, contract_end_date: null },
     { id: id(302), user_id: 'u-staf', nama: 'Dewi Produksi', nik: '3577010101950002', jabatan: 'Operator CNC', status_karyawan: 'contract', pay_cycle: 'weekly', basic_salary: 3200000, join_date: '2025-03-01', exit_date: null, contract_end_date: '2026-10-30' },
+    // Pekerja harian (tarif harian 28 Okt 2026): gaji pokok bulanan 0, tarif di daily_rate
+    { id: id(303), user_id: null, nama: 'Rudi Harian', nik: '3577010101970003', jabatan: 'Helper', status_karyawan: 'contract', pay_cycle: 'weekly', basic_salary: 0, daily_rate: 75000, join_date: '2026-01-05', exit_date: null, contract_end_date: null },
   ];
   // Kasbon: diinput 5 Okt 01:30 WIB (= 4 Okt UTC), tanggal jurnal pencairan 3 Okt.
   const loans = [

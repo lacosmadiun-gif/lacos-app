@@ -181,6 +181,18 @@ function hrMyProfile() {
   return me ? (_hrEmployees.find(e => e.user_id && e.user_id === me) || null) : null;
 }
 
+/** Tarif per hari kerja (pekerja harian); 0 = gaji bulanan di basic_salary */
+function hrTarifHarian(emp) {
+  const n = Number(emp?.daily_rate);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+/** Gaji pokok untuk ditampilkan: "Rp 75.000/hari" untuk pekerja harian */
+function hrGajiTeks(emp) {
+  const harian = hrTarifHarian(emp);
+  return harian ? `${idr(harian)}/hari` : idr(emp?.basic_salary);
+}
+
 function hrIsActive(emp, today = hrTodayWib()) {
   return !emp?.exit_date || String(emp.exit_date).slice(0, 10) >= today;
 }
@@ -771,7 +783,7 @@ function renderEmployeesTable(list) {
           <div class="u-fw600 u-t12">${esc(e.bank_name || '—')} ${esc(e.bank_account || '')}</div>
           ${e.join_date ? `<div class="hr-cell-sub">Bergabung ${esc(hrDate(e.join_date))}</div>` : ''}
         </td>
-        <td class="tdr u-fw600">${idr(e.basic_salary)}</td>
+        <td class="tdr u-fw600">${esc(hrGajiTeks(e))}</td>
         <td class="tdr">${idr(e.allowance)}</td>` : `
         <td>${e.join_date ? esc(hrDate(e.join_date)) : '—'}</td>`}
         <td class="tdr u-fw700">${Number(e.leave_quota) || 0} hari</td>
@@ -795,7 +807,7 @@ function renderEmployeesTable(list) {
           ${hrStatusBadge(e.employment_status)}
         </div>
         <div class="mcard-kv"><span class="k">Siklus bayar</span><span class="v">${e.pay_cycle === 'weekly' ? 'Mingguan' : 'Bulanan'}</span></div>
-        ${sensitive ? `<div class="mcard-kv"><span class="k">Gaji pokok</span><span class="v num">${idr(e.basic_salary)}</span></div>` : ''}
+        ${sensitive ? `<div class="mcard-kv"><span class="k">${hrTarifHarian(e) ? 'Tarif harian' : 'Gaji pokok'}</span><span class="v num">${esc(hrGajiTeks(e))}</span></div>` : ''}
         <div class="mcard-kv"><span class="k">Sisa cuti</span><span class="v">${Number(e.leave_quota) || 0} hari</span></div>
         ${hrEmployeeAlert(e)}
         ${c.employeeManage ? `
@@ -866,14 +878,14 @@ const HR_FIELD_LABEL = {
   nama: 'Nama', nik: 'NIK', ktp_no: 'No. KTP', address: 'Alamat', emergency_contact: 'Kontak darurat',
   bank_name: 'Bank', bank_account: 'No. rekening', employment_status: 'Status kerja', pay_cycle: 'Siklus bayar',
   join_date: 'Tanggal masuk', contract_end_date: 'Akhir kontrak', exit_date: 'Tanggal keluar', exit_reason: 'Alasan keluar',
-  basic_salary: 'Gaji pokok', allowance: 'Tunjangan', leave_quota: 'Kuota cuti', user_id: 'Akun login',
+  basic_salary: 'Gaji pokok', daily_rate: 'Tarif harian', allowance: 'Tunjangan', leave_quota: 'Kuota cuti', user_id: 'Akun login',
   status: 'Status', delta: 'Perubahan', days: 'Hari', hours: 'Jam', leave_type: 'Jenis cuti',
   monthly_deduction: 'Cicilan/bln', remaining_amount: 'Sisa kasbon', total_amount: 'Total', amount: 'Nominal',
   tanggal: 'Tanggal', notes: 'Catatan', check_in: 'Jam masuk', check_out: 'Jam pulang', note: 'Catatan',
   employee_id: 'Karyawan', backfill: 'Log lama', backfill_from: 'Berlaku sejak', nominal: 'Nominal',
 };
 
-const HR_MONEY_FIELDS = new Set(['basic_salary', 'allowance', 'monthly_deduction', 'remaining_amount', 'total_amount', 'amount', 'nominal']);
+const HR_MONEY_FIELDS = new Set(['basic_salary', 'daily_rate', 'allowance', 'monthly_deduction', 'remaining_amount', 'total_amount', 'amount', 'nominal']);
 
 const HR_ENTITY_LABEL = {
   employee: 'Data karyawan', leave_quota: 'Kuota cuti', leave: 'Cuti', overtime: 'SPKL lembur', loan: 'Kasbon',
@@ -2261,6 +2273,11 @@ function hrOptionalDate(id, label, value, placeholder) {
     </div>`;
 }
 
+window.onHrBasisPick = function (itemEl) {
+  const lbl = document.getElementById('hr-emp-basic-lbl');
+  if (lbl) lbl.textContent = itemEl.dataset.val === 'daily' ? 'Tarif Harian (Rp/hari)' : 'Gaji Pokok (Rp/bln)';
+};
+
 window.onHrUserPick = function (itemEl) {
   const val = itemEl.dataset.val;
   if (!val) return;
@@ -2317,6 +2334,11 @@ async function openEmployeeModal(empId = null) {
     { val: 'monthly', label: 'Bulanan' },
     { val: 'weekly',  label: 'Mingguan — dibayar tiap Sabtu' },
   ];
+  const basisOpts = [
+    { val: 'monthly', label: 'Gaji bulanan' },
+    { val: 'daily',   label: 'Tarif harian — dibayar per hari kerja' },
+  ];
+  const harian = hrTarifHarian(emp);
   const val = (v) => esc(v ?? '');
   const locked = (label, text) => `<div><label class="lbl">${esc(label)}</label><div class="hr-locked">${esc(text)}</div></div>`;
 
@@ -2394,11 +2416,15 @@ async function openEmployeeModal(empId = null) {
           <div class="hr-hint">Karyawan yang sudah keluar tidak ikut payroll setelah tanggal keluarnya. Profil tidak dihapus supaya slip dan kasbonnya tetap bisa ditelusuri.</div>` : ''}
 
           <div class="hr-section">Gaji &amp; Pembayaran</div>
-          ${own ? `<div class="hr-form-grid">${locked('Gaji Pokok', idr(emp.basic_salary))}${locked('Tunjangan', idr(emp.allowance))}</div>` : `
+          ${own ? `<div class="hr-form-grid">${locked(harian ? 'Tarif Harian' : 'Gaji Pokok', hrGajiTeks(emp))}${locked('Tunjangan', idr(emp.allowance))}</div>` : `
+          <div class="hr-form-row">
+            <label class="lbl">Dasar Gaji</label>
+            ${hrCsel('hr-emp-basis', basisOpts, harian ? 'daily' : 'monthly', '', 'onHrBasisPick')}
+          </div>
           <div class="hr-form-grid">
             <div>
-              <label class="lbl">Gaji Pokok (Rp/bln)</label>
-              <input type="number" id="hr-emp-basic" class="inp" min="0" step="1" inputmode="numeric" placeholder="0" value="${emp?.basic_salary == null ? '' : Number(emp.basic_salary) || 0}" required>
+              <label class="lbl" id="hr-emp-basic-lbl">${harian ? 'Tarif Harian (Rp/hari)' : 'Gaji Pokok (Rp/bln)'}</label>
+              <input type="number" id="hr-emp-basic" class="inp" min="0" step="1" inputmode="numeric" placeholder="0" value="${harian || (emp?.basic_salary == null ? '' : Number(emp.basic_salary) || 0)}" required>
             </div>
             <div>
               <label class="lbl">Tunjangan (Rp/bln)</label>
@@ -2409,7 +2435,7 @@ async function openEmployeeModal(empId = null) {
           <div class="hr-form-row">
             <label class="lbl">Siklus Bayar</label>
             ${hrCsel('hr-emp-cycle', cycleOpts, emp?.pay_cycle || 'monthly')}
-            <div class="hr-hint">Nominal di atas diisi angka BULANAN. Untuk siklus mingguan, sistem membaginya sesuai hari kerja.</div>
+            <div class="hr-hint">Gaji pokok &amp; tunjangan diisi angka BULANAN — siklus mingguan membaginya sesuai hari kerja. Tarif harian dibayar per hari kerja periode itu (libur di kalender tidak dibayar).</div>
           </div>`}
           ${own ? `<div class="hr-form-grid">${locked('Nama Bank', emp.bank_name || '—')}${locked('No. Rekening', hrMask(emp.bank_account) || '—')}</div>` : `
           <div class="hr-form-grid">
@@ -2472,6 +2498,18 @@ async function submitEmployeeForm(ev, empId) {
       const n = Number(g(id) || 0);
       if (!Number.isFinite(n) || n < 0) throw hrFail('Gaji pokok dan tunjangan harus angka ≥ 0 (tanpa titik ribuan)');
       payload[key] = Math.round(n);
+    }
+    // Tarif harian disimpan di kolomnya sendiri; gaji pokok bulanan jadi 0 (dan sebaliknya).
+    if (el('hr-emp-basis')) {
+      if (g('hr-emp-basis') === 'daily') {
+        if (!(payload.basic_salary > 0)) throw hrFail('Tarif harian wajib diisi (Rp per hari kerja)');
+        // Angka tertinggal dari gaji bulanan saat Dasar Gaji diganti = bayar ±26× lipat.
+        if (payload.basic_salary > 1000000) throw hrFail('Tarif harian di atas Rp1.000.000 per hari — kalau itu gaji sebulan, pilih Dasar Gaji "Gaji bulanan"');
+        payload.daily_rate = payload.basic_salary;
+        payload.basic_salary = 0;
+      } else {
+        payload.daily_rate = null;
+      }
     }
     if (el('hr-emp-cycle')) payload.pay_cycle = g('hr-emp-cycle');
     if (el('hr-emp-bank-name')) payload.bank_name = g('hr-emp-bank-name');

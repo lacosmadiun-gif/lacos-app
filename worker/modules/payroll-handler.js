@@ -159,9 +159,13 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
     const employees = empRes.data.map(e => {
       const snap = snapshot?.employees?.[e.id];
       if (!snap) return e;
-      const changed = ['basic_salary', 'allowance', 'pay_cycle'].some(k => String(e[k] ?? '') !== String(snap[k] ?? ''));
+      // Snapshot sebelum 28 Okt 2026 tidak memuat daily_rate: saat itu semua karyawan bergaji bulanan.
+      const fixed = { daily_rate: null, ...snap };
+      const num = (v) => Number(v) || 0;
+      const changed = num(e.basic_salary) !== num(fixed.basic_salary) || num(e.allowance) !== num(fixed.allowance)
+        || num(e.daily_rate) !== num(fixed.daily_rate) || (e.pay_cycle || 'monthly') !== (fixed.pay_cycle || 'monthly');
       if (changed) snapWarnings.push(`${e.nama || 'Karyawan'}: gaji/siklus di profil sudah berubah sejak finalisasi pertama — periode ini tetap memakai nilai saat itu. Kalau perubahannya koreksi salah input untuk periode ini, hapus payroll periode ini lalu finalisasi lagi.`);
-      return { ...e, ...snap };
+      return { ...e, ...fixed };
     });
 
     return {
@@ -224,7 +228,7 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
   }
 
   /**
-   * Snapshot yang disimpan saat finalisasi: setelan payroll + gaji/tunjangan/siklus per karyawan.
+   * Snapshot yang disimpan saat finalisasi: setelan payroll + gaji/tunjangan/tarif harian/siklus per karyawan.
    * Finalisasi ulang mempertahankan snapshot lama dan hanya menambah karyawan yang baru masuk.
    */
   function buildSnapshot(prevSnap, currentSettings, rawEmployees, items) {
@@ -238,7 +242,12 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
     for (const it of items) {
       if (snap.employees[it.employee_id]) continue;
       const e = byId.get(it.employee_id);
-      if (e) snap.employees[e.id] = { basic_salary: Number(e.basic_salary) || 0, allowance: Number(e.allowance) || 0, pay_cycle: e.pay_cycle || 'monthly' };
+      if (e) {
+        snap.employees[e.id] = {
+          basic_salary: Number(e.basic_salary) || 0, allowance: Number(e.allowance) || 0,
+          daily_rate: Number(e.daily_rate) > 0 ? Number(e.daily_rate) : null, pay_cycle: e.pay_cycle || 'monthly',
+        };
+      }
     }
     return snap;
   }

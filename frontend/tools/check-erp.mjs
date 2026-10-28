@@ -706,6 +706,36 @@ for (const [who, adminSaja] of [['admin', true], ['gaji', false]]) {
     put.overtime_start_time === null && put.payroll_hours_per_day === 8, JSON.stringify(put));
   await ctx.close();
 }
+// Tarif harian (keputusan pemilik 28 Okt 2026): daftar "Rp 75.000/hari", form Dasar Gaji → daily_rate
+{
+  const { ctx, page, bodies } = await open({ label: 'hr-tarif-harian' });
+  await go(page, 'hr', 1500);
+  const daftar = await text(page, '#hr-body');
+  check('Karyawan: pekerja harian tampil "Rp 75.000/hari", gaji bulanan tetap angka bulanan',
+    daftar.includes('Rp 75.000/hari') && daftar.includes('Rp 3.200.000') && !daftar.includes('Rp 3.200.000/hari'), daftar.slice(0, 300));
+  await page.evaluate(() => openEmployeeModal('00000000-0000-4000-8000-000000000303')); await page.waitForTimeout(500);
+  // Kolom uang tampil berformat ribuan (ui-controls); getter `value` milik app mengembalikan angka bersih
+  check('Form karyawan harian: Dasar Gaji "Tarif harian", label Rp/hari, isi 75.000',
+    (await page.locator('#hr-emp-basis').inputValue()) === 'daily' && (await text(page, '#hr-emp-basic-lbl')) === 'Tarif Harian (Rp/hari)'
+      && (await page.locator('#hr-emp-basic').inputValue()) === '75.000');
+  await page.fill('#hr-emp-basic', '90000');
+  bodies.length = 0;
+  await page.locator('#m-hr-emp button[type="submit"]').click(); await page.waitForTimeout(600);
+  const simpan = bodies.find(b => b.m === 'PUT' && b.p.startsWith('/hr/employees/'))?.body || {};
+  check('Form karyawan harian: simpan → daily_rate 90000, basic_salary 0', simpan.daily_rate === 90000 && simpan.basic_salary === 0, JSON.stringify(simpan));
+  // Ganti ke gaji bulanan: label ikut, tarif dikosongkan
+  await page.evaluate(() => openEmployeeModal('00000000-0000-4000-8000-000000000302')); await page.waitForTimeout(500);
+  check('Form karyawan bulanan: Dasar Gaji "Gaji bulanan", label Rp/bln',
+    (await page.locator('#hr-emp-basis').inputValue()) === 'monthly' && (await text(page, '#hr-emp-basic-lbl')) === 'Gaji Pokok (Rp/bln)');
+  await page.locator('#m-hr-emp .csel-trigger', { hasText: 'Gaji bulanan' }).click();
+  await page.locator('.csel-dd.open .csel-item[data-val="daily"]').click(); await page.waitForTimeout(200);
+  check('Form: pilih Tarif harian → label berubah Rp/hari', (await text(page, '#hr-emp-basic-lbl')) === 'Tarif Harian (Rp/hari)');
+  bodies.length = 0;
+  await page.locator('#m-hr-emp button[type="submit"]').click(); await page.waitForTimeout(500);
+  check('Form: gaji sebulan (3,2 jt) tertinggal di kolom tarif harian → ditolak, tidak terkirim',
+    !bodies.some(b => b.m === 'PUT') && (await page.locator('#m-hr-emp').isVisible()));
+  await ctx.close();
+}
 {
   const { ctx, page } = await open({ label: 'agent-python' });
   await go(page, 'absensi', 1200);

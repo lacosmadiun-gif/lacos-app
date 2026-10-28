@@ -49,13 +49,13 @@ const MEMO_KASBON = {
 };
 
 /** Kolom sensitif yang hanya dilihat pengelola data karyawan (dan pemiliknya) */
-const SENSITIVE_FIELDS = ['ktp_no', 'address', 'emergency_contact', 'bank_name', 'bank_account', 'basic_salary', 'allowance', 'exit_reason'];
+const SENSITIVE_FIELDS = ['ktp_no', 'address', 'emergency_contact', 'bank_name', 'bank_account', 'basic_salary', 'allowance', 'daily_rate', 'exit_reason'];
 /**
  * Kolom yang tidak boleh diubah pengelola pada profilnya sendiri. Masa kerja
  * ikut dikunci karena menentukan proporsi gaji di periode masuk/keluar.
  */
 const SELF_LOCKED_FIELDS = [
-  'basic_salary', 'allowance', 'bank_name', 'bank_account', 'leave_quota', 'pay_cycle',
+  'basic_salary', 'allowance', 'daily_rate', 'bank_name', 'bank_account', 'leave_quota', 'pay_cycle',
   'employment_status', 'join_date', 'contract_end_date', 'exit_date', 'user_id',
 ];
 
@@ -117,6 +117,18 @@ function buildEmployeePatch(body, { partial }) {
     if (v === null) return { error: `${f === 'basic_salary' ? 'Gaji pokok' : 'Tunjangan'} harus angka ≥ 0` };
     patch[f] = Math.round(v);
   }
+  // Tarif harian (28 Okt 2026): basic_salary tetap angka BULANAN, jadi profil hanya boleh punya
+  // salah satu (CHECK employee_profiles_daily_rate_check). Mengisi salah satu mengosongkan yang lain;
+  // gaji pokok 0 saja (form lama yang belum mengenal tarif harian) tidak menyentuh tarifnya.
+  if (has('daily_rate')) {
+    const raw = body.daily_rate;
+    const v = raw === '' || raw === null ? 0 : toAmount(raw);
+    if (v === null) return { error: 'Tarif harian harus angka ≥ 0' };
+    patch.daily_rate = Math.round(v) > 0 ? Math.round(v) : null;
+  }
+  if (patch.daily_rate && patch.basic_salary > 0) return { error: 'Isi gaji pokok bulanan ATAU tarif harian, bukan keduanya' };
+  if (patch.daily_rate) patch.basic_salary = 0;
+  else if (patch.basic_salary > 0 && !has('daily_rate')) patch.daily_rate = null;
   if (has('pay_cycle') || !partial) {
     const c = body.pay_cycle || 'monthly';
     if (!['monthly', 'weekly'].includes(c)) return { error: 'pay_cycle harus "monthly" atau "weekly"' };

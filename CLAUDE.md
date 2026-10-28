@@ -122,6 +122,18 @@ mengisi periode dari `period_month`/`period_year` kalau NULL (toleransi kode lam
 Karyawan bersiklus `weekly` digaji proporsional per hari kerja — `basic_salary`
 tetap disimpan sebagai angka BULANAN.
 
+**Pekerja harian (2026-10-28)** — `employee_profiles.daily_rate` (Rp per hari kerja; NULL = gaji
+bulanan). CHECK `employee_profiles_daily_rate_check`: terisi → `basic_salary` = 0, jadi `basic_salary`
+tidak pernah bermakna harian. Upah = tarif × hari kerja periode (kalender ikut: libur tidak dibayar),
+potongan per hari mangkir = tarif (juga saat rentang absensi 26–25 ≠ periode gaji), lembur mesin =
+tarif ÷ `payroll_hours_per_day`; tunjangan absensi mingguan ¼ tetap. Dulu satu-satunya cara gaji
+bulanan ÷ hari kerja bulan itu → tarif bergeser (Nov 25 hari vs Okt 27). Form HR: "Dasar Gaji" (Gaji
+bulanan / Tarif harian) mengisi salah satu dan mengosongkan yang lain (`buildEmployeePatch`); form lama
+yang mengirim `basic_salary: 0` saja tidak menyentuh tarif. Snapshot finalisasi memuat `daily_rate`;
+snapshot lama tanpa kolom itu = bulanan. Migrasi `20261028095452_tarif_harian_karyawan` (expand, sudah
+diterapkan). Tes: `test-payroll-compute.mjs` (blok tarif harian), `test-hr-handlers.mjs`, `test:hr`,
+check-erp "Tarif harian".
+
 **Potongan absen** dihitung dari `attendance_logs` PER HARI: hari kerja yang lewat tanpa
 satu pun tap dari SIAPA PUN (termasuk PIN belum dimapping) = `no_data` (mesin/agent mati) —
 tidak mangkir, tidak menggugurkan reward, disebut di peringatan payroll. Cuti disetujui
