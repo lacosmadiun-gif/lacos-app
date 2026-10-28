@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Baca token Google Drive dari keluaran `rclone authorize "drive" …` (secret RCLONE_DRIVE_TOKEN)
+// Baca token Google Drive dari keluaran `rclone authorize "drive" …` (secret RCLONE_DRIVE_TOKEN,
+// diteruskan sebagai env DRIVE_TOKEN — lihat rclone-drive.sh)
 // lalu cetak JSON token-nya — baris `token = …` di rclone.conf (rclone-drive.sh).
 //
 // Dua format, tergantung versi rclone di laptop pemilik:
@@ -43,7 +44,7 @@ function coba(f) {
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   try {
-    process.stdout.write(JSON.stringify(bacaTokenRclone(process.env.RCLONE_DRIVE_TOKEN)));
+    process.stdout.write(JSON.stringify(bacaTokenRclone(process.env.DRIVE_TOKEN)));
   } catch (e) {
     console.error(`RCLONE_DRIVE_TOKEN tidak terbaca: ${e.message}. Salin ulang baris di antara "--->" dan "<---End paste" dari rclone authorize (docs/BACKUP.md).`);
     process.exitCode = 1;

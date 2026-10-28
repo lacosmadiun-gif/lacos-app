@@ -41,7 +41,7 @@ jobs:
       RESTORE_DB_URL: ${{ secrets.RESTORE_DB_URL }}
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
-      RCLONE_DRIVE_TOKEN: ${{ secrets.RCLONE_DRIVE_TOKEN }}
+      DRIVE_TOKEN: ${{ secrets.RCLONE_DRIVE_TOKEN }}   # bukan RCLONE_*: lihat backup.yml
       BERKAS: ${{ inputs.berkas }}
       KONFIRMASI: ${{ inputs.konfirmasi }}
     steps:

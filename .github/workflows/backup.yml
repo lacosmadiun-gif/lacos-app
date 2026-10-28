@@ -60,12 +60,16 @@ jobs:
     env:
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
-      RCLONE_DRIVE_TOKEN: ${{ secrets.RCLONE_DRIVE_TOKEN }}
+      # Bukan RCLONE_DRIVE_TOKEN: rclone membaca env RCLONE_<BACKEND>_<OPSI> sebagai pengaturannya
+      # sendiri, jadi isi mentah secret menimpa token di rclone.conf ("invalid character 'e'").
+      DRIVE_TOKEN: ${{ secrets.RCLONE_DRIVE_TOKEN }}
     steps:
       - name: Secret lengkap?
         run: |
           kurang=()
-          for n in SUPABASE_DB_URL BACKUP_PASSWORD RCLONE_DRIVE_TOKEN; do [ -n "${!n}" ] || kurang+=("$n"); done
+          [ -n "$SUPABASE_DB_URL" ] || kurang+=(SUPABASE_DB_URL)
+          [ -n "$BACKUP_PASSWORD" ] || kurang+=(BACKUP_PASSWORD)
+          [ -n "$DRIVE_TOKEN" ] || kurang+=(RCLONE_DRIVE_TOKEN)
           if [ ${#kurang[@]} -gt 0 ]; then
             echo "::error::Secret belum diisi: ${kurang[*]} — langkah setup ada di docs/BACKUP.md"
             exit 1
