@@ -96,8 +96,10 @@ Pemilik memutuskan: perbaiki semua temuan; gaji bulanan = bulan kalender, **diba
 
 - Ringkasan aturan & parameter: CLAUDE.md "Aturan telat, tunjangan absensi & lembur mesin".
 - Status produksi 28 Okt: 0 log absensi, 0 PIN dimapping, agent terakhir terlihat 13 Agu; semua profil
-  bergaji pokok 0 kecuali satu profil baru yang dibuat hari itu atas permintaan pemilik (gaji dibagi
-  dua dengan usaha project; ERP mencatat bagian retail saja — rinciannya di hr_audit_log, bukan di repo).
+  bergaji pokok 0 kecuali dua profil baru yang dibuat hari itu atas permintaan pemilik (satu bergaji
+  dibagi dua dengan usaha project — ERP mencatat bagian retail saja; satu masa training s/d akhir Nov
+  yang gajinya naik mulai Desember — pengingat `send_later` 1 Des di sesi Claude; HR belum punya
+  perubahan gaji terjadwal). Rinciannya di hr_audit_log, bukan di repo.
   Payroll belum bisa menghitung apa pun sampai gaji pokok diisi dan log mesin masuk.
 - Keputusan pemilik saat ditanya: pembulatan lembur = terdekat; tarif = gaji ÷ (hari kerja × 8),
   semua jam sama; tunjangan hilang hanya karena mangkir (plus lupa tap/pulang cepat — dipertahankan
