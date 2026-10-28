@@ -106,6 +106,12 @@ Pemilik memutuskan: perbaiki semua temuan; gaji bulanan = bulan kalender, **diba
   supaya telat tidak bisa disiasati); tunjangan penuh untuk karyawan bergaji dibagi dua.
 - Karyawan mingguan: tunjangan ¼ per minggu ("dibagi 4 kesempatan", keputusan pemilik 28 Okt).
   Roma & Anang tidak lagi di retail (pemilik, 28 Okt) → tanggal keluar diisi di produksi.
+- PIN mesin ditautkan 28 Okt untuk perangkat impor XLS (`zkteco-xls-import`), tujuh karyawan.
+  **Ali (manager) dan Danang (office boy) sengaja TIDAK ditautkan** — keduanya tidak tap mesin;
+  kalau ditautkan, hari tanpa tap sesudah tap pertama = mangkir (gaji terpotong). Akibatnya mereka
+  `untracked`: tanpa potongan absen, tanpa tunjangan absensi, tanpa lembur mesin. Ulangi aturan ini
+  saat menautkan perangkat ADMS/agent (mapping per perangkat); jangan pakai "Buat & Mapping
+  Otomatis" (mencocokkan nama → Ali ikut tertaut).
 - Terbuka: lembur hari Minggu/libur,
   parser XLS laporan mesin yang memuat tombol Lembur (butuh contoh file dari mesin).
 
