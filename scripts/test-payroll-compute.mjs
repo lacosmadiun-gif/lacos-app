@@ -465,6 +465,15 @@ assert.throws(
   });
   assert.equal(item(cross, 'n').overtime_pay, Math.round(2600000 / (26 * 8) + 2600000 / (27 * 8)));
 
+  // Karyawan mingguan: tunjangan ¼ per minggu (25rb); telat sekali dalam seminggu = 0
+  const WEEK = { pay_cycle: 'weekly', period_start: '2026-09-21', period_end: '2026-09-26' };
+  const weekly = (masuk) => item(run({
+    s: R, period: WEEK, employees: [staff('w', { pay_cycle: 'weekly' })], tracked: ['w'],
+    logs: attend('w', WEEK.period_start, WEEK.period_end, { inTime: masuk, s: R }),
+  }), 'w');
+  assert.equal(weekly('08:10').attendance_reward, 25000);
+  assert.equal(weekly('08:20').attendance_reward, 0, 'telat di minggu itu menghabiskan jatahnya');
+
   // Tanpa jam mulai lembur: cara lama (SPKL × tarif tetap), tombol Lembur di mesin diabaikan
   const old = run({
     s: { ...R, overtimeStart: null }, employees: [staff('m')], logs, tracked: ['m'],

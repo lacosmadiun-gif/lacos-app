@@ -455,10 +455,13 @@ export function summarizeAttendance(ledger, employees = [], settings = {}, optio
       && summary.incomplete_days === 0
       && summary.untracked_days === 0;
     // Dengan potongan per telat (aturan 28 Okt 2026: 100rb − 25rb per telat, 4× telat = 0);
-    // tanpa itu telat sekali menggugurkan seluruhnya seperti dulu.
+    // tanpa itu telat sekali menggugurkan seluruhnya seperti dulu. `rewardScale` = bagian reward
+    // bulanan untuk rentang ini (payroll mingguan ¼); potongan per telat tidak ikut diskala.
+    const scale = Number.isFinite(options.rewardScale) ? Math.max(0, options.rewardScale) : 1;
+    const base = policy.punctualReward * scale;
     const reward = policy.punctualLateCut > 0
-      ? Math.max(0, policy.punctualReward - summary.late_days * policy.punctualLateCut)
-      : (summary.late_days === 0 ? policy.punctualReward : 0);
+      ? Math.max(0, base - summary.late_days * policy.punctualLateCut)
+      : (summary.late_days === 0 ? base : 0);
     summary.attendance_reward = eligible ? reward : 0;
   }
   return byEmployee;

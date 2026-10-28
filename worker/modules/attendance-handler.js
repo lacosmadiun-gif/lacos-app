@@ -518,8 +518,8 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
       let data;
       try { data = await loadMonthLedger(env, { month, employeeFilter: profile.id }); } catch (e) { return err(e.message, 500, origin); }
       const employee = data.employees[0] || { id: profile.id };
-      // Reward kehadiran hanya untuk gaji bulanan (sama dengan payroll) — dulu karyawan mingguan
-      // melihat reward yang tidak pernah dibayarkan.
+      // Rekap bulanan hanya menghitung reward gaji bulanan. Karyawan mingguan mendapat ¼ per minggu
+      // (payroll-compute WEEKLY_REWARD_SHARE) — tampil di slip mingguannya, bukan dijumlah di sini.
       const summaries = summarizeAttendance(data.ledger, data.employees, data.settings, { rewardEnabled: (employee.pay_cycle || 'monthly') === 'monthly' });
       const { details, ...summary } = summaries.get(employee.id) || {};
       return ok({

@@ -1218,7 +1218,7 @@ async function openAttendancePolicyModal() {
         <div class="hr-form-grid">
           <div><label class="lbl">Minimum Hari Hadir untuk Tunjangan</label><input class="inp u-w100" id="att-policy-min-days" type="number" min="1" max="31" ${dis} value="${Number(policy.attendance_punctual_min_days) || 1}"></div>
         </div>
-        <div class="hr-note u-mb12">Tunjangan absensi hanya untuk gaji bulanan. Hilang seluruhnya kalau ada hari mangkir, tap tidak lengkap (lupa tap), atau pulang cepat; cuti, sakit, dan izin yang disetujui tidak menghilangkannya.</div>
+        <div class="hr-note u-mb12">Karyawan mingguan mendapat ¼ tunjangan per minggu (100.000 → 25.000/minggu; telat sekali dalam seminggu menghabiskannya). Hilang seluruhnya kalau ada hari mangkir, tap tidak lengkap (lupa tap), atau pulang cepat; cuti, sakit, dan izin yang disetujui tidak menghilangkannya.</div>
         <label class="u-flex u-ac u-g8 u-mb12"><input id="att-policy-use-leave" type="checkbox" ${dis} ${policy.attendance_absence_consumes_leave !== false ? 'checked' : ''}><span>Ketidakhadiran tanpa alasan memakai kuota cuti sebelum memotong gaji</span></label>
         <div class="hr-note u-mb12">Nominal nol berarti aturan tersebut belum aktif. Karyawan dilacak mulai tap mesin pertamanya: hari sebelumnya (atau karyawan yang belum pernah tap) tidak dianggap mangkir dan tidak otomatis mendapat reward. Hanya tap pertama sebelum ±4 jam setelah jam masuk yang dihitung sebagai tap masuk; satu tap sore tidak dihitung telat.</div>
         <div class="hr-section">Pengecualian Kalender Kerja</div>

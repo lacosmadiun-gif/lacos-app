@@ -170,7 +170,9 @@ toleransi 0) — 08.16 = telat 1 menit × **Rp300** (`attendance_late_deduction_
 - **Tunjangan absensi** = `attendance_punctual_reward` 100rb − `attendance_punctual_late_cut` 25rb per
   HARI telat (4× telat = 0, tidak minus). Hilang seluruhnya kalau mangkir, tap tidak lengkap (lupa
   tap — kalau tidak, telat bisa disiasati dengan tidak tap masuk), atau pulang cepat; cuti/sakit/
-  izin disetujui tidak menghilangkan. Hanya gaji bulanan (`rewardEnabled`). `late_cut` 0 = cara lama.
+  izin disetujui tidak menghilangkan. **Karyawan mingguan: ¼ per payroll mingguan** (25rb/minggu,
+  `WEEKLY_REWARD_SHARE` di `payroll-compute.js`; potongan per telat tidak diskala → telat sekali
+  dalam seminggu = 0). `late_cut` 0 = cara lama.
 - **Lembur dari tombol Lembur di mesin** (`overtime_start_time` 17:00; NULL = cara lama: SPKL ×
   `overtime_rate_per_hour`). Tap Lembur (kode ZKTeco **4/5** di `attendance_logs.status`) TERAKHIR
   sesudah jam itu; tap Pulang (1) tidak dihitung. Menit dibulatkan ke jam terdekat (17.29 → 0, 17.30

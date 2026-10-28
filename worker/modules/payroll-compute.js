@@ -39,6 +39,12 @@ import {
 import { prorateMonthly } from './payroll-helper.js';
 
 const rupiah = (n) => Math.round(Number(n) || 0);
+/**
+ * Tunjangan absensi karyawan mingguan = ¼ tunjangan bulanan per payroll mingguan (keputusan
+ * pemilik 28 Okt 2026: "dibagi 4 kesempatan" — 100rb/bulan = 25rb/minggu, telat sekali dalam
+ * seminggu menghabiskan jatah minggu itu). Dulu karyawan mingguan tidak mendapat tunjangan.
+ */
+const WEEKLY_REWARD_SHARE = 1 / 4;
 
 function displayName(emp) {
   return emp.nama || emp.app_users?.nama || emp.nik || 'Karyawan';
@@ -121,7 +127,7 @@ export function computePayrollItems({
     employees: scopedEmployees, logs, leaves, adjustments, calendar, settings,
     from: att.from, to: att.to, today, trackedEmployeeIds, daysWithData,
   });
-  const summaries = summarizeAttendance(ledger, scopedEmployees, settings, { rewardEnabled: cycle === 'monthly' });
+  const summaries = summarizeAttendance(ledger, scopedEmployees, settings, { rewardScale: cycle === 'weekly' ? WEEKLY_REWARD_SHARE : 1 });
   const noDataDates = [...new Set(ledger.filter(r => r.status === 'no_data').map(r => r.date))].sort();
   if (noDataDates.length) {
     warnings.push(`Tidak ada satu pun tap mesin pada ${noDataDates.join(', ')} — hari itu tidak dihitung mangkir. Periksa mesin/agent absensi; kalau memang libur, tandai di kalender.`);

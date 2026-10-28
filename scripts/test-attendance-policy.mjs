@@ -217,7 +217,9 @@ assert.deepEqual(ledgerOf({ from: '2026-09-29', to: '2026-10-01' }).map(r => r.s
   const ok = summarizeAttendance(ledgerOf({ from: '2026-09-21', to: '2026-09-22', logs: full }), [emp()], S6).get('e1');
   assert.equal(ok.attendance_reward, 100000);
   const noReward = summarizeAttendance(ledgerOf({ from: '2026-09-21', to: '2026-09-22', logs: full }), [emp()], S6, { rewardEnabled: false }).get('e1');
-  assert.equal(noReward.attendance_reward, 0, 'reward hanya untuk payroll bulanan');
+  assert.equal(noReward.attendance_reward, 0, 'rewardEnabled false = tanpa reward');
+  const quarter = summarizeAttendance(ledgerOf({ from: '2026-09-21', to: '2026-09-22', logs: full }), [emp()], S6, { rewardScale: 0.25 }).get('e1');
+  assert.equal(quarter.attendance_reward, 25000, 'payroll mingguan: ¼ reward bulanan');
   const partial = summarizeAttendance(ledgerOf({
     from: '2026-09-21', to: '2026-09-23',
     logs: [...full, { employee_id: 'e1', punch_time: wib('2026-09-23', '07:50') }],

@@ -102,7 +102,9 @@ Pemilik memutuskan: perbaiki semua temuan; gaji bulanan = bulan kalender, **diba
 - Keputusan pemilik saat ditanya: pembulatan lembur = terdekat; tarif = gaji ÷ (hari kerja × 8),
   semua jam sama; tunjangan hilang hanya karena mangkir (plus lupa tap/pulang cepat — dipertahankan
   supaya telat tidak bisa disiasati); tunjangan penuh untuk karyawan bergaji dibagi dua.
-- Terbuka: tunjangan absensi untuk karyawan MINGGUAN (sekarang tidak dapat), lembur hari Minggu/libur,
+- Karyawan mingguan: tunjangan ¼ per minggu ("dibagi 4 kesempatan", keputusan pemilik 28 Okt).
+  Roma & Anang tidak lagi di retail (pemilik, 28 Okt) → tanggal keluar diisi di produksi.
+- Terbuka: lembur hari Minggu/libur,
   parser XLS laporan mesin yang memuat tombol Lembur (butuh contoh file dari mesin).
 
 ## Belum diimplementasikan
