@@ -1415,22 +1415,32 @@
 
           let _ppnRateCache = null;
           let _ppnRateCacheTime = 0;
-          async function getGlobalPpnRate() {
-            const now = Date.now();
-            if (_ppnRateCache !== null && (now - _ppnRateCacheTime) < 60000) {
-              return _ppnRateCache / 100;
+          let _ppnRateMuat = null;
+          function _muatPpnRate(silent) {
+            if (!_ppnRateMuat) {
+              _ppnRateMuat = api('GET', '/finance/settings/ppn', null, { silent })
+                .then((res) => {
+                  if (res && res.ppn_rate) {
+                    _ppnRateCache = res.ppn_rate;
+                    _ppnRateCacheTime = Date.now();
+                  }
+                })
+                .catch((e) => console.warn('[app-runtime] getPpnRate error:', e.message))
+                .finally(() => { _ppnRateMuat = null; });
             }
-            try {
-              const res = await api('GET', '/finance/settings/ppn');
-              if (res && res.ppn_rate) {
-                _ppnRateCache = res.ppn_rate;
-                _ppnRateCacheTime = now;
-                return res.ppn_rate / 100;
-              }
-            } catch (e) {
-              console.warn('[app-runtime] getPpnRate error:', e.message);
+            return _ppnRateMuat;
+          }
+          // Nilai tersimpan langsung dipakai; lebih tua dari 60 detik → disegarkan di belakang.
+          // Dulu render modal order sesudah cache kedaluwarsa menunggu satu putaran ke server
+          // dulu — tiap tambah item, bayar, atau ubah diskon. { segar: true } (dokumen cetak)
+          // tetap menunggu nilai yang segar.
+          async function getGlobalPpnRate(opts = {}) {
+            if (_ppnRateCache === null || Date.now() - _ppnRateCacheTime >= 60000) {
+              const ada = _ppnRateCache !== null;
+              const muat = _muatPpnRate(ada && !opts.segar);
+              if (!ada || opts.segar) await muat;
             }
-            return 0.12; // Default fallback
+            return _ppnRateCache !== null ? _ppnRateCache / 100 : 0.12; // 0.12 = cadangan
           }
           window.getGlobalPpnRate = getGlobalPpnRate;
 

@@ -6,6 +6,9 @@
               btn.textContent = 'Membuat...';
             }
             try {
+              // Akun kas & tarif PPN (dipakai modal) dimuat bersamaan dengan pembuatan order.
+              const akunSiap = bolehLihatUangOrder() && !ACCOUNTS.length ? loadAkun().catch(() => { }) : null;
+              const ppnSiap = window.getGlobalPpnRate ? window.getGlobalPpnRate() : null;
               const saved = await api('POST', '/orders', {
                 status: 'draft',
                 order_type: 'design_prod',
@@ -16,8 +19,12 @@
                 deadline: new Date().toISOString().slice(0, 10),
               });
               ORDERS.unshift(saved);
-              await loadAndRenderOrders();
-              await openOrd(saved.id);
+              await Promise.all([akunSiap, ppnSiap]);
+              // Modal dibuka langsung dari respons POST; daftar disegarkan di belakangnya. Dulu
+              // daftar dimuat ulang lebih dulu, lalu openOrd memuat 7 data yang pasti kosong —
+              // tiga putaran ke server berurutan sebelum modal tampil.
+              await openOrd(saved.id, { baru: saved });
+              loadAndRenderOrders();
               toast('Order baru dibuat: ' + saved.nomor_order);
             } catch (e) {
               toast('Gagal membuat order: ' + (e.message || ''), 'error');

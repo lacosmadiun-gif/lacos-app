@@ -61,7 +61,7 @@
 
           async function buildOrderPdfData(docType = 'invoice') {
             if (!_oj) return null;
-            if (window.getGlobalPpnRate) _docPpnRate = await window.getGlobalPpnRate();
+            if (window.getGlobalPpnRate) _docPpnRate = await window.getGlobalPpnRate({ segar: true });
             const sub = _ojItems.reduce((a, it) => a + (Number(it.qty) || 0) * (Number(it.harga_satuan) || 0), 0);
             const discFlat = Number(_oj.diskon_flat) || 0;
             const discPct  = Number(_oj.diskon) || 0;

@@ -836,6 +836,22 @@ meninggalkan HEAD detached, jadi `scripts/guard-deploy.js` akan membaca branch
 - `npm run deploy` dari `worker/` — bukan `wrangler deploy` langsung. `wrangler deploy` TIDAK branch-aware; `npm run deploy` menjalankan guard dulu. Override: `ALLOW_NON_MAIN_DEPLOY=1 npm run deploy`
 - Dry-run (aman dari branch manapun, tidak kena guard): `wrangler deploy --dry-run`
 
+### Worker dekat database — `[placement]` (2026-10-28)
+
+`wrangler.toml` memaku Worker ke `region = "aws:ap-southeast-1"` (Supabase Lacos Webapp =
+Singapura). Sebelumnya Worker berjalan di colo tempat request masuk: log Supabase 24 jam
+(28 Okt) — ±45% request ERP dari Hong Kong, Tokyo/Osaka, bahkan Marseille; median per kueri
+55–280 ms vs 28 ms dari Singapura, dan satu klik memanggil database 3–15 kali berurutan
+(contoh bayar order dari HKG: ±1 detik hanya di sisi database). Cek sesudah deploy:
+`request.cf.colo` subrequest ke Supabase (`edge_logs`) harus SIN. Placement hanya untuk fetch
+handler — cron tetap berjalan di colo mana saja (wajar, bukan keluhan pengguna).
+
+Prinsip di klien: **jangan menunggu data yang sudah diketahui.** "+ Buat Order" membuka modal
+dari respons POST (`openOrd(id, { baru })` — order baru pasti kosong, tidak ada trigger di
+`orders`) dan memuat ulang daftar di belakang modal; dulu 3 putaran berurutan. Tarif PPN
+(`getGlobalPpnRate`) memakai nilai tersimpan dan menyegarkannya di belakang — render modal
+order tidak lagi menunggu server tiap > 60 detik; dokumen cetak memakai `{ segar: true }`.
+
 ### Emergency Manual Deploy (Terakhir Resort)
 
 **Hanya jika auto-deploy benar-benar gagal dan urgent:**

@@ -20,7 +20,12 @@
             // memuat harga katalog serta tombol batal & hapus.
             const fromTimeline = opts?.source === 'timeline' || (!fromPembukuan && !hasPermission('penjualan'));
             const uang = bolehLihatUangOrder();
-            _oj = setState('_oj', ORDERS.find((o) => o.id === id)
+            // opts.baru = respons POST order yang baru dibuat (openAddOrder). Order baru pasti
+            // kosong — orders tidak punya trigger yang mengisi item, riwayat, tugas, dsb. — jadi
+            // datanya tidak diminta ke server.
+            const baru = opts?.baru?.id === id ? opts.baru : null;
+            _oj = setState('_oj', baru
+              || ORDERS.find((o) => o.id === id)
               || _ordRows.find((o) => o.id === id)
               || TIMELINE_ORDERS.find((o) => o.id === id)
               || null);
@@ -47,45 +52,51 @@
               _backToPembukuan = false;
             }
             // Akun kas, pembayaran, dan SPH hanya untuk form uang — Worker menyensornya untuk
-            // peran lain, jadi tidak perlu diminta.
-            if (uang && !ACCOUNTS.length) await loadAkun().catch(() => { });
+            // peran lain, jadi tidak perlu diminta. Akun dimuat bersamaan dengan data order
+            // (dulu lebih dulu: satu putaran ke server tersendiri sebelum data order diminta).
+            const akunSiap = uang && !ACCOUNTS.length ? loadAkun().catch(() => { }) : null;
+            // Tarif PPN (renderOrdModal) juga diminta sekarang, bukan sesudah data order tiba.
+            const ppnSiap = window.getGlobalPpnRate ? window.getGlobalPpnRate() : null;
             if (!LABELS.length) {
               api('GET', '/labels').then(d => { if (Array.isArray(d)) LABELS = d; }).catch(() => {});
             }
             _ojLabels = [];
-            api('GET', `/orders/${id}/labels`).then(d => {
+            if (!baru) api('GET', `/orders/${id}/labels`).then(d => {
               _ojLabels = Array.isArray(d) ? d : [];
               const wrap = document.getElementById('ord-labels-wrap');
               if (wrap) wrap.innerHTML = _renderOrdLabelPills();
             }).catch(() => {});
-            const [itemsRes, paysRes, timelineRes, attRes, docsRes, tasksRes] = await Promise.allSettled([
-              api('GET', `/orders/${id}/items`),
-              uang ? api('GET', `/orders/${id}/payments`) : Promise.resolve([]),
-              api('GET', `/orders/${id}/timeline`),
-              fetch(WORKER_URL + `/orders/${id}/attachments`, {
-                credentials: 'include',
-                headers: authHeaders(),
-              }).then(async (r) => {
-                if (!r.ok) return [];
-                const d = await r.json().catch(() => []);
-                return Array.isArray(d) ? d : [];
-              }),
-              uang ? fetch(WORKER_URL + `/orders/${id}/documents?type=sph`, {
-                credentials: 'include',
-                headers: authHeaders(),
-              }).then(async (r) => {
-                if (!r.ok) return [];
-                const d = await r.json().catch(() => []);
-                return Array.isArray(d) ? d : [];
-              }) : Promise.resolve([]),
-              api('GET', `/tasks?entity_type=order&entity_id=${id}`),
-            ]);
+            const [itemsRes, paysRes, timelineRes, attRes, docsRes, tasksRes] = baru
+              ? Array.from({ length: 6 }, () => ({ status: 'fulfilled', value: [] }))
+              : await Promise.allSettled([
+                api('GET', `/orders/${id}/items`),
+                uang ? api('GET', `/orders/${id}/payments`) : Promise.resolve([]),
+                api('GET', `/orders/${id}/timeline`),
+                fetch(WORKER_URL + `/orders/${id}/attachments`, {
+                  credentials: 'include',
+                  headers: authHeaders(),
+                }).then(async (r) => {
+                  if (!r.ok) return [];
+                  const d = await r.json().catch(() => []);
+                  return Array.isArray(d) ? d : [];
+                }),
+                uang ? fetch(WORKER_URL + `/orders/${id}/documents?type=sph`, {
+                  credentials: 'include',
+                  headers: authHeaders(),
+                }).then(async (r) => {
+                  if (!r.ok) return [];
+                  const d = await r.json().catch(() => []);
+                  return Array.isArray(d) ? d : [];
+                }) : Promise.resolve([]),
+                api('GET', `/tasks?entity_type=order&entity_id=${id}`),
+              ]);
             _ojItems = setState('_ojItems', itemsRes.status === 'fulfilled' ? (itemsRes.value || []) : []);
             _ojPays = setState('_ojPays', paysRes.status === 'fulfilled' ? (paysRes.value || []) : []);
             _ojTimeline = timelineRes.status === 'fulfilled' ? (timelineRes.value || []) : [];
             _ojAttachments = attRes.status === 'fulfilled' ? (attRes.value || []) : [];
             _ojDocs = docsRes.status === 'fulfilled' ? (Array.isArray(docsRes.value) ? docsRes.value : []) : [];
             _ojTasks = tasksRes.status === 'fulfilled' ? (Array.isArray(tasksRes.value) ? tasksRes.value : []) : [];
+            await Promise.all([akunSiap, ppnSiap]);
             _updOrdTotal();
             _updOrdPaid();
             _ordTaxMode = !!((_oj?.tax_ppn) || (_oj?.tax_pph));
