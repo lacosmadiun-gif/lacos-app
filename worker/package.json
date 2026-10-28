@@ -7,7 +7,7 @@
     "test:order": "node --test tests/order-status-claim.test.mjs tests/order-finalisasi.test.mjs tests/order-cetak-cutting.test.mjs tests/cetak-cutting-migration.test.mjs tests/timeline-orders.test.mjs tests/stok-mutasi.test.mjs",
     "test:akses": "node --test tests/akses-uang.test.mjs",
     "test:hpp": "node --test tests/bom-cost.test.mjs tests/stock-count-migration.test.mjs tests/stock-count-handler.test.mjs tests/hpp-periodik.test.mjs tests/mutasi-dobel-migration.test.mjs tests/potong-stok-ganda-migration.test.mjs && node ../scripts/test-sales-expenses.mjs",
-    "test:hr": "node --test tests/hr-absensi-migration.test.mjs tests/hr-audit-migration.test.mjs tests/payroll-lembur-mesin-migration.test.mjs tests/tarif-harian-migration.test.mjs tests/kuota-cuti-tahunan-migration.test.mjs",
+    "test:hr": "node --test tests/hr-absensi-migration.test.mjs tests/hr-audit-migration.test.mjs tests/payroll-lembur-mesin-migration.test.mjs tests/tarif-harian-migration.test.mjs tests/kuota-cuti-tahunan-migration.test.mjs tests/koreksi-gaji-bukan-retail-migration.test.mjs",
     "test:langganan": "node --test tests/subscriptions-handler.test.mjs tests/subscriptions-migration.test.mjs",
     "test:notif": "node --test tests/notifications.test.mjs tests/notifications-migration.test.mjs tests/riwayat-notif-kembar-migration.test.mjs tests/push-app-migration.test.mjs",
     "predeploy": "node scripts/guard-deploy.js",
