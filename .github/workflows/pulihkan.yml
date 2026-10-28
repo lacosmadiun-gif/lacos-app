@@ -1,0 +1,93 @@
+# Pemulihan darurat: satu backup dari Google Drive → project Supabase BARU yang masih kosong.
+#
+# Dijalankan manual (Actions → Pulihkan backup → Run workflow) sesudah secret RESTORE_DB_URL
+# diisi connection string project baru. Pengaman (cek-tujuan.sh): tujuan wajib berbeda dari
+# project produksi DAN skema public-nya masih kosong — tidak pernah menimpa data yang ada.
+# Skrip pemulihannya sama dengan yang diuji setiap malam oleh backup.yml (uji-pulih.sh) dan
+# dilatih dari arsip .7z di job uji-mandiri. Langkah lengkap: docs/BACKUP.md.
+
+name: Pulihkan backup
+
+on:
+  workflow_dispatch:
+    inputs:
+      berkas:
+        description: 'Nama berkas di Drive (mis. lacos-erp-2026-10-27-0200.7z). Kosong = backup lolos-uji terbaru.'
+        required: false
+        default: ''
+      konfirmasi:
+        description: 'Ketik PULIHKAN untuk menjalankan'
+        required: true
+
+concurrency:
+  group: pulihkan
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  DRIVE_TUJUAN: 'gdrive:Backup ERP Lacos'
+
+jobs:
+  pulihkan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      RESTORE_DB_URL: ${{ secrets.RESTORE_DB_URL }}
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
+      RCLONE_DRIVE_TOKEN: ${{ secrets.RCLONE_DRIVE_TOKEN }}
+      BERKAS: ${{ inputs.berkas }}
+      KONFIRMASI: ${{ inputs.konfirmasi }}
+    steps:
+      - name: Konfirmasi
+        run: |
+          [ "$KONFIRMASI" = PULIHKAN ] || { echo "::error::Ketik PULIHKAN di kolom konfirmasi."; exit 1; }
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Alat (7z, rclone, psql)
+        run: bash scripts/backup/pasang-alat.sh
+
+      - name: Tujuan aman?
+        run: bash scripts/backup/cek-tujuan.sh
+
+      - name: Ambil backup dari Google Drive
+        id: ambil
+        run: |
+          bash scripts/backup/rclone-drive.sh
+          if [ -z "$BERKAS" ]; then
+            BERKAS=$(rclone lsf "$DRIVE_TUJUAN/harian" --filter '- *-gagal-uji.7z' --filter '+ lacos-erp-*.7z' --filter '- *' | sort | tail -n 1)
+            [ -n "$BERKAS" ] || { echo "::error::Tidak ada backup lolos-uji di $DRIVE_TUJUAN/harian"; exit 1; }
+          fi
+          for folder in harian bulanan; do
+            if [ -n "$(rclone lsf "$DRIVE_TUJUAN/$folder" --filter "+ $BERKAS" --filter '- *')" ]; then
+              rclone copyto "$DRIVE_TUJUAN/$folder/$BERKAS" "$RUNNER_TEMP/$BERKAS"
+              echo "Diambil: $folder/$BERKAS"
+              echo "berkas=$RUNNER_TEMP/$BERKAS" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo "::error::$BERKAS tidak ada di harian/ maupun bulanan/"
+          exit 1
+
+      - name: Pulihkan dan cocokkan
+        run: bash scripts/backup/pulihkan-dari-arsip.sh "${{ steps.ambil.outputs.berkas }}" "$RESTORE_DB_URL"
+
+      - name: Langkah berikutnya
+        run: |
+          {
+            echo "### Database pulih"
+            echo "Data sudah ada di project baru. Aplikasi BELUM memakainya sampai sambungan diganti —"
+            echo "ikuti bagian **Sesudah database pulih** di docs/BACKUP.md (secret Worker, kunci di"
+            echo "frontend/CRM/CMS, deploy ulang). Semua pengguna perlu login ulang."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -20,6 +20,9 @@
 > **Yang boleh:** arsitektur, keputusan teknis, temuan sistem, angka agregat perusahaan,
 > peta peran (tanpa nama), rencana kerja. Materi sensitif → simpan di luar repo.
 
+## Operasional
+- [Backup database harian](../docs/BACKUP.md) — Supabase Free tanpa backup otomatis → GitHub Actions 02.00 WIB: dump, uji pulih, 7z, Google Drive; pemulihan darurat ke project baru (28 Okt 2026)
+
 ## Local Dev
 - [Local Dev Supabase + Worker](local_dev_supabase.md) — setup Docker Supabase lokal + worker/frontend localhost untuk debug tanpa menyentuh data live
 - [Local Dummy Seed Expected](local_dummy_expected.md) — angka patokan audit seed 3 bulan untuk regression lokal; verifikasi ulang pasca accrual engine

@@ -1,0 +1,237 @@
+# Backup harian database produksi ke Google Drive.
+#
+# KENAPA INI ADA: Supabase paket Free TIDAK punya backup otomatis — backup harian hanya untuk
+# paket Pro ke atas, dan panduan Supabase menyarankan project Free mengekspor sendiri lewat
+# `supabase db dump`. Sampai Okt 2026 seluruh jurnal, payroll, data HR, dan CRM tidak punya
+# cadangan sama sekali.
+#
+# Tiap hari 02.00 WIB:
+#   1. dump.sh         dump roles + skema + data + riwayat migrasi (Supabase CLI)
+#   2. cek-tabel       tiap tabel public di produksi wajib ikut di dump
+#   3. uji-pulih.sh    dump dipulihkan ke Supabase lokal kosong; jumlah baris per tabel harus
+#                      sama dengan dump dan buku besar seimbang
+#   4. kemas.sh        7z AES-256 dengan kata sandi (isinya gaji, KTP, rekening, CRM)
+#   5. kirim-drive.sh  Google Drive "Backup ERP Lacos": harian 30 hari, bulanan 12 bulan
+# Uji pulih gagal → berkas tetap diunggah dengan akhiran -gagal-uji, lalu run ini merah dan
+# GitHub mengirim email. Setup, cara membuka berkas, dan pemulihan darurat: docs/BACKUP.md.
+#
+# Push ke branch selain main yang menyentuh skrip backup menjalankan job uji-mandiri — alur
+# yang sama tanpa secret (statusnya ikut tampil di PR):
+# Supabase lokal + data sintetis → dump → pulih → checksum identik → 7z → "Drive" folder
+# lokal → latihan pemulihan darurat dari arsip.
+
+name: Backup
+
+on:
+  schedule:
+    - cron: '0 19 * * *'   # 19.00 UTC = 02.00 WIB
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: ['scripts/backup/**', '.github/workflows/backup.yml', '.github/workflows/pulihkan.yml']
+
+concurrency:
+  group: backup-${{ github.event_name == 'push' && github.ref || 'produksi' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+# shell: bash eksplisit = `bash -eo pipefail` (bawaan GitHub tanpa pipefail: `node … | tee`
+# yang gagal tidak membuat langkahnya merah).
+defaults:
+  run:
+    shell: bash
+
+env:
+  # Dipin, bukan latest: versi CLI menentukan pg_dump yang dipakai dan versi Auth/Storage
+  # Supabase lokal untuk uji pulih. Naikkan dengan sengaja (lihat docs/BACKUP.md).
+  SUPABASE_CLI_VERSION: '2.120.0'
+  DB_LOKAL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+  DRIVE_TUJUAN: 'gdrive:Backup ERP Lacos'
+
+jobs:
+  backup:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
+      RCLONE_DRIVE_TOKEN: ${{ secrets.RCLONE_DRIVE_TOKEN }}
+    steps:
+      - name: Secret lengkap?
+        run: |
+          kurang=()
+          for n in SUPABASE_DB_URL BACKUP_PASSWORD RCLONE_DRIVE_TOKEN; do [ -n "${!n}" ] || kurang+=("$n"); done
+          if [ ${#kurang[@]} -gt 0 ]; then
+            echo "::error::Secret belum diisi: ${kurang[*]} — langkah setup ada di docs/BACKUP.md"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+
+      - name: Alat (7z, rclone, psql)
+        run: bash scripts/backup/pasang-alat.sh
+
+      - name: Dump produksi
+        run: |
+          bash scripts/backup/dump.sh "$SUPABASE_DB_URL" "$RUNNER_TEMP/dump"
+          node scripts/backup/periksa.mjs ringkas "$RUNNER_TEMP/dump/data.sql" | tee "$RUNNER_TEMP/ringkas.txt"
+
+      - name: Semua tabel produksi ikut?
+        run: |
+          psql -At --variable ON_ERROR_STOP=1 \
+            -c "select schemaname || '.' || tablename from pg_tables where schemaname = 'public' order by 1" \
+            "$SUPABASE_DB_URL" > "$RUNNER_TEMP/tabel-produksi.txt"
+          node scripts/backup/periksa.mjs cek-tabel "$RUNNER_TEMP/dump/data.sql" "$RUNNER_TEMP/tabel-produksi.txt"
+
+      - name: Uji pulih ke Supabase lokal kosong
+        id: uji
+        continue-on-error: true
+        run: bash scripts/backup/uji-pulih.sh "$RUNNER_TEMP/dump" "$RUNNER_TEMP/pulih"
+
+      - name: Kemas (7z AES-256)
+        id: kemas
+        run: |
+          hasil=$(head -n 1 "$RUNNER_TEMP/dump/UJI-PULIH.txt" 2>/dev/null || echo gagal)
+          akhiran=
+          [ "$hasil" = gagal ] && akhiran=-gagal-uji
+          nama="lacos-erp-$(TZ=Asia/Jakarta date +%Y-%m-%d-%H%M)$akhiran.7z"
+          ref=$(sed -nE 's#^[^/]*//postgres\.([a-z0-9]+)[:@].*#\1#p' <<<"$SUPABASE_DB_URL")
+          {
+            echo "Backup database ERP Lacos — project Supabase ${ref:-?}"
+            echo "Dibuat: $(TZ=Asia/Jakarta date '+%Y-%m-%d %H:%M WIB') oleh $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "Uji pulih: $hasil"
+            echo "Supabase CLI: $SUPABASE_CLI_VERSION"
+            echo
+            cat "$RUNNER_TEMP/ringkas.txt"
+            echo
+            echo "Cara memulihkan: docs/BACKUP.md di repo lacos-app."
+          } > "$RUNNER_TEMP/dump/INFO.txt"
+          bash scripts/backup/kemas.sh "$RUNNER_TEMP/dump" "$RUNNER_TEMP/$nama"
+          echo "berkas=$RUNNER_TEMP/$nama" >> "$GITHUB_OUTPUT"
+          echo "nama=$nama" >> "$GITHUB_OUTPUT"
+          echo "hasil=$hasil" >> "$GITHUB_OUTPUT"
+
+      - name: Kirim ke Google Drive
+        run: |
+          bash scripts/backup/rclone-drive.sh
+          bash scripts/backup/kirim-drive.sh "${{ steps.kemas.outputs.berkas }}" "$DRIVE_TUJUAN"
+
+      - name: Ringkasan
+        if: always()
+        run: |
+          {
+            echo "### Backup database"
+            echo "- Berkas: \`${{ steps.kemas.outputs.nama || '(tidak terbentuk)' }}\` → Google Drive / Backup ERP Lacos / harian"
+            echo "- Uji pulih: **${{ steps.kemas.outputs.hasil || 'tidak jalan' }}**"
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/ringkas.txt" 2>/dev/null || echo "dump tidak terbentuk"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Uji pulih gagal → run merah
+        if: steps.uji.outcome == 'failure'
+        run: |
+          echo "::error::Uji pulih gagal. Backup tetap diunggah dengan akhiran -gagal-uji; lihat log langkah 'Uji pulih ke Supabase lokal kosong'."
+          exit 1
+
+  uji-mandiri:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      BACKUP_PASSWORD: uji-mandiri-bukan-rahasia
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Tes unit pemeriksa
+        run: node --test 'scripts/backup/*.test.mjs'
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+
+      - name: Alat (7z, rclone, psql)
+        run: bash scripts/backup/pasang-alat.sh
+
+      - name: Sumber — Supabase lokal + data sintetis
+        run: |
+          bash scripts/backup/stack-lokal.sh mulai "$RUNNER_TEMP/sumber"
+          psql --variable ON_ERROR_STOP=1 -q -f scripts/backup/uji-mandiri.sql "$DB_LOKAL"
+
+      - name: Dump
+        run: |
+          bash scripts/backup/dump.sh "$DB_LOKAL" "$RUNNER_TEMP/dump"
+          node scripts/backup/periksa.mjs ringkas "$RUNNER_TEMP/dump/data.sql"
+
+      - name: Checksum sumber, lalu sumber dimatikan
+        run: |
+          node scripts/backup/periksa.mjs sql-hitung "$RUNNER_TEMP/dump/data.sql" --checksum > "$RUNNER_TEMP/checksum.sql"
+          psql -At -F '|' --variable ON_ERROR_STOP=1 -f "$RUNNER_TEMP/checksum.sql" "$DB_LOKAL" > "$RUNNER_TEMP/checksum-sumber.txt"
+          cat "$RUNNER_TEMP/checksum-sumber.txt"
+          bash scripts/backup/stack-lokal.sh berhenti "$RUNNER_TEMP/sumber"
+
+      - name: Uji pulih (alur yang sama dengan backup harian)
+        run: |
+          bash scripts/backup/uji-pulih.sh "$RUNNER_TEMP/dump" "$RUNNER_TEMP/pulih"
+          hasil=$(head -n 1 "$RUNNER_TEMP/dump/UJI-PULIH.txt")
+          [ "$hasil" = penuh ] || { echo "::error::Versi CLI sama di kedua sisi, uji pulih harus penuh (dapat: $hasil)"; exit 1; }
+          psql -At -F '|' --variable ON_ERROR_STOP=1 -f "$RUNNER_TEMP/checksum.sql" "$DB_LOKAL" > "$RUNNER_TEMP/checksum-pulih.txt"
+          node scripts/backup/periksa.mjs bandingkan-hasil "$RUNNER_TEMP/checksum-sumber.txt" "$RUNNER_TEMP/checksum-pulih.txt"
+
+      - name: Kemas — kata sandi salah harus ditolak
+        run: |
+          echo "Uji mandiri" > "$RUNNER_TEMP/dump/INFO.txt"
+          bash scripts/backup/kemas.sh "$RUNNER_TEMP/dump" "$RUNNER_TEMP/lacos-erp-2026-10-01-0200.7z"
+          if 7z t -pSALAH "$RUNNER_TEMP/lacos-erp-2026-10-01-0200.7z" < /dev/null > /dev/null 2>&1; then
+            echo "::error::arsip terbuka dengan kata sandi salah"; exit 1
+          fi
+          if 7z l -pSALAH "$RUNNER_TEMP/lacos-erp-2026-10-01-0200.7z" < /dev/null 2>/dev/null | grep -q 'data.sql'; then
+            echo "::error::daftar isi arsip terbaca tanpa kata sandi (-mhe tidak aktif)"; exit 1
+          fi
+
+      - name: Kirim + retensi (folder lokal pengganti Google Drive)
+        run: |
+          d="$RUNNER_TEMP/drive"
+          a="$RUNNER_TEMP/lacos-erp-2026-10-01-0200.7z"
+          mkdir -p "$d/harian" "$d/bulanan"
+          touch -d '40 days ago' "$d/harian/lacos-erp-2026-08-01-0200.7z"
+          touch -d '10 days ago' "$d/harian/lacos-erp-2026-09-20-0200.7z"
+          touch -d '400 days ago' "$d/bulanan/lacos-erp-2025-08-01-0200.7z"
+          touch -d '400 days ago' "$d/harian/catatan-pribadi.txt"
+          bash scripts/backup/kirim-drive.sh "$a" "$d"
+          cp "$a" "$RUNNER_TEMP/lacos-erp-2026-10-02-0200.7z"
+          bash scripts/backup/kirim-drive.sh "$RUNNER_TEMP/lacos-erp-2026-10-02-0200.7z" "$d"
+          cp "$a" "$RUNNER_TEMP/lacos-erp-2026-11-01-0200-gagal-uji.7z"
+          bash scripts/backup/kirim-drive.sh "$RUNNER_TEMP/lacos-erp-2026-11-01-0200-gagal-uji.7z" "$d"
+          harian=$(ls "$d/harian" | sort | tr '\n' ' ')
+          bulanan=$(ls "$d/bulanan" | sort | tr '\n' ' ')
+          echo "harian: $harian"; echo "bulanan: $bulanan"
+          [ "$harian" = "catatan-pribadi.txt lacos-erp-2026-09-20-0200.7z lacos-erp-2026-10-01-0200.7z lacos-erp-2026-10-02-0200.7z lacos-erp-2026-11-01-0200-gagal-uji.7z " ] || { echo "::error::isi harian salah"; exit 1; }
+          [ "$bulanan" = "lacos-erp-2026-10-01-0200.7z " ] || { echo "::error::isi bulanan salah"; exit 1; }
+          if bash scripts/backup/kirim-drive.sh "$a.salah-nama" "$d" 2>/dev/null; then echo "::error::nama berkas salah diterima"; exit 1; fi
+
+      - name: Latihan pemulihan darurat dari arsip
+        run: |
+          bash scripts/backup/stack-lokal.sh ulang "$RUNNER_TEMP/pulih"
+          bash scripts/backup/pulihkan-dari-arsip.sh "$RUNNER_TEMP/lacos-erp-2026-10-01-0200.7z" "$DB_LOKAL"
+          psql -At -F '|' --variable ON_ERROR_STOP=1 -f "$RUNNER_TEMP/checksum.sql" "$DB_LOKAL" > "$RUNNER_TEMP/checksum-darurat.txt"
+          node scripts/backup/periksa.mjs bandingkan-hasil "$RUNNER_TEMP/checksum-sumber.txt" "$RUNNER_TEMP/checksum-darurat.txt"
+          if bash scripts/backup/pulihkan-dari-arsip.sh "$RUNNER_TEMP/lacos-erp-2026-10-01-0200.7z" "$DB_LOKAL"; then
+            echo "::error::pemulihan ke database yang sudah berisi tidak ditolak"; exit 1
+          fi
