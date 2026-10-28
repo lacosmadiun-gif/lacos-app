@@ -52,7 +52,9 @@ env:
 
 jobs:
   backup:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    # SEMENTARA — tes produksi dari branch sebelum merge (workflow_dispatch hanya ada di main).
+    # Dicabut lagi sebelum PR.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[uji-backup-produksi]'))
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
