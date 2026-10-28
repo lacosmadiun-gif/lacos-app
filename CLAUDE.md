@@ -640,6 +640,27 @@ See: `worker/modules/orders-core-handler.js:600-602, 599-623`
 - `worker/modules/finance/engine.ts` — report builders
 - `supabase/migrations/20260614*` — journal extend + COA seed + closed_periods table + tax/customer columns
 
+## Backup database harian (2026-10-28)
+
+Supabase paket **Free = tanpa backup otomatis** (backup harian hanya Pro ke atas). Workflow
+`.github/workflows/backup.yml`, tiap 02.00 WIB: `supabase db dump` (roles, skema, data COPY,
+riwayat migrasi) → tiap tabel public produksi wajib ikut → **uji pulih** ke Supabase lokal kosong
+(jumlah baris tiap tabel = jumlah baris blok COPY di dump, buku besar seimbang) → 7z AES-256 →
+Google Drive "Backup ERP Lacos" lewat rclone (scope `drive.file`; `harian/` 30 hari, `bulanan/`
+12 bulan). Uji pulih gagal → berkas `-gagal-uji` tetap diunggah, run merah (email GitHub).
+Secret: `SUPABASE_DB_URL` (session pooler), `BACKUP_PASSWORD`, `RCLONE_DRIVE_TOKEN`.
+
+- **Pemulihan darurat** = workflow `pulihkan.yml` (+ secret `RESTORE_DB_URL`) ke project BARU;
+  menolak project produksi dan database yang sudah berisi. Setup, cara membuka berkas, dan
+  langkah menyambungkan aplikasi sesudah pulih: `docs/BACKUP.md`.
+- Skrip di `scripts/backup/` dipakai bersama kedua workflow. Tes: `node --test
+  'scripts/backup/*.test.mjs'`; job `uji-mandiri` (push ke branch selain main yang menyentuh
+  skrip backup) menjalankan seluruh alur dengan data sintetis, tanpa secret.
+- Tabel baru otomatis ikut. Yang TIDAK ikut `supabase db dump`: perubahan buatan sendiri di
+  skema `auth`/`storage` (trigger, policy) dan ekstensi non-bawaan — per Okt 2026 tidak ada
+  keduanya. Menambahkannya = catat di `docs/BACKUP.md` (project baru harus menyiapkannya).
+- File R2 (foto, lampiran) bukan bagian backup ini.
+
 ## GitHub Repository
 
 ```
