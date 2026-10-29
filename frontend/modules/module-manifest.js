@@ -1,5 +1,5 @@
 (function attachModuleManifest(globalScope) {
-  globalScope.APP_MODULE_VERSION = '20261028-no-work-no-pay';
+  globalScope.APP_MODULE_VERSION = '20261029-closing-pecahan';
 
   globalScope.APP_CDN_LIBS = {
     XLSX:       'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
@@ -94,6 +94,7 @@
       'pages/stock-count.js',
     ],
     closing: [
+      'pages/closing-pecahan.js',
       'pages/closing-harian.js',
     ],
     hr: [

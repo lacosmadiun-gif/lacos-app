@@ -331,13 +331,26 @@ kas/bank. Worker `worker/modules/closing-harian-handler.js`, UI
   Sengaja TIDAK di `CHILD_IMPLIES_PARENT`: pemegang `keuangan:view` tidak melihat menunya.
 - Tanggal "hari ini" di jurnal balik void PO, terima barang, dan bayar hutang kini `todayWib()`
   (dulu UTC — transaksi 00.00–06.59 WIB tercatat kemarin, jatuh ke closing hari yang salah).
+- **Hitung per lembar (pemilik 29 Okt 2026)**: kartu kas menampilkan GAMBAR uang kertas & koin
+  (`frontend/modules/pages/closing-pecahan.js`, ilustrasi warna per pecahan — bukan foto uang; warna
+  di `_closing.css`), ketuk = +1 lembar, −/+/ketik di bawahnya — sengaja tanpa subtotal per baris
+  (angka bertumpuk = noise). Total otomatis jadi "Uang dihitung" (terkunci; Kosongkan = kembali ketik
+  total). POST `akun[].pecahan` `{k100000: n, …, c100: n}` (kunci `PECAHAN_RUPIAH` di
+  `closing-harian-handler.js` — daftar frontend wajib sama), hanya kas, Σ wajib = `saldo_fisik` (422),
+  tersimpan di `closing_harian.akun[]` dan tampil sebagai gambar kecil ×n di closing tersimpan.
+- **Modal laci**: `settings.closing_modal_laci` `{account_id: rupiah}` per akun kas (migrasi
+  `20261029022053_closing_modal_laci`), diubah Admin di kartu kas (`PUT /closing-harian/pengaturan
+  {modal_laci}`; 0 menghapus, bukan kas → 422). Closing menampilkan "bisa disetor" = uang dihitung −
+  modal + saran lembar yang diambil (pecahan terbesar dulu, `saranSetor`; tidak pas → disebut sisanya).
+  **Tidak ada jurnal setoran otomatis** — dicatat sebagai Transfer saat uangnya disetor. Modal saat itu
+  ikut tersimpan di `akun[].modal_laci`. Tes: `closing-harian.test.mjs`, check-erp §15b.
 
 | Rute | Fungsi |
 |---|---|
-| `GET /closing-harian?tanggal=` | rekap + saldo per akun + closing terakhir & perubahannya |
-| `POST /closing-harian` | simpan closing hari ini (revisi berikutnya) |
+| `GET /closing-harian?tanggal=` | rekap + saldo per akun (+ `modal_laci` kas) + closing terakhir & perubahannya |
+| `POST /closing-harian` | simpan closing hari ini (revisi berikutnya; kas boleh membawa `pecahan`) |
 | `GET /closing-harian/riwayat?from&to` | per hari: closing terakhir / tidak di-closing |
-| `GET/PUT /closing-harian/pengaturan` | jam pengingat (PUT: Admin) |
+| `GET/PUT /closing-harian/pengaturan` | jam pengingat + modal laci per akun kas (PUT: Admin) |
 
 ### Notifikasi (bell) — siapa melihat apa (2026-10-08)
 

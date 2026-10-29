@@ -1139,6 +1139,89 @@ const adaBaris = (sheet, ...isi) => sheet?.baris.some(b => isi.every(x => b.some
     && lalu.includes('CS Toko') && lalu.includes('kurang Rp 20.000') && lalu.includes('PO-2610-0002'), lalu.slice(0, 300));
   await ctx.close();
 }
+// 15b. Closing: hitung kas per lembar lewat gambar uang + modal laci (pemilik 29 Okt 2026)
+{
+  const lap = FINANCE['/closing-harian?tanggal=2026-10-08'];
+  const kas = lap.akun.find(a => a.tipe === 'kas');
+  const rpC = n => `Rp ${Math.round(n).toLocaleString('id-ID')}`;
+  const { ctx, page, bodies } = await open({ label: 'closing-pecahan' });
+  await go(page, 'closing', 1500);
+  const kartu = page.locator(`#clo-root [data-akun-kartu="${kas.account_id}"]`);
+  const uang = kartu.locator('.clo-uang');
+  check('Pecahan: kartu kas selebar daftar, 7 uang kertas + 4 koin bergambar, semua masih pudar',
+    await kartu.evaluate(el => el.classList.contains('is-hitung')) && await kartu.locator('.clo-pc.is-kertas svg').count() === 7
+    && await kartu.locator('.clo-pc.is-koin svg').count() === 4 && await kartu.locator('.clo-pc.is-nol').count() === 11);
+  const pc = k => kartu.locator(`.clo-pc[data-pc="${k}"]`);
+  for (let i = 0; i < 3; i++) await pc('k100000').locator('.clo-pc-uang').click();
+  await pc('k50000').locator('.clo-pc-btn').last().click();
+  await pc('k20000').locator('.clo-pc-n').fill('4');
+  await pc('k10000').locator('.clo-pc-uang').click();
+  await pc('c500').locator('.clo-pc-uang').click(); await pc('c500').locator('.clo-pc-uang').click();
+  await page.waitForTimeout(150);
+  check('Pecahan: ketuk gambar / + / ketik jumlah → Uang dihitung otomatis 441.000 & terkunci',
+    (await uang.inputValue()) === '441.000' && await uang.evaluate(el => el.readOnly) && (await text(page, `#clo-uang-lbl-${kas.account_id}`)).includes('jumlah lembar'),
+    await uang.inputValue());
+  check('Pecahan: yang dihitung tidak pudar, lebih dari satu lembar bertumpuk',
+    await kartu.locator('.clo-pc.is-nol').count() === 6 && await pc('k100000').evaluate(el => el.classList.contains('is-tumpuk'))
+    && !(await pc('k10000').evaluate(el => el.classList.contains('is-tumpuk'))));
+  const selisih = 441000 - kas.saldo_sistem;
+  check('Pecahan: selisih langsung terlihat dari jumlah lembar',
+    (await text(page, `#clo-sel-${kas.account_id}`)).startsWith(`${selisih < 0 ? 'Kurang' : 'Lebih'} ${rpC(Math.abs(selisih))}`), await text(page, `#clo-sel-${kas.account_id}`));
+  const modal = page.locator(`#clo-modal-${kas.account_id}`);
+  const labelSetor = await modal.locator('[role="listitem"]').evaluateAll(els => els.map(e => e.getAttribute('aria-label')));
+  check('Modal laci 300rb: bisa disetor 141.000, ambil 1×100rb, 2×20rb, 2 koin 500 (pecahan kecil tetap di laci)',
+    (await text(page, `#clo-modal-${kas.account_id}`)).includes('Rp 300.000') && (await text(page, `#clo-modal-${kas.account_id}`)).includes('Bisa disetor Rp 141.000')
+    && JSON.stringify(labelSetor) === JSON.stringify(['1 lembar Rp100.000', '2 lembar Rp20.000', '2 keping koin Rp500']), JSON.stringify(labelSetor));
+  // Tanpa lembar 10rb: setor 131.000 tidak bisa pas (100rb + 20rb + 2 koin 500 = 121.000)
+  await pc('k10000').locator('.clo-pc-btn').first().click();
+  await page.waitForTimeout(100);
+  check('Modal laci: lembar tidak pas → disebut berapa yang bisa diambil & sisa di laci',
+    (await text(page, `#clo-modal-${kas.account_id}`)).includes('Lembarnya tidak pas — yang bisa diambil Rp 121.000, sisa Rp 310.000 tetap di laci'),
+    await text(page, `#clo-modal-${kas.account_id}`));
+  await shot(page, 'closing-pecahan-1440.png');
+  await kartu.locator('.clo-hitung-judul .clo-link').click(); await page.waitForTimeout(100);
+  check('Pecahan: Kosongkan → semua nol, Uang dihitung kosong & bisa diketik lagi',
+    await kartu.locator('.clo-pc.is-nol').count() === 11 && (await uang.inputValue()) === '' && !(await uang.evaluate(el => el.readOnly)));
+  // Admin mengubah modal laci → PUT { modal_laci: { akun: 250000 } }
+  await modal.locator('.clo-link').click(); await page.waitForTimeout(100);
+  await page.fill('#clo-modal-inp', '250.000');
+  await page.click('#clo-modal-simpan'); await page.waitForTimeout(500);
+  const put = bodies.find(b => b.m === 'PUT' && b.p === '/closing-harian/pengaturan')?.body;
+  check('Modal laci: Admin ubah → PUT per akun kas, tampil Rp 250.000',
+    put?.modal_laci?.[kas.account_id] === 250000 && (await text(page, `#clo-modal-${kas.account_id}`)).includes('Rp 250.000'), JSON.stringify(put));
+  // Simpan closing dengan hitungan per lembar → body membawa pecahan, jumlahnya = uang dihitung
+  for (let i = 0; i < 2; i++) await pc('k100000').locator('.clo-pc-uang').click();
+  await pc('k50000').locator('.clo-pc-n').fill('3');
+  await page.fill('#clo-catatan', 'Uji hitung per lembar');
+  await page.click('#clo-simpan'); await page.waitForTimeout(300);
+  await page.click('#conf-ok-btn'); await page.waitForTimeout(1500);
+  const b = bodies.find(x => x.m === 'POST' && x.p === '/closing-harian')?.body;
+  const bk = b?.akun.find(a => a.account_id === kas.account_id);
+  check('Simpan closing: kas membawa pecahan {k100000: 2, k50000: 3} & uang dihitung 350.000; bank tanpa pecahan',
+    JSON.stringify(bk?.pecahan) === JSON.stringify({ k100000: 2, k50000: 3 }) && bk.saldo_fisik === 350000 && b.akun.filter(a => a.pecahan).length === 1, JSON.stringify(bk));
+  // Closing tersimpan 7 Okt: rincian lembar sebagai gambar kecil + modal & bisa disetor
+  await page.evaluate(() => cloGanti('2026-10-07')); await page.waitForTimeout(1000);
+  const tersimpan = FINANCE['/closing-harian?tanggal=2026-10-07'].closing.akun.find(a => a.tipe === 'kas');
+  const mini = await page.locator('.clo-hasil .clo-pc-mini').evaluateAll(els => els.map(e => e.getAttribute('aria-label')));
+  check('Closing tersimpan: pecahan tampil sebagai gambar kecil ×n, plus modal laci & bisa disetor',
+    JSON.stringify(mini) === JSON.stringify(Object.entries(tersimpan.pecahan).map(([k, n]) => `${n} lembar Rp${({ k100000: '100.000', k20000: '20.000', k5000: '5.000' })[k]}`))
+    && (await text(page, '.clo-hasil')).includes(`modal laci Rp 300.000, bisa disetor ${rpC(tersimpan.saldo_fisik - 300000)}`), JSON.stringify(mini));
+  await ctx.close();
+}
+{
+  // HP (layar sentuh): petak uang tanpa scroll samping, tombol −/+ ≥ 40px, modal laci CS tanpa tombol ubah
+  const { ctx, page } = await open({ width: 390, touch: true, user: USERS.gaji, label: 'closing-pecahan-hp' });
+  await go(page, 'closing', 1500);
+  const kas = FINANCE['/closing-harian?tanggal=2026-10-08'].akun.find(a => a.tipe === 'kas');
+  await page.locator(`[data-akun-kartu="${kas.account_id}"] .clo-pc[data-pc="k50000"] .clo-pc-uang`).tap();
+  const tinggi = await page.locator('.clo-pc-btn').first().evaluate(el => el.getBoundingClientRect().height);
+  check('[390 sentuh] Pecahan: tanpa scroll samping, tombol −/+ ≥ 40px, ketuk = +1',
+    (await overflowX(page)) <= 0 && tinggi >= 40 && (await page.inputValue(`.clo-uang[data-akun="${kas.account_id}"]`)) === '50.000', `tinggi ${tinggi}`);
+  check('[390] Modal laci: tampil tanpa tombol ubah untuk non-Admin', (await text(page, `#clo-modal-${kas.account_id}`)).includes('Rp 300.000')
+    && !(await page.locator(`#clo-modal-${kas.account_id} .clo-link`).count()));
+  await shot(page, 'closing-pecahan-390.png');
+  await ctx.close();
+}
 // Berubah sesudah closing → tombol Closing ulang membuka form; body membawa revisi dasar 1
 {
   const { ctx, page, bodies } = await open({ width: 390, theme: 'light', label: 'closing-berubah', closing: { keadaan: 'berubah' } });

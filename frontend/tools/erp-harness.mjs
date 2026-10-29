@@ -223,6 +223,7 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs, closing = {}
   closing.konflik ??= 0;
   closing.keadaan ??= 'belum';
   closing.jam ??= FINANCE['/closing-harian/pengaturan']?.jam_pengingat || '16:30';
+  closing.modal ??= { ...(FINANCE['/closing-harian/pengaturan']?.modal_laci || {}) };
   const gajiManual = structuredClone(GAJI_MANUAL);
   let session = loggedIn;
   return ctx.route(`${API}/**`, async route => {
@@ -397,13 +398,20 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs, closing = {}
       return json(FINANCE['POST /closing-harian'], 201);
     }
     if (p === '/closing-harian/riwayat' && m === 'GET') return json(FINANCE[closing.keadaan === 'belum' ? '/closing-harian/riwayat' : '/closing-harian/riwayat#sesudah']);
-    if (p === '/closing-harian/pengaturan' && m === 'GET') return json({ ...FINANCE['/closing-harian/pengaturan'], jam_pengingat: closing.jam });
+    if (p === '/closing-harian/pengaturan' && m === 'GET') return json({ ...FINANCE['/closing-harian/pengaturan'], jam_pengingat: closing.jam, modal_laci: closing.modal });
     if (p === '/closing-harian/pengaturan' && m === 'PUT') {
-      if (!user.permissions.includes('all')) return json({ error: 'Hanya Admin yang bisa mengubah jam pengingat closing' }, 403);
+      if (!user.permissions.includes('all')) return json({ error: 'Hanya Admin yang bisa mengubah pengaturan closing' }, 403);
       let b = {}; try { b = JSON.parse(req.postData() || '{}'); } catch { }
-      if (!/^\d{2}:\d{2}$/.test(b.jam_pengingat || '') || b.jam_pengingat < '06:00' || b.jam_pengingat >= '21:00') return json({ error: 'Jam pengingat harus antara 06.00 dan 21.00 (format JJ:MM)' }, 422);
-      closing.jam = b.jam_pengingat;
-      return json({ jam_pengingat: closing.jam, bawaan: '16:30' });
+      if (b.jam_pengingat !== undefined) {
+        if (!/^\d{2}:\d{2}$/.test(b.jam_pengingat || '') || b.jam_pengingat < '06:00' || b.jam_pengingat >= '21:00') return json({ error: 'Jam pengingat harus antara 06.00 dan 21.00 (format JJ:MM)' }, 422);
+        closing.jam = b.jam_pengingat;
+      }
+      // Modal laci per akun kas (closing-harian-handler.js): 0 menghapus
+      for (const [id, v] of Object.entries(b.modal_laci || {})) {
+        if (!Number.isInteger(v) || v < 0) return json({ error: 'Modal laci harus rupiah bulat 0–Rp100.000.000' }, 422);
+        if (v > 0) closing.modal[id] = v; else delete closing.modal[id];
+      }
+      return json({ jam_pengingat: closing.jam, bawaan: '16:30', modal_laci: closing.modal });
     }
     // ── keuangan & produk (fixture sintetis) ──
     // Buku besar & komparasi: fixture per query (scripts/gen-erp-fixtures.mjs)
