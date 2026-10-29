@@ -122,10 +122,38 @@ mengisi periode dari `period_month`/`period_year` kalau NULL (toleransi kode lam
 Karyawan bersiklus `weekly` digaji proporsional per hari kerja — `basic_salary`
 tetap disimpan sebagai angka BULANAN.
 
+**Pekerja harian (2026-10-28)** — `employee_profiles.daily_rate` (Rp per hari kerja; NULL = gaji
+bulanan). CHECK `employee_profiles_daily_rate_check`: terisi → `basic_salary` = 0, jadi `basic_salary`
+tidak pernah bermakna harian. Upah = tarif × hari kerja periode (kalender ikut: libur tidak dibayar),
+potongan per hari mangkir = tarif (juga saat rentang absensi 26–25 ≠ periode gaji), lembur mesin =
+tarif ÷ `payroll_hours_per_day`; tunjangan absensi mingguan ¼ tetap. Dulu satu-satunya cara gaji
+bulanan ÷ hari kerja bulan itu → tarif bergeser (Nov 25 hari vs Okt 27). Form HR: "Dasar Gaji" (Gaji
+bulanan / Tarif harian) mengisi salah satu dan mengosongkan yang lain (`buildEmployeePatch`); form lama
+yang mengirim `basic_salary: 0` saja tidak menyentuh tarif. Snapshot finalisasi memuat `daily_rate`;
+snapshot lama tanpa kolom itu = bulanan. Migrasi `20261028095452_tarif_harian_karyawan` (expand, sudah
+diterapkan). Tes: `test-payroll-compute.mjs` (blok tarif harian), `test-hr-handlers.mjs`, `test:hr`,
+check-erp "Tarif harian".
+- **No work no pay** (keputusan pemilik, 28 Okt): pekerja harian dipotong satu tarif untuk SEMUA hari
+  tidak masuk — cuti/sakit/izin yang disetujui juga (`payroll-compute.js`, `cutiDisetujui`); kuota cuti
+  tidak menutup mangkirnya; hari tidak masuk apa pun menghapus tunjangan absensi periode itu (jatah
+  mingguan 25rb). Kuotanya 0 → cuti tahunan ditolak saat disetujui, jadi ajukan "di luar tanggungan"
+  (modal cuti memberitahu). Hari `no_data` (mesin mati) tetap dibayar.
+
+**Kuota cuti (keputusan pemilik, 28 Okt 2026)** = 1 hari per bulan, 12 setahun, aturan mulai Oktober
+2026 (kuota 2026 = 3, diisi manual untuk semua karyawan). `kuotaCutiAwal` (`hr-common.js`): profil
+baru tanpa kuota = sisa bulan tahun itu sejak bulan masuk (Nov = 2), pekerja harian 0; form HR
+mengirim kuota kosong supaya Worker menghitungnya. Tiap Januari (mulai 2027) cron `runLeaveQuotaReset`
+→ fungsi DB `hr_leave_quota_annual_reset(tahun)`: aktif = 12, sisa tahun lalu **hangus**, masuk tengah
+tahun = sisa bulannya, harian 0, yang keluar sebelum 1 Jan tidak disentuh; sekali per tahun lewat
+`hr_leave_quota_resets(year)`, audit `leave_quota`/`annual_reset`. Migrasi
+`20261028104220_kuota_cuti_tahunan` (expand, sudah diterapkan). Tes: `test:hr` (fungsi di PGlite),
+`test-hr-handlers.mjs` (kuota awal + cron).
+
 **Potongan absen** dihitung dari `attendance_logs` PER HARI: hari kerja yang lewat tanpa
 satu pun tap dari SIAPA PUN (termasuk PIN belum dimapping) = `no_data` (mesin/agent mati) —
 tidak mangkir, tidak menggugurkan reward, disebut di peringatan payroll. Cuti disetujui
-bertipe `annual`/`sick`/`permission` menahan potongan; hanya `unpaid` yang memotong.
+bertipe `annual`/`sick`/`permission` menahan potongan; hanya `unpaid` yang memotong — kecuali
+pekerja harian (no work no pay, lihat di atas).
 
 **Parameter di settings** (bukan hardcode): `overtime_rate_per_hour` (default
 25000), `payroll_workdays_per_week` (default 6 = Senin–Sabtu), `payroll_cutoff_day`
@@ -161,6 +189,30 @@ Mingguan tidak berubah (rentang absensi = periode).
 - Ledger: hari ini yang sudah ada tap = sedang berjalan (telat dihitung, tanpa incomplete/pulang
   cepat); tap pertama sesudah batas jam masuk = `incomplete`; tap 00.00–04.00 WIB ikut hari
   sebelumnya kalau hari itu ada tap (shift malam).
+
+### Aturan telat, tunjangan absensi & lembur mesin (keputusan pemilik, 2026-10-28)
+
+Semuanya parameter `settings` (diubah lewat Absensi → Kebijakan dan HR → Parameter Payroll), nilai
+produksi per 28 Okt: hari kerja Senin–Sabtu, **masuk maks 08.15** (`attendance_start_time` 08:15,
+toleransi 0) — 08.16 = telat 1 menit × **Rp300** (`attendance_late_deduction_per_minute`).
+- **Tunjangan absensi** = `attendance_punctual_reward` 100rb − `attendance_punctual_late_cut` 25rb per
+  HARI telat (4× telat = 0, tidak minus). Hilang seluruhnya kalau mangkir, tap tidak lengkap (lupa
+  tap — kalau tidak, telat bisa disiasati dengan tidak tap masuk), atau pulang cepat; cuti/sakit/
+  izin disetujui tidak menghilangkan (pekerja harian: menghilangkan — no work no pay). **Karyawan mingguan: ¼ per payroll mingguan** (25rb/minggu,
+  `WEEKLY_REWARD_SHARE` di `payroll-compute.js`; potongan per telat tidak diskala → telat sekali
+  dalam seminggu = 0). `late_cut` 0 = cara lama.
+- **Lembur dari tombol Lembur di mesin** (`overtime_start_time` 17:00; NULL = cara lama: SPKL ×
+  `overtime_rate_per_hour`). Tap Lembur (kode ZKTeco **4/5** di `attendance_logs.status`) TERAKHIR
+  sesudah jam itu; tap Pulang (1) tidak dihitung. Menit dibulatkan ke jam terdekat (17.29 → 0, 17.30
+  → 1, 18.10 → 1, 18.45 → 2), dibatasi `overtime_max_hours_per_day`. Tarif = gaji pokok BULANAN ÷
+  (hari kerja bulan tanggal lembur × `payroll_hours_per_day` 8), semua jam sama (`overtimeFromPunches`
+  di `attendance-policy.js`, uangnya di `payroll-compute.js`). SPKL tidak dibayar di mode ini
+  (peringatan). Hanya hari kerja di ledger; lembur Minggu/libur belum dihitung.
+- Sumber kode tombol: ADMS (kolom ke-3 ATTLOG) dan agent pyzk (`rec.punch` — sejak 28 Okt; dulu agent
+  mengirim cara verifikasi di `status`). **Impor XLS "Lap. Log Absen" tidak membawa tombol** (status
+  '0') → tidak pernah lembur; perlu parser laporan mesin yang memuat kolom tombol.
+- Kolom baru: migrasi `20261028052628_payroll_lembur_mesin_tunjangan` (expand, sudah diterapkan).
+  Tes: `scripts/test-attendance-policy.mjs`, `scripts/test-payroll-compute.mjs`, `test:hr`, check-erp §12b.
 
 ### Gaji manual → HR (2026-10-10)
 
@@ -279,13 +331,30 @@ kas/bank. Worker `worker/modules/closing-harian-handler.js`, UI
   Sengaja TIDAK di `CHILD_IMPLIES_PARENT`: pemegang `keuangan:view` tidak melihat menunya.
 - Tanggal "hari ini" di jurnal balik void PO, terima barang, dan bayar hutang kini `todayWib()`
   (dulu UTC — transaksi 00.00–06.59 WIB tercatat kemarin, jatuh ke closing hari yang salah).
+- **Hitung per lembar (pemilik 29 Okt 2026)**: kartu kas menampilkan GAMBAR uang kertas & koin
+  (`frontend/modules/pages/closing-pecahan.js`; uang kertas = ilustrasi dari pemilik,
+  `frontend/assets/uang/<kunci>.webp` 360px dipotong dari satu lembar gambarnya; koin = SVG seri 2016
+  dari pemilik, warnanya diganti ke logam asli — aluminium 100/200/500, nikel 1000 — dirender 192px,
+  tinggi petak mengikuti diameter asli lewat `--koin`: 500 > 200 > 1000 > 100), ketuk = +1 lembar,
+  −/+/ketik di bawahnya — sengaja tanpa subtotal per baris (angka bertumpuk = noise). Petak
+  `auto-fill` ≥ 104px, layar sentuh ≥ 112px (HP 2 kolom) supaya jumlah 3 digit muat di antara dua
+  tombol 40px. Total otomatis jadi "Uang dihitung" (terkunci; Kosongkan = kembali ketik
+  total). POST `akun[].pecahan` `{k100000: n, …, c100: n}` (kunci `PECAHAN_RUPIAH` di
+  `closing-harian-handler.js` — daftar frontend wajib sama), hanya kas, Σ wajib = `saldo_fisik` (422),
+  tersimpan di `closing_harian.akun[]` dan tampil sebagai gambar kecil ×n di closing tersimpan.
+- **Modal laci**: `settings.closing_modal_laci` `{account_id: rupiah}` per akun kas (migrasi
+  `20261029022053_closing_modal_laci`), diubah Admin di kartu kas (`PUT /closing-harian/pengaturan
+  {modal_laci}`; 0 menghapus, bukan kas → 422). Closing menampilkan "bisa disetor" = uang dihitung −
+  modal + saran lembar yang diambil (pecahan terbesar dulu, `saranSetor`; tidak pas → disebut sisanya).
+  **Tidak ada jurnal setoran otomatis** — dicatat sebagai Transfer saat uangnya disetor. Modal saat itu
+  ikut tersimpan di `akun[].modal_laci`. Tes: `closing-harian.test.mjs`, check-erp §15b.
 
 | Rute | Fungsi |
 |---|---|
-| `GET /closing-harian?tanggal=` | rekap + saldo per akun + closing terakhir & perubahannya |
-| `POST /closing-harian` | simpan closing hari ini (revisi berikutnya) |
+| `GET /closing-harian?tanggal=` | rekap + saldo per akun (+ `modal_laci` kas) + closing terakhir & perubahannya |
+| `POST /closing-harian` | simpan closing hari ini (revisi berikutnya; kas boleh membawa `pecahan`) |
 | `GET /closing-harian/riwayat?from&to` | per hari: closing terakhir / tidak di-closing |
-| `GET/PUT /closing-harian/pengaturan` | jam pengingat (PUT: Admin) |
+| `GET/PUT /closing-harian/pengaturan` | jam pengingat + modal laci per akun kas (PUT: Admin) |
 
 ### Notifikasi (bell) — siapa melihat apa (2026-10-08)
 
@@ -364,6 +433,15 @@ saja tidak bisa. DB: CHECK `order_payments_tipe_check` + `order_payments_nominal
 (migrasi `20261009150000`, dijalankan pemilik di SQL Editor karena butuh DROP CONSTRAINT).
 Jangan lagi mencatat refund sebagai jurnal manual ke akun pendapatan yang ditautkan ke
 order — `pl-orders` akan menghitungnya dua kali.
+
+**Pembayaran tunai — uang diterima & kembalian (2026-10-27)** (`orders-items-payments.js`
+`hitungKembalian`, hanya UI): form Catat Pembayaran dengan akun ber-`accounts.tipe = 'kas'` menampilkan
+"Uang dari pelanggan" + pilihan cepat (Uang pas, pecahan di atas tagihan) → kembalian. **Nominal yang
+dicatat tetap tagihan** (jurnal & saldo kas = uang yang tinggal di laci); uang diterima & kembalian
+hanya di `order_payments.catatan` (`Tunai — diterima Rp X, kembalian Rp Y`, tampil di Riwayat Bayar).
+Nominal tunai > sisa tagihan tanpa uang diterima → tawaran "Hitung kembalian" + konfirmasi sebelum
+POST — uang pelanggan yang diketik sebagai nominal dulu menggelembungkan kas sebesar kembaliannya
+(selisih di Closing Harian). Worker tidak berubah. Tes: check-erp §11b.
 
 Tes: `npm --prefix worker run test:keuangan` — memakai emulator PostgREST bersama
 `scripts/postgrest-emulator.mjs` (baca + tulis + `maxRows` 1000) yang juga dipakai
@@ -1051,6 +1129,19 @@ dibuktikan identik (`erp-style-dump` 1440 & 820: 0 selisih, elemen baru semuanya
   saat ≥ tablet) — id & handler tetap utuh. Tombol "Filter (n)" = pilihan selain bawaan. Ringkasan
   satu strip, Export pindah ke sheet. `.ord-filter-group[hidden]` — DARI/SAMPAI dulu selalu tampil.
   Kartu order pertama 390×844: 65% → 40% tinggi layar.
+
+**Modal order dirapikan (2026-10-27, semua lebar)** — tidak ada yang tampil dua kali:
+- Stepper **"Progres Pengerjaan"** (`#mo-ord-hero`) dibuang di kedua mode — 3 tahap lama, sudah tidak
+  cocok dengan Timeline 5 kolom; status = lencana judul. CSS `.od-stage-*` tinggal sebagai komponen
+  design system (tidak dipakai aplikasi).
+- Rail Penjualan: kartu Status/Deadline (berjalan) dan Ringkasan Total/Status/Terbayar/Sisa (draft)
+  dibuang → satu blok **Pembayaran** (`payBlockHtml`: judul + "N% terbayar"/"Lunas"/"Belum dibayar",
+  bar, baris ringkasan, Riwayat Bayar) untuk draft & berjalan. Mode Timeline tidak berubah.
+- Tipe order terkunci (sesudah konfirmasi) = label `.od-type-tetap`, bukan segmen Produksi/Direct
+  yang dipudarkan. Checklist kosong yang tidak bisa diisi (mode Penjualan) tidak ditampilkan. Tanggal
+  dibuat berlabel "Dibuat …". Judul HP: nomor tidak dipatah, `.od-hd-judul` gap 6px di HP.
+- Kotak merah "Area Risiko" → baris kalem `.od-bahaya` ("Batalkan order" / "Hapus order", garis atas,
+  tombol teks merah). Pengamannya tetap dialog konfirmasi `cancelOrder`/`delOrder`.
 
 ## Ratchet utang CSS
 

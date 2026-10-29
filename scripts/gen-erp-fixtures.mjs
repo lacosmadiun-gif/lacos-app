@@ -689,7 +689,8 @@ const DBC = JSON.parse(JSON.stringify({
   ...DB,
   order_timeline: [], purchases: [], suppliers: Object.values(SUP), goods_receipts: [],
   closing_harian: [], notifications: [], push_subscriptions: [],
-  settings: [{ ...DB.settings[0], closing_reminder_time: '16:30:00' }],
+  // Modal laci Kas Kecil Rp300.000 (pemilik 29 Okt 2026) → "bisa disetor" di closing
+  settings: [{ ...DB.settings[0], closing_reminder_time: '16:30:00', closing_modal_laci: { [ACC.kas.id]: 300000 } }],
   roles: [{ id: 'r-admin', permissions: ['all'] }, { id: 'r-cs', permissions: ['keuangan', 'penjualan'] }],
   app_users: [
     { id: ADMIN_USER, nama: 'Admin Lacos', active: true, role_id: 'r-admin' },
@@ -737,6 +738,18 @@ async function closing(method, sub, { query = '', body, user = CLO_USER.admin, s
   return JSON.parse(JSON.stringify(res.data));
 }
 const akunKasDari = (lap) => lap.akun.map((a) => ({ account_id: a.account_id, saldo_sistem: a.saldo_sistem, saldo_fisik: null }));
+/** Uang laci per lembar (pecahan terbesar dulu) — jumlahnya wajib persis, seperti dicek Worker. */
+async function pecahanDari(nilai) {
+  const { PECAHAN_RUPIAH } = await import(`${REPO}/worker/modules/closing-harian-handler.js`);
+  const out = {};
+  let sisa = nilai;
+  for (const { key, nilai: v } of PECAHAN_RUPIAH) {
+    const n = Math.floor(sisa / v);
+    if (n > 0) { out[key] = n; sisa -= n * v; }
+  }
+  if (sisa) throw new Error(`Rp${nilai} tidak bisa dipecah ke pecahan Rupiah`);
+  return out;
+}
 
 // Saldo closing = menu Akun (definisi sama, saldo-kas.js) — dicek SEBELUM data tambahan.
 const closingAkhirBulan = await closing('GET', null, { query: 'tanggal=2026-10-31' });
@@ -781,10 +794,12 @@ await closing('POST', null, {
   user: CLO_USER.cs,
   body: {
     tanggal: '2026-10-07', revisi_dasar: 0, catatan: 'Kurang Rp20.000 — belum diketahui, dicek besok pagi',
-    akun: akunKasDari(sebelum7).map((a) => {
+    akun: await Promise.all(akunKasDari(sebelum7).map(async (a) => {
       const nama = sebelum7.akun.find((x) => x.account_id === a.account_id).nama;
-      return { ...a, saldo_fisik: nama === 'Kas Kecil' ? a.saldo_sistem - 20000 : nama === 'Bank BCA' ? a.saldo_sistem : null };
-    }),
+      // Kas 7 Okt dihitung per lembar (rinciannya tampil di closing tersimpan)
+      if (nama === 'Kas Kecil') return { ...a, saldo_fisik: a.saldo_sistem - 20000, pecahan: await pecahanDari(a.saldo_sistem - 20000) };
+      return { ...a, saldo_fisik: nama === 'Bank BCA' ? a.saldo_sistem : null };
+    })),
   },
 });
 

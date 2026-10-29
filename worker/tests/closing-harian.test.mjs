@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createPostgrestEmulator } from '../../scripts/postgrest-emulator.mjs';
-import { createClosingHarianHandler, runClosingReminders, jamValid, penerimaClosing } from '../modules/closing-harian-handler.js';
+import { createClosingHarianHandler, runClosingReminders, jamValid, penerimaClosing, bacaPecahan, PECAHAN_RUPIAH } from '../modules/closing-harian-handler.js';
 import { saldoKasPerAkun } from '../modules/saldo-kas.js';
 
 // Closing Harian (10 Okt 2026): saldo seharusnya = definisi menu Akun, closing hanya hari
@@ -399,7 +399,7 @@ test('riwayat: hari ber-closing & hari terlewat, total selisih kas dibukukan', a
 
 test('pengaturan jam pengingat: bawaan 16.30, hanya Admin yang mengubah, 06.00–20.59', async () => {
   const db = buatDb();
-  assert.deepEqual((await db.call('GET', 'pengaturan', { user: USER.cs })).data, { jam_pengingat: '16:30', bawaan: '16:30' });
+  assert.deepEqual((await db.call('GET', 'pengaturan', { user: USER.cs })).data, { jam_pengingat: '16:30', bawaan: '16:30', modal_laci: {} });
   assert.equal((await db.call('PUT', 'pengaturan', { user: USER.cs, body: { jam_pengingat: '17:00' } })).status, 403);
   for (const salah of ['21:00', '05:59', '17.00', 'besok']) {
     assert.equal((await db.call('PUT', 'pengaturan', { body: { jam_pengingat: salah } })).status, 422, salah);
@@ -408,6 +408,82 @@ test('pengaturan jam pengingat: bawaan 16.30, hanya Admin yang mengubah, 06.00�
   assert.deepEqual([r.status, r.data.jam_pengingat, db.T.settings[0].closing_reminder_time], [200, '17:15', '17:15']);
   assert.equal(jamValid('16:30:00'), '16:30');
   assert.equal(jamValid('24:00'), null);
+});
+
+// ── Pecahan & modal laci (pemilik 29 Okt 2026) ─────────────────────────────
+test('bacaPecahan: kunci dikenal, lembar bulat, total, nol dibuang', () => {
+  assert.equal(bacaPecahan(undefined), null);
+  assert.equal(bacaPecahan({ k100000: 0 }), null, 'semua nol = tidak dihitung per lembar');
+  assert.deepEqual(bacaPecahan({ c500: 3, k100000: 2, k2000: 0 }), { pecahan: { k100000: 2, c500: 3 }, total: 201500 });
+  assert.match(bacaPecahan({ k75000: 1 }).error, /tidak dikenal/);
+  assert.match(bacaPecahan({ k50000: 1.5 }).error, /bilangan bulat/);
+  assert.match(bacaPecahan({ k50000: -1 }).error, /bilangan bulat/);
+  assert.match(bacaPecahan([1]).error, /tidak valid/);
+  assert.deepEqual(PECAHAN_RUPIAH.map((p) => p.nilai), [100000, 50000, 20000, 10000, 5000, 2000, 1000, 1000, 500, 200, 100]);
+});
+
+test('closing per lembar: pecahan kas tersimpan, wajib sama dengan uang dihitung; pecahan bank diabaikan', async () => {
+  const db = buatDb();
+  isiHari(db);
+  const lap = (await db.call('GET', null, { user: USER.cs })).data;
+  const dengan = (pecahanKas, pecahanBca) => {
+    const b = bodyClosing(lap, { 'Kas Kecil': 250000, 'Bank BCA': 2600000 }, { catatan: '' });
+    b.akun = b.akun.map((a) => ({ ...a, pecahan: a.account_id === AKUN.kas ? pecahanKas : pecahanBca }));
+    return b;
+  };
+  const tolak = [
+    [{ k100000: 2, k20000: 2 }, /Jumlah pecahan Kas Kecil \(Rp240\.000\) tidak sama dengan uang dihitung \(Rp250\.000\)/],
+    [{ k100000: 2, x50000: 1 }, /Pecahan x50000 tidak dikenal/],
+    [{ k100000: 2.5 }, /bilangan bulat/],
+  ];
+  for (const [pc, pesan] of tolak) {
+    const r = await db.call('POST', null, { user: USER.cs, body: dengan(pc) });
+    assert.equal(r.status, 422, JSON.stringify(r.data));
+    assert.match(r.data.error, pesan);
+  }
+  assert.equal(db.T.closing_harian.length, 0);
+
+  const r = await db.call('POST', null, { user: USER.cs, body: dengan({ k100000: 2, k20000: 2, k5000: 1, c500: 10, k1000: 0 }, { k100000: 26 }) });
+  assert.equal(r.status, 201, JSON.stringify(r.data));
+  const akun = db.T.closing_harian[0].akun;
+  assert.deepEqual(akun.find((a) => a.nama === 'Kas Kecil').pecahan, { k100000: 2, k20000: 2, k5000: 1, c500: 10 });
+  assert.equal(akun.find((a) => a.nama === 'Bank BCA').pecahan, null, 'bank tidak dihitung per lembar');
+  assert.equal(r.data.closing.akun.find((a) => a.nama === 'Kas Kecil').pecahan.k100000, 2, 'tampil lagi di closing tersimpan');
+});
+
+test('modal laci: Admin mengatur per akun kas, tampil di laporan & ikut snapshot closing; bukan kas / angka salah ditolak', async () => {
+  const db = buatDb();
+  isiHari(db);
+  assert.equal((await db.call('PUT', 'pengaturan', { user: USER.cs, body: { modal_laci: { [AKUN.kas]: 300000 } } })).status, 403);
+  const salah = [
+    [{ modal_laci: { [AKUN.bca]: 300000 } }, /akun bertipe kas/],
+    [{ modal_laci: { [AKUN.kas]: -1 } }, /rupiah bulat/],
+    [{ modal_laci: { [AKUN.kas]: 1500.5 } }, /rupiah bulat/],
+    [{ modal_laci: { 'bukan-uuid': 1 } }, /tidak valid/],
+    [{ modal_laci: [] }, /tidak valid/],
+    [{}, /Tidak ada yang diubah/],
+  ];
+  for (const [body, pesan] of salah) {
+    const r = await db.call('PUT', 'pengaturan', { body });
+    assert.equal(r.status, 422, JSON.stringify([body, r.data]));
+    assert.match(r.data.error, pesan);
+  }
+  const atur = await db.call('PUT', 'pengaturan', { body: { modal_laci: { [AKUN.kas]: 300000 } } });
+  assert.deepEqual([atur.status, atur.data.modal_laci], [200, { [AKUN.kas]: 300000 }]);
+  // Ubah jam saja tidak menghapus modal laci
+  const jam = await db.call('PUT', 'pengaturan', { body: { jam_pengingat: '17:00' } });
+  assert.deepEqual([jam.data.jam_pengingat, jam.data.modal_laci], ['17:00', { [AKUN.kas]: 300000 }]);
+
+  const lap = (await db.call('GET', null, { user: USER.cs })).data;
+  assert.deepEqual(lap.akun.map((a) => [a.nama, a.modal_laci]), [['Kas Kecil', 300000], ['Bank BCA', null]]);
+  const r = await db.call('POST', null, { user: USER.cs, body: bodyClosing(lap, { 'Kas Kecil': 250000 }, { catatan: '' }) });
+  assert.equal(r.status, 201, JSON.stringify(r.data));
+  assert.equal(db.T.closing_harian[0].akun.find((a) => a.nama === 'Kas Kecil').modal_laci, 300000, 'modal saat closing tercatat');
+  assert.equal(jurnalSelisih(db).length, 0, 'modal laci tidak membuat jurnal apa pun');
+
+  const hapus = await db.call('PUT', 'pengaturan', { body: { modal_laci: { [AKUN.kas]: 0 } } });
+  assert.deepEqual(hapus.data.modal_laci, {});
+  assert.equal((await db.call('GET', null, { user: USER.cs })).data.akun[0].modal_laci, null);
 });
 
 test('pengingat: sekali sehari sejak jam pengingat, hanya hari beraktivitas & belum closing, penerima izin closing', async () => {

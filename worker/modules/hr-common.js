@@ -120,6 +120,41 @@ export function toAmount(value, { min = 0, allowZero = true } = {}) {
   return n;
 }
 
+// ── Kuota cuti (keputusan pemilik 28 Okt 2026) ───────────────────────────
+// 1 hari per bulan = 12 setahun. Aturannya mulai Oktober 2026, jadi kuota 2026 paling banyak 3
+// (Okt–Des). Tiap Januari semua kembali 12 dan sisa tahun lalu hangus (fungsi DB
+// hr_leave_quota_annual_reset, dipanggil cron). Pekerja harian (no work no pay): 0.
+export const KUOTA_CUTI_SETAHUN = 12;
+const KUOTA_CUTI_MULAI = '2026-10';
+
+/**
+ * Kuota awal profil baru: sisa bulan tahun berjalan sejak bulan masuk (masuk November = 2).
+ * Tanpa tanggal masuk = mulai bulan ini; masuk sebelum tahun ini = setahun penuh.
+ */
+export function kuotaCutiAwal({ joinDate = null, today, harian = false } = {}) {
+  if (harian) return 0;
+  const tahun = String(today).slice(0, 4);
+  const masuk = joinDate ? String(joinDate).slice(0, 7) : String(today).slice(0, 7);
+  let mulai = masuk > `${tahun}-01` ? masuk : `${tahun}-01`;
+  if (mulai < KUOTA_CUTI_MULAI) mulai = KUOTA_CUTI_MULAI;
+  return Math.max(0, 13 - Number(mulai.slice(5, 7)));
+}
+
+/**
+ * Cron (tiap 5 menit, `scheduled` di index.js): sepanjang Januari WIB, mulai 2027, isi ulang kuota
+ * cuti tahun itu. Fungsi DB mengklaim tahunnya sekali — panggilan berikutnya dilewati, jadi
+ * kegagalan satu putaran diulang putaran berikutnya. Tidak pernah melempar.
+ */
+export async function runLeaveQuotaReset({ sbFetch, env, today = todayWib() }) {
+  if (today < '2027-01-01' || today.slice(5, 7) !== '01') return null;
+  const res = await sbFetch(env, '/rpc/hr_leave_quota_annual_reset', {
+    method: 'POST',
+    body: JSON.stringify({ p_year: Number(today.slice(0, 4)), p_quota: KUOTA_CUTI_SETAHUN }),
+  }).catch(e => ({ ok: false, error: e?.message || String(e) }));
+  if (!res.ok) console.warn('[kuota-cuti] reset tahunan gagal', res.status || '', res.error || '');
+  return res.ok ? res.data : null;
+}
+
 // ── Tanggal WIB ───────────────────────────────────────────────────────────
 
 export function todayWib(now = Date.now()) {

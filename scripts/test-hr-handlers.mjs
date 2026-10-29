@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { createPayrollHandler } from '../worker/modules/payroll-handler.js';
 import { createHrHandler } from '../worker/modules/hr-handler.js';
 import { createAttendanceHandler, createAdmsPushHandler } from '../worker/modules/attendance-handler.js';
+import { runLeaveQuotaReset } from '../worker/modules/hr-common.js';
 
 // ── Perlengkapan ─────────────────────────────────────────────────────────
 
@@ -478,7 +479,7 @@ const cutoffRoutes = () => [
   assert.equal(fin.att_start, '2026-09-26');
   assert.equal(fin.att_end, '2026-10-25');
   assert.equal(fin.stale_since, null);
-  assert.deepEqual(fin.snapshot.employees[EMP], { basic_salary: 3000000, allowance: 0, pay_cycle: 'monthly' });
+  assert.deepEqual(fin.snapshot.employees[EMP], { basic_salary: 3000000, allowance: 0, daily_rate: null, pay_cycle: 'monthly' });
   assert.equal(fin.snapshot.settings.overtimeRate, 20000);
 }
 
@@ -513,6 +514,32 @@ const cutoffRoutes = () => [
   assert.equal(fin.stale_since, null, 'hitung ulang membersihkan penanda basi');
   assert.equal(fin.snapshot.taken_at, SNAP.taken_at, 'snapshot pertama dipertahankan');
   assert.equal(fin.snapshot.employees[EMP].basic_salary, 2500000);
+}
+
+{
+  // Snapshot sebelum tarif harian (tanpa daily_rate) + profil yang kini bertarif harian:
+  // periode lama tetap gaji bulanan saat itu — tarif harian profil tidak ikut menyusup.
+  const SNAP = {
+    settings: { overtimeRate: 20000 },
+    employees: { [EMP]: { basic_salary: 2500000, allowance: 0, pay_cycle: 'monthly' } },
+    taken_at: '2020-01-25T03:00:00.000Z',
+  };
+  const prev = { ...PREV_FINALIZED, att_start: '2019-12-26', att_end: '2020-01-25', snapshot: SNAP };
+  const db = fakeDb([
+    ['GET', '/payrolls?pay_cycle=', { data: [prev] }],
+    ['PATCH', `/payrolls?id=eq.${P}&status=eq.finalized`, { data: [{ ...prev, status: 'draft' }] }],
+    ['GET', '/settings?id=eq.1', { data: [{ ...SETTINGS_ROW, payroll_cutoff_day: null }] }],
+    ['GET', '/employee_profiles?select=*', { data: [{ ...EMPLOYEE, basic_salary: 0, daily_rate: 75000 }] }],
+    ['GET', '/chart_of_accounts?kode=in.', coaByKode],
+    ['POST', '/payroll_items', { data: [{ id: uid(600), employee_id: EMP }] }],
+    ['POST', '/journal_entries', { data: [{ id: JE_NEW }] }],
+    ['PATCH', `/payrolls?id=eq.${P}&status=eq.draft`, ({ body }) => ({ data: [{ id: P, ...body }] })],
+  ]);
+  const { handlePayroll } = createPayrollHandler(deps(db.sbFetch));
+  const res = await handlePayroll(req('POST', JAN_2020), ENV, ORIGIN, 'finalize', PAYROLL_MGR);
+  assert.equal(res.status, 201, res.message);
+  assert.equal(db.find('POST', '/journal_lines')[0].body[0].debit, 2500000, 'bukan 75.000 × hari kerja');
+  assert.ok(res.data.warnings.some(w => /sudah berubah sejak finalisasi pertama/.test(w)));
 }
 
 // ── Payroll: hapus ───────────────────────────────────────────────────────
@@ -931,6 +958,76 @@ const EMP_MGR = { userId: uid(16), permissions: ['hr:employee_manage'] };
   const patch = db.find('PATCH', '/employee_profiles')[0];
   assert.match(patch.path, /updated_at=eq\.2026-10-01T02%3A00%3A00\.123456%2B00%3A00/, 'syaratnya updated_at yang dibaca');
   assert.equal(db.find('GET', '/payrolls').length, 0, 'gaji pokok tidak menandai payroll basi (snapshot finalisasi)');
+}
+
+{
+  // Tarif harian (28 Okt 2026): gaji bulanan XOR tarif harian — mengisi salah satu mengosongkan yang lain
+  const put = async (row, body) => {
+    const db = fakeDb([
+      ['GET', `/employee_profiles?id=eq.${EMP}&select=*`, { data: [row] }],
+      ['PATCH', `/employee_profiles?id=eq.${EMP}`, ({ body: b }) => ({ data: [{ ...row, ...b }] })],
+    ]);
+    const { handleHr } = createHrHandler(deps(db.sbFetch));
+    const res = await handleHr(req('PUT', body), ENV, ORIGIN, `employees/${EMP}`, EMP_MGR);
+    return { res, patch: db.find('PATCH', '/employee_profiles')[0]?.body, audit: db.find('POST', '/hr_audit_log')[0]?.body };
+  };
+  const HARIAN = { ...EMP_ROW, basic_salary: 0, daily_rate: 75000 };
+
+  const keHarian = await put(EMP_ROW, { basic_salary: 0, daily_rate: 75000 });
+  assert.equal(keHarian.res.status, 200, keHarian.res.message);
+  assert.equal(keHarian.patch.daily_rate, 75000);
+  assert.equal(keHarian.patch.basic_salary, 0);
+
+  const dua = await put(EMP_ROW, { basic_salary: 3500000, daily_rate: 75000 });
+  assert.equal(dua.res.status, 400);
+  assert.match(dua.res.message, /bukan keduanya/);
+  assert.equal(dua.patch, undefined);
+
+  // Form lama (belum mengenal tarif harian) mengirim gaji pokok 0 → tarif tidak tersentuh
+  const formLama = await put(HARIAN, { basic_salary: 0, allowance: 0 });
+  assert.equal(formLama.res.status, 200, formLama.res.message);
+  assert.equal(formLama.patch, undefined, 'tidak ada yang berubah');
+
+  // Kembali ke gaji bulanan: tarif dikosongkan di PATCH yang sama (CHECK daily_rate_check)
+  const keBulanan = await put(HARIAN, { basic_salary: 1950000 });
+  assert.equal(keBulanan.patch.basic_salary, 1950000);
+  assert.equal(keBulanan.patch.daily_rate, null);
+  const keBulanan2 = await put(HARIAN, { basic_salary: 1950000, daily_rate: null });
+  assert.deepEqual([keBulanan2.patch.basic_salary, keBulanan2.patch.daily_rate], [1950000, null]);
+
+  const negatif = await put(EMP_ROW, { daily_rate: -1 });
+  assert.equal(negatif.res.status, 400);
+  assert.match(negatif.res.message, /Tarif harian/);
+}
+
+{
+  // Kuota cuti otomatis (28 Okt 2026): kosong = sisa bulan tahun ini sejak bulan masuk; harian 0
+  const buat = async (body) => {
+    const db = fakeDb([['POST', '/employee_profiles', ({ body: b }) => ({ data: [{ id: uid(950), ...b }] })]]);
+    const { handleHr } = createHrHandler(deps(db.sbFetch));
+    const res = await atTime('2026-10-28T03:00:00Z', () => handleHr(req('POST', body), ENV, ORIGIN, 'employees', EMP_MGR));
+    assert.equal(res.status, 201, res.message);
+    return db.find('POST', '/employee_profiles')[0].body;
+  };
+  assert.equal((await buat({ nama: 'Baru Okt', join_date: '2026-10-23', basic_salary: 1500000 })).leave_quota, 3);
+  assert.equal((await buat({ nama: 'Baru Nov', join_date: '2026-11-02', basic_salary: 1500000 })).leave_quota, 2);
+  assert.equal((await buat({ nama: 'Tanpa tanggal', basic_salary: 1500000 })).leave_quota, 3, 'mulai bulan ini');
+  assert.equal((await buat({ nama: 'Lama', join_date: '2019-01-01', basic_salary: 1500000 })).leave_quota, 3, 'aturan mulai Okt 2026');
+  const harianBaru = await buat({ nama: 'Harian', daily_rate: 75000, leave_quota: '' });
+  assert.deepEqual([harianBaru.leave_quota, harianBaru.basic_salary, harianBaru.daily_rate], [0, 0, 75000]);
+  assert.equal((await buat({ nama: 'Diisi HR', leave_quota: 5 })).leave_quota, 5, 'angka dari HR dipakai apa adanya');
+}
+
+{
+  // Cron reset kuota: hanya Januari, mulai 2027; RPC gagal tidak melempar
+  const calls = [];
+  const sbFetch = async (_env, path, opts = {}) => { calls.push({ path, body: JSON.parse(opts.body || '{}') }); return { ok: true, data: { year: 2027, changed: 3 } }; };
+  for (const today of ['2026-10-28', '2026-12-31', '2027-02-01', '2026-01-15']) assert.equal(await runLeaveQuotaReset({ sbFetch, env: ENV, today }), null);
+  assert.equal(calls.length, 0, 'di luar Januari ≥ 2027 tidak memanggil apa pun');
+  assert.deepEqual(await runLeaveQuotaReset({ sbFetch, env: ENV, today: '2027-01-01' }), { year: 2027, changed: 3 });
+  assert.deepEqual(calls[0], { path: '/rpc/hr_leave_quota_annual_reset', body: { p_year: 2027, p_quota: 12 } });
+  const gagal = await runLeaveQuotaReset({ sbFetch: async () => { throw new Error('jaringan'); }, env: ENV, today: '2027-01-02' });
+  assert.equal(gagal, null);
 }
 
 {

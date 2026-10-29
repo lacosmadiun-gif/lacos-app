@@ -418,4 +418,165 @@ assert.throws(
   assert.ok(late.warnings.some(w => w.includes('keluar 2026-10-28') && w.includes('belum terhitung')));
 }
 
+// ── Aturan pemilik 28 Okt 2026: lembur dari tombol Lembur mesin (gaji pokok ÷ hari kerja ×
+// 8 jam), tunjangan absensi −25rb per telat, telat dari 08.15 Rp300/menit ───────────────────
+{
+  const R = mapPayrollSettings({
+    overtime_rate_per_hour: 20000, payroll_workdays_per_week: 6, attendance_start_time: '08:15',
+    attendance_grace_minutes: 0, attendance_late_deduction_per_minute: 300, attendance_absence_consumes_leave: true,
+    attendance_punctual_reward: 100000, attendance_punctual_min_days: 1, attendance_punctual_late_cut: 25000,
+    payroll_max_deduction_pct: 50, overtime_max_hours_per_day: 4,
+    overtime_start_time: '17:00:00', payroll_hours_per_day: 8,
+  });
+  assert.equal(R.overtimeStart, '17:00');
+  assert.equal(R.hoursPerDay, 8);
+  assert.equal(R.punctualLateCut, 25000);
+  const special = ['2026-09-07', '2026-09-08', '2026-09-09'];
+  const logs = [
+    ...attend('m', '2026-09-01', '2026-09-30', { inTime: '08:10', skip: special, s: R }),
+    { employee_id: 'm', punch_time: wib('2026-09-07', '08:05') }, { employee_id: 'm', punch_time: wib('2026-09-07', '18:45'), status: '5' },
+    { employee_id: 'm', punch_time: wib('2026-09-08', '08:05') }, { employee_id: 'm', punch_time: wib('2026-09-08', '17:30'), status: '5' },
+    { employee_id: 'm', punch_time: wib('2026-09-09', '08:16') }, { employee_id: 'm', punch_time: wib('2026-09-09', '19:00'), status: '1' },
+  ];
+  const res = run({
+    s: R, employees: [staff('m')], logs, tracked: ['m'],
+    overtimes: [{ id: 'spkl-1', employee_id: 'm', duration_hours: 3, date: '2026-09-10' }],
+  });
+  const m = item(res, 'm');
+  assert.equal(m.overtime_hours, 3, '18.45 = 2 jam + 17.30 = 1 jam; Pulang 19.00 bukan lembur; SPKL tidak dihitung');
+  assert.equal(m.overtime_pay, 37500, '2.600.000 ÷ (26 hari × 8 jam) = 12.500/jam');
+  assert.equal(m.late_minutes, 1);
+  assert.equal(m.late_deduction, 300);
+  assert.equal(m.attendance_reward, 75000);
+  assert.equal(m.net_salary, 2600000 + 37500 + 75000 - 300);
+  assert.ok(res.warnings.some(w => w.includes('SPKL disetujui') && w.includes('tidak dibayar')));
+
+  // Rentang absensi melintasi dua bulan: tarif ikut bulan tanggal lembur
+  assert.equal(countWorkdays('2026-10-01', '2026-10-31', 6), 27);
+  const OKT = { pay_cycle: 'monthly', period_start: '2026-10-01', period_end: '2026-10-31' };
+  const att = { from: '2026-09-26', to: '2026-10-25' };
+  const cross = run({
+    s: R, period: OKT, attendance: att, today: '2026-10-26', employees: [staff('n')], tracked: ['n'],
+    logs: [
+      ...attend('n', att.from, att.to, { inTime: '08:00', skip: ['2026-09-28', '2026-10-05'], s: R }),
+      { employee_id: 'n', punch_time: wib('2026-09-28', '08:00') }, { employee_id: 'n', punch_time: wib('2026-09-28', '17:40'), status: '5' },
+      { employee_id: 'n', punch_time: wib('2026-10-05', '08:00') }, { employee_id: 'n', punch_time: wib('2026-10-05', '17:40'), status: '5' },
+    ],
+  });
+  assert.equal(item(cross, 'n').overtime_pay, Math.round(2600000 / (26 * 8) + 2600000 / (27 * 8)));
+
+  // Karyawan mingguan: tunjangan ¼ per minggu (25rb); telat sekali dalam seminggu = 0
+  const WEEK = { pay_cycle: 'weekly', period_start: '2026-09-21', period_end: '2026-09-26' };
+  const weekly = (masuk) => item(run({
+    s: R, period: WEEK, employees: [staff('w', { pay_cycle: 'weekly' })], tracked: ['w'],
+    logs: attend('w', WEEK.period_start, WEEK.period_end, { inTime: masuk, s: R }),
+  }), 'w');
+  assert.equal(weekly('08:10').attendance_reward, 25000);
+  assert.equal(weekly('08:20').attendance_reward, 0, 'telat di minggu itu menghabiskan jatahnya');
+
+  // Tanpa jam mulai lembur: cara lama (SPKL × tarif tetap), tombol Lembur di mesin diabaikan
+  const old = run({
+    s: { ...R, overtimeStart: null }, employees: [staff('m')], logs, tracked: ['m'],
+    overtimes: [{ id: 'spkl-1', employee_id: 'm', duration_hours: 3, date: '2026-09-10' }],
+  });
+  assert.equal(item(old, 'm').overtime_hours, 3);
+  assert.equal(item(old, 'm').overtime_pay, 60000);
+}
+
+// ── Tarif harian (keputusan pemilik 28 Okt 2026): upah = tarif × hari kerja, pas tiap bulan ──
+{
+  const R = mapPayrollSettings({
+    overtime_rate_per_hour: 20000, payroll_workdays_per_week: 6, attendance_start_time: '08:15',
+    attendance_grace_minutes: 0, attendance_late_deduction_per_minute: 300, attendance_absence_consumes_leave: true,
+    attendance_punctual_reward: 100000, attendance_punctual_min_days: 1, attendance_punctual_late_cut: 25000,
+    payroll_max_deduction_pct: 50, overtime_max_hours_per_day: 4,
+    overtime_start_time: '17:00:00', payroll_hours_per_day: 8,
+  });
+  const harian = (id, over = {}) => staff(id, { basic_salary: 0, daily_rate: 75000, pay_cycle: 'weekly', ...over });
+  const week = (from, to) => ({ pay_cycle: 'weekly', period_start: from, period_end: to });
+  const runWeek = (p, emp, opts = {}) => run({
+    s: R, period: p, employees: [emp], tracked: [emp.id], today: '2026-12-01',
+    logs: attend(emp.id, p.period_start, p.period_end, { inTime: '08:10', s: R, skip: opts.skip || [] }), ...opts.rest,
+  });
+
+  // November 25 hari kerja, Oktober 27: dulu gaji bulanan ÷ hari kerja → upah seminggu penuh beda tiap bulan
+  assert.equal(countWorkdays('2026-11-01', '2026-11-30', 6), 25);
+  const nov = item(runWeek(week('2026-11-02', '2026-11-07'), harian('h')), 'h');
+  const okt = item(runWeek(week('2026-10-19', '2026-10-24'), harian('h')), 'h');
+  assert.equal(nov.basic_salary, 450000, '75.000 × 6 hari');
+  assert.equal(okt.basic_salary, 450000, 'tarif harian tidak bergeser per bulan');
+  assert.equal(nov.attendance_reward, 25000, 'tunjangan absensi mingguan tetap berlaku');
+  assert.equal(nov.net_salary, 475000);
+  assert.ok(nov.notes.includes('Upah harian Rp75.000 × 6 hari kerja'), nov.notes);
+
+  // Profil gaji pokok 0 + tarif harian tidak dilewati
+  const skip = runWeek(week('2026-11-02', '2026-11-07'), harian('h'));
+  assert.ok(!skip.warnings.some(w => w.includes('belum diisi')), skip.warnings.join('\n'));
+
+  // Mangkir: dipotong pas satu tarif
+  const bolos = item(runWeek(week('2026-11-02', '2026-11-07'), harian('h'), { skip: ['2026-11-04'] }), 'h');
+  assert.equal(bolos.absence_deduction, 75000);
+  assert.equal(bolos.attendance_reward, 0, 'mangkir menghapus tunjangan');
+  assert.equal(bolos.net_salary, 375000);
+
+  // No work no pay (pemilik 28 Okt 2026): kuota cuti tidak menutup mangkir pekerja harian
+  const adaKuota = item(runWeek(week('2026-11-02', '2026-11-07'), harian('h', { leave_quota: 3 }), { skip: ['2026-11-04'] }), 'h');
+  assert.equal(adaKuota.leave_quota_used, 0);
+  assert.equal(adaKuota.absence_deduction, 75000);
+
+  // …sakit/izin/cuti yang disetujui juga tidak dibayar, dan tunjangan minggu itu hilang
+  for (const leave_type of ['sick', 'permission', 'annual', 'unpaid']) {
+    const cuti = item(runWeek(week('2026-11-02', '2026-11-07'), harian('h', { leave_quota: 3 }), {
+      skip: ['2026-11-04'],
+      rest: { leaves: [{ employee_id: 'h', status: 'approved', leave_type, start_date: '2026-11-04', end_date: '2026-11-04' }] },
+    }), 'h');
+    assert.equal(cuti.absence_deduction, 75000, `${leave_type}: satu tarif dipotong`);
+    assert.equal(cuti.attendance_reward, 0, `${leave_type}: tunjangan minggu itu hilang`);
+    assert.equal(cuti.leave_quota_used, 0);
+    assert.equal(cuti.net_salary, 375000);
+    if (leave_type !== 'unpaid') assert.ok(cuti.notes.includes('No work no pay: 1 hari cuti/sakit/izin tidak dibayar'), cuti.notes);
+  }
+  // Pembanding: karyawan bulanan yang sakit tetap dibayar penuh & tunjangan ¼ tetap
+  const bulananSakit = item(runWeek(week('2026-11-02', '2026-11-07'), staff('m2', { pay_cycle: 'weekly', basic_salary: 2500000 }), {
+    skip: ['2026-11-04'],
+    rest: { leaves: [{ employee_id: 'm2', status: 'approved', leave_type: 'sick', start_date: '2026-11-04', end_date: '2026-11-04' }] },
+  }), 'm2');
+  assert.equal(bulananSakit.absence_deduction, 0);
+  assert.equal(bulananSakit.attendance_reward, 25000);
+
+  // Libur di kalender tidak dibayar (dan bukan mangkir)
+  const libur = item(runWeek(week('2026-11-02', '2026-11-07'), harian('h'), {
+    rest: { calendar: [{ calendar_date: '2026-11-03', day_type: 'holiday' }] },
+  }), 'h');
+  assert.equal(libur.basic_salary, 375000);
+  assert.equal(libur.absence_deduction, 0);
+
+  // Masuk di tengah minggu: hanya hari sejak tanggal masuk
+  const baru = item(runWeek(week('2026-11-02', '2026-11-07'), harian('h', { join_date: '2026-11-04' })), 'h');
+  assert.equal(baru.basic_salary, 300000, 'Rabu–Sabtu = 4 hari');
+
+  // Lembur mesin: tarif harian ÷ 8 jam = 9.375/jam
+  const lembur = item(run({
+    s: R, period: week('2026-11-02', '2026-11-07'), employees: [harian('h')], tracked: ['h'], today: '2026-12-01',
+    logs: [
+      ...attend('h', '2026-11-02', '2026-11-07', { inTime: '08:10', s: R, skip: ['2026-11-05'] }),
+      { employee_id: 'h', punch_time: wib('2026-11-05', '08:00') }, { employee_id: 'h', punch_time: wib('2026-11-05', '18:45'), status: '5' },
+    ],
+  }), 'h');
+  assert.equal(lembur.overtime_hours, 2);
+  assert.equal(lembur.overtime_pay, 18750);
+  assert.ok(lembur.notes.includes('tarif harian ÷ 8 jam'), lembur.notes);
+
+  // Siklus bulanan + rentang absensi 26–25: upah = tarif × hari kerja BULAN GAJI (Okt 27 hari),
+  // potongan per hari tetap pas tarif — bukan upah sebulan ÷ 25 hari kerja rentang absensi.
+  const OKT = { pay_cycle: 'monthly', period_start: '2026-10-01', period_end: '2026-10-31' };
+  const att = { from: '2026-09-26', to: '2026-10-25' };
+  const bulanan = item(run({
+    s: R, period: OKT, attendance: att, today: '2026-10-26', employees: [harian('b', { pay_cycle: 'monthly' })], tracked: ['b'],
+    logs: attend('b', att.from, att.to, { inTime: '08:00', skip: ['2026-10-07'], s: R }),
+  }), 'b');
+  assert.equal(bulanan.basic_salary, 2025000);
+  assert.equal(bulanan.absence_deduction, 75000);
+}
+
 console.log('Payroll compute tests passed.');

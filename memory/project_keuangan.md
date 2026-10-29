@@ -60,6 +60,14 @@ Aturan lengkapnya di CLAUDE.md ("Audit keuangan — aturan sejak 2026-10-09"). R
   Bagian B `20261010143100_closing_harian_selisih_kas.sql` (CHECK `source_type` + `selisih_kas`,
   dijalankan pemilik di SQL Editor — wajib sebelum Worker baru online).
 - **Closing pertama** membukukan selisih yang terkumpul sejak Agustus ke 5-3014 di hari itu.
+- **29 Okt 2026 — hitung per lembar + modal laci** (permintaan pemilik): uang laci dihitung lewat
+  gambar uang kertas/koin, bukan deretan angka ("angka bertumpuk jadi noise dalam satu modal");
+  uang kertas memakai ilustrasi yang dikirim pemilik (satu lembar berisi 100rb–1rb + 75rb; 75rb
+  tidak dipakai), dipotong per pecahan ke `frontend/assets/uang/*.webp`. Koin = SVG set 4 koin 2016
+  buatan AI dari pemilik (aslinya berwarna uang kertas: 1000 kuning, 500 biru, 200 oranye, 100 merah
+  muda) — "warnanya sesuaikan" → logam asli (aluminium, 1000 nikel), juga webp.
+  Modal laci per akun kas diatur Admin; closing hanya menyarankan yang bisa disetor, setoran tetap
+  dicatat sebagai Transfer. Per 29 Okt Closing Harian belum pernah dipakai di produksi (0 closing).
   Kalau penyebabnya diketahui (mis. diambil pemilik), Admin memindahkannya lewat Jurnal Manual
   (mis. ke 3-2001 Prive).
 

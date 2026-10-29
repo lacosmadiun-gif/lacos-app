@@ -5,6 +5,9 @@
   // Selisih KAS dibukukan ke 5-3014 Selisih Kas saat disimpan; selisih BANK hanya
   // dicatat. Closing hanya untuk hari ini (uang yang dihitung = uang sekarang);
   // tanggal lalu hanya dilihat. Closing ulang = revisi baru.
+  // Pemilik 29 Okt 2026: kas dihitung per lembar lewat gambar uang (closing-pecahan.js) — total
+  // otomatis jadi "Uang dihitung", rinciannya ikut tersimpan; modal laci per akun kas (Admin) →
+  // "bisa disetor" + saran lembar yang diambil. Tidak ada jurnal setoran otomatis.
 
   const st = {
     tanggal: null,       // tanggal yang ditampilkan (YYYY-MM-DD, WIB)
@@ -12,6 +15,8 @@
     galat: null,
     seq: 0,
     input: {},           // account_id → teks yang diketik; bertahan saat angka dimuat ulang (409)
+    pecahan: {},         // account_id → { k100000: 3, c500: 4, … } hitungan per lembar (kas)
+    ubahModal: null,     // account_id yang modal lacinya sedang diubah (Admin)
     catatan: '',
     ulang: false,        // form closing ulang dibuka
     riwayat: null,
@@ -57,6 +62,10 @@
   }
 
   const fisikAkun = (a) => bacaRupiah(st.input[a.account_id]);
+  // Modul gambar uang; kalau gagal dimuat, kas tetap bisa diisi total seperti dulu.
+  const PC = () => globalScope.ClosingPecahan || null;
+  const adaHitungan = (accountId) => !!PC()?.ada(st.pecahan[accountId]);
+  const akunById = (accountId) => (st.lap?.akun || []).find((x) => x.account_id === accountId) || null;
   const isiForm = (lap) => !!lap?.bisa_closing && (lap.status === 'belum' || st.ulang);
 
   // ── Muat ──────────────────────────────────────────────────────────────────
@@ -64,8 +73,10 @@
     const baru = isTanggal(tanggal) ? tanggal : hariIniPerangkat();
     if (baru !== st.tanggal) {
       st.input = {};
+      st.pecahan = {};
       st.catatan = '';
     }
+    st.ubahModal = null;
     st.tanggal = baru;
     st.ulang = false;
     st.ubahJam = false;
@@ -221,7 +232,11 @@
         ? `${fisik} · <span class="clo-cocok">cocok</span>`
         : `${fisik} · <span class="${s < 0 ? 'clo-kurang' : 'clo-lebih'}">${s < 0 ? 'kurang' : 'lebih'} ${rupiah(s)}</span>${a.je_id ? ' · dibukukan ke Selisih Kas' : ' · dicatat'}`;
     }
-    return `<li><b>${esc(a.nama || '—')}</b> seharusnya ${nilai(a.saldo_sistem)} · ${hasil}</li>`;
+    const modal = dicek && Number(a.modal_laci) > 0
+      ? ` · modal laci ${rupiah(a.modal_laci)}${a.saldo_fisik > a.modal_laci ? `, bisa disetor ${rupiah(a.saldo_fisik - a.modal_laci)}` : ''}`
+      : '';
+    const pecahan = a.pecahan && PC() ? PC().deret(a.pecahan, `Pecahan ${a.nama || ''}`) : '';
+    return `<li><b>${esc(a.nama || '—')}</b> seharusnya ${nilai(a.saldo_sistem)} · ${hasil}${modal}${pecahan}</li>`;
   }
 
   function rBerubah(lap) {
@@ -294,11 +309,92 @@
     </li>`;
   }
 
+  const labelUang = (a, otomatis) => (a.tipe !== 'kas'
+    ? 'Saldo m-banking (opsional)'
+    : otomatis ? 'Uang dihitung — jumlah lembar di atas' : 'Uang dihitung (wajib)');
+
+  // Petak uang: ketuk gambar = +1 lembar; − / jumlah / + di bawahnya. Yang nol dipudarkan, yang
+  // lebih dari satu tampil bertumpuk — angka hanya jumlah lembar, total muncul sekali di bawah.
+  function rHitung(a) {
+    const P = PC();
+    const id = esc(a.account_id);
+    const h = st.pecahan[a.account_id] || {};
+    const petak = (p) => {
+      const n = Math.floor(Number(h[p.key]) || 0);
+      const sat = p.jenis === 'koin' ? 'keping' : 'lembar';
+      return `<div class="clo-pc clo-pc--${p.key} is-${p.jenis}${!n ? ' is-nol' : n > 1 ? ' is-tumpuk' : ''}" data-pc="${p.key}">
+        <button type="button" class="clo-pc-uang" onclick="cloPecahan('${id}','${p.key}',1)" aria-label="Tambah 1 ${sat} ${p.nama}">${P.gambar(p)}</button>
+        <div class="clo-pc-step">
+          <button type="button" class="clo-pc-btn" onclick="cloPecahan('${id}','${p.key}',-1)" aria-label="Kurangi 1 ${sat} ${p.nama}">−</button>
+          <input class="clo-pc-n" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="0" value="${n || ''}"
+            aria-label="Jumlah ${sat} ${p.nama}" oninput="cloPecahanIsi('${id}','${p.key}',this)">
+          <button type="button" class="clo-pc-btn" onclick="cloPecahan('${id}','${p.key}',1)" aria-label="Tambah 1 ${sat} ${p.nama}">+</button>
+        </div>
+      </div>`;
+    };
+    return `<div class="clo-hitung">
+      <div class="clo-hitung-judul"><span>Hitung uang di laci — ketuk gambarnya</span>
+        <button type="button" class="clo-link" id="clo-pc-hapus-${id}" onclick="cloPecahanHapus('${id}')"${P.ada(h) ? '' : ' hidden'}>Kosongkan</button></div>
+      <div class="clo-pc-grid">${P.DAFTAR.filter((p) => p.jenis === 'kertas').map(petak).join('')}</div>
+      <div class="clo-pc-grid is-koin">${P.DAFTAR.filter((p) => p.jenis === 'koin').map(petak).join('')}</div>
+    </div>`;
+  }
+
+  // Modal laci = uang kembalian yang selalu disisakan. Hanya hari ini; "bisa disetor" tampil
+  // selama form closing terbuka dan uangnya sudah diisi. Setoran dicatat manual sebagai Transfer.
+  function rModal(a) {
+    const id = esc(a.account_id);
+    const admin = typeof isAdmin === 'function' && isAdmin();
+    const modal = Number(a.modal_laci) || 0;
+    if (admin && st.ubahModal === a.account_id) {
+      return `<div class="clo-modal" id="clo-modal-${id}">
+        <label class="clo-field"><span>Modal laci — uang kembalian yang selalu disisakan (kosongkan untuk menghapus)</span>
+          <input class="inp clo-modal-inp" id="clo-modal-inp" type="text" inputmode="numeric" autocomplete="off" placeholder="Rp, mis. 300.000"
+            value="${modal ? modal.toLocaleString('id-ID') : ''}"></label>
+        <div class="clo-aksi">
+          <button class="btn btn-ghost btn-sm" onclick="cloUbahModal(null)">Batal</button>
+          <button class="btn btn-acc btn-sm" id="clo-modal-simpan" onclick="cloSimpanModal('${id}')">Simpan</button>
+        </div>
+      </div>`;
+    }
+    if (!modal) {
+      return admin
+        ? `<div class="clo-modal is-kosong" id="clo-modal-${id}"><button class="clo-link" onclick="cloUbahModal('${id}')">Atur modal laci</button>
+            <span class="clo-modal-ket">uang kembalian yang selalu disisakan — closing menghitung yang bisa disetor</span></div>`
+        : `<div id="clo-modal-${id}"></div>`;
+    }
+    const f = isiForm(st.lap) ? fisikAkun(a) : null;
+    let isi = '';
+    if (f !== null && !Number.isNaN(f)) {
+      const setor = f - modal;
+      if (setor > 0) {
+        const P = PC();
+        const h = st.pecahan[a.account_id];
+        const saran = P && P.ada(h) ? P.saranSetor(h, setor) : null;
+        isi = `<div class="clo-modal-baris is-setor"><span>Bisa disetor</span> <b>${rupiah(setor)}</b></div>
+          ${saran?.jumlah ? `<div class="clo-modal-ket">Ambil dari laci:</div>${P.deret(saran.ambil, 'Lembar yang diambil untuk disetor')}` : ''}
+          ${saran?.kurang ? `<div class="clo-modal-ket">Lembarnya tidak pas — yang bisa diambil ${rupiah(saran.jumlah)}, sisa ${rupiah(f - saran.jumlah)} tetap di laci.</div>` : ''}
+          <div class="clo-modal-ket">Catat sebagai Transfer ke rekening saat uangnya disetor.</div>`;
+      } else if (setor < 0) {
+        isi = `<div class="clo-modal-baris clo-lebih"><span>Uang laci kurang dari modal</span> <b>${rupiah(setor)}</b></div>`;
+      } else {
+        isi = '<div class="clo-modal-ket">Pas sebesar modal — tidak ada yang disetor.</div>';
+      }
+    }
+    return `<div class="clo-modal" id="clo-modal-${id}">
+      <div class="clo-modal-baris"><span>Modal laci (tetap di laci)</span>
+        <span><b>${rupiah(modal)}</b>${admin ? ` <button class="clo-link" onclick="cloUbahModal('${id}')">ubah</button>` : ''}</span></div>
+      ${isi}
+    </div>`;
+  }
+
   function rAkun(a, form) {
     const mutasi = a.mutasi || [];
     const live = form ? selisihLive(a) : null;
     const id = esc(a.account_id);
-    return `<div class="clo-akun">
+    const hitung = form && a.tipe === 'kas' && !!PC();
+    const otomatis = hitung && adaHitungan(a.account_id);
+    return `<div class="clo-akun${hitung ? ' is-hitung' : ''}" data-akun-kartu="${id}">
       <div class="clo-akun-top"><span class="clo-akun-nama">${esc(a.nama)}</span><span class="badge bb">${a.tipe === 'kas' ? 'Kas' : 'Bank'}</span></div>
       <dl class="clo-angka">
         <div><dt>Saldo awal hari</dt><dd>${nilai(a.saldo_awal)}</dd></div>
@@ -306,12 +402,14 @@
         <div><dt>Keluar</dt><dd${a.keluar ? ' class="clo-kurang"' : ''}>${bertanda(-a.keluar)}</dd></div>
         <div class="is-total"><dt>Saldo seharusnya</dt><dd>${nilai(a.saldo_sistem)}</dd></div>
       </dl>
-      ${form ? `<label class="clo-field"><span>${a.tipe === 'kas' ? 'Uang dihitung (wajib)' : 'Saldo m-banking (opsional)'}</span>
-        <input class="inp clo-uang" type="text" inputmode="numeric" autocomplete="off" placeholder="Rp"
-          data-akun="${id}" value="${esc(st.input[a.account_id] || '')}"
+      ${hitung ? rHitung(a) : ''}
+      ${form ? `<label class="clo-field"><span id="clo-uang-lbl-${id}">${labelUang(a, otomatis)}</span>
+        <input class="inp clo-uang${otomatis ? ' is-otomatis' : ''}" type="text" inputmode="numeric" autocomplete="off" placeholder="Rp"
+          data-akun="${id}" value="${esc(st.input[a.account_id] || '')}"${otomatis ? ' readonly' : ''}
           aria-label="${a.tipe === 'kas' ? 'Uang dihitung' : 'Saldo m-banking'} ${esc(a.nama)}"
           oninput="cloInput('${id}', this)" onblur="cloRapikan('${id}', this)"></label>
         <div class="clo-selisih ${live.cls}" id="clo-sel-${id}">${esc(live.teks)}</div>` : ''}
+      ${a.tipe === 'kas' && st.lap?.bisa_closing ? rModal(a) : ''}
       ${mutasi.length ? `<details class="clo-rincian"><summary>Rincian · ${mutasi.length} transaksi</summary>
         <ul class="clo-mut-list">${mutasi.map(rMutasi).join('')}</ul></details>`
         : '<div class="clo-sepi">Tidak ada mutasi di tanggal ini.</div>'}
@@ -448,9 +546,9 @@
     </section>`;
   }
 
-  function cloInput(accountId, el) {
-    st.input[accountId] = el.value;
-    const a = (st.lap?.akun || []).find((x) => x.account_id === accountId);
+  /** Selisih, label catatan, dan blok modal laci satu akun mengikuti uang yang diisi. */
+  function segarkanAkun(accountId) {
+    const a = akunById(accountId);
     if (!a) return;
     const live = selisihLive(a);
     const sel = document.getElementById(`clo-sel-${accountId}`);
@@ -460,6 +558,99 @@
     }
     const lbl = document.getElementById('clo-catatan-label');
     if (lbl) lbl.textContent = labelCatatan(st.lap);
+    const modal = document.getElementById(`clo-modal-${accountId}`);
+    if (modal && st.ubahModal !== accountId && a.tipe === 'kas' && st.lap?.bisa_closing) modal.outerHTML = rModal(a);
+  }
+
+  function cloInput(accountId, el) {
+    st.input[accountId] = el.value;
+    segarkanAkun(accountId);
+  }
+
+  // ── Hitung per lembar ─────────────────────────────────────────────────────
+  /** Petak yang berubah + kolom "Uang dihitung" (otomatis = jumlah lembar, terkunci) + selisih. */
+  function perbaruiHitung(accountId, keys, dariKetik = null) {
+    const P = PC();
+    const kartu = document.querySelector(`#clo-root [data-akun-kartu="${accountId}"]`);
+    if (!P || !kartu) return;
+    const h = st.pecahan[accountId] || {};
+    for (const k of keys) {
+      const petak = kartu.querySelector(`.clo-pc[data-pc="${k}"]`);
+      if (!petak) continue;
+      const n = h[k] || 0;
+      petak.classList.toggle('is-nol', !n);
+      petak.classList.toggle('is-tumpuk', n > 1);
+      const inp = petak.querySelector('.clo-pc-n');
+      if (inp && k !== dariKetik) inp.value = n ? String(n) : '';
+    }
+    const ada = P.ada(h);
+    const uang = kartu.querySelector('.clo-uang');
+    if (ada) st.input[accountId] = P.total(h).toLocaleString('id-ID');
+    else if (uang?.readOnly) st.input[accountId] = '';
+    if (uang) {
+      uang.value = st.input[accountId] || '';
+      uang.readOnly = ada;
+      uang.classList.toggle('is-otomatis', ada);
+    }
+    const a = akunById(accountId);
+    const lbl = document.getElementById(`clo-uang-lbl-${accountId}`);
+    if (lbl && a) lbl.textContent = labelUang(a, ada);
+    const hapus = document.getElementById(`clo-pc-hapus-${accountId}`);
+    if (hapus) hapus.hidden = !ada;
+    segarkanAkun(accountId);
+  }
+
+  function cloPecahan(accountId, key, delta) {
+    const P = PC();
+    if (!P?.PER_KEY.has(key)) return;
+    const h = { ...(st.pecahan[accountId] || {}) };
+    h[key] = Math.max(0, Math.min(99999, (Number(h[key]) || 0) + delta));
+    st.pecahan[accountId] = P.bersih(h);
+    perbaruiHitung(accountId, [key]);
+  }
+
+  function cloPecahanIsi(accountId, key, el) {
+    const P = PC();
+    if (!P?.PER_KEY.has(key)) return;
+    const digit = el.value.replace(/\D/g, '').slice(0, 5);
+    if (digit !== el.value) el.value = digit;
+    st.pecahan[accountId] = P.bersih({ ...(st.pecahan[accountId] || {}), [key]: Number(digit) || 0 });
+    perbaruiHitung(accountId, [key], key);
+  }
+
+  function cloPecahanHapus(accountId) {
+    const P = PC();
+    if (!P) return;
+    st.pecahan[accountId] = {};
+    perbaruiHitung(accountId, P.DAFTAR.map((p) => p.key));
+  }
+
+  // ── Modal laci (Admin) ────────────────────────────────────────────────────
+  function cloUbahModal(accountId) {
+    const lama = st.ubahModal;
+    st.ubahModal = accountId || null;
+    for (const id of [lama, accountId]) {
+      const a = id ? akunById(id) : null;
+      const el = a ? document.getElementById(`clo-modal-${id}`) : null;
+      if (el) el.outerHTML = rModal(a);
+    }
+    if (accountId) document.getElementById('clo-modal-inp')?.focus();
+  }
+
+  async function cloSimpanModal(accountId) {
+    const n = bacaRupiah(document.getElementById('clo-modal-inp')?.value);
+    if (Number.isNaN(n) || (n !== null && n < 0)) { toast('Isi modal laci dalam rupiah, mis. 300.000', 'warn'); return; }
+    await sekaliJalan('closing-modal', async () => {
+      try {
+        const r = await api('PUT', '/closing-harian/pengaturan', { modal_laci: { [accountId]: n || 0 } });
+        const a = akunById(accountId);
+        if (a) a.modal_laci = Number(r?.modal_laci?.[accountId]) || null;
+        st.ubahModal = null;
+        toast(a?.modal_laci ? `Modal laci ${a.nama} ${rupiah(a.modal_laci)}` : 'Modal laci dihapus');
+        const el = document.getElementById(`clo-modal-${accountId}`);
+        if (el && a) el.outerHTML = rModal(a);
+      } catch { /* api() sudah menampilkan pesannya */ }
+    }, 'clo-modal-simpan');
   }
 
   // Ketikan "1250000" dirapikan jadi "1.250.000" saat kolom ditinggalkan.
@@ -497,7 +688,9 @@
       if (Number.isNaN(f)) tidakValid.push(a);
       else if (f === null && a.tipe === 'kas') kosong.push(a);
       else if (f !== null && f !== a.saldo_sistem) selisih.push({ a, s: f - a.saldo_sistem });
-      akun.push({ account_id: a.account_id, saldo_sistem: a.saldo_sistem, saldo_fisik: Number.isNaN(f) ? null : f });
+      const item = { account_id: a.account_id, saldo_sistem: a.saldo_sistem, saldo_fisik: Number.isNaN(f) ? null : f };
+      if (a.tipe === 'kas' && adaHitungan(a.account_id)) item.pecahan = PC().bersih(st.pecahan[a.account_id]);
+      akun.push(item);
     }
     const fokus = (a) => document.querySelector(`#clo-root .clo-uang[data-akun="${a.account_id}"]`)?.focus();
     if (tidakValid.length) { toast(`Angka ${tidakValid.map((a) => a.nama).join(', ')} tidak valid`, 'warn'); fokus(tidakValid[0]); return; }
@@ -534,6 +727,7 @@
       if (!r) return;
       st.lap = r;
       st.input = {};
+      st.pecahan = {};
       st.catatan = '';
       st.ulang = false;
       toast(r.closing?.revisi > 1 ? `Closing ulang tersimpan (revisi ${r.closing.revisi})` : 'Closing tersimpan');
@@ -612,6 +806,11 @@
   globalScope.cloGeser = cloGeser;
   globalScope.cloMuatUlang = cloMuatUlang;
   globalScope.cloInput = cloInput;
+  globalScope.cloPecahan = cloPecahan;
+  globalScope.cloPecahanIsi = cloPecahanIsi;
+  globalScope.cloPecahanHapus = cloPecahanHapus;
+  globalScope.cloUbahModal = cloUbahModal;
+  globalScope.cloSimpanModal = cloSimpanModal;
   globalScope.cloRapikan = cloRapikan;
   globalScope.cloCatatan = cloCatatan;
   globalScope.cloUlang = cloUlang;

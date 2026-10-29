@@ -39,6 +39,7 @@ import { handleCrmShortFile } from './modules/crm/file-links.js';
 import { runCrmReminders } from './modules/crm/reminders.js';
 import { createSubscriptionsHandler, runSubscriptionReminders } from './modules/subscriptions-handler.js';
 import { createClosingHarianHandler, runClosingReminders } from './modules/closing-harian-handler.js';
+import { runLeaveQuotaReset } from './modules/hr-common.js';
 import { createStokMutasiHandler } from './modules/stok-mutasi-handler.js';
 
 /**
@@ -3321,5 +3322,7 @@ ATURAN:
     ctx.waitUntil(runSubscriptionReminders({ sbFetch, env }).catch((e) => console.warn('[langganan]', e?.message || e)));
     // Pengingat closing harian (sejak jam pengingat, bawaan 16.30, s/d 21.00 WIB; sekali per hari).
     ctx.waitUntil(runClosingReminders({ sbFetch, env }).catch((e) => console.warn('[closing-harian]', e?.message || e)));
+    // Kuota cuti tahunan: sepanjang Januari (mulai 2027) isi ulang 12, sisa tahun lalu hangus — sekali per tahun.
+    ctx.waitUntil(runLeaveQuotaReset({ sbFetch, env }));
   },
 };

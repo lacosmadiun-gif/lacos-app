@@ -3,8 +3,8 @@
 //   GET  /closing-harian?tanggal=YYYY-MM-DD   rekap hari itu + saldo per akun + closing terakhir
 //   POST /closing-harian                      simpan closing — HANYA hari ini (WIB)
 //   GET  /closing-harian/riwayat?from&to      per hari: closing terakhir / "tidak di-closing"
-//   GET  /closing-harian/pengaturan           jam pengingat
-//   PUT  /closing-harian/pengaturan           ubah jam pengingat (Admin)
+//   GET  /closing-harian/pengaturan           jam pengingat + modal laci per akun kas
+//   PUT  /closing-harian/pengaturan           ubah jam pengingat / modal laci (Admin)
 //
 // Keputusan pemilik (10 Okt 2026) — ringkasannya juga di CLAUDE.md "Closing Harian":
 // - Saldo seharusnya = saldoKasPerAkun (saldo-kas.js), definisi yang SAMA dengan menu Akun.
@@ -19,6 +19,12 @@
 //   hari itu + saldo per akun dibandingkan dengan sekarang).
 // - Admin diberi tahu setiap selisih kas yang dibukukan — yang menghitung tidak bisa
 //   menghapus kekurangan kas diam-diam.
+// Pemilik 29 Okt 2026:
+// - Uang kas boleh dihitung per lembar (`pecahan`, kunci PECAHAN_RUPIAH); jumlahnya wajib
+//   sama dengan uang dihitung dan ikut tersimpan di akun closing.
+// - Modal laci (settings.closing_modal_laci, per akun kas, diatur Admin) = uang kembalian
+//   yang tetap di laci. Closing hanya MENAMPILKAN "bisa disetor" (uang dihitung − modal);
+//   setoran tetap dicatat sebagai transfer saat uangnya disetor — tidak ada jurnal otomatis.
 import { validateDeps } from './contracts.js';
 import { createJournalEntry } from './journal-helper.js';
 import { sendPushToMany } from './web-push.js';
@@ -34,6 +40,52 @@ export const IZIN_CLOSING = 'keuangan:closing_harian';
 export const COA_SELISIH_KAS = '5-3014';
 export const JAM_PENGINGAT_BAWAAN = '16:30';
 const JAM_PENGINGAT_AKHIR = '21:00';
+const MODAL_LACI_MAKS = 100_000_000;
+const LEMBAR_MAKS = 100_000;
+
+/**
+ * Pecahan Rupiah yang dihitung di laci (uang kertas TE 2016/2022 + koin). Kunci & nilai SAMA
+ * dengan DAFTAR di frontend/modules/pages/closing-pecahan.js — kunci lain ditolak.
+ */
+export const PECAHAN_RUPIAH = [
+  ['k100000', 100000], ['k50000', 50000], ['k20000', 20000], ['k10000', 10000], ['k5000', 5000],
+  ['k2000', 2000], ['k1000', 1000], ['c1000', 1000], ['c500', 500], ['c200', 200], ['c100', 100],
+].map(([key, nilai]) => ({ key, nilai, jenis: key[0] === 'k' ? 'kertas' : 'koin' }));
+const NILAI_PECAHAN = new Map(PECAHAN_RUPIAH.map((p) => [p.key, p.nilai]));
+
+/**
+ * Hitungan per lembar dari klien → { pecahan, total } (hanya yang > 0, urutan PECAHAN_RUPIAH),
+ * null kalau tidak dikirim / semuanya nol, atau { error }.
+ */
+export function bacaPecahan(raw) {
+  if (raw === null || raw === undefined) return null;
+  if (typeof raw !== 'object' || Array.isArray(raw)) return { error: 'Rincian pecahan tidak valid' };
+  for (const [key, n] of Object.entries(raw)) {
+    if (!NILAI_PECAHAN.has(key)) return { error: `Pecahan ${key} tidak dikenal` };
+    if (!Number.isInteger(n) || n < 0 || n > LEMBAR_MAKS) return { error: `Jumlah lembar ${key} harus bilangan bulat 0–${LEMBAR_MAKS}` };
+  }
+  const pecahan = {};
+  let total = 0;
+  for (const { key, nilai } of PECAHAN_RUPIAH) {
+    const n = raw[key] || 0;
+    if (!n) continue;
+    pecahan[key] = n;
+    total += n * nilai;
+  }
+  return Object.keys(pecahan).length ? { pecahan, total } : null;
+}
+
+/** settings.closing_modal_laci → Map account_id → rupiah (> 0). Isi rusak dilewati. */
+function petaModalLaci(raw) {
+  const m = new Map();
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    for (const [id, v] of Object.entries(raw)) {
+      const n = Number(v);
+      if (isUuid(id) && Number.isInteger(n) && n > 0 && n <= MODAL_LACI_MAKS) m.set(id, n);
+    }
+  }
+  return m;
+}
 // Bukan aktivitas harian: tutup buku bulanan, saldo awal akun, dan jurnal selisih closing.
 const BUKAN_AKTIVITAS = 'or=(source_type.is.null,source_type.not.in.(closing,opening_balance,selisih_kas))';
 
@@ -125,7 +177,7 @@ export function createClosingHarianHandler({ sbFetch, ok, err, respond, now = ()
     const akhir = wibDayStartUtc(addDays(tanggal, 1));
 
     let akunSaldo;
-    const [, jurnal, coas, orderBaruRows, timeline, bayarHari, grs, revisiRows] = await Promise.all([
+    const [, jurnal, coas, orderBaruRows, timeline, bayarHari, grs, revisiRows, setelan] = await Promise.all([
       saldoKasPerAkun(sbFetch, env, { sampai: tanggal })
         .then((a) => { akunSaldo = a; })
         .catch((e) => { throw new ClosingError(e.message, 502); }),
@@ -136,7 +188,9 @@ export function createClosingHarianHandler({ sbFetch, ok, err, respond, now = ()
       ambilSemua(env, `/order_payments?created_at=gte.${mulai}&created_at=lt.${akhir}&select=id,order_id,tipe,nominal,created_at&order=created_at.asc,id.asc`, 'pembayaran'),
       ambilSemua(env, `/goods_receipts?received_date=eq.${tanggal}&select=id,purchase_id,status,created_at&order=created_at.asc,id.asc`, 'penerimaan barang'),
       ambil(env, `/closing_harian?tanggal=eq.${tanggal}&select=id,tanggal,revisi,akun,ringkasan,catatan,closed_by_nama,closed_at&order=revisi.desc&limit=100`, 'closing'),
+      ambil(env, '/settings?id=eq.1&select=closing_modal_laci&limit=1', 'modal laci'),
     ]);
+    const modalLaci = petaModalLaci(setelan[0]?.closing_modal_laci);
 
     const coaById = new Map(coas.map((c) => [c.id, c]));
     const akun = akunSaldo.filter((a) => a.tertaut);
@@ -380,6 +434,7 @@ export function createClosingHarianHandler({ sbFetch, ok, err, respond, now = ()
         masuk: rp(a.masuk),
         keluar: rp(a.keluar),
         saldo_sistem: rp(a.saldo),
+        modal_laci: a.tipe === 'kas' ? modalLaci.get(a.id) || null : null,
         mutasi: mutasiPerAkun.get(a.id).map(({ oleh_id, ...m }) => m),
       })),
       penjualan: {
@@ -475,6 +530,12 @@ export function createClosingHarianHandler({ sbFetch, ok, err, respond, now = ()
       const fisik = adaFisik ? Number(mentah) : null;
       if (adaFisik && (!Number.isFinite(fisik) || fisik < 0)) return err(`Angka untuk ${a.nama} tidak valid`, 422, origin);
       if (a.tipe === 'kas' && !adaFisik) return err(`Isi uang yang dihitung untuk ${a.nama}`, 422, origin);
+      // Hitungan per lembar hanya untuk kas; jumlahnya wajib sama dengan uang dihitung.
+      const hitung = a.tipe === 'kas' ? bacaPecahan(k?.pecahan) : null;
+      if (hitung?.error) return err(`${a.nama}: ${hitung.error}`, 422, origin);
+      if (hitung && hitung.total !== rp(fisik)) {
+        return err(`Jumlah pecahan ${a.nama} (${fmtRp(hitung.total)}) tidak sama dengan uang dihitung (${fmtRp(fisik)})`, 422, origin);
+      }
       if (!k || rp(k.saldo_sistem) !== a.saldo_sistem) {
         return err(`Saldo ${a.nama} berubah sejak halaman dibuka (${fmtRp(k?.saldo_sistem)} → ${fmtRp(a.saldo_sistem)}) — angka terbaru dimuat ulang, periksa lalu simpan lagi`, 409, origin);
       }
@@ -490,6 +551,8 @@ export function createClosingHarianHandler({ sbFetch, ok, err, respond, now = ()
         saldo_fisik: adaFisik ? rp(fisik) : null,
         selisih: adaFisik ? rp(fisik) - a.saldo_sistem : null,
         je_id: null,
+        pecahan: hitung?.pecahan || null,
+        modal_laci: a.modal_laci,
       });
     }
     const catatan = cleanText(body.catatan, 1000);
@@ -600,21 +663,51 @@ export function createClosingHarianHandler({ sbFetch, ok, err, respond, now = ()
     }, origin);
   }
 
+  const respPengaturan = (row) => ({
+    jam_pengingat: jamValid(row?.closing_reminder_time) || JAM_PENGINGAT_BAWAAN,
+    bawaan: JAM_PENGINGAT_BAWAAN,
+    modal_laci: Object.fromEntries(petaModalLaci(row?.closing_modal_laci)),
+  });
+
   async function pengaturan(request, env, origin, user) {
-    if (request.method === 'GET') {
-      const rows = await ambil(env, '/settings?id=eq.1&select=closing_reminder_time&limit=1', 'pengaturan');
-      return ok({ jam_pengingat: jamValid(rows[0]?.closing_reminder_time) || JAM_PENGINGAT_BAWAAN, bawaan: JAM_PENGINGAT_BAWAAN }, origin);
-    }
+    const baca = async () => (await ambil(env, '/settings?id=eq.1&select=closing_reminder_time,closing_modal_laci&limit=1', 'pengaturan'))[0];
+    if (request.method === 'GET') return ok(respPengaturan(await baca()), origin);
     if (request.method === 'PUT') {
-      if (!isAdmin(user)) return err('Hanya Admin yang bisa mengubah jam pengingat closing', 403, origin);
+      if (!isAdmin(user)) return err('Hanya Admin yang bisa mengubah pengaturan closing', 403, origin);
       const body = await request.json().catch(() => ({}));
-      const jam = jamValid(body?.jam_pengingat);
-      if (!jam || jam < '06:00' || jam >= JAM_PENGINGAT_AKHIR) {
-        return err(`Jam pengingat harus antara 06.00 dan ${JAM_PENGINGAT_AKHIR.replace(':', '.')} (format JJ:MM)`, 422, origin);
+      const patch = {};
+      if (body?.jam_pengingat !== undefined) {
+        const jam = jamValid(body.jam_pengingat);
+        if (!jam || jam < '06:00' || jam >= JAM_PENGINGAT_AKHIR) {
+          return err(`Jam pengingat harus antara 06.00 dan ${JAM_PENGINGAT_AKHIR.replace(':', '.')} (format JJ:MM)`, 422, origin);
+        }
+        patch.closing_reminder_time = jam;
       }
-      const upd = await sbFetch(env, '/settings?id=eq.1', { method: 'PATCH', body: JSON.stringify({ closing_reminder_time: jam }) });
-      if (!upd.ok) return err(sbErrorMessage(upd, 'Gagal menyimpan jam pengingat'), 500, origin);
-      return ok({ jam_pengingat: jam, bawaan: JAM_PENGINGAT_BAWAAN }, origin);
+      // Modal laci: { account_id: rupiah } — 0/null menghapus; akun lain tidak tersentuh.
+      if (body?.modal_laci !== undefined) {
+        const m = body.modal_laci;
+        if (!m || typeof m !== 'object' || Array.isArray(m)) return err('Modal laci tidak valid', 422, origin);
+        const ids = Object.keys(m);
+        if (!ids.length || ids.some((id) => !isUuid(id))) return err('Akun modal laci tidak valid', 422, origin);
+        for (const v of Object.values(m)) {
+          const n = v === null || v === '' ? 0 : Number(v);
+          if (!Number.isInteger(n) || n < 0 || n > MODAL_LACI_MAKS) return err(`Modal laci harus rupiah bulat 0–${fmtRp(MODAL_LACI_MAKS)}`, 422, origin);
+        }
+        const akunKas = await ambil(env, `/accounts?id=in.(${ids.join(',')})&select=id,tipe`, 'akun');
+        if (akunKas.length !== ids.length || akunKas.some((a) => a.tipe !== 'kas')) {
+          return err('Modal laci hanya untuk akun bertipe kas', 422, origin);
+        }
+        const peta = petaModalLaci((await baca())?.closing_modal_laci);
+        for (const [id, v] of Object.entries(m)) {
+          const n = v === null || v === '' ? 0 : Number(v);
+          if (n > 0) peta.set(id, n); else peta.delete(id);
+        }
+        patch.closing_modal_laci = Object.fromEntries(peta);
+      }
+      if (!Object.keys(patch).length) return err('Tidak ada yang diubah — kirim jam_pengingat atau modal_laci', 422, origin);
+      const upd = await sbFetch(env, '/settings?id=eq.1', { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify(patch) });
+      if (!upd.ok) return err(sbErrorMessage(upd, 'Gagal menyimpan pengaturan closing'), 500, origin);
+      return ok(respPengaturan(asArray(upd.data)[0] || await baca()), origin);
     }
     return err('Method tidak diizinkan', 405, origin);
   }

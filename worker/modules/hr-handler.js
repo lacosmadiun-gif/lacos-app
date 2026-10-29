@@ -3,7 +3,7 @@ import { createJournalEntry } from './journal-helper.js';
 import { getPayrollSettings } from './payroll-helper.js';
 import { employmentRange, workDates, wibDay } from './attendance-policy.js';
 import {
-  asArray, hrCaps, isUuid, isIsoDate, cleanText, toAmount, todayWib, addDays,
+  asArray, hrCaps, isUuid, isIsoDate, cleanText, toAmount, todayWib, addDays, kuotaCutiAwal,
   sbFetchAll, sbRpc, sbErrorMessage, logHrAudit, findClosedPeriod, closedPeriodMessage,
   resolveCashCoa, findPayrollsCovering, markPayrollsStale, payrollPeriodLabel,
 } from './hr-common.js';
@@ -49,13 +49,13 @@ const MEMO_KASBON = {
 };
 
 /** Kolom sensitif yang hanya dilihat pengelola data karyawan (dan pemiliknya) */
-const SENSITIVE_FIELDS = ['ktp_no', 'address', 'emergency_contact', 'bank_name', 'bank_account', 'basic_salary', 'allowance', 'exit_reason'];
+const SENSITIVE_FIELDS = ['ktp_no', 'address', 'emergency_contact', 'bank_name', 'bank_account', 'basic_salary', 'allowance', 'daily_rate', 'exit_reason'];
 /**
  * Kolom yang tidak boleh diubah pengelola pada profilnya sendiri. Masa kerja
  * ikut dikunci karena menentukan proporsi gaji di periode masuk/keluar.
  */
 const SELF_LOCKED_FIELDS = [
-  'basic_salary', 'allowance', 'bank_name', 'bank_account', 'leave_quota', 'pay_cycle',
+  'basic_salary', 'allowance', 'daily_rate', 'bank_name', 'bank_account', 'leave_quota', 'pay_cycle',
   'employment_status', 'join_date', 'contract_end_date', 'exit_date', 'user_id',
 ];
 
@@ -106,16 +106,32 @@ function buildEmployeePatch(body, { partial }) {
     if (v && !isIsoDate(v)) return { error: `Tanggal ${f} tidak valid` };
     patch[f] = v || null;
   }
-  if (has('leave_quota') || !partial) {
-    const q = body.leave_quota === undefined || body.leave_quota === '' ? 12 : Number(body.leave_quota);
-    if (!Number.isInteger(q) || q < 0 || q > 365) return { error: 'Kuota cuti harus bilangan bulat 0–365' };
-    patch.leave_quota = q;
-  }
   for (const f of ['basic_salary', 'allowance']) {
     if (!has(f) && partial) continue;
     const v = body[f] === undefined || body[f] === '' || body[f] === null ? 0 : toAmount(body[f]);
     if (v === null) return { error: `${f === 'basic_salary' ? 'Gaji pokok' : 'Tunjangan'} harus angka ≥ 0` };
     patch[f] = Math.round(v);
+  }
+  // Tarif harian (28 Okt 2026): basic_salary tetap angka BULANAN, jadi profil hanya boleh punya
+  // salah satu (CHECK employee_profiles_daily_rate_check). Mengisi salah satu mengosongkan yang lain;
+  // gaji pokok 0 saja (form lama yang belum mengenal tarif harian) tidak menyentuh tarifnya.
+  if (has('daily_rate')) {
+    const raw = body.daily_rate;
+    const v = raw === '' || raw === null ? 0 : toAmount(raw);
+    if (v === null) return { error: 'Tarif harian harus angka ≥ 0' };
+    patch.daily_rate = Math.round(v) > 0 ? Math.round(v) : null;
+  }
+  if (patch.daily_rate && patch.basic_salary > 0) return { error: 'Isi gaji pokok bulanan ATAU tarif harian, bukan keduanya' };
+  if (patch.daily_rate) patch.basic_salary = 0;
+  else if (patch.basic_salary > 0 && !has('daily_rate')) patch.daily_rate = null;
+  // Kuota kosong = otomatis: sisa bulan tahun ini sejak bulan masuk, pekerja harian 0 (28 Okt 2026).
+  if (has('leave_quota') || !partial) {
+    const kosong = body.leave_quota === undefined || body.leave_quota === '' || body.leave_quota === null;
+    const q = kosong
+      ? kuotaCutiAwal({ joinDate: isIsoDate(body.join_date) ? body.join_date : null, today: todayWib(), harian: Boolean(patch.daily_rate) })
+      : Number(body.leave_quota);
+    if (!Number.isInteger(q) || q < 0 || q > 365) return { error: 'Kuota cuti harus bilangan bulat 0–365' };
+    patch.leave_quota = q;
   }
   if (has('pay_cycle') || !partial) {
     const c = body.pay_cycle || 'monthly';

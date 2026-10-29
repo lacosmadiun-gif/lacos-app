@@ -17,6 +17,12 @@ export const SINGLE_TAP_CHECKIN_WINDOW_MINUTES = 240;
  * `incomplete` dan telat hari berikutnya hilang.
  */
 export const ROLLOVER_MINUTES = 240;
+/**
+ * Kode tombol mesin ZKTeco untuk lembur: 4 = Lembur Masuk (OT-In), 5 = Lembur Pulang (OT-Out).
+ * 0 = Masuk, 1 = Pulang. Disimpan di `attendance_logs.status` oleh ADMS (kolom ke-3 ATTLOG) dan
+ * agent (pyzk `punch`).
+ */
+const OVERTIME_PUNCH_STATES = new Set(['4', '5']);
 
 export function wibDay(value) {
   if (!value) return '';
@@ -55,6 +61,12 @@ export function attendancePolicyDefaults(settings = {}) {
     punctualMinDays: Math.max(1, Number(settings.punctualMinDays ?? settings.attendance_punctual_min_days) || 1),
     // Jam pulang (HH:MM) atau null = aturan pulang cepat mati.
     endTime: normalizeClock(settings.endTime ?? settings.attendance_end_time),
+    // Potongan reward per hari telat; 0 = telat sekali, reward hangus (cara lama).
+    punctualLateCut: Math.max(0, Number(settings.punctualLateCut ?? settings.attendance_punctual_late_cut) || 0),
+    // Lembur dari tombol Lembur mesin mulai jam ini; null = lembur dari SPKL.
+    overtimeStart: normalizeClock(settings.overtimeStart ?? settings.overtime_start_time),
+    // Batas jam lembur per hari; 0 = tanpa batas.
+    overtimeMaxHours: Math.max(0, Number(settings.overtimeMaxHoursPerDay ?? settings.overtime_max_hours_per_day ?? 4) || 0),
   };
 }
 
@@ -111,6 +123,39 @@ export function employmentRange(employee, from, to) {
   const start = join && join > from ? join : from;
   const end = exit && exit < to ? exit : to;
   return start <= end ? { start, end } : null;
+}
+
+/**
+ * Tap bertanda Lembur (tombol 4/5). Impor XLS "Lap. Log Absen" tidak membawa tombol yang
+ * ditekan (status '0'), jadi tidak pernah dihitung lembur.
+ */
+export function isOvertimePunch(log) {
+  return OVERTIME_PUNCH_STATES.has(String(log?.status ?? '').trim());
+}
+
+/**
+ * Lembur satu hari dari tombol Lembur di mesin (aturan pemilik 28 Okt 2026): tap Lembur
+ * TERAKHIR sesudah jam mulai lembur; tap Pulang — sesudah jam itu pun — tidak dihitung.
+ * Menit dibulatkan ke jam terdekat (17.29 → 0, 17.30 → 1, 18.10 → 1, 18.45 → 2), lalu
+ * dibatasi `overtimeMaxHours` per hari. `date` = tanggal baris ledger: tap lewat tengah
+ * malam yang ikut hari sebelumnya (rollOverMidnight) dihitung +24 jam.
+ */
+export function overtimeFromPunches(dayLogs = [], date, policy = {}) {
+  const none = { minutes: 0, hours: 0, end: null };
+  if (!policy.overtimeStart) return none;
+  const start = timeToMinutes(policy.overtimeStart);
+  let endMinute = -1;
+  let endLog = null;
+  for (const log of dayLogs) {
+    if (!log?.punch_time || !isOvertimePunch(log)) continue;
+    const minute = wibMinuteOfDay(log.punch_time) + (wibDay(log.punch_time) > date ? 1440 : 0);
+    if (minute > endMinute) { endMinute = minute; endLog = log; }
+  }
+  if (!endLog || endMinute <= start) return none;
+  const minutes = endMinute - start;
+  let hours = Math.floor((minutes + 30) / 60);
+  if (policy.overtimeMaxHours > 0) hours = Math.min(hours, policy.overtimeMaxHours);
+  return { minutes, hours, end: new Date(endLog.punch_time).toISOString() };
 }
 
 /** Waktu tap (ms) terurut, tap yang berdekatan digabung */
@@ -238,6 +283,7 @@ export function buildAttendanceLedger({
           employee_name: employee.nama || employee.app_users?.nama || employee.nik || 'Karyawan',
           date, status: adjustment.status, check_in: null, check_out: null,
           punch_count: (logsBy.get(key) || []).length, late_minutes: 0, early_leave_minutes: 0,
+          overtime_minutes: 0, overtime_hours: 0, overtime_end: null,
           source: 'adjustment', tracked, excluded: true, note: adjustment.note || null,
         });
         continue;
@@ -325,6 +371,7 @@ export function buildAttendanceLedger({
         source = 'adjustment';
       }
 
+      const overtime = overtimeFromPunches(dayLogs, date, policy);
       rows.push({
         employee_id: employee.id,
         app_user_id: employee.user_id || null,
@@ -336,6 +383,9 @@ export function buildAttendanceLedger({
         punch_count: dayLogs.length,
         late_minutes: lateMinutes,
         early_leave_minutes: earlyLeaveMinutes,
+        overtime_minutes: overtime.minutes,
+        overtime_hours: overtime.hours,
+        overtime_end: overtime.end,
         source,
         tracked,
         note: adjustment?.note || leave?.reason || null,
@@ -362,6 +412,7 @@ export function summarizeAttendance(ledger, employees = [], settings = {}, optio
     late_minutes: 0,
     early_leave_days: 0,
     early_leave_minutes: 0,
+    overtime_hours: 0,
     attendance_reward: 0,
     details: [],
   }]));
@@ -382,6 +433,7 @@ export function summarizeAttendance(ledger, employees = [], settings = {}, optio
     if (row.status === 'no_data') summary.no_data_days += 1;
     if (row.status === 'late' || Number(row.late_minutes) > 0) summary.late_days += 1;
     summary.late_minutes += Number(row.late_minutes) || 0;
+    summary.overtime_hours += Number(row.overtime_hours) || 0;
     if (Number(row.early_leave_minutes) > 0) {
       summary.early_leave_days += 1;
       summary.early_leave_minutes += Number(row.early_leave_minutes);
@@ -394,15 +446,23 @@ export function summarizeAttendance(ledger, employees = [], settings = {}, optio
     // justru menyelamatkan reward. Karyawan tanpa mapping mesin tidak bisa
     // dibuktikan tepat waktu, jadi tidak otomatis dapat reward. Pulang cepat
     // menggugurkan reward seperti telat (keputusan pemilik, 9 Okt 2026).
+    // Cuti/sakit/izin yang disetujui tidak menggugurkan; mangkir menggugurkan (28 Okt 2026).
     const eligible = options.rewardEnabled !== false
       && summary.expected_days > 0
       && summary.present_days >= policy.punctualMinDays
-      && summary.late_days === 0
       && summary.early_leave_days === 0
       && summary.absent_days === 0
       && summary.incomplete_days === 0
       && summary.untracked_days === 0;
-    summary.attendance_reward = eligible ? policy.punctualReward : 0;
+    // Dengan potongan per telat (aturan 28 Okt 2026: 100rb − 25rb per telat, 4× telat = 0);
+    // tanpa itu telat sekali menggugurkan seluruhnya seperti dulu. `rewardScale` = bagian reward
+    // bulanan untuk rentang ini (payroll mingguan ¼); potongan per telat tidak ikut diskala.
+    const scale = Number.isFinite(options.rewardScale) ? Math.max(0, options.rewardScale) : 1;
+    const base = policy.punctualReward * scale;
+    const reward = policy.punctualLateCut > 0
+      ? Math.max(0, base - summary.late_days * policy.punctualLateCut)
+      : (summary.late_days === 0 ? base : 0);
+    summary.attendance_reward = eligible ? reward : 0;
   }
   return byEmployee;
 }

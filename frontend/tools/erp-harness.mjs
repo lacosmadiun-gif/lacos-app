@@ -32,7 +32,7 @@ const ROOT = path.resolve(HERE, '..');
 const ORIGIN = 'https://erp.test';
 const API = 'https://api.lacosindonesia.com';
 export const NOW = new Date('2026-10-08T03:00:00Z');
-const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'application/javascript', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.ttf': 'font/ttf' };
+const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'application/javascript', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.ttf': 'font/ttf' };
 export const PAGES = ['dash', 'penjualan', 'timeline', 'pengadaan', 'tools', 'keuangan', 'closing', 'pelanggan', 'database', 'supplier', 'produk', 'calc', 'katalog', 'leads', 'absensi', 'hr', 'settings', 'user-manager', 'template'];
 export const FINANCE = JSON.parse(fs.readFileSync(path.join(HERE, 'fixtures', 'erp-finance.json'), 'utf8'));
 // Respons gagal yang memang bagian skenario. Error console lain = gagal.
@@ -120,6 +120,8 @@ function fixtures() {
   const employees = [
     { id: id(301), user_id: 'u-admin', nama: 'Admin Uji', nik: '3577010101900001', jabatan: 'Owner', status_karyawan: 'permanent', pay_cycle: 'monthly', basic_salary: 6500000, join_date: '2024-01-02', exit_date: null, contract_end_date: null },
     { id: id(302), user_id: 'u-staf', nama: 'Dewi Produksi', nik: '3577010101950002', jabatan: 'Operator CNC', status_karyawan: 'contract', pay_cycle: 'weekly', basic_salary: 3200000, join_date: '2025-03-01', exit_date: null, contract_end_date: '2026-10-30' },
+    // Pekerja harian (tarif harian 28 Okt 2026): gaji pokok bulanan 0, tarif di daily_rate
+    { id: id(303), user_id: null, nama: 'Rudi Harian', nik: '3577010101970003', jabatan: 'Helper', status_karyawan: 'contract', pay_cycle: 'weekly', basic_salary: 0, daily_rate: 75000, join_date: '2026-01-05', exit_date: null, contract_end_date: null },
   ];
   // Kasbon: diinput 5 Okt 01:30 WIB (= 4 Okt UTC), tanggal jurnal pencairan 3 Okt.
   const loans = [
@@ -149,6 +151,8 @@ const GAJI_MANUAL = [
 const PAYROLL_SETTINGS = {
   overtime_rate_per_hour: 25000, payroll_workdays_per_week: 6, payroll_max_deduction_pct: 50,
   overtime_max_hours_per_day: 4, payroll_cutoff_day: 25, can_edit: true,
+  // Aturan pemilik 28 Okt 2026: lembur dari tombol mesin sesudah 17.00, tunjangan −25rb/telat
+  overtime_start_time: '17:00', payroll_hours_per_day: 8, attendance_punctual_late_cut: 25000,
 };
 const PAYROLLS = [{
   id: 'pr-sep', pay_cycle: 'monthly', period_start: '2026-09-01', period_end: '2026-09-30',
@@ -219,6 +223,7 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs, closing = {}
   closing.konflik ??= 0;
   closing.keadaan ??= 'belum';
   closing.jam ??= FINANCE['/closing-harian/pengaturan']?.jam_pengingat || '16:30';
+  closing.modal ??= { ...(FINANCE['/closing-harian/pengaturan']?.modal_laci || {}) };
   const gajiManual = structuredClone(GAJI_MANUAL);
   let session = loggedIn;
   return ctx.route(`${API}/**`, async route => {
@@ -406,13 +411,20 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs, closing = {}
       return json(FINANCE['POST /closing-harian'], 201);
     }
     if (p === '/closing-harian/riwayat' && m === 'GET') return json(FINANCE[closing.keadaan === 'belum' ? '/closing-harian/riwayat' : '/closing-harian/riwayat#sesudah']);
-    if (p === '/closing-harian/pengaturan' && m === 'GET') return json({ ...FINANCE['/closing-harian/pengaturan'], jam_pengingat: closing.jam });
+    if (p === '/closing-harian/pengaturan' && m === 'GET') return json({ ...FINANCE['/closing-harian/pengaturan'], jam_pengingat: closing.jam, modal_laci: closing.modal });
     if (p === '/closing-harian/pengaturan' && m === 'PUT') {
-      if (!user.permissions.includes('all')) return json({ error: 'Hanya Admin yang bisa mengubah jam pengingat closing' }, 403);
+      if (!user.permissions.includes('all')) return json({ error: 'Hanya Admin yang bisa mengubah pengaturan closing' }, 403);
       let b = {}; try { b = JSON.parse(req.postData() || '{}'); } catch { }
-      if (!/^\d{2}:\d{2}$/.test(b.jam_pengingat || '') || b.jam_pengingat < '06:00' || b.jam_pengingat >= '21:00') return json({ error: 'Jam pengingat harus antara 06.00 dan 21.00 (format JJ:MM)' }, 422);
-      closing.jam = b.jam_pengingat;
-      return json({ jam_pengingat: closing.jam, bawaan: '16:30' });
+      if (b.jam_pengingat !== undefined) {
+        if (!/^\d{2}:\d{2}$/.test(b.jam_pengingat || '') || b.jam_pengingat < '06:00' || b.jam_pengingat >= '21:00') return json({ error: 'Jam pengingat harus antara 06.00 dan 21.00 (format JJ:MM)' }, 422);
+        closing.jam = b.jam_pengingat;
+      }
+      // Modal laci per akun kas (closing-harian-handler.js): 0 menghapus
+      for (const [id, v] of Object.entries(b.modal_laci || {})) {
+        if (!Number.isInteger(v) || v < 0) return json({ error: 'Modal laci harus rupiah bulat 0–Rp100.000.000' }, 422);
+        if (v > 0) closing.modal[id] = v; else delete closing.modal[id];
+      }
+      return json({ jam_pengingat: closing.jam, bawaan: '16:30', modal_laci: closing.modal });
     }
     // ── keuangan & produk (fixture sintetis) ──
     // Buku besar & komparasi: fixture per query (scripts/gen-erp-fixtures.mjs)

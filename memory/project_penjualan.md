@@ -45,6 +45,34 @@ dicetak fisik (**Dot Matrix**) saat pengambilan. Keduanya dari pratinjau Nota (`
   memakai rekening baru.
 - Uji: `frontend/tools/check-erp.mjs` bagian 9 (termasuk teks rekening di PDF & Dot Matrix).
 
+## Pembayaran tunai — uang diterima & kembalian (2026-10-27)
+
+- Form Catat Pembayaran di modal order: akun bertipe `kas` → blok "Uang dari pelanggan"
+  (`#pay-tunai`), pilihan cepat Uang pas + maks 3 pecahan di atas tagihan (5rb/10rb/20rb/50rb/100rb),
+  kembalian/kurang langsung terhitung. Akun bank → blok tersembunyi, alur lama.
+- Nominal yang dikirim = yang dibayarkan ke order; uang diterima & kembalian masuk `catatan`
+  pembayaran (Worker sudah menerimanya, tidak dipakai jurnal) dan tampil di Riwayat Bayar
+  (`.od-pay-cat`, juga alasan refund).
+- Uang diterima < nominal → ditolak (toast). Nominal tunai > sisa tanpa uang diterima → tombol
+  "Hitung kembalian" (nominal jadi sisa, angka tadi jadi uang diterima) + konfirmasi saat simpan.
+- Belum: kolom terstruktur `uang_diterima/kembalian`, cetak di nota, laci kasir otomatis (ESP32 /
+  drawer-kick printer struk) — usulan, belum ada keputusan perangkat.
+- Uji: `check-erp.mjs` §11b (1440 & 390 sentuh).
+
+## Modal order dirapikan (2026-10-27)
+
+- Permintaan pemilik: modal Penjualan "kurang rapi", "Progres Pengerjaan" cuma noise. Stepper 3 tahap
+  (`#mo-ord-hero`) dibuang di semua mode.
+- Prinsip: tidak ada yang tampil dua kali. Status hanya di lencana judul, deadline hanya di kolom kiri,
+  angka bayar hanya di blok Pembayaran (`payBlockHtml`, dipakai draft & berjalan).
+- Tipe terkunci = label diam (`.od-type-tetap`); checklist kosong read-only disembunyikan;
+  "Dibuat 02 Okt 2026"; jarak kartu info → Item 32 → 20px.
+- "Area Risiko" (kotak merah) → baris kalem `.od-bahaya` + tombol teks merah; konfirmasi tetap
+  (permintaan pemilik, 27 Okt).
+- Belum disentuh (bisa berikutnya): kode mati `customerSectionHtml` cabang non-snapshot di
+  `renderOrdModal`.
+- Uji: `check-erp.mjs` §3 (tiga cek modal rapi).
+
 ## Gap Yang Sudah Difix ✅
 
 | ID | Prioritas | Deskripsi | Status |

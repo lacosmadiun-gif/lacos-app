@@ -92,6 +92,45 @@ Pemilik memutuskan: perbaiki semua temuan; gaji bulanan = bulan kalender, **diba
   (`…_profil_dari_gaji_manual.sql`) — gaji pokok, status kerja, tanggal masuk, akun login, dan
   mapping PIN belum diisi; payroll melewati profil bergaji pokok 0 sampai diisi.
 
+## Aturan pemilik 28 Okt 2026 (telat 08.15, tunjangan, lembur mesin)
+
+- Ringkasan aturan & parameter: CLAUDE.md "Aturan telat, tunjangan absensi & lembur mesin".
+- Status produksi 28 Okt: 0 log absensi, 0 PIN dimapping, agent terakhir terlihat 13 Agu; semua profil
+  bergaji pokok 0 kecuali dua profil baru yang dibuat hari itu atas permintaan pemilik (satu bergaji
+  dibagi dua dengan usaha project — ERP mencatat bagian retail saja; satu masa training s/d akhir Nov
+  yang gajinya naik mulai Desember — pengingat `send_later` 1 Des di sesi Claude; HR belum punya
+  perubahan gaji terjadwal). Rinciannya di hr_audit_log, bukan di repo.
+  Payroll belum bisa menghitung apa pun sampai gaji pokok diisi dan log mesin masuk.
+- Keputusan pemilik saat ditanya: pembulatan lembur = terdekat; tarif = gaji ÷ (hari kerja × 8),
+  semua jam sama; tunjangan hilang hanya karena mangkir (plus lupa tap/pulang cepat — dipertahankan
+  supaya telat tidak bisa disiasati); tunjangan penuh untuk karyawan bergaji dibagi dua.
+- Karyawan mingguan: tunjangan ¼ per minggu ("dibagi 4 kesempatan", keputusan pemilik 28 Okt).
+  Roma & Anang tidak lagi di retail (pemilik, 28 Okt) → tanggal keluar diisi di produksi.
+- PIN mesin ditautkan 28 Okt untuk perangkat impor XLS (`zkteco-xls-import`): delapan karyawan,
+  termasuk Danang (office boy — pemilik memutuskan wajib absen; dilacak mulai tap pertamanya).
+  **Ali (manager) sengaja TIDAK ditautkan** — tidak tap mesin; kalau ditautkan, hari tanpa tap
+  sesudah tap pertama = mangkir (gaji terpotong). Akibatnya Ali `untracked`: tanpa potongan absen,
+  tanpa tunjangan absensi, tanpa lembur mesin. Ulangi aturan ini saat menautkan perangkat
+  ADMS/agent (mapping per perangkat); jangan pakai "Buat & Mapping Otomatis" (mencocokkan nama →
+  Ali ikut tertaut).
+- Gaji pokok diisi pemilik 28 Okt untuk semua karyawan aktif. Satu profil hasil migrasi gaji manual
+  ternyata bukan karyawan retail (salah input sejak awal) — dihapus 29 Okt lewat migrasi
+  `20261028113000_koreksi_gaji_bukan_retail` (dijalankan pemilik di SQL Editor): gaji manualnya
+  Agt & Sep tidak pernah keluar dari rekening retail, jadi baris 5-4001 & BCA dua jurnal gaji
+  gabungan dikurangi; arsip `koreksi_gaji_bukan_retail_arsip_20261028`, PIN mesinnya dilepas. Satu karyawan mingguan dibayar **tarif harian** (`daily_rate`,
+  fitur dibuat hari itu: pemilik ingin pas tarif × hari kerja, bukan gaji bulanan ÷ hari kerja
+  bulan itu). Angkanya di profil HR & hr_audit_log, bukan di repo.
+- **Kuota cuti = 1 hari per bulan** (pemilik 28 Okt; aturan mulai Okt 2026 → kuota 2026 = 3 untuk
+  semua, dulu 12; belum ada cuti terpakai). Profil baru: otomatis sisa bulan tahun itu; tiap Januari
+  mulai 2027 cron mengisi ulang 12, sisa hangus (CLAUDE.md "Kuota cuti"). Cek awal Januari 2027:
+  `select * from hr_leave_quota_resets` harus memuat 2027.
+- Pekerja harian = **no work no pay** (pemilik 28 Okt, saat sadar pekerja hariannya tidak dibayar
+  kalau tidak masuk): cuti/sakit/izin tidak dibayar, kuota 0, hari tidak masuk apa pun menghapus
+  tunjangan minggu itu. Sebelumnya pemilik sempat bilang "tetap ada cuti" — keputusan 28 Okt
+  menggantikannya.
+- Terbuka: lembur hari Minggu/libur,
+  parser XLS laporan mesin yang memuat tombol Lembur (butuh contoh file dari mesin).
+
 ## Belum diimplementasikan
 
 BPJS, THR, PPh21, rumus pengali lembur PP 35/2021 (1/173), KPI, shift / setengah hari Sabtu / jadwal per karyawan,

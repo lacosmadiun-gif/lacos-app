@@ -332,6 +332,272 @@
   color: var(--text3);
 }
 
+/* ── Hitung per lembar & modal laci (pemilik 29 Okt 2026) ─────────
+   Gambar uang dari pemilik (assets/uang/*.webp, lihat closing-pecahan.js). Kartu kas yang sedang dihitung selebar daftar akun supaya petaknya
+   muat satu-dua baris. */
+.clo-akun.is-hitung {
+  grid-column: 1 / -1;
+}
+
+.clo-uang.is-otomatis {
+  color: var(--text);
+  background: var(--bg);
+  cursor: default;
+}
+
+.clo-hitung {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.clo-hitung-judul {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-8);
+  font-size: var(--fs-11);
+  color: var(--text3);
+}
+
+.clo-hitung-judul .clo-link {
+  font-size: var(--fs-11-5);
+}
+
+.clo-pc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: var(--space-10) var(--space-8);
+}
+
+/* Layar sentuh: tombol −/+ masing-masing 40px — petak ≥ 112px supaya jumlah 3 digit tetap
+   terbaca (HP jadi 2 kolom; dulu 3–4 kolom menyisakan 0–16px untuk angkanya) */
+@media (pointer: coarse) {
+  .clo-pc-grid {
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  }
+}
+
+.clo-pc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.clo-pc-uang {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 2 / 1;
+  padding: var(--space-2);
+  background: none;
+  border: 0;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  transition: transform .08s ease, opacity .15s ease;
+}
+
+.clo-pc.is-koin .clo-pc-uang {
+  aspect-ratio: auto;
+  height: 60px;
+}
+
+.clo-pc-uang:active {
+  transform: scale(.95);
+}
+
+.clo-pc-uang:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Gambar uang kertas: selebar petak, tinggi mengikuti gambarnya (sedikit lebih pipih dari 2:1) */
+.clo-pc-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  border-radius: 3px;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Koin: tinggi mengikuti diameter aslinya (--koin) */
+.clo-pc.is-koin .clo-pc-img {
+  width: auto;
+  height: calc(100% * var(--koin));
+}
+
+.clo-pc.is-nol .clo-pc-uang {
+  opacity: .55;
+  filter: saturate(.6);
+}
+
+/* Lebih dari satu lembar: tumpukan di belakangnya */
+.clo-pc.is-tumpuk .clo-pc-img {
+  filter: drop-shadow(2px 2px 0 var(--pc-gelap)) drop-shadow(2px 2px 0 var(--pc-gelap));
+}
+
+.clo-pc-step {
+  display: flex;
+  align-items: center;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+}
+
+.clo-pc-btn {
+  flex: 0 0 28px;
+  height: 28px;
+  padding: 0;
+  font-size: var(--fs-14);
+  font-weight: 700;
+  color: var(--text2);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.clo-pc-btn:hover {
+  color: var(--accent);
+}
+
+.clo-pc-n {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  font: inherit;
+  font-size: var(--fs-13);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--text);
+  background: none;
+  border: 0;
+}
+
+.clo-pc-n:focus {
+  outline: none;
+}
+
+.clo-pc-step:focus-within {
+  border-color: var(--accent);
+}
+
+.clo-pc.is-nol .clo-pc-n {
+  font-weight: 500;
+}
+
+@media (pointer: coarse) {
+  .clo-pc-btn {
+    flex-basis: 40px;
+    height: 40px;
+  }
+}
+
+/* Warna lembar di belakang tumpukan — nada gelap gambar tiap pecahan */
+.clo-pc--k100000 { --pc-gelap: #b0303a; }
+.clo-pc--k50000 { --pc-gelap: #1f5677; }
+.clo-pc--k20000 { --pc-gelap: #2f6a2e; }
+.clo-pc--k10000 { --pc-gelap: #3e2b74; }
+.clo-pc--k5000 { --pc-gelap: #6e3816; }
+.clo-pc--k2000 { --pc-gelap: #575757; }
+.clo-pc--k1000 { --pc-gelap: #5d6129; }
+
+/* Koin seri 2016: --koin = diameter relatif ke Rp500 (27 mm) — 500 > 200 > 1000 > 100 */
+.clo-pc--c1000,
+.clo-pc--c500,
+.clo-pc--c200,
+.clo-pc--c100 {
+  --pc-gelap: #8b939e;
+  --koin: 1;
+}
+
+.clo-pc--c200 { --koin: .926; } /* 25 mm */
+.clo-pc--c1000 { --koin: .889; } /* 24 mm */
+.clo-pc--c100 { --koin: .852; } /* 23 mm */
+
+/* Deretan kecil baca-saja: closing tersimpan & saran setor */
+.clo-pc-deret {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6) var(--space-12);
+  margin-top: var(--space-4);
+}
+
+.clo-pc-mini {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  font-size: var(--fs-12);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.clo-pc-mini .clo-pc-img {
+  width: 44px;
+}
+
+.clo-pc-mini.is-koin .clo-pc-img {
+  width: auto;
+  height: calc(26px * var(--koin));
+}
+
+/* Modal laci */
+.clo-modal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-10);
+  font-size: var(--fs-12);
+  background: var(--bg);
+  border: 1px dashed var(--border);
+  border-radius: var(--r);
+}
+
+.clo-modal.is-kosong {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-4) var(--space-8);
+}
+
+.clo-modal-baris {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-8);
+  color: var(--text2);
+}
+
+.clo-modal-baris b {
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.clo-modal-baris.is-setor b {
+  font-size: var(--fs-14);
+  color: var(--success-bright);
+}
+
+.clo-modal-baris.clo-lebih b {
+  color: var(--warning);
+}
+
+.clo-modal-ket {
+  font-size: var(--fs-11);
+  color: var(--text3);
+}
+
+.clo-modal-inp {
+  width: 100%;
+  min-height: 40px;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ── Rincian (details) ────────────────────────────────────────── */
 .clo-rincian > summary {
   font-size: var(--fs-11-5);

@@ -10025,6 +10025,7 @@
         "masuk": 0,
         "keluar": 20000,
         "saldo_sistem": 2845000,
+        "modal_laci": 300000,
         "mutasi": [
           {
             "je_id": "e0000000-0000-4000-8000-000000000001",
@@ -10049,6 +10050,7 @@
         "masuk": 0,
         "keluar": 0,
         "saldo_sistem": 67580000,
+        "modal_laci": null,
         "mutasi": []
       },
       {
@@ -10060,6 +10062,7 @@
         "masuk": 0,
         "keluar": 0,
         "saldo_sistem": 20700000,
+        "modal_laci": null,
         "mutasi": []
       }
     ],
@@ -10154,7 +10157,13 @@
           "saldo_sistem": 2865000,
           "saldo_fisik": 2845000,
           "selisih": -20000,
-          "je_id": "e0000000-0000-4000-8000-000000000001"
+          "je_id": "e0000000-0000-4000-8000-000000000001",
+          "pecahan": {
+            "k100000": 28,
+            "k20000": 2,
+            "k5000": 1
+          },
+          "modal_laci": 300000
         },
         {
           "account_id": "acc00000-0000-4000-8000-000000000002",
@@ -10167,7 +10176,9 @@
           "saldo_sistem": 67580000,
           "saldo_fisik": 67580000,
           "selisih": 0,
-          "je_id": null
+          "je_id": null,
+          "pecahan": null,
+          "modal_laci": null
         },
         {
           "account_id": "acc00000-0000-4000-8000-000000000003",
@@ -10180,7 +10191,9 @@
           "saldo_sistem": 20700000,
           "saldo_fisik": null,
           "selisih": null,
-          "je_id": null
+          "je_id": null,
+          "pecahan": null,
+          "modal_laci": null
         }
       ]
     },
@@ -10204,7 +10217,13 @@
             "saldo_sistem": 2865000,
             "saldo_fisik": 2845000,
             "selisih": -20000,
-            "je_id": "e0000000-0000-4000-8000-000000000001"
+            "je_id": "e0000000-0000-4000-8000-000000000001",
+            "pecahan": {
+              "k100000": 28,
+              "k20000": 2,
+              "k5000": 1
+            },
+            "modal_laci": 300000
           },
           {
             "account_id": "acc00000-0000-4000-8000-000000000002",
@@ -10217,7 +10236,9 @@
             "saldo_sistem": 67580000,
             "saldo_fisik": 67580000,
             "selisih": 0,
-            "je_id": null
+            "je_id": null,
+            "pecahan": null,
+            "modal_laci": null
           },
           {
             "account_id": "acc00000-0000-4000-8000-000000000003",
@@ -10230,7 +10251,9 @@
             "saldo_sistem": 20700000,
             "saldo_fisik": null,
             "selisih": null,
-            "je_id": null
+            "je_id": null,
+            "pecahan": null,
+            "modal_laci": null
           }
         ]
       }
@@ -10257,6 +10280,7 @@
         "masuk": 425000,
         "keluar": 620000,
         "saldo_sistem": 2650000,
+        "modal_laci": 300000,
         "mutasi": [
           {
             "je_id": "e2e00000-0000-4000-8000-000000000001",
@@ -10305,6 +10329,7 @@
         "masuk": 1650000,
         "keluar": 0,
         "saldo_sistem": 69230000,
+        "modal_laci": null,
         "mutasi": [
           {
             "je_id": "e1e00000-0000-4000-8000-000000000091",
@@ -10329,6 +10354,7 @@
         "masuk": 0,
         "keluar": 0,
         "saldo_sistem": 20700000,
+        "modal_laci": null,
         "mutasi": []
       }
     ],
@@ -10513,7 +10539,10 @@
   },
   "/closing-harian/pengaturan": {
     "jam_pengingat": "16:30",
-    "bawaan": "16:30"
+    "bawaan": "16:30",
+    "modal_laci": {
+      "acc00000-0000-4000-8000-000000000001": 300000
+    }
   },
   "/notifications#closing": [
     {
@@ -10542,6 +10571,7 @@
         "masuk": 425000,
         "keluar": 635000,
         "saldo_sistem": 2635000,
+        "modal_laci": 300000,
         "mutasi": [
           {
             "je_id": "e2e00000-0000-4000-8000-000000000001",
@@ -10602,6 +10632,7 @@
         "masuk": 1650000,
         "keluar": 0,
         "saldo_sistem": 69230000,
+        "modal_laci": null,
         "mutasi": [
           {
             "je_id": "e1e00000-0000-4000-8000-000000000091",
@@ -10626,6 +10657,7 @@
         "masuk": 0,
         "keluar": 0,
         "saldo_sistem": 20700000,
+        "modal_laci": null,
         "mutasi": []
       }
     ],
@@ -10768,7 +10800,9 @@
           "saldo_sistem": 2650000,
           "saldo_fisik": 2635000,
           "selisih": -15000,
-          "je_id": "e0000000-0000-4000-8000-000000000006"
+          "je_id": "e0000000-0000-4000-8000-000000000006",
+          "pecahan": null,
+          "modal_laci": 300000
         },
         {
           "account_id": "acc00000-0000-4000-8000-000000000002",
@@ -10781,7 +10815,9 @@
           "saldo_sistem": 69230000,
           "saldo_fisik": null,
           "selisih": null,
-          "je_id": null
+          "je_id": null,
+          "pecahan": null,
+          "modal_laci": null
         },
         {
           "account_id": "acc00000-0000-4000-8000-000000000003",
@@ -10794,7 +10830,9 @@
           "saldo_sistem": 20700000,
           "saldo_fisik": null,
           "selisih": null,
-          "je_id": null
+          "je_id": null,
+          "pecahan": null,
+          "modal_laci": null
         }
       ]
     },
@@ -10818,7 +10856,9 @@
             "saldo_sistem": 2650000,
             "saldo_fisik": 2635000,
             "selisih": -15000,
-            "je_id": "e0000000-0000-4000-8000-000000000006"
+            "je_id": "e0000000-0000-4000-8000-000000000006",
+            "pecahan": null,
+            "modal_laci": 300000
           },
           {
             "account_id": "acc00000-0000-4000-8000-000000000002",
@@ -10831,7 +10871,9 @@
             "saldo_sistem": 69230000,
             "saldo_fisik": null,
             "selisih": null,
-            "je_id": null
+            "je_id": null,
+            "pecahan": null,
+            "modal_laci": null
           },
           {
             "account_id": "acc00000-0000-4000-8000-000000000003",
@@ -10844,7 +10886,9 @@
             "saldo_sistem": 20700000,
             "saldo_fisik": null,
             "selisih": null,
-            "je_id": null
+            "je_id": null,
+            "pecahan": null,
+            "modal_laci": null
           }
         ]
       }
@@ -10937,6 +10981,7 @@
         "masuk": 425000,
         "keluar": 653000,
         "saldo_sistem": 2617000,
+        "modal_laci": 300000,
         "mutasi": [
           {
             "je_id": "e2e00000-0000-4000-8000-000000000001",
@@ -11009,6 +11054,7 @@
         "masuk": 1650000,
         "keluar": 0,
         "saldo_sistem": 69230000,
+        "modal_laci": null,
         "mutasi": [
           {
             "je_id": "e1e00000-0000-4000-8000-000000000091",
@@ -11033,6 +11079,7 @@
         "masuk": 0,
         "keluar": 0,
         "saldo_sistem": 20700000,
+        "modal_laci": null,
         "mutasi": []
       }
     ],
@@ -11188,7 +11235,9 @@
           "saldo_sistem": 2650000,
           "saldo_fisik": 2635000,
           "selisih": -15000,
-          "je_id": "e0000000-0000-4000-8000-000000000006"
+          "je_id": "e0000000-0000-4000-8000-000000000006",
+          "pecahan": null,
+          "modal_laci": 300000
         },
         {
           "account_id": "acc00000-0000-4000-8000-000000000002",
@@ -11201,7 +11250,9 @@
           "saldo_sistem": 69230000,
           "saldo_fisik": null,
           "selisih": null,
-          "je_id": null
+          "je_id": null,
+          "pecahan": null,
+          "modal_laci": null
         },
         {
           "account_id": "acc00000-0000-4000-8000-000000000003",
@@ -11214,7 +11265,9 @@
           "saldo_sistem": 20700000,
           "saldo_fisik": null,
           "selisih": null,
-          "je_id": null
+          "je_id": null,
+          "pecahan": null,
+          "modal_laci": null
         }
       ]
     },
@@ -11238,7 +11291,9 @@
             "saldo_sistem": 2650000,
             "saldo_fisik": 2635000,
             "selisih": -15000,
-            "je_id": "e0000000-0000-4000-8000-000000000006"
+            "je_id": "e0000000-0000-4000-8000-000000000006",
+            "pecahan": null,
+            "modal_laci": 300000
           },
           {
             "account_id": "acc00000-0000-4000-8000-000000000002",
@@ -11251,7 +11306,9 @@
             "saldo_sistem": 69230000,
             "saldo_fisik": null,
             "selisih": null,
-            "je_id": null
+            "je_id": null,
+            "pecahan": null,
+            "modal_laci": null
           },
           {
             "account_id": "acc00000-0000-4000-8000-000000000003",
@@ -11264,7 +11321,9 @@
             "saldo_sistem": 20700000,
             "saldo_fisik": null,
             "selisih": null,
-            "je_id": null
+            "je_id": null,
+            "pecahan": null,
+            "modal_laci": null
           }
         ]
       }

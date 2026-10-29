@@ -1,9 +1,9 @@
 {
   "catatan": "Anggaran utang CSS. Angka hanya boleh TURUN. Perbarui dengan: node frontend/tools/css-debt.js --update",
-  "diperbarui": "2026-10-22",
+  "diperbarui": "2026-10-27",
   "anggaran": {
-    "inline-style-html": 470,
-    "inline-style-js": 1097,
+    "inline-style-html": 468,
+    "inline-style-js": 1080,
     "important-css": 57,
     "important-di-max-width": 28,
     "breakpoint-ambang": 9,

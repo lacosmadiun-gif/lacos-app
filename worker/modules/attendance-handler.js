@@ -4,7 +4,7 @@ import {
   buildAttendanceLedger, datesWithTaps, employmentRange, summarizeAttendance, trackedSinceMap, wibDay, workDates,
 } from './attendance-policy.js';
 import {
-  asArray, attendanceCaps, hrCaps, isUuid, isIsoDate, isMonth, todayWib, monthWib,
+  asArray, attendanceCaps, hrCaps, isUuid, isIsoDate, isMonth, todayWib, monthWib, kuotaCutiAwal,
   wibDayStartUtc, addDays, monthBounds, parseWibTimestamp, cleanText, sbFetchAll,
   sbErrorMessage, logHrAudit, findPayrollsCovering, markPayrollsStale, payrollPeriodLabel,
 } from './hr-common.js';
@@ -461,7 +461,7 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
     const logRange = `punch_time=gte.${encodeURIComponent(wibDayStartUtc(from))}&punch_time=lt.${encodeURIComponent(wibDayStartUtc(toExclusive))}`;
     const [empRes, logRes, leaveRes, adjRes, calRes, firstTaps, settings, usersRes, allTaps] = await Promise.all([
       sbFetchAll(sbFetch, env, empPath),
-      sbFetchAll(sbFetch, env, `/attendance_logs?${logRange}${logFilter}&select=id,employee_id,app_user_id,punch_time&order=punch_time.asc,id.asc`),
+      sbFetchAll(sbFetch, env, `/attendance_logs?${logRange}${logFilter}&select=id,employee_id,app_user_id,punch_time,status&order=punch_time.asc,id.asc`),
       sbFetchAll(sbFetch, env, `/leave_requests?status=eq.approved&start_date=lte.${to}&end_date=gte.${from}${leaveFilter}&select=id,user_id,employee_id,leave_type,reason,start_date,end_date,status&order=id.asc`),
       sbFetchAll(sbFetch, env, `/attendance_day_adjustments?attendance_date=gte.${from}&attendance_date=lte.${to}${adjFilter}&select=*&order=id.asc`),
       sbFetchAll(sbFetch, env, `/attendance_calendar?calendar_date=gte.${from}&calendar_date=lte.${to}&select=*&order=calendar_date.asc`),
@@ -518,8 +518,8 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
       let data;
       try { data = await loadMonthLedger(env, { month, employeeFilter: profile.id }); } catch (e) { return err(e.message, 500, origin); }
       const employee = data.employees[0] || { id: profile.id };
-      // Reward kehadiran hanya untuk gaji bulanan (sama dengan payroll) — dulu karyawan mingguan
-      // melihat reward yang tidak pernah dibayarkan.
+      // Rekap bulanan hanya menghitung reward gaji bulanan. Karyawan mingguan mendapat ¼ per minggu
+      // (payroll-compute WEEKLY_REWARD_SHARE) — tampil di slip mingguannya, bukan dijumlah di sini.
       const summaries = summarizeAttendance(data.ledger, data.employees, data.settings, { rewardEnabled: (employee.pay_cycle || 'monthly') === 'monthly' });
       const { details, ...summary } = summaries.get(employee.id) || {};
       return ok({
@@ -959,7 +959,8 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
           method: 'POST',
           headers: { Prefer: 'return=representation' },
           body: JSON.stringify(toCreate.map(k => ({
-            nama: nameByKey.get(k), leave_quota: 12, basic_salary: 0, allowance: 0, pay_cycle: 'monthly',
+            // Nama dari mesin = karyawan yang sudah bekerja → kuota setahun penuh (2026: sisa sejak Oktober)
+            nama: nameByKey.get(k), leave_quota: kuotaCutiAwal({ joinDate: '2000-01-01', today: todayWib() }), basic_salary: 0, allowance: 0, pay_cycle: 'monthly',
           }))),
         });
         if (!inserted.ok) return err(sbErrorMessage(inserted, 'Gagal membuat profil karyawan'), 500, origin);
@@ -1124,7 +1125,7 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
       const today = todayWib();
       const [empRes, logRes, leaveRes, adjRes, calRes, firstTaps, settings, usersRes] = await Promise.all([
         sbFetchAll(sbFetch, env, `/employee_profiles?select=${EMPLOYEE_SELECT}&order=nama.asc.nullslast,id.asc`),
-        sbFetchAll(sbFetch, env, `/attendance_logs?punch_time=gte.${encodeURIComponent(wibDayStartUtc(date))}&punch_time=lt.${encodeURIComponent(wibDayStartUtc(addDays(date, 1)))}&select=id,employee_id,app_user_id,punch_time&order=punch_time.asc,id.asc`),
+        sbFetchAll(sbFetch, env, `/attendance_logs?punch_time=gte.${encodeURIComponent(wibDayStartUtc(date))}&punch_time=lt.${encodeURIComponent(wibDayStartUtc(addDays(date, 1)))}&select=id,employee_id,app_user_id,punch_time,status&order=punch_time.asc,id.asc`),
         sbFetchAll(sbFetch, env, `/leave_requests?status=eq.approved&start_date=lte.${date}&end_date=gte.${date}&select=id,user_id,employee_id,leave_type,reason,start_date,end_date,status&order=id.asc`),
         sbFetchAll(sbFetch, env, `/attendance_day_adjustments?attendance_date=eq.${date}&select=*&order=id.asc`),
         sbFetchAll(sbFetch, env, `/attendance_calendar?calendar_date=eq.${date}&select=*&order=calendar_date.asc`),
@@ -1182,6 +1183,7 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
             late_minutes: summary.late_minutes || 0,
             early_leave_days: summary.early_leave_days || 0,
             early_leave_minutes: summary.early_leave_minutes || 0,
+            overtime_hours: summary.overtime_hours || 0,
             incomplete_days: summary.incomplete_days || 0,
             leave_days: summary.leave_days || 0,
             unpaid_leave_days: summary.unpaid_leave_days || 0,

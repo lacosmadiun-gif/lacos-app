@@ -101,24 +101,116 @@
             if (inp) {
               inp.value = fmtNomInput(String(Math.max(0, sisa)));
               inp.focus();
+              hitungKembalian();
             }
+          }
+          // ── Pembayaran tunai: uang diterima → kembalian ──
+          // Nominal = yang DIBAYARKAN ke order (masuk kas & jurnal); uang diterima hanya untuk
+          // menghitung kembalian dan dicatat di catatan pembayaran. Dulu uang pelanggan yang
+          // diketik sebagai nominal membuat kas aplikasi lebih besar dari uang di laci sebesar
+          // kembaliannya — muncul sebagai selisih di Closing Harian.
+          const _angkaInput = (id) => parseFloat((document.getElementById(id)?.value || '').replace(/\./g, '')) || 0;
+          function _payAkunTunai(accountId) {
+            return !!accountId && (ACCOUNTS || []).some(a => a.id === accountId && a.tipe === 'kas');
+          }
+          /** Pecahan uang yang lazim diberikan pelanggan untuk tagihan n (maks 3, > n). */
+          function _saranUangTunai(n) {
+            const out = [];
+            for (const d of [5000, 10000, 20000, 50000, 100000]) {
+              const v = Math.ceil(n / d) * d;
+              if (v > n && !out.includes(v)) out.push(v);
+            }
+            return out.sort((a, b) => a - b).slice(0, 3);
+          }
+          function hitungKembalian() {
+            const box = document.getElementById('pay-tunai');
+            if (!box) return;
+            const tunai = _payAkunTunai(csVal('pay-account-sel'));
+            box.hidden = !tunai;
+            if (!tunai) return;
+            const nom = _angkaInput('pay-nom');
+            const terima = _angkaInput('pay-terima');
+            const sisa = Number(document.getElementById('pay-nom')?.dataset.sisa) || 0;
+            const cepat = document.getElementById('pay-tunai-cepat');
+            if (cepat) {
+              cepat.innerHTML = nom > 0
+                ? [`<button type="button" class="pay-tunai-chip" onclick="pakaiUangTunai(${nom})">Uang pas</button>`,
+                    ..._saranUangTunai(nom).map(v => `<button type="button" class="pay-tunai-chip" onclick="pakaiUangTunai(${v})">${idrN(v)}</button>`)].join('')
+                : '';
+            }
+            const out = document.getElementById('pay-kembalian');
+            if (!out) return;
+            out.className = 'pay-kembalian';
+            if (!terima && sisa > 0 && nom > sisa) {
+              out.classList.add('is-warn');
+              out.innerHTML = `<span>Nominal melebihi sisa tagihan ${idr(sisa)}. Uang dari pelanggan?</span>
+                <button type="button" class="btn btn-ghost btn-sm" onclick="jadikanUangDiterima()">Hitung kembalian</button>`;
+            } else if (!terima || !nom) {
+              out.innerHTML = `<span>Kembalian</span> <strong>—</strong>`;
+            } else if (terima < nom) {
+              out.classList.add('is-kurang');
+              out.innerHTML = `<span>Uang kurang</span> <strong>${idr(nom - terima)}</strong>`;
+            } else {
+              out.classList.add('is-ok');
+              out.innerHTML = `<span>Kembalian</span> <strong>${idr(terima - nom)}</strong>`;
+            }
+          }
+          function pakaiUangTunai(n) {
+            const inp = document.getElementById('pay-terima');
+            if (!inp) return;
+            inp.value = fmtNomInput(String(Math.max(0, Math.round(n))));
+            hitungKembalian();
+          }
+          // Uang pelanggan terlanjur diketik sebagai nominal → pindahkan ke "uang diterima",
+          // nominal jadi sisa tagihan.
+          function jadikanUangDiterima() {
+            const nomInp = document.getElementById('pay-nom');
+            const sisa = Number(nomInp?.dataset.sisa) || 0;
+            if (!nomInp || !(sisa > 0)) return;
+            pakaiUangTunai(_angkaInput('pay-nom'));
+            nomInp.value = fmtNomInput(String(sisa));
+            hitungKembalian();
           }
           function addOrdPay() {
             return sekaliJalan('ord-pay', _addOrdPay, 'pay-add-btn');
           }
           async function _addOrdPay() {
-            const nom = parseFloat((document.getElementById('pay-nom')?.value || '').replace(/\./g, '')) || 0;
+            const nom = _angkaInput('pay-nom');
             if (!nom) {
               toast('Nominal harus diisi');
               return;
             }
-            try {
-              const accountId = csVal('pay-account-sel') || '';
-              if (!accountId) {
-                toast('Pilih akun tujuan dulu', 'warn');
+            const accountId = csVal('pay-account-sel') || '';
+            if (!accountId) {
+              toast('Pilih akun tujuan dulu', 'warn');
+              return;
+            }
+            const payload = { tipe: _payTipe, nominal: nom, account_id: accountId };
+            let kembalian = 0;
+            if (_payAkunTunai(accountId)) {
+              const terima = _angkaInput('pay-terima');
+              const sisa = Number(document.getElementById('pay-nom')?.dataset.sisa) || 0;
+              if (terima && terima < nom) {
+                toast(`Uang diterima kurang ${idr(nom - terima)} dari nominal`, 'warn');
                 return;
               }
-              const payload = { tipe: _payTipe, nominal: nom, account_id: accountId };
+              if (terima) {
+                kembalian = terima - nom;
+                payload.catatan = `Tunai — diterima ${idr(terima)}, kembalian ${idr(kembalian)}`;
+              } else if (sisa > 0 && nom > sisa) {
+                showConfirm(
+                  'Melebihi sisa tagihan',
+                  `Nominal ${idr(nom)} melebihi sisa tagihan ${idr(sisa)}. Kalau itu uang dari pelanggan, isi di "Uang dari pelanggan" supaya yang dicatat hanya tagihannya dan kembaliannya terhitung. Tetap catat ${idr(nom)} sebagai pembayaran?`,
+                  () => sekaliJalan('ord-pay', () => _kirimOrdPay(payload, 0), 'pay-add-btn'),
+                  'Tetap catat',
+                );
+                return;
+              }
+            }
+            return _kirimOrdPay(payload, kembalian);
+          }
+          async function _kirimOrdPay(payload, kembalian) {
+            try {
               const saved = await api('POST', `/orders/${_oj.id}/payments`, payload);
               _ojPays.push(saved);
               _updOrdTotal();
@@ -129,7 +221,7 @@
               renderOrdModal();
               rOrd();
               rOrdSummary();
-              toast('Pembayaran dicatat');
+              toast(kembalian > 0 ? `Pembayaran dicatat — kembalian ${idr(kembalian)}` : 'Pembayaran dicatat');
             } catch (e) {
               toast(e?.message || 'Gagal catat pembayaran', 'error');
             }

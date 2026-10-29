@@ -493,26 +493,20 @@
               }
             }
             // ── Danger action ──
+            // Sengaja kalem: baris bergaris atas di dasar kolom kiri + tombol teks merah. Pengamannya
+            // dialog konfirmasi (cancelOrder/delOrder), bukan kotak merah "Area Risiko" di tiap order.
+            const _bahayaHtml = (judul, ket, aksi, label) => `
+              <div class="od-bahaya">
+                <div class="u-min0">
+                  <div class="od-bahaya-judul">${judul}</div>
+                  <div class="od-bahaya-ket">${ket}</div>
+                </div>
+                <button class="btn btn-ghost btn-sm od-bahaya-btn" onclick="${aksi}">${label}</button>
+              </div>`;
             const dangerActionHtml = canShowDangerAction && CAN_CANCEL.includes(o.status)
-              ? `<div style="border:1px solid rgba(232,41,58,.24);background:rgba(232,41,58,.07);border-radius: var(--r-sm);padding:10px 12px;margin-top:4px">
-                  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
-                    <div class="u-min0">
-                      <div class="od-section-title" style="margin:0 0 3px;color:var(--accent2)">Area Risiko</div>
-                      <div style="font-size:11px;color:var(--text2);line-height:1.45">Batalkan hanya jika order memang tidak lanjut. Sistem akan menolak jika stok produksi sudah dipotong.</div>
-                    </div>
-                    <button class="btn btn-danger btn-sm u-shrink0" onclick="cancelOrder()">Batalkan</button>
-                  </div>
-                </div>`
+              ? _bahayaHtml('Batalkan order', 'Hanya jika order memang tidak lanjut. Sistem menolak kalau stok produksi sudah dipotong.', 'cancelOrder()', 'Batalkan')
               : canShowDangerAction && (o.status === 'done' || o.status === 'cancelled')
-                ? `<div style="border:1px solid rgba(232,41,58,.24);background:rgba(232,41,58,.07);border-radius: var(--r-sm);padding:10px 12px;margin-top:4px">
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
-                      <div class="u-min0">
-                        <div class="od-section-title" style="margin:0 0 3px;color:var(--accent2)">Area Risiko</div>
-                        <div style="font-size:11px;color:var(--text2);line-height:1.45">Hapus order hanya untuk koreksi data. Sistem akan menolak jika stok produksi sudah dipotong.</div>
-                      </div>
-                      <button class="btn btn-danger btn-sm u-shrink0" onclick="delOrder()">Hapus</button>
-                    </div>
-                  </div>`
+                ? _bahayaHtml('Hapus order', 'Hanya untuk koreksi data. Sistem menolak kalau stok produksi sudah dipotong.', 'delOrder()', 'Hapus')
                 : '';
             // ── SVGs ──
             const dotS = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>`;
@@ -589,9 +583,10 @@
               const tipeLabel = p.tipe === 'dp' && p.nomor_seq ? `DP #${p.nomor_seq}` : isRefund ? 'Refund' : p.tipe;
               // Pembayaran order selesai tidak bisa dihapus (Worker menolak) — pakai Refund.
               const bisaHapus = isRefund ? canRefundPerm : (canManagePayment && o.status !== 'done');
+              // Catatan tampil di bawah nominal: alasan refund, atau "Tunai — diterima …, kembalian …".
               return `<div class="od-pay-row"${isRefund && p.catatan ? ` title="${esc(p.catatan)}"` : ''}>
                 <span style="font-size:10px;font-weight:700;text-transform:uppercase;color:${isRefund ? 'var(--danger-soft)' : 'var(--text3)'};min-width:72px">${esc(tipeLabel)}</span>
-                <span style="flex:1;font-weight:500${isRefund ? ';color:var(--danger-soft)' : ''}">${isRefund ? '−' + idr(Math.abs(Number(p.nominal) || 0)) : idr(p.nominal)}</span>
+                <span style="flex:1;font-weight:500${isRefund ? ';color:var(--danger-soft)' : ''}">${isRefund ? '−' + idr(Math.abs(Number(p.nominal) || 0)) : idr(p.nominal)}${p.catatan ? `<span class="od-pay-cat">${esc(p.catatan)}</span>` : ''}</span>
                 <span class="u-t10 u-text3">${new Date(p.created_at).toLocaleDateString('id-ID')}</span>
                 <button aria-label="${isRefund ? 'Batalkan refund' : 'Hapus'}" class="btn-icon" onclick="delOrdPay('${p.id}')" style="display:${bisaHapus ? 'block' : 'none'}">${xS}</button>
               </div>`;
@@ -643,11 +638,17 @@
                 <div class="od-section-title" style="margin-bottom:6px">Catat Pembayaran</div>
                 ${_payTipeHtml}
                 <div style="display:flex;gap:6px;align-items:center;margin:6px 0">
-                  <input class="inp spn u-f1 u-border" id="pay-nom" type="text" inputmode="numeric" placeholder="Nominal..." autocomplete="off" oninput="this.value=fmtNomInput(this.value)">
+                  <input class="inp spn u-f1 u-border" id="pay-nom" type="text" inputmode="numeric" placeholder="Nominal..." autocomplete="off" data-sisa="${sisa}" oninput="this.value=fmtNomInput(this.value);hitungKembalian()">
                   <button class="btn btn-ghost btn-sm" onclick="fillPayNominal(${sisa})" style="flex-shrink:0;font-size:11px;padding:0 8px;height:33px;white-space:nowrap;min-height:33px">Isi Sisa</button>
                   <button class="btn btn-acc btn-sm" id="pay-add-btn" onclick="addOrdPay()" style="flex-shrink:0;width:33px;height:33px;padding:0;display:flex;align-items:center;justify-content:center;min-height:33px" title="Catat"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg></button>
                 </div>
                 ${_cselHtml('pay-account-sel', [{val:'',label:'— Pilih akun —'}, ...ACCOUNTS.map(a => ({val:a.id,label:`${esc(a.nama)} (${a.tipe})`}))], '', 'font-size:11px')}
+                <div class="pay-tunai" id="pay-tunai" hidden>
+                  <label class="pay-tunai-lbl" for="pay-terima">Uang dari pelanggan</label>
+                  <input class="inp spn u-border" id="pay-terima" type="text" inputmode="numeric" placeholder="Uang diterima..." autocomplete="off" oninput="this.value=fmtNomInput(this.value);hitungKembalian()">
+                  <div class="pay-tunai-cepat" id="pay-tunai-cepat"></div>
+                  <div class="pay-kembalian" id="pay-kembalian" aria-live="polite"></div>
+                </div>
               </div>` : '') + refundFormHtml;
             // ── Snapshot banner ──
             const snapBannerHtml = isTimelineSnapshot
@@ -655,32 +656,17 @@
               : (_ordModalSource === 'pembukuan'
                 ? `<div style="background:rgba(79,163,224,.1);border:1px solid rgba(79,163,224,.3);border-radius: var(--r-sm);padding:8px 12px;font-size:11px;color:var(--info);margin-bottom:2px">Mode baca dari Keuangan — buka dari halaman Penjualan untuk mengedit.</div>`
                 : '');
-            // ── Stage timeline visual (for live rail) ──
-            const _stageKeys = ['design', 'production', 'delivery'];
-            const _stageLbls = { design: 'Desain', production: 'Produksi', delivery: 'Finalisasi' };
-            const getStageCls = (key) => {
-              const ordSt = o.status;
-              const dDone = ['design_approved', 'ready_for_production', 'ready_for_assembly', 'in_production', 'production_done', 'handover_pending', 'picked_up', 'installation_scheduled', 'installation_done', 'done'].includes(ordSt);
-              const pDone = ['production_done', 'handover_pending', 'picked_up', 'installation_scheduled', 'installation_done', 'done'].includes(ordSt);
-              const dAct  = ['confirmed', 'design_in_progress', 'design_review', 'revision_requested'].includes(ordSt);
-              const pAct  = ['design_approved', 'ready_for_production', 'ready_for_assembly', 'in_production'].includes(ordSt);
-              if (key === 'design')     return dDone ? 'stg-done' : dAct ? 'stg-act' : '';
-              if (key === 'production') return pDone ? 'stg-done' : pAct ? 'stg-act' : '';
-              if (key === 'delivery')   return ['picked_up', 'installation_done', 'done'].includes(ordSt) ? 'stg-done' : ['production_done', 'handover_pending', 'installation_scheduled'].includes(ordSt) ? 'stg-act' : '';
-              return '';
-            };
-            const stageHeroHtml = `
-              <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text3);margin-bottom:8px">Progres Pengerjaan</div>
-              <div class="od-stage-row">
-                ${_stageKeys.map((key, i) => {
-                  const cls = getStageCls(key);
-                  const isLast = i === _stageKeys.length - 1;
-                  return `<div class="od-stage-node ${cls}">
-                      <div class="od-stage-dot">${cls === 'stg-done' ? '&#10003;' : String(i + 1)}</div>
-                      <span class="od-stage-label">${_stageLbls[key]}</span>
-                    </div>${!isLast ? `<div class="od-stage-line ${cls === 'stg-done' ? 'fill' : ''}"></div>` : ''}`;
-                }).join('')}
-              </div>`;
+            // ── Blok pembayaran rail Penjualan (draft & berjalan) ──
+            // Satu ringkasan: dulu draft memuat kartu Total/Status/Terbayar/Sisa DAN baris yang sama
+            // di bawahnya, order berjalan menulis "50% · Rp X" di atas baris Terbayar yang sama.
+            const payPctLabel = total > 0 ? (sisa <= 0 ? 'Lunas' : paid > 0 ? `${pct}% terbayar` : 'Belum dibayar') : '';
+            const payBlockHtml = showFinanceValues ? `
+              <div>
+                <div class="od-pay-head"><span class="od-section-title u-m0">Pembayaran</span> <span class="od-pay-pct${paid > 0 ? '' : ' is-belum'}">${payPctLabel}</span></div>
+                <div class="od-paybar-slim"><div class="od-paybar-slim-fill" style="width:${pct}%"></div></div>
+                <div class="od-sum-list">${summaryRowsHtml}${finInfoHtml}</div>
+              </div>
+              ${payRows ? `<div><div class="od-section-title u-mb6">Riwayat Bayar</div>${payRows}</div>` : ''}` : '';
             // ── Next task card ──
             const _taskCount = Array.isArray(_ojTasks) ? _ojTasks.length : 0;
             const _doneCount = Array.isArray(_ojTasks) ? _ojTasks.filter(t => t.status === 'done').length : 0;
@@ -838,10 +824,13 @@
             const infoGroupHtml = isTimelineSnapshot ? `${orderTypeSectionHtml}${customerSectionHtml}` : `
               <div class="od-info-group">
                 <div class="od-info-top">
-                  <div class="od-seg u-f1">
-                    <button class="${curType === 'design_prod' ? 'on' : ''}" onclick="saveOrdType('design_prod')" ${ordTypeDisabled}>Produksi<small>Full timeline</small></button>
-                    <button class="${curType === 'direct' ? 'on' : ''}" onclick="saveOrdType('direct')" ${ordTypeDisabled}>Direct<small>Langsung selesai</small></button>
-                  </div>
+                  ${ordTypeDisabled
+                    // Tipe terkunci sesudah dikonfirmasi: cukup labelnya, bukan dua tombol pudar.
+                    ? `<div class="od-type-tetap" title="Tipe order tidak bisa diubah sesudah dikonfirmasi"><span>${esc(orderTypeLabel)}</span> <small>${curType === 'direct' ? 'Langsung selesai' : 'Full timeline'}</small></div>`
+                    : `<div class="od-seg u-f1">
+                    <button class="${curType === 'design_prod' ? 'on' : ''}" onclick="saveOrdType('design_prod')">Produksi<small>Full timeline</small></button>
+                    <button class="${curType === 'direct' ? 'on' : ''}" onclick="saveOrdType('direct')">Direct<small>Langsung selesai</small></button>
+                  </div>`}
                   <div class="od-deadline-controls od-info-deadline">
                     <div class="dp-wrap" id="ord-deadline-inp-wrap"><div class="dp-trigger" id="ord-deadline-inp-trigger" onclick="dpToggle('ord-deadline-inp')"${lockOrdEdits ? ' style="opacity:.5;pointer-events:none"' : ''}><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val${o.deadline?'':' ph'}" id="ord-deadline-inp-label">${o.deadline?_dpFmtDisp(o.deadline):'Pilih tanggal'}</span></div><input type="hidden" id="ord-deadline-inp" value="${esc(o.deadline||'')}"></div>
                     <div class="ord-time-wrap" id="ord-deadline-time-wrap">
@@ -865,7 +854,7 @@
                 </div>
                 <div class="od-info-foot">
                   ${o.revision_count > 0 ? `<span style="font-size:10px;padding:1px 6px;border-radius:10px;background:var(--warning-dim);color:var(--warning)">Revisi ${o.revision_count}×</span>` : '<span></span>'}
-                  <span class="u-t10 u-text3">${createdTxt}</span>
+                  <span class="u-t10 u-text3">Dibuat ${createdTxt}</span>
                 </div>
               </div>`;
             // ══ BUILD LEFT SIDE (main) ══
@@ -877,7 +866,8 @@
                   : `<div style="font-size:13px;color:${o.catatan ? 'var(--text)' : 'var(--text3)'};line-height:1.5">${mdLite(o.catatan)}</div>`
                 }
               </div>` : '';
-            const checklistMainHtml = !isDraft ? `
+            // Checklist kosong yang tidak bisa diisi di sini (mode Penjualan) = cuma "Belum ada checklist item".
+            const checklistMainHtml = !isDraft && (_taskCount > 0 || canEditChecklist) ? `
               <div class="od-section ${isTimelineSnapshot ? 'od-card-section' : ''}">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:${_taskCount > 0 ? '6px' : '8px'}">
                   <div class="od-section-title u-m0">Checklist</div>
@@ -960,18 +950,9 @@
             // ══ BUILD RIGHT SIDE (rail) ══
             let railHtml;
             if (isDraft) {
+              // Status sudah di lencana judul — tidak diulang di rail.
               railHtml = `
-                ${showFinanceValues ? `<div>
-                  <div class="od-section-title" style="margin-bottom:8px">Ringkasan</div>
-                  <div class="od-rail-kpis">
-                    <div class="od-rail-kpi tot"><div class="od-kpi-label">Total</div><div class="od-kpi-val">${total ? idr(total) : '—'}</div></div>
-                    <div class="od-rail-kpi"><div class="od-kpi-label">Status</div><div class="od-kpi-val" style="font-size:12px;color:${st.color}">${st.label}</div></div>
-                    <div class="od-rail-kpi"><div class="od-kpi-label">Terbayar</div><div class="od-kpi-val" style="color:var(--success)">${idr(paid)}</div></div>
-                    <div class="od-rail-kpi"><div class="od-kpi-label">Sisa</div><div class="od-kpi-val" style="color:${sisaColor}">${total ? sisaLabel : '—'}</div></div>
-                  </div>
-                </div>` : `<div class="od-rail-kpi"><div class="od-kpi-label">Status</div><div class="od-kpi-val" style="font-size:12px;color:${st.color}">${st.label}</div></div>`}
-                ${showFinanceValues ? `<div style="display:flex;flex-direction:column;gap:7px">${summaryRowsHtml}${finInfoHtml}</div>` : ''}
-                ${showFinanceValues && payRows ? `<div><div class="od-section-title" style="margin-bottom:6px">Riwayat Bayar</div>${payRows}</div>` : ''}
+                ${payBlockHtml}
                 ${payFormHtml}
                 ${railFooterHtml}`;
             } else {
@@ -993,11 +974,8 @@
                 </div>
                 ${railFooterHtml}`;
               } else {
+                // Status (lencana judul) & deadline (kolom kiri) tidak diulang sebagai kartu di sini.
                 railHtml = `
-                <div class="od-rail-kpis">
-                  <div class="od-rail-kpi"><div class="od-kpi-label">Status</div><div class="od-kpi-val" style="font-size:11px;color:${st.color}">${st.label}</div></div>
-                  <div class="od-rail-kpi"><div class="od-kpi-label">Deadline</div><div class="od-kpi-val" style="font-size:11px;color:${o.deadline ? 'var(--text)' : 'var(--text3)'}">${deadlineTxt}</div></div>
-                </div>
                 <div>
                   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
                     <span class="od-section-title u-m0">Label</span>
@@ -1005,15 +983,7 @@
                   </div>
                   <div id="ord-labels-wrap" style="display:flex;flex-wrap:wrap;gap:4px;min-height:18px">${_renderOrdLabelPills()}</div>
                 </div>
-                ${showFinanceValues ? `<div>
-                  <div class="od-paybar-slim"><div class="od-paybar-slim-fill" style="width:${pct}%"></div></div>
-                  <div style="display:flex;justify-content:space-between;margin-top:3px;margin-bottom:8px">
-                    <span class="u-t11 u-text3">Pembayaran</span>
-                    <span style="font-size:11px;font-weight:700;color:var(--success)">${pct}% · ${idr(paid)}</span>
-                  </div>
-                  <div style="display:flex;flex-direction:column;gap:7px">${summaryRowsHtml}${finInfoHtml}</div>
-                </div>` : ''}
-                ${showFinanceValues && payRows ? `<div><div class="od-section-title" style="margin-bottom:6px">Riwayat Bayar</div>${payRows}</div>` : ''}
+                ${payBlockHtml}
                 ${payFormHtml}
                 <div>
                   <div class="od-section-title" style="margin-bottom:6px">Aktivitas</div>
@@ -1025,8 +995,6 @@
             // ── SET innerHTML ──
             document.getElementById('mo-ord-main').innerHTML = mainHtml;
             document.getElementById('mo-ord-rail').innerHTML = railHtml;
-            const _heroEl = document.getElementById('mo-ord-hero');
-            if (_heroEl) { _heroEl.classList.toggle('show', !isDraft); _heroEl.innerHTML = !isDraft ? stageHeroHtml : ''; }
             // ── Post-render date picker ──
             dpInitFromEl('ord-deadline-inp', {
               ph: 'Pilih tanggal',
@@ -1044,6 +1012,8 @@
             else if (!hasDPPayment && _payTipe === 'pelunasan') _payTipe = 'dp';
             else if (_payTipe !== 'dp' && _payTipe !== 'lunas' && _payTipe !== 'pelunasan') _payTipe = !hasDPPayment ? 'dp' : 'pelunasan';
             setPayTipe(_payTipe);
+            // Akun kas → kalkulator uang diterima & kembalian (orders-items-payments.js).
+            CSEL_ONCHANGE['pay-account-sel'] = () => hitungKembalian();
             document.querySelectorAll('#mo-ord-main input[type="number"]:not(.spn)').forEach(_wrapNumInp);
             applyRpPrefixIn(document.getElementById('mo-ord-main'));
             ['produk', 'material'].forEach((x) => {
