@@ -26,7 +26,8 @@ Keputusan pemilik (29 Okt 2026):
 |---|---|
 | Isi bensin | Dicatat lewat **Kas Keluar** yang sudah ada (akun 5-3004 "Biaya BBM, Tol & Parkir") + isian kendaraan & liter. Satu kali input. |
 | Pengemudi | **Pengemudi tetap per kendaraan** (berperiode), admin bisa mengganti per trip. |
-| Titik rute | Dikirim **tiap 30 detik**, disimpan **12 bulan**. microSD tetap menyimpan versi rapat (1 detik). |
+| Titik rute | Dikirim **tiap 30 detik**, disimpan **12 bulan**. microSD tetap menyimpan versi rapat (1 detik). Pelacakan langsung **tidak dibutuhkan** — yang penting rute tiap trip terlihat di peta sesudah terkirim. |
+| Peta | **OpenStreetMap** lewat Leaflet (gratis, tanpa akun/deposit). Google Maps tidak dipakai (butuh billing). |
 
 Fakta dari ERP per 29 Okt 2026 (dicek baca-saja):
 - Stack: Cloudflare Worker (JS) di `api.lacosindonesia.com` + Supabase Postgres (paket Free, batas
@@ -332,6 +333,10 @@ Menu **Kendaraan** dengan tab Kendaraan · Perangkat · Trip · Laporan.
   Admin mengisi bensin bertahap dan menekan "Catat titik" tiap langkah (rasio terbaru + liter yang
   diisi) — prosedur P2a tanpa laptop. Konsumsi disarankan dari median 5 putaran isi-penuh terakhir;
   admin menyetujui sarannya.
+- **Peta trip**: Leaflet + ubin OpenStreetMap, atribusi "© OpenStreetMap contributors" wajib tampil.
+  Pemakaian internal beberapa admin = pemakaian ringan yang diizinkan kebijakan server ubin OSM (tanpa
+  unduh massal/prefetch). Kalau kelak berat: ubin sendiri (Protomaps PMTiles) di R2. Garis rute dari
+  titik trip, titik awal/akhir, warna per kecepatan; tombol unduh GPX untuk dibuka di aplikasi lain.
 - **Pengemudi utama** per kendaraan dengan tanggal mulai/selesai. Daftar trip menampilkan pengemudi
   (abu-abu = otomatis); klik untuk mengganti per trip.
 - **Kas Keluar**: saat akun 5-3004 dipilih, muncul bagian opsional "Isi bensin kendaraan" — Kendaraan,
@@ -435,6 +440,12 @@ Larik ringkas `[waktu UTC, lat, lon, km/jam]` supaya JSON kecil di memori ESP32 
   ]
 }
 ```
+
+**Usulan (29 Okt, menunggu OK pemilik): titik tiap 30 detik + titik belok.** Pada 40 km/jam titik
+30 detik berjarak ±330 m, jadi garis di peta memotong tikungan dan menembus blok. Firmware ikut
+menyimpan titik kalau arah berubah ≥ 30° dari titik terakhir (hanya saat > 5 km/jam, supaya GPS yang
+goyang saat diam tidak ikut), atau sudah ≥ 300 m. Perkiraan jumlah titik naik 1,5–2× (±25–30 MB/tahun
+per motor), kontrak dan tabel tidak berubah.
 
 Balasan `200`: `{ "ok": true, "inserted": 2, "duplicates": 0 }`. Titik hanya untuk peta —
 **jarak tetap dari perangkat** (dihitung per detik); menghitung ulang dari titik 30 detik akan
