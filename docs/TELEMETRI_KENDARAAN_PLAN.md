@@ -2,8 +2,14 @@
 
 **Status 29 Okt 2026: rencana, kode ERP BELUM dibangun** (keputusan pemilik). Tahap pertama adalah
 membuktikan perangkatnya: uji di motor pribadi **Yamaha Jupiter Z1 (injeksi)** sampai akurat, baru
-dipindah ke motor logistik kantor **Yamaha Nuvo (karburator)** dan ERP-nya dibangun. Perangkat dibuat
-sekali sebagai **PCB custom** — jadi satu desain harus cocok untuk kedua motor (bagian 1a).
+dipindah ke motor logistik kantor **Yamaha Nuvo (karburator)** dan ERP-nya dibangun. Satu desain harus
+cocok untuk kedua motor (bagian 1a).
+
+**Perakitan untuk pemula: `perangkat/tracker-kendaraan/README.md`** (pemilik tanpa latar elektronik,
+29 Okt): prototipe dari modul jadi dulu, PCB custom sesudah prototipe terbukti. Versi pertama hidup
+hanya saat kunci ON (charger USB motor dari bengkel), dan mengirim data saat kunci ON di WiFi kantor
+(pagi sebelum berangkat) — tanpa deep sleep, deteksi kunci, maupun aliran aki terus. Bagian "Daya" dan
+"Kunci kontak" di 1a berlaku untuk PCB nanti.
 
 Keputusan pemilik (29 Okt 2026):
 
