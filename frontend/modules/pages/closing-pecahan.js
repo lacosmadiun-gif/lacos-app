@@ -3,8 +3,9 @@
   // ══════════════════════════════════════════════════════════════════════
   // Uang di laci dihitung per lembar lewat GAMBAR uang, bukan deretan angka. Kunci & nilai SAMA
   // dengan PECAHAN_RUPIAH di worker/modules/closing-harian-handler.js (Worker menolak kunci lain).
-  // Uang kertas = ilustrasi dari pemilik (assets/uang/<kunci>.webp, dipotong dari satu lembar
-  // gambarnya, 29 Okt 2026); koin = SVG di bawah, warnanya di styles/_closing.css.
+  // Gambarnya dari pemilik (29 Okt 2026), satu file per pecahan di assets/uang/<kunci>.webp:
+  // uang kertas dipotong dari satu lembar ilustrasinya (360px); koin dari SVG set 4 koin seri 2016
+  // yang warnanya diganti ke logam asli (aluminium 100/200/500, nikel 1000) lalu dirender 192px.
 
   const DAFTAR = [
     { key: 'k100000', nilai: 100000, jenis: 'kertas', nama: 'Rp100.000' },
@@ -14,24 +15,18 @@
     { key: 'k5000', nilai: 5000, jenis: 'kertas', nama: 'Rp5.000' },
     { key: 'k2000', nilai: 2000, jenis: 'kertas', nama: 'Rp2.000' },
     { key: 'k1000', nilai: 1000, jenis: 'kertas', nama: 'Rp1.000' },
-    { key: 'c1000', nilai: 1000, jenis: 'koin', angka: '1000', nama: 'koin Rp1.000' },
-    { key: 'c500', nilai: 500, jenis: 'koin', angka: '500', nama: 'koin Rp500' },
-    { key: 'c200', nilai: 200, jenis: 'koin', angka: '200', nama: 'koin Rp200' },
-    { key: 'c100', nilai: 100, jenis: 'koin', angka: '100', nama: 'koin Rp100' },
+    { key: 'c1000', nilai: 1000, jenis: 'koin', nama: 'koin Rp1.000' },
+    { key: 'c500', nilai: 500, jenis: 'koin', nama: 'koin Rp500' },
+    { key: 'c200', nilai: 200, jenis: 'koin', nama: 'koin Rp200' },
+    { key: 'c100', nilai: 100, jenis: 'koin', nama: 'koin Rp100' },
   ];
   const PER_KEY = new Map(DAFTAR.map((p) => [p.key, p]));
 
   // alt kosong: tombol/ butir di sekitarnya sudah membawa aria-label pecahannya.
-  const imgKertas = (p) => `<img class="clo-pc-img" src="./assets/uang/${p.key}.webp" alt="" width="360" height="164" decoding="async" draggable="false">`;
-
-  const svgKoin = (p) => `<svg class="clo-pc-svg" viewBox="0 0 50 50" aria-hidden="true" focusable="false">
-      <circle class="clo-pc-dasar" cx="25" cy="25" r="23.5"/>
-      <circle class="clo-pc-bingkai" cx="25" cy="25" r="19.5"/>
-      <text class="clo-pc-angka" x="25" y="29" text-anchor="middle">${p.angka}</text>
-      <text class="clo-pc-rp" x="25" y="37.5" text-anchor="middle">RUPIAH</text>
-    </svg>`;
-
-  const gambar = (p) => (p.jenis === 'kertas' ? imgKertas(p) : svgKoin(p));
+  const gambar = (p) => {
+    const [w, h] = p.jenis === 'kertas' ? [360, 164] : [192, 192];
+    return `<img class="clo-pc-img" src="./assets/uang/${p.key}.webp" alt="" width="${w}" height="${h}" decoding="async" draggable="false">`;
+  };
 
   /** Hanya kunci dikenal dengan lembar bulat > 0. */
   function bersih(hitung) {

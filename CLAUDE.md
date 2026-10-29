@@ -333,9 +333,12 @@ kas/bank. Worker `worker/modules/closing-harian-handler.js`, UI
   (dulu UTC — transaksi 00.00–06.59 WIB tercatat kemarin, jatuh ke closing hari yang salah).
 - **Hitung per lembar (pemilik 29 Okt 2026)**: kartu kas menampilkan GAMBAR uang kertas & koin
   (`frontend/modules/pages/closing-pecahan.js`; uang kertas = ilustrasi dari pemilik,
-  `frontend/assets/uang/<kunci>.webp` 360px dipotong dari satu lembar gambarnya; koin = SVG, warnanya
-  di `_closing.css`), ketuk = +1 lembar, −/+/ketik di bawahnya — sengaja tanpa subtotal per baris
-  (angka bertumpuk = noise). Total otomatis jadi "Uang dihitung" (terkunci; Kosongkan = kembali ketik
+  `frontend/assets/uang/<kunci>.webp` 360px dipotong dari satu lembar gambarnya; koin = SVG seri 2016
+  dari pemilik, warnanya diganti ke logam asli — aluminium 100/200/500, nikel 1000 — dirender 192px,
+  tinggi petak mengikuti diameter asli lewat `--koin`: 500 > 200 > 1000 > 100), ketuk = +1 lembar,
+  −/+/ketik di bawahnya — sengaja tanpa subtotal per baris (angka bertumpuk = noise). Petak
+  `auto-fill` ≥ 104px, layar sentuh ≥ 112px (HP 2 kolom) supaya jumlah 3 digit muat di antara dua
+  tombol 40px. Total otomatis jadi "Uang dihitung" (terkunci; Kosongkan = kembali ketik
   total). POST `akun[].pecahan` `{k100000: n, …, c100: n}` (kunci `PECAHAN_RUPIAH` di
   `closing-harian-handler.js` — daftar frontend wajib sama), hanya kas, Σ wajib = `saldo_fisik` (422),
   tersimpan di `closing_harian.akun[]` dan tampil sebagai gambar kecil ×n di closing tersimpan.

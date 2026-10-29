@@ -1148,11 +1148,21 @@ const adaBaris = (sheet, ...isi) => sheet?.baris.some(b => isi.every(x => b.some
   await go(page, 'closing', 1500);
   const kartu = page.locator(`#clo-root [data-akun-kartu="${kas.account_id}"]`);
   const uang = kartu.locator('.clo-uang');
-  // Uang kertas = gambar dari pemilik (assets/uang/*.webp) — wajib benar-benar termuat
-  const gambarKertas = await kartu.locator('.clo-pc.is-kertas img.clo-pc-img').evaluateAll(els => els.map(e => [e.getAttribute('src'), e.complete && e.naturalWidth]));
-  check('Pecahan: kartu kas selebar daftar, 7 gambar uang kertas termuat + 4 koin, semua masih pudar',
+  // Gambar uang dari pemilik (assets/uang/*.webp) — wajib benar-benar termuat
+  const gambarUang = jenis => kartu.locator(`.clo-pc.is-${jenis} img.clo-pc-img`).evaluateAll(els => els.map(e => [e.getAttribute('src'), e.complete && e.naturalWidth]));
+  const gambarKertas = await gambarUang('kertas');
+  const gambarKoin = await gambarUang('koin');
+  check('Pecahan: kartu kas selebar daftar, 7 gambar uang kertas + 4 gambar koin termuat, semua masih pudar',
     await kartu.evaluate(el => el.classList.contains('is-hitung')) && gambarKertas.length === 7 && gambarKertas.every(([src, w]) => /^\.\/assets\/uang\/k\d+\.webp$/.test(src) && w === 360)
-    && await kartu.locator('.clo-pc.is-koin svg').count() === 4 && await kartu.locator('.clo-pc.is-nol').count() === 11, JSON.stringify(gambarKertas));
+    && gambarKoin.length === 4 && gambarKoin.every(([src, w]) => /^\.\/assets\/uang\/c\d+\.webp$/.test(src) && w === 192)
+    && await kartu.locator('.clo-pc.is-nol').count() === 11, JSON.stringify([gambarKertas, gambarKoin]));
+  // Koin seri 2016 menurut diameter asli: 500 (27 mm) > 200 (25) > 1000 (24) > 100 (23)
+  const tinggiKoin = await Promise.all(['c500', 'c200', 'c1000', 'c100'].map(k =>
+    kartu.locator(`.clo-pc[data-pc="${k}"] img`).evaluate(e => Math.round(e.getBoundingClientRect().height))));
+  check('Pecahan: koin berukuran menurut diameter aslinya (500 > 200 > 1000 > 100), bulat',
+    tinggiKoin.every((h, i) => h > 30 && (i === 0 || h < tinggiKoin[i - 1]))
+    && await kartu.locator('.clo-pc.is-koin img').evaluateAll(els => els.every(e => Math.abs(e.getBoundingClientRect().width - e.getBoundingClientRect().height) < 1)),
+    JSON.stringify(tinggiKoin));
   const pc = k => kartu.locator(`.clo-pc[data-pc="${k}"]`);
   for (let i = 0; i < 3; i++) await pc('k100000').locator('.clo-pc-uang').click();
   await pc('k50000').locator('.clo-pc-btn').last().click();
@@ -1219,6 +1229,12 @@ const adaBaris = (sheet, ...isi) => sheet?.baris.some(b => isi.every(x => b.some
   const tinggi = await page.locator('.clo-pc-btn').first().evaluate(el => el.getBoundingClientRect().height);
   check('[390 sentuh] Pecahan: tanpa scroll samping, tombol −/+ ≥ 40px, ketuk = +1',
     (await overflowX(page)) <= 0 && tinggi >= 40 && (await page.inputValue(`.clo-uang[data-akun="${kas.account_id}"]`)) === '50.000', `tinggi ${tinggi}`);
+  // Jumlah lembar di antara dua tombol 40px tetap terbaca (dulu koin 0px, uang kertas 16px)
+  const koin500 = page.locator(`[data-akun-kartu="${kas.account_id}"] .clo-pc[data-pc="c500"] .clo-pc-n`);
+  await koin500.fill('120');
+  const lebarAngka = await page.locator(`[data-akun-kartu="${kas.account_id}"] .clo-pc-n`).evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().width)));
+  check('[390 sentuh] Pecahan: kolom jumlah tiap petak ≥ 28px, 3 digit tidak terpotong',
+    lebarAngka.length === 11 && lebarAngka.every(w => w >= 28) && await koin500.evaluate(e => e.scrollWidth <= e.clientWidth), JSON.stringify(lebarAngka));
   check('[390] Modal laci: tampil tanpa tombol ubah untuk non-Admin', (await text(page, `#clo-modal-${kas.account_id}`)).includes('Rp 300.000')
     && !(await page.locator(`#clo-modal-${kas.account_id} .clo-link`).count()));
   await shot(page, 'closing-pecahan-390.png');
