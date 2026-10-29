@@ -115,6 +115,11 @@ Pemilik memutuskan: perbaiki semua temuan; gaji bulanan = bulan kalender, **diba
   tanpa tunjangan absensi, tanpa lembur mesin. Ulangi aturan ini saat menautkan perangkat
   ADMS/agent (mapping per perangkat); jangan pakai "Buat & Mapping Otomatis" (mencocokkan nama →
   Ali ikut tertaut).
+- Mapping agent `ZKT-LOCAL-01` (29 Okt, pemilik): PIN 4/6/7/8/9/13/15 → karyawan retail; 5 & 12 →
+  profil yang sudah keluar (tanpa log). **Sengaja tidak ditautkan:** PIN 10 (Ali — sempat tertaut,
+  dilepas beserta 2 tap) dan **PIN 110 (karyawan usaha lain, bukan retail** — sempat salah tertaut ke
+  Ali, 37 tap dilepas). Melepas lewat UI tidak melepas log lama, jadi keduanya dikoreksi lewat SQL +
+  `hr_audit_log` (`after.log_ids`). PIN lama di mesin (1, 3, 11, 16) dibiarkan kosong.
 - Gaji pokok diisi pemilik 28 Okt untuk semua karyawan aktif. Satu profil hasil migrasi gaji manual
   ternyata bukan karyawan retail (salah input sejak awal) — dihapus 29 Okt lewat migrasi
   `20261028113000_koreksi_gaji_bukan_retail` (dijalankan pemilik di SQL Editor): gaji manualnya
