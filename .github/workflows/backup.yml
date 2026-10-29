@@ -5,7 +5,7 @@
 # `supabase db dump`. Sampai Okt 2026 seluruh jurnal, payroll, data HR, dan CRM tidak punya
 # cadangan sama sekali.
 #
-# Tiap hari 02.00 WIB:
+# Tiap hari 01.43 WIB (cadangan 04.43 WIB kalau backup hari itu belum ada — lihat `on.schedule`):
 #   1. dump.sh         dump roles + skema + data + riwayat migrasi (Supabase CLI)
 #   2. cek-tabel       tiap tabel public di produksi wajib ikut di dump
 #   3. uji-pulih.sh    dump dipulihkan ke Supabase lokal kosong; jumlah baris per tabel harus
@@ -23,8 +23,13 @@
 name: Backup
 
 on:
+  # Bukan menit 00: GitHub menunda — dan saat sibuk MEMBUANG — jadwal di awal jam. Jadwal yang
+  # dibuang tidak merah dan tidak mengirim email: 28 Okt 2026 '0 19 * * *' tidak jalan sama
+  # sekali. Jadwal kedua hanya membuat backup kalau yang pertama tidak menghasilkan berkas
+  # (job cek-jadwal). Ubah menitnya? Samakan dengan `if` di cek-jadwal.
   schedule:
-    - cron: '0 19 * * *'   # 19.00 UTC = 02.00 WIB
+    - cron: '43 18 * * *'   # 18.43 UTC = 01.43 WIB
+    - cron: '43 21 * * *'   # 21.43 UTC = 04.43 WIB — cadangan
   workflow_dispatch:
   push:
     branches-ignore: [main]
@@ -51,8 +56,42 @@ env:
   DRIVE_TUJUAN: 'gdrive:Backup ERP Lacos'
 
 jobs:
+  # Jadwal cadangan: sudah ada backup lolos-uji bertanggal hari ini (WIB) di Drive → lewati.
+  # Drive tidak terbaca → tetap backup (sudah-ada.sh menjawab "belum"; dobel lebih baik daripada
+  # tidak ada).
+  cek-jadwal:
+    if: github.event.schedule == '43 21 * * *'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      DRIVE_TOKEN: ${{ secrets.RCLONE_DRIVE_TOKEN }}
+    outputs:
+      lewati: ${{ steps.cek.outputs.lewati }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Alat (rclone)
+        run: bash scripts/backup/pasang-alat.sh
+
+      - name: Backup hari ini sudah ada?
+        id: cek
+        run: |
+          bash scripts/backup/rclone-drive.sh
+          if nama=$(bash scripts/backup/sudah-ada.sh "$DRIVE_TUJUAN"); then
+            echo "Sudah ada: $nama — jadwal cadangan tidak membuat backup lagi."
+            echo "lewati=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "Backup hari ini belum ada (jadwal pertama tidak jalan atau gagal) — backup sekarang."
+          fi
+
   backup:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    needs: cek-jadwal
+    # !cancelled(): cek-jadwal dilewati (jadwal pertama, jalankan manual) atau gagal → tetap backup.
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && needs.cek-jadwal.outputs.lewati != '1' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -229,6 +268,10 @@ jobs:
           [ "$harian" = "catatan-pribadi.txt lacos-erp-2026-09-20-0200.7z lacos-erp-2026-10-01-0200.7z lacos-erp-2026-10-02-0200.7z lacos-erp-2026-11-01-0200-gagal-uji.7z " ] || { echo "::error::isi harian salah"; exit 1; }
           [ "$bulanan" = "lacos-erp-2026-10-01-0200.7z " ] || { echo "::error::isi bulanan salah"; exit 1; }
           if bash scripts/backup/kirim-drive.sh "$a.salah-nama" "$d" 2>/dev/null; then echo "::error::nama berkas salah diterima"; exit 1; fi
+          # Jadwal cadangan (sudah-ada.sh): lolos-uji dihitung, -gagal-uji dan tanggal kosong tidak.
+          [ "$(bash scripts/backup/sudah-ada.sh "$d" 2026-10-02)" = lacos-erp-2026-10-02-0200.7z ] || { echo "::error::sudah-ada.sh tidak menemukan backup 2 Okt"; exit 1; }
+          if bash scripts/backup/sudah-ada.sh "$d" 2026-11-01 > /dev/null; then echo "::error::sudah-ada.sh menghitung berkas -gagal-uji"; exit 1; fi
+          if bash scripts/backup/sudah-ada.sh "$d" 2026-10-03 > /dev/null; then echo "::error::sudah-ada.sh menemukan backup yang tidak ada"; exit 1; fi
 
       - name: Latihan pemulihan darurat dari arsip
         run: |
