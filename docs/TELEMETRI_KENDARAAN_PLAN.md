@@ -460,5 +460,6 @@ memotong tikungan dan mengurangi km.
   (2) SSID tempat tujuan rutin (gudang, pelanggan tetap); (3) modul 4G LTE Cat-1 (mis. SIMCom A7670) +
   SIM data (butuh colokan UART cadangan di PCB — belum ada, ditambahkan sebelum dikunci kalau dipilih); (4) modem WiFi saku (MiFi) dari port USB kedua step-down —
   baterainya kepanasan di bawah jok. **Bukan WiFi gratisan acak**: kebanyakan berhalaman login (wifi.id,
-  kafe), motor hanya beberapa detik dalam jangkauan, dan menyambung ke jaringan orang tanpa izin
+  kafe; WiFi Pemkot Madiun "Kota Pendekar" = iklan 30 dtk dulu — motor harus diam ±40 dtk di titiknya, dan
+  melewati iklan otomatis menyalahi maksud layanannya), motor hanya beberapa detik dalam jangkauan, dan menyambung ke jaringan orang tanpa izin
   bermasalah hukum (UU ITE Pasal 30).
