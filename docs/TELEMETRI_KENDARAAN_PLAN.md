@@ -1,8 +1,9 @@
 # Telemetri Kendaraan (ESP32 + GPS) — RENCANA
 
 **Status 29 Okt 2026: rencana, kode ERP BELUM dibangun** (keputusan pemilik). Tahap pertama adalah
-membuktikan perangkatnya: uji kalibrasi di motor pribadi sampai akurat, baru dipasang di motor
-logistik kantor (Yamaha Nuvo, karburator) dan ERP-nya dibangun.
+membuktikan perangkatnya: uji di motor pribadi **Yamaha Jupiter Z1 (injeksi)** sampai akurat, baru
+dipindah ke motor logistik kantor **Yamaha Nuvo (karburator)** dan ERP-nya dibangun. Perangkat dibuat
+sekali sebagai **PCB custom** — jadi satu desain harus cocok untuk kedua motor (bagian 1a).
 
 Keputusan pemilik (29 Okt 2026):
 
@@ -22,33 +23,65 @@ Fakta dari ERP per 29 Okt 2026 (dicek baca-saja):
 
 ## 0. Urutan kerja
 
-1. **Uji perangkat di motor pribadi** (bagian 1) sampai semua kriteria lolos.
-2. Pasang di Nuvo kantor, **ulangi kalibrasi bensin & konsumsi** — angka kalibrasi tidak bisa dipindah
-   antar motor; yang terbukti dari motor pribadi adalah *caranya*.
-3. Bangun ERP (bagian 2–9). Karena ERP menyimpan pembacaan **mentah** dan menghitung liter sendiri,
+1. **Ukur sensor bensin KEDUA motor dengan multimeter SEBELUM memesan PCB** (bagian 1a, ±15 menit per
+   motor). Injeksi dan karburator bisa beda cara menyalakan sensornya; PCB harus menampung keduanya.
+2. **Uji perangkat di Jupiter Z1** (bagian 1) sampai semua kriteria lolos.
+3. Pindah ke Nuvo kantor, **ulangi kalibrasi bensin & konsumsi** — angka kalibrasi tidak bisa dipindah
+   antar motor; yang terbukti dari Jupiter Z1 adalah *caranya*.
+4. Bangun ERP (bagian 2–10). Karena ERP menyimpan pembacaan **mentah** dan menghitung liter sendiri,
    kalibrasi yang diperbaiki belakangan otomatis memperbaiki laporan lama.
 
 ---
 
-## 1. Uji kalibrasi di motor pribadi
+## 1a. Satu PCB untuk injeksi & karburator
+
+### Ukur dua motor sebelum memesan PCB
+
+Untuk Jupiter Z1 dan Nuvo masing-masing (cukup multimeter):
+
+1. Cari konektor sensor bensin; kenali kabel sinyal dan massa (buku servis / warna kabel).
+2. Kunci ON, mesin mati: ukur tegangan sinyal–massa dan tegangan aki.
+3. Mesin hidup: ukur keduanya lagi.
+   - Sinyal **ikut naik** sebanding aki → sensor dialiri aki lewat meter → mode **`rasio`**
+     (`sender_mv / vbat_mv`). Perkiraan untuk Nuvo.
+   - Sinyal **tetap** walau aki naik → meter/ECU memberi referensi sendiri (sering 5 V) → mode
+     **`tegangan`** (`sender_mv` saja). Kemungkinan untuk motor injeksi seperti Jupiter Z1 — dipastikan
+     dari hasil ukur, bukan ditebak.
+4. Ulangi sesudah isi bensin → rentang tegangan terendah–tertinggi tiap motor.
+5. Angka multimeter melompat-lompat teratur → meter membaca sensor secara berdenyut; PCB butuh filter
+   RC lebih besar (catat, kirim ke sesi ini).
+
+Firmware dan ERP sudah menampung keduanya: perangkat **selalu mengirim `sender_mv` dan `vbat_mv`**,
+mode dipilih per kendaraan di kalibrasi ERP (`calibration.mode` di bagian 10). Pindah motor = ganti
+kalibrasi di ERP, bukan ganti firmware atau PCB.
+
+### Supaya PCB tidak perlu revisi
+
+| Bagian | Isi |
+|---|---|
+| Input sensor bensin | Pembagi tegangan dengan **solder jumper dua rentang** (±0–5,5 V untuk sensor berreferensi 5 V, ±0–16 V untuk sensor dialiri aki) — resolusi tetap baik di kedua motor. RC filter (footprint kapasitor dibuat lebih besar, isi sesuai hasil ukur langkah 5), klem tegangan. Pin ADC1. |
+| Input aki | Pembagi 0–16 V, RC filter, klem. Pin ADC1. |
+| Input analog cadangan | Rangkaian sama dengan input sensor, belum dipakai (kalau kabel referensi meter ternyata bisa diambil, atau sensor lain). |
+| Kunci kontak (ACC) | Optocoupler ke GPIO yang **bisa membangunkan dari deep sleep** (RTC GPIO). |
+| Daya | Langsung dari aki (selalu hidup): sekring 1 A, pelindung polaritas terbalik, TVS untuk sistem 12 V, buck converter otomotif dengan **arus diam rendah**. GPS diputus lewat MOSFET saat tidur, tapi pin baterai cadangan GPS tetap dialiri (hot start). |
+| ESP32 | **Modul** (mis. WROOM-32E) langsung di PCB, bukan board dev — board dev menyedot beberapa mA saat tidur (chip USB & regulatornya) dan bisa menguras aki saat libur panjang. Header UART 6 pin untuk flash. |
+| GPS | Konektor u.FL untuk antena aktif (dipasang di bawah plastik yang menghadap langit, bukan di bawah logam). M8N lebih baik dari 6M di jalan kota. Jauhkan jalur antena dari buck converter. |
+| microSD, LED status, tombol | Tombol untuk "catat titik kalibrasi" dan memaksa kirim saat di WiFi kantor. |
+| Konektor & casing | Konektor kabel kedap air, bukan pin header; casing tertutup. |
+
+---
+
+## 1. Uji kalibrasi di Jupiter Z1
 
 ### Yang bisa dan tidak bisa dibuktikan di motor lain
 
-| Terbukti di motor pribadi (berlaku juga untuk Nuvo) | Harus diulang di Nuvo |
+| Terbukti di Jupiter Z1 (berlaku juga untuk Nuvo) | Harus diulang di Nuvo |
 |---|---|
 | Akurasi jarak GPS & filter drift | Kurva pelampung → liter (bentuk tangki beda) |
-| Cara membaca sensor bensin (ratiometrik, median saat diam) | Konsumsi km/liter |
-| Ketahanan log microSD saat listrik putus | Rentang tegangan kabel sensor |
+| Cara membaca sensor bensin (median saat diam, filter guncangan) | Konsumsi km/liter |
+| Ketahanan log microSD saat listrik putus | Mode sensor (`rasio`/`tegangan`) — kalau beda, uji P2 mesin mati vs hidup |
+| PCB, daya, deteksi kunci, kirim ulang data | Sensor Nuvo yang sudah tua bisa aus — pembacaan melompat saat P2 = sensornya |
 | Konsumsi daya saat kunci OFF | |
-
-### Sebelum memasang: ukur dengan multimeter
-
-Kunci ON, mesin mati, ukur tegangan **kabel sinyal sensor bensin** terhadap massa di dua keadaan
-(hampir kosong dan setelah diisi), plus tegangan aki. Catat juga apakah tegangannya DC stabil.
-- Motor karburator lama (Nuvo): sensor biasanya dialiri dari aki lewat jarum/meter, jadi tegangannya
-  ikut naik-turun dengan tegangan aki (±12,4 V mesin mati, ±14 V mesin hidup).
-- Motor injeksi dengan meter digital: meter sering memberi tegangan referensi sendiri (mis. 5 V),
-  tidak ikut aki. **Hasil ukur ini yang menentukan pembagi tegangan dan rumus rasio** — jangan menebak.
 
 ### Rangkaian & keamanan
 
@@ -61,9 +94,9 @@ Kunci ON, mesin mati, ukur tegangan **kabel sinyal sensor bensin** terhadap mass
 - Tiap input analog: pembagi tegangan supaya puncaknya (≈14,4 V untuk aki) di bawah ±2,4 V pada
   atenuasi 11 dB, kapasitor 100 nF, dan klem tegangan (zener 3,3 V / TVS). Baca dengan
   `analogReadMilliVolts()` dan rata-rata ±64 sampel.
-- Baca **dua** tegangan: kabel sensor (`sender_mv`) dan aki (`vbat_mv`). Kalau sensor dialiri aki,
-  yang dipakai adalah **rasio** `sender_mv / vbat_mv` — tegangan aki yang berubah saat mesin hidup tidak
-  lagi menggeser pembacaan.
+- Baca **dua** tegangan: kabel sensor (`sender_mv`) dan aki (`vbat_mv`). Mode `rasio` memakai
+  `sender_mv / vbat_mv` — tegangan aki yang berubah saat mesin hidup tidak lagi menggeser pembacaan;
+  mode `tegangan` memakai `sender_mv` saja (bagian 1a).
 - Deteksi kunci kontak lewat pembagi/optocoupler dari kabel ACC. Perangkat dialiri aki terus (supaya
   bisa mengirim data setelah motor dimatikan di kantor) dan tidur (deep sleep) saat kunci OFF.
 - GPS: pertahankan baterai cadangan modul (hot start ±1 detik; tanpa itu awal trip tanpa posisi).
@@ -293,7 +326,8 @@ mengisinya — ERP lama tetap menerima.
 }
 ```
 
-Angka kalibrasi di atas contoh, bukan data Nuvo. Belum ditugaskan → `"assigned": false` tanpa
+`mode`: `rasio` = titik kalibrasi memakai `sender_mv / vbat_mv` (sensor dialiri aki), `tegangan` =
+memakai `sender_mv` dalam volt. Angka kalibrasi di atas contoh, bukan data Nuvo. Belum ditugaskan → `"assigned": false` tanpa
 `calibration`; perangkat tetap mencatat mentah (ERP yang menghitung liter belakangan).
 `config_version` sama dengan yang tersimpan → perangkat tidak perlu menulis ulang `config.json`.
 
