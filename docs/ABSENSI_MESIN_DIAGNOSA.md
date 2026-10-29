@@ -51,6 +51,22 @@ byte yang **sudah diterima** → `FREE_DATA`. Seluruh isi mesin: 94 chunk, ±25 
 Karena ukuran buffer diumumkan di langkah pertama, perubahan bisa dideteksi murah: ukuran sama
 = tidak ada tap baru; ukuran bertambah = baca dari offset lama saja (record ditambahkan di akhir).
 
+## Penyelesaian
+
+`frontend/agent/attendance-agent.py` kini membaca protokol ZK sendiri lewat TCP (`ZKMesin`) —
+pyzk tidak dipakai lagi, pemasang hanya memasang `requests`.
+
+- Baca inkremental: buffer disiapkan → ukurannya dibandingkan dengan pembacaan lalu → hanya byte
+  sesudahnya yang dibaca; record terakhir yang sudah diketahui dibaca ulang sebagai bukti isi mesin
+  tidak dihapus/diganti (tidak cocok = baca penuh). Teruji: potong 5 record dari salinan lokal →
+  5 record dibaca ulang, hasil identik byte-per-byte dengan buffer penuh; ekor dirusak → baca
+  penuh + salinan lama diarsipkan.
+- Kiriman ERP: `status` = kode tombol, `verify_type` = cara verifikasi, hanya tap sejak
+  `kirim_sejak` (bawaan 2026-09-26; 305 tap per 29 Okt). Diuji terhadap server tiruan lokal:
+  siklus pertama 305 tap + 15 user mesin, siklus kedua hanya detak "online".
+- Arsip lokal: `--arsip data/absensi-mesin`, Task Scheduler "Lacos - Arsip Absensi Mesin" tiap jam
+  di PC kantor. Isi per tap: ID mesin, nama, waktu ISO +07:00, status (+ label, verifikasi, uid).
+
 ## Catatan untuk ERP
 
 - **PIN pernah dipindah antar slot mesin.** PIN `13` dipakai dua slot berbeda (s/d Agu 2025 dan
@@ -58,7 +74,11 @@ Karena ukuran buffer diumumkan di langkah pertama, perubahan bisa dideteksi mura
   jadi riwayat lama PIN itu akan ikut tertaut ke pemegang sekarang kecuali mapping memakai
   `valid_from`. Mengirim seluruh riwayat sejak 2021 ke ERP perlu diputuskan dulu.
 - `attendance_logs` di ERP masih 0 baris walau impor XLS 28 Okt membuat 8 user mesin.
-- Agent di branch `claude/upbeat-archimedes-y0ffbv` (`frontend/agent/`) mengirim `rec.status` sebagai
-  status/punch — regresi dari `scripts/attendance-agent.py` di main, yang sejak 28 Okt mengirim
-  `rec.punch` (tombol) + `verify_type`. Untuk format ini tombol ada di byte `status tombol`;
-  `verify` selalu 1, jadi versi branch akan mencatat SEMUA tap sebagai pulang.
+- Agent di branch `claude/upbeat-archimedes-y0ffbv` (`frontend/agent/`) sempat mengirim `rec.status`
+  (cara verifikasi, selalu 1) sebagai status/punch — regresi dari `scripts/attendance-agent.py` di
+  main. Kalau terkirim, SEMUA tap akan tercatat pulang. Sudah dibetulkan di agent baru.
+- **Mapping PIN per perangkat.** 7 PIN yang dipetakan lewat impor XLS berada di namespace
+  `zkteco-xls-import`; log agent masuk ke `ZKT-LOCAL-01` dan perlu dipetakan lagi di tab Mapping.
+- Sejak 26 Sep, 273 dari 305 tap memakai tombol Masuk (0) dan hanya 31 Pulang (1) — tap sore
+  kebanyakan tetap "Masuk". `attendance-policy.js` menilai pulang dari jam, bukan tombol, jadi ini
+  aman untuk jam kerja; lembur tetap butuh tombol 4/5.

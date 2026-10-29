@@ -2,7 +2,8 @@
 #
 #   irm https://app.lacosindonesia.com/agent/pasang-agent-absensi.ps1 | iex
 #
-# 1. Python 3 (dipasang lewat winget kalau belum ada) + pustaka pyzk & requests
+# 1. Python 3 (dipasang lewat winget kalau belum ada) + pustaka requests (protokol mesin dibaca
+#    agent sendiri - pyzk tidak dipakai lagi, lihat docs/ABSENSI_MESIN_DIAGNOSA.md)
 # 2. agent di %LOCALAPPDATA%\LacosAbsensi + agent-config.json (IP mesin, secret, Comm Key)
 # 3. tes sekali: baca mesin lalu kirim ke ERP - gagal = TIDAK dipasang otomatis
 # 4. Task Scheduler "Lacos ERP - Agent Absensi": agent jalan tanpa jendela tiap Windows login,
@@ -97,11 +98,11 @@ function Pasang {
   }
 
   # 2. Pustaka
-  Tulis 'Memasang pustaka pyzk & requests...'
+  Tulis 'Memasang pustaka requests...'
   & $py -m pip --version *> $null
   if ($LASTEXITCODE -ne 0) { & $py -m ensurepip --upgrade *> $null }
-  & $py -m pip install --user --upgrade --disable-pip-version-check --no-warn-script-location -q pyzk requests
-  if ($LASTEXITCODE -ne 0) { Berhenti 'pip gagal memasang pyzk/requests. Periksa koneksi internet PC, lalu jalankan lagi.' }
+  & $py -m pip install --user --upgrade --disable-pip-version-check --no-warn-script-location -q requests
+  if ($LASTEXITCODE -ne 0) { Berhenti 'pip gagal memasang requests. Periksa koneksi internet PC, lalu jalankan lagi.' }
 
   # 3. Agent + pengaturan
   New-Item -ItemType Directory -Force -Path $Folder | Out-Null

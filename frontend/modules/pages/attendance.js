@@ -1657,11 +1657,11 @@ function showLocalAgentInfoModal() {
       </div>
 
       <ul class="att-modal-list">
-        <li>Pemasang memasang Python (kalau belum ada) dan pustaka pyzk, menanyakan IP mesin, secret agent, dan Comm Key, lalu <strong>mengetes membaca mesin</strong>. Hanya kalau tes berhasil, agent dipasang menyala sendiri tiap Windows login, tanpa jendela.</li>
+        <li>Pemasang memasang Python (kalau belum ada) dan pustaka requests, menanyakan IP mesin, secret agent, dan Comm Key, lalu <strong>mengetes membaca mesin</strong>. Hanya kalau tes berhasil, agent dipasang menyala sendiri tiap Windows login, tanpa jendela.</li>
         <li><strong>Secret agent</strong> = isi <code>ATTENDANCE_AGENT_TOKEN</code> di Cloudflare (Workers → db-app-worker → Settings → Variables and Secrets), minimal 16 karakter.</li>
-        <li>Agent mengirim selama PC menyala. Tap saat PC mati tersimpan di mesin dan ikut terkirim begitu PC menyala lagi. Mesin yang tidak terbaca dilaporkan <em>offline</em> beserta sebabnya di tab Device.</li>
+        <li>Agent mengirim selama PC menyala. Tap saat PC mati tersimpan di mesin dan ikut terkirim begitu PC menyala lagi. Tap sebelum 26 Sep 2026 tidak dikirim (ubah lewat <code>kirim_sejak</code> di agent-config.json). Mesin yang tidak terbaca dilaporkan <em>offline</em> beserta sebabnya di tab Device.</li>
         <li>Jalankan perintah yang sama lagi untuk mengganti IP/secret atau menghapus agent. Catatan agent: <code>%LOCALAPPDATA%\\LacosAbsensi\\agent.log</code>.</li>
-        <li>Manual tanpa pemasang: <code>pip install pyzk requests</code>, unduh <code>attendance-agent.py</code> dari alamat yang sama, lalu jalankan dengan <code>AGENT_SECRET</code> di lingkungan.</li>
+        <li>Manual tanpa pemasang: <code>pip install requests</code>, unduh <code>attendance-agent.py</code> dari alamat yang sama, lalu jalankan dengan <code>AGENT_SECRET</code> di lingkungan.</li>
       </ul>
 
       <div class="att-foot u-g8">

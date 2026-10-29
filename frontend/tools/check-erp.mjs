@@ -776,8 +776,8 @@ for (const [who, adminSaja] of [['admin', true], ['gaji', false]]) {
   await go(page, 'absensi', 1200);
   await page.evaluate(() => showLocalAgentInfoModal()); await page.waitForTimeout(400);
   const panduan = await text(page, '#m-agent-info');
-  check('panduan agent: hanya Python (pip install pyzk) — agent Node tidak ditawarkan',
-    panduan.includes('pip install pyzk requests') && panduan.includes('attendance-agent.py') && !panduan.includes('node scripts/attendance-agent.js'), panduan.slice(0, 200));
+  check('panduan agent: hanya Python tanpa pyzk — agent Node tidak ditawarkan',
+    panduan.includes('pip install requests') && !panduan.includes('pyzk') && panduan.includes('attendance-agent.py') && !panduan.includes('node scripts/attendance-agent.js'), panduan.slice(0, 200));
   check('panduan agent: satu perintah pemasang PowerShell',
     panduan.includes('irm https://app.lacosindonesia.com/agent/pasang-agent-absensi.ps1 | iex') && panduan.includes('LacosAbsensi\\agent.log'), panduan.slice(0, 300));
   await ctx.close();
