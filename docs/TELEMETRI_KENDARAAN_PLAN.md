@@ -467,7 +467,10 @@ memotong tikungan dan mengurangi km.
 
 - Ambang penanda bensin (15%) dan jendela "diam" — dari hasil P2/P3.
 - Batas trip: kunci ON→OFF, atau berhenti < N menit digabung ke trip yang sama.
-- Pickup (mobil) ikut atau tidak, dan apakah perlu dicatat dulu di aset tetap.
+- Pickup (mobil) ikut atau tidak, dan apakah perlu dicatat dulu di aset tetap. **Data 29 Okt** (5-3004
+  Agt–Okt 2026, dipilah dari kata di memo, perkiraan): BBM mobil ±Rp2,13 jt (12 baris, ±Rp850 rb/bulan),
+  BBM motor ±Rp365 rb (20 baris, ±Rp145 rb/bulan), tol/parkir ±Rp276 rb. Kalau tujuannya kontrol biaya
+  bensin, pickup jauh lebih bernilai daripada Nuvo; kotak yang bisa dipindah (GX12) memungkinkan itu.
 - **Posisi langsung saat jalan** (dibahas pemilik 29 Okt, belum diputuskan). Firmware tetap sama: semua
   dicatat ke microSD, dikirim lewat jaringan mana pun yang dikenal (daftar SSID di `config`). Pilihan:
   (1) **hotspot HP pengemudi** — tanpa perangkat tambahan, tetapi bergantung pada pengemudi menyalakannya;
