@@ -27,6 +27,9 @@ import zipfile
 import pcbnew
 
 VERSI = 'v0.1'
+# True setelah urutan pin GPS/microSD & ukuran modul dicocokkan dengan modul yang dibeli.
+# Selama False, nama zip memuat "DRAF" supaya tidak terpesan tidak sengaja.
+TERKUNCI = False
 SINI = os.path.dirname(os.path.abspath(__file__))
 KELUAR = os.path.join(SINI, 'keluaran')
 FP = '/usr/share/kicad/footprints'
@@ -65,6 +68,8 @@ TOMBOL_XY = (84.0, 32.0)
 LUBANG = [(3.5, 3.5), (96.5, 3.5), (3.5, 66.5), (96.5, 44.0)]
 C_TAHAN_XY = (92.0, 20.0)        # kapasitor penahan daya +5V (pad +), pad - 5 mm ke kanan
 
+# JLCPCB: tulisan sablon minimal 1 mm, garis minimal 0,153 mm — lebih kecil bisa tidak terbaca.
+SABLON_MIN, SABLON_GARIS = 1.0, 0.16
 LEBAR_JALUR = 0.5
 CELAH = 0.25
 VIA_D, VIA_BOR = 0.8, 0.4
@@ -124,8 +129,9 @@ class Papan:
         t.SetText(isi)
         t.SetPosition(titik(x, y))
         t.SetLayer(lapis)
+        ukuran = max(ukuran, SABLON_MIN)
         t.SetTextSize(pcbnew.VECTOR2I(mm(ukuran), mm(ukuran)))
-        t.SetTextThickness(mm(tebal if tebal else max(0.12, ukuran * 0.15)))
+        t.SetTextThickness(mm(max(SABLON_GARIS, tebal or ukuran * 0.15)))
         if rata == 'kiri':
             t.SetHorizJustify(pcbnew.GR_TEXT_H_ALIGN_LEFT)
         elif rata == 'kanan':
@@ -275,6 +281,14 @@ def bangun():
     P.teks(f'LACOS TRACKER {VERSI}', 60.0, 68.4, 1.2, tebal=0.2)
     P.teks(f'LACOS TRACKER {VERSI}', 68.0, 28.0, 1.2, lapis=pcbnew.B_SilkS)
     P.teks('pcb pembawa modul', 68.0, 30.4, 1.0, lapis=pcbnew.B_SilkS)
+    # Tempat nomor order JLCPCB (pilih "Specify a location" saat memesan): tidak dicetak di sisi depan.
+    P.teks('JLCJLCJLCJLC', 68.0, 33.2, 1.0, lapis=pcbnew.B_SilkS)
+
+    # Garis sablon footprint pustaka KiCad 0,12 mm → dipertebal ke batas JLCPCB.
+    for f in b.GetFootprints():
+        for g in f.GraphicalItems():
+            if g.GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS) and hasattr(g, 'GetWidth') and g.GetWidth() < mm(SABLON_GARIS):
+                g.SetWidth(mm(SABLON_GARIS))
 
     # Referensi: konektor, tombol, lubang sudah berlabel → disembunyikan. R/C/D: satu baris di bawah
     # kanalnya, tegak lurus dengan komponennya, supaya urutan solder terbaca (R1 = R atas, R2 = R bawah).
@@ -285,11 +299,11 @@ def bangun():
         if ref[0] in 'JSH':
             r.SetVisible(False)
             continue
+        r.SetTextSize(pcbnew.VECTOR2I(mm(SABLON_MIN), mm(SABLON_MIN)))
+        r.SetTextThickness(mm(SABLON_GARIS))
         if ref == 'C4':
-            r.SetPosition(titik(C_TAHAN_XY[0] - 2.6, C_TAHAN_XY[1]))
+            r.SetPosition(titik(C_TAHAN_XY[0] - 4.4, C_TAHAN_XY[1]))
             continue
-        r.SetTextSize(pcbnew.VECTOR2I(mm(0.8), mm(0.8)))
-        r.SetTextThickness(mm(0.12))
         r.SetTextAngleDegrees(0)
         pos = f.GetPosition()
         r.SetPosition(pcbnew.VECTOR2I(pos.x, mm(ASAL[1] + KANAL_Y + 12.2)))
@@ -501,16 +515,21 @@ def ekspor(papan_file):
     gdir = os.path.join(KELUAR, 'gerber')
     shutil.rmtree(gdir, ignore_errors=True)
     os.makedirs(gdir)
-    lapis = 'F.Cu,B.Cu,F.Paste,B.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts'
+    # Setelan mengikuti panduan KiCad JLCPCB: ekstensi Protel, tanpa X2 & atribut netlist, sablon
+    # dipotong solder mask; drill Excellon mm desimal, asal absolut, lubang oval "alternate", tanpa peta.
+    # Paste tidak ikut (papan THT, tanpa stencil).
+    lapis = 'F.Cu,B.Cu,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts'
     subprocess.run(['kicad-cli', 'pcb', 'export', 'gerbers', '--output', gdir + '/', '--layers', lapis,
-                    '--subtract-soldermask', papan_file], check=True, stdout=subprocess.DEVNULL)
+                    '--no-x2', '--no-netlist', '--subtract-soldermask', papan_file], check=True, stdout=subprocess.DEVNULL)
     subprocess.run(['kicad-cli', 'pcb', 'export', 'drill', '--output', gdir + '/', '--format', 'excellon',
-                    '--excellon-separate-th', '--generate-map', '--map-format', 'gerberx2', papan_file],
+                    '--drill-origin', 'absolute', '--excellon-zeros-format', 'decimal', '--excellon-units', 'mm',
+                    '--excellon-oval-format', 'alternate', '--excellon-separate-th', papan_file],
                    check=True, stdout=subprocess.DEVNULL)
-    nama_zip = os.path.join(KELUAR, f'lacos-tracker-{VERSI}-DRAF-gerber.zip')
+    nama_zip = os.path.join(KELUAR, f'lacos-tracker-{VERSI}-gerber.zip' if TERKUNCI else f'lacos-tracker-{VERSI}-DRAF-gerber.zip')
     with zipfile.ZipFile(nama_zip, 'w', zipfile.ZIP_DEFLATED) as z:
         for f in sorted(os.listdir(gdir)):
-            z.write(os.path.join(gdir, f), f)
+            if not f.endswith('.gbrjob'):
+                z.write(os.path.join(gdir, f), f)
     # Gambar tinjauan: atas & bawah
     for sisi, lap in (('atas', 'F.Cu,F.SilkS,F.Mask,Edge.Cuts'), ('bawah', 'B.Cu,B.SilkS,B.Mask,Edge.Cuts')):
         cmd = ['kicad-cli', 'pcb', 'export', 'svg', '--output', os.path.join(KELUAR, f'tinjau-{sisi}.svg'),

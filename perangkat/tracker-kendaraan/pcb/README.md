@@ -12,7 +12,7 @@ dicor di kedua lapis; tidak ada tembaga di bawah antena ESP32.
 |---|---|
 | `buat_pcb.py` | Membangun seluruh papan dari kode: posisi, net, label, **rute manual** (`daftar_rute`), cor GND, pemeriksaan, Gerber, gambar |
 | `lacos-tracker-v0.1.kicad_pcb` / `.kicad_pro` | Papan jadi + aturan desain, bisa dibuka di KiCad 7+ |
-| `keluaran/` (tidak di-commit) | Gerber zip, laporan DRC, gambar tinjauan |
+| `keluaran/` (tidak di-commit) | Gerber zip untuk JLCPCB, laporan DRC, gambar tinjauan |
 
 ```bash
 python3 buat_pcb.py              # semua: tata letak, rute, cor GND, pemeriksaan, Gerber, gambar
@@ -139,7 +139,37 @@ Listrik: ESP32 dialiri lewat colokan USB-nya (charger USB motor). VIN = 5 V ke m
 14. **Tanpa RTC, jam berasal dari GPS** (dan NTP saat di WiFi kantor). Modul GPS dengan baterai
     cadangan mengirim jam beberapa detik setelah hidup; trip tanpa jam sama sekali ditandai firmware.
 
-## Saat memesan (sesudah dikunci)
+## Memesan di JLCPCB (sesudah dikunci)
 
-JLCPCB / PCBWay: upload `keluaran/lacos-tracker-v0.1-gerber.zip`, 2 lapis, tebal 1,6 mm, 100 × 70 mm,
-jumlah minimum (5), warna bebas. Lubang THT saja — tidak perlu jasa pasang komponen.
+File Gerber dibuat dengan setelan panduan KiCad dari JLCPCB (ekstensi Protel, tanpa X2/atribut netlist,
+sablon dipotong solder mask, drill Excellon mm desimal). Papan juga diperiksa terhadap batas produksi
+mereka: jalur 0,5 mm (batas 0,127), celah 0,25 mm (batas 0,127), bor terkecil 0,8 mm, cincin tembaga
+terkecil 0,35 mm, tulisan sablon ≥ 1 mm dengan garis ≥ 0,16 mm.
+
+Selama `TERKUNCI = False` di `buat_pcb.py`, nama zip memuat `DRAF` — boleh di-upload untuk melihat
+pratinjau & harga, **jangan dibayar**. Sesudah dikunci: `TERKUNCI = True`, jalankan ulang, upload
+`keluaran/lacos-tracker-v0.1-gerber.zip`.
+
+Di halaman order (jlcpcb.com → Order now → Add gerber file):
+
+| Pilihan | Isi | Catatan |
+|---|---|---|
+| Base Material | FR-4 | |
+| Layers | 2 | |
+| Dimensions | 100 × 70 mm | terisi otomatis dari Gerber; masuk kelas harga termurah (≤ 100 × 100 mm) |
+| PCB Qty | 5 | minimum; cukup untuk Jupiter, Nuvo, dan cadangan |
+| Delivery Format | Single PCB | |
+| PCB Thickness | 1.6 mm | |
+| PCB Color | Green | paling murah & cepat; warna lain bisa menambah hari |
+| Silkscreen | White | |
+| Surface Finish | HASL (with lead) atau LeadFree HASL | dua-duanya mudah disolder tangan |
+| Outer Copper Weight | 1 oz | |
+| Via Covering | Tented | papan ini tanpa via |
+| Mark on PCB | **Specify a location** | nomor order dicetak di tulisan `JLCJLCJLCJLC` di sisi bawah, bukan di tengah sisi depan |
+| Electrical Test | Flying Probe Fully Test | |
+| Gold fingers, Castellated holes, Edge plating | No | |
+| PCB Assembly, Stencil | tidak | komponen THT, disolder sendiri |
+
+Ongkos kirim ke Indonesia sering lebih mahal dari PCB-nya, dan paket bisa kena bea masuk & pajak
+impor. Cek pratinjau Gerber di halaman order (Gerber Viewer) sebelum bayar: dua kolom lubang ESP32
+kanan, terminal di tepi kanan, tulisan terbaca.
