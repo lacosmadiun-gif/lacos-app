@@ -8060,6 +8060,12 @@
 .lg-tag { padding: 1px 8px; border: 1px solid var(--border); border-radius: var(--r-pill); background: var(--card2); font-size: var(--fs-10); font-weight: 700; color: var(--text2); }
 .lg-tag--tunggu { border-color: transparent; background: var(--warning-dim); color: var(--warning); }
 .lg-tag--lunas { border-color: transparent; background: var(--success-dim); color: var(--success); }
+.lg-tag--cicilan { border-color: transparent; background: var(--info-dim); color: var(--info); }
+/* Ringkasan dengan cicilan: 4 kartu — 2×2 di HP, satu baris dari tablet */
+.lg-summary.ada-cicilan .keu-chip:first-child { grid-column: auto; }
+.lg-cicilan-help { margin: calc(-1 * var(--space-6)) 0 var(--space-12); }
+.lg-bayar-cicilan { margin-bottom: var(--space-14); }
+.lg-pokok-val { padding: var(--space-8) var(--space-10); border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--card2); font-size: var(--fs-13); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }
 
 .lg-modal .dp-wrap { display: block; }
 .lg-modal .dp-trigger { width: 100%; }
@@ -8077,6 +8083,7 @@
 @media (min-width: 768px) {
   .lg-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .lg-summary .keu-chip:first-child { grid-column: auto; }
+  .lg-summary.ada-cicilan { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .lg-row { grid-template-columns: minmax(0, 1fr) auto auto; }
   .lg-row-act { grid-column: auto; }
   .lg-2col { grid-template-columns: repeat(2, minmax(0, 1fr)); }

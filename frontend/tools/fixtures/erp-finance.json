@@ -4170,6 +4170,45 @@
       "created_at": "2026-08-25T13:00:00.000+00:00"
     },
     {
+      "id": "c0a00000-0000-4000-8000-000000012000",
+      "kode": "1-2000",
+      "nama": "Aset Tetap",
+      "tipe": "asset",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000010000",
+      "linked_account_id": null,
+      "urutan": 150,
+      "is_system": false,
+      "is_header": true,
+      "created_at": "2026-10-29T06:00:00.000+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000012001",
+      "kode": "1-2001",
+      "nama": "Kendaraan",
+      "tipe": "asset",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000012000",
+      "linked_account_id": null,
+      "urutan": 151,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-10-29T06:00:00.000+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000012091",
+      "kode": "1-2091",
+      "nama": "Akumulasi Penyusutan Kendaraan",
+      "tipe": "asset",
+      "normal_balance": "kredit",
+      "parent_id": "c0a00000-0000-4000-8000-000000012000",
+      "linked_account_id": null,
+      "urutan": 159,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-10-29T06:00:00.000+00:00"
+    },
+    {
       "id": "c0a00000-0000-4000-8000-000000020000",
       "kode": "2-0000",
       "nama": "Liabilitas",
@@ -4755,6 +4794,19 @@
       "created_at": "2026-06-11T06:08:25.114+00:00"
     },
     {
+      "id": "c0a00000-0000-4000-8000-000000053013",
+      "kode": "5-3013",
+      "nama": "Biaya Langganan Software",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000053000",
+      "linked_account_id": null,
+      "urutan": 543,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-10-08T14:08:52.000+00:00"
+    },
+    {
       "id": "c0a00000-0000-4000-8000-000000053014",
       "kode": "5-3014",
       "nama": "Selisih Kas",
@@ -4937,6 +4989,32 @@
       "created_at": "2026-06-11T06:08:25.114+00:00"
     },
     {
+      "id": "c0a00000-0000-4000-8000-000000057004",
+      "kode": "5-7004",
+      "nama": "Beban Bunga Pinjaman",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000057000",
+      "linked_account_id": null,
+      "urutan": 584,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-10-29T06:00:00.000+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000058000",
+      "kode": "5-8000",
+      "nama": "Beban Penyusutan",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000050000",
+      "linked_account_id": null,
+      "urutan": 590,
+      "is_system": false,
+      "is_header": true,
+      "created_at": "2026-10-29T06:00:00.000+00:00"
+    },
+    {
       "id": "c0a00000-0000-4000-8000-000000059001",
       "kode": "5-9001",
       "nama": "Beban PPh",
@@ -4948,6 +5026,19 @@
       "is_system": false,
       "is_header": false,
       "created_at": "2026-06-14T10:00:00.000+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000058001",
+      "kode": "5-8001",
+      "nama": "Beban Penyusutan Kendaraan",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000058000",
+      "linked_account_id": null,
+      "urutan": 591,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-10-29T06:00:00.000+00:00"
     }
   ],
   "/finance/accounts": [
@@ -11354,6 +11445,119 @@
         }
       ],
       "baris_hilang": []
+    }
+  },
+  "/subscriptions": {
+    "hari_ini": "2026-10-08",
+    "subscriptions": [
+      {
+        "id": "5b500000-0000-4000-8000-000000000001",
+        "nama": "ChatGPT Plus",
+        "jenis": "biaya",
+        "siklus": "monthly",
+        "tanggal_tagih": 5,
+        "next_due": "2026-11-05",
+        "nominal": 330000,
+        "mata_uang": "USD",
+        "harga_valas": 20,
+        "account_id": "acc00000-0000-4000-8000-000000000002",
+        "coa_kode": "5-3013",
+        "aktif": true,
+        "catatan": null,
+        "berakhir": null,
+        "hutang_coa_kode": null,
+        "pokok_awal": null,
+        "created_at": "2026-10-08T07:00:00.000Z",
+        "updated_at": "2026-10-08T07:00:00.000Z"
+      },
+      {
+        "id": "5b500000-0000-4000-8000-000000000002",
+        "nama": "Cicilan pickup",
+        "jenis": "cicilan",
+        "siklus": "monthly",
+        "tanggal_tagih": 5,
+        "next_due": "2026-11-05",
+        "nominal": 5500000,
+        "mata_uang": "IDR",
+        "harga_valas": null,
+        "account_id": "acc00000-0000-4000-8000-000000000002",
+        "coa_kode": "5-7004",
+        "aktif": true,
+        "catatan": null,
+        "berakhir": "2027-11-05",
+        "hutang_coa_kode": "2-2003",
+        "pokok_awal": 70000000,
+        "created_at": "2026-09-01T07:00:00.000Z",
+        "updated_at": "2026-09-01T07:00:00.000Z",
+        "cicilan": {
+          "sisa_pokok": 65989449,
+          "angsuran_tersisa": 14,
+          "bunga_bulanan": 0.021277843292056148,
+          "selesai": false
+        }
+      }
+    ],
+    "charges": [
+      {
+        "id": "5c500000-0000-4000-8000-000000000002",
+        "subscription_id": "5b500000-0000-4000-8000-000000000002",
+        "jatuh_tempo": "2026-10-05",
+        "status": "pending",
+        "nominal": null,
+        "pokok": null,
+        "bunga": null,
+        "tanggal_bayar": null,
+        "account_id": null,
+        "journal_entry_id": null,
+        "catatan": null,
+        "dibayar_oleh": null,
+        "created_at": "2026-10-05T00:00:00.000Z",
+        "updated_at": "2026-10-05T00:00:00.000Z",
+        "saran": {
+          "pokok": 4095887,
+          "bunga": 1404113
+        }
+      },
+      {
+        "id": "5c500000-0000-4000-8000-000000000003",
+        "subscription_id": "5b500000-0000-4000-8000-000000000001",
+        "jatuh_tempo": "2026-10-05",
+        "status": "pending",
+        "nominal": null,
+        "pokok": null,
+        "bunga": null,
+        "tanggal_bayar": null,
+        "account_id": null,
+        "journal_entry_id": null,
+        "catatan": null,
+        "dibayar_oleh": null,
+        "created_at": "2026-10-05T00:00:00.000Z",
+        "updated_at": "2026-10-05T00:00:00.000Z"
+      },
+      {
+        "id": "5c500000-0000-4000-8000-000000000001",
+        "subscription_id": "5b500000-0000-4000-8000-000000000002",
+        "jatuh_tempo": "2026-09-05",
+        "status": "paid",
+        "nominal": 5500000,
+        "pokok": 4010551,
+        "bunga": 1489449,
+        "tanggal_bayar": "2026-09-05",
+        "account_id": "acc00000-0000-4000-8000-000000000002",
+        "journal_entry_id": "e0000000-0000-4000-8000-000000000010",
+        "catatan": null,
+        "dibayar_oleh": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-09-05T00:00:00.000Z",
+        "updated_at": "2026-10-29T06:18:37.691Z"
+      }
+    ],
+    "ringkasan": {
+      "aktif": 2,
+      "per_bulan": 330000,
+      "cicilan_per_bulan": 5500000,
+      "sisa_hutang": 65989449,
+      "menunggu": 2,
+      "menunggu_nominal": 5830000
     }
   }
 }
