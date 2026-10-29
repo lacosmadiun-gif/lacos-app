@@ -1,5 +1,9 @@
 # Telemetri Kendaraan (ESP32 + GPS) — RENCANA
 
+> **DIHENTIKAN 29 Okt 2026 (keputusan pemilik):** tidak sepadan dengan waktu & biaya — bensin motor
+> ±Rp145 rb/bulan; prioritas pindah ke analisis masalah kantor. Rancangan, PCB, dan panduan disimpan apa
+> adanya. Dibuka lagi hanya kalau pemilik memintanya (kandidat paling bernilai: pickup, bagian 11).
+
 **Status 29 Okt 2026: rencana, kode ERP BELUM dibangun** (keputusan pemilik). Tahap pertama adalah
 membuktikan perangkatnya: uji di motor pribadi **Yamaha Jupiter Z1 (injeksi)** sampai akurat, baru
 dipindah ke motor logistik kantor **Yamaha Nuvo (karburator)** dan ERP-nya dibangun. Satu desain harus

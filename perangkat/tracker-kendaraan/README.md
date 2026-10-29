@@ -1,5 +1,8 @@
 # Perakitan Tracker Kendaraan — panduan langkah demi langkah
 
+> **DIHENTIKAN 29 Okt 2026 (keputusan pemilik)** — lihat `docs/TELEMETRI_KENDARAAN_PLAN.md`. Jangan
+> dilanjutkan tanpa permintaan pemilik.
+
 Untuk perakit yang bisa menyolder dan pernah memakai ESP32, tapi tidak mendesain rangkaian sendiri:
 rangkaian, perhitungan, dan program disiapkan di sesi Claude; perakit menyolder, mengukur, dan menguji.
 Desain lengkap (data, ERP, kriteria uji): `docs/TELEMETRI_KENDARAAN_PLAN.md`.
