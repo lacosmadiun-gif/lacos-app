@@ -139,6 +139,7 @@ waktu_wib,jenis,liter,odometer_km,penuh,catatan
 | P4 | Jarak | ≥ 5 trip ≥ 3 km di rute yang jaraknya diketahui (Google Maps) + catat odometer. | GPS vs peta ≤ 3%. Odometer motor sering lebih tinggi beberapa persen — pembanding, bukan acuan. |
 | P5 | Konsumsi | 3× isi penuh → jalan → isi penuh lagi. km GPS ÷ liter isi = km/L nyata. Bandingkan dengan liter terpakai menurut sensor. | km/L konsisten antar putaran ±10%. Sensor dipakai untuk deteksi isi ulang & kejanggalan (selisih ≥ ¼ tangki), bukan bensin per trip. |
 | P6 | Ketahanan | 10× matikan kunci saat sedang menulis; cabut kartu; hitung arus saat kunci OFF. | 0 trip hilang/rusak. Arus OFF × 72 jam (libur akhir pekan) jauh di bawah kapasitas aki. |
+| P7 | Sinyal WiFi di parkiran | Tracker di dalam kotak, terpasang di motor, diparkir di tempat biasa; program uji mencatat kekuatan sinyal (RSSI) dan waktu kirim 1 trip + 600 titik, 10× di jam berbeda. | RSSI ≥ −75 dBm dan kirim berhasil 10/10. −75 s/d −85 dBm: antena luar atau penguat WiFi dulu. |
 
 Kesimpulan yang diharapkan: bensin per trip = km ÷ konsumsi (dari P5). Sensor pelampung terlalu kasar
 untuk trip pendek (5 km ≈ ±0,1–0,15 L), tapi cukup untuk mendeteksi isi ulang dan penurunan besar.
@@ -252,6 +253,36 @@ Catatan desain:
   hanya mengirim trip yang **sudah selesai**, jadi isi trip tidak berubah.
 - Titik: kunci `(trip_id, t)`, `DO NOTHING` — batch yang dikirim ulang sebagian aman.
 - Isi bensin: ikut penjaga Kas Keluar yang sudah ada.
+
+## 5b. Koneksi putus & WiFi tidak menjangkau
+
+Kontrak firmware: **microSD adalah sumber kebenaran; WiFi hanya jalur kirim yang boleh gagal kapan saja.**
+
+**Kirim terputus di tengah jalan**
+- Satuan kirim kecil: 1 request = ringkasan ≤ 20 trip (±1–2 KB) atau 1 batch titik (≤ 600 titik ±27 KB;
+  turunkan ke 200 kalau sinyal lemah). Putus di tengah = hanya request itu yang diulang.
+- Trip ditandai terkirim **hanya sesudah HTTP 200** dengan status per trip (`created`/`duplicate`/
+  `rejected`/`conflict`). Penandanya baris `trip_uid` yang ditambahkan ke `terkirim.log` di microSD
+  (append + flush), bukan menghapus file trip. Titik: nomor batch terakhir yang diterima per trip.
+- **Server sudah menyimpan tapi jawabannya hilang** (putus tepat sesudah server selesai): perangkat
+  mengirim ulang → server menjawab `duplicate` (UNIQUE `device_id, trip_uid` / `trip_id, t`) → baru
+  ditandai. Listrik putus antara jawaban 200 dan menulis `terkirim.log` berakhir sama.
+- Urutan: semua ringkasan trip dulu, baru titik rute — jendela WiFi pendek tetap membawa data yang
+  dipakai laporan. Satu sambungan HTTPS dipakai untuk banyak request (handshake TLS ESP32 ±1–2 dtk).
+- Batas waktu 15 dtk per request; gagal → berhenti untuk sesi itu, coba lagi saat WiFi terlihat lagi
+  (jeda bertambah 1, 2, 4… maks 30 menit selama kunci ON).
+
+**WiFi tidak menjangkau**
+- Data aman menunggu: 1 baris/detik ≈ 250 KB per jam jalan; kartu 16 GB cukup bertahun-tahun. Data
+  yang belum terkirim tidak pernah dihapus; yang sudah terkirim boleh dibuang sesudah 12 bulan.
+- Kirim kapan pun dalam jangkauan dengan kunci ON — termasuk saat lewat depan kantor. `config` bisa
+  memuat lebih dari satu SSID (mis. kantor + gudang).
+- Uji P7 sebelum mengandalkannya. Kalau lemah: (1) penguat/titik akses WiFi murah dekat parkiran — sekali
+  pasang untuk semua kendaraan; (2) ESP32 berantena luar (WROOM-32U + antena u.FL).
+- **Cadangan manual**: halaman ERP "Unggah dari kartu" — cabut microSD, pilih file trip, ERP mengirimnya
+  ke endpoint yang sama (aturan dobel sama). Dipakai kalau perangkat lama tidak masuk jangkauan.
+- **ERP memberi tahu**: perangkat yang tidak mengirim apa pun > 2 hari kerja (dari `last_seen_at`) →
+  notifikasi bell ke admin, supaya masalah jangkauan ketahuan sebelum datanya menumpuk berminggu-minggu.
 
 ## 6. Validasi
 
