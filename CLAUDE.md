@@ -616,6 +616,10 @@ itu: 0 karyawan, 0 payroll, 0 log absensi):
   pemasang ada di `frontend/agent/` supaya bisa diunduh (repo privat) — jangan taruh rahasia di
   folder itu. Agent ikut mengirim daftar user mesin (`/attendance/agent/device-users`) saat berubah,
   untuk mapping PIN → karyawan per nama.
+- **Agent membaca mesin tiap 5 menit** (`interval_seconds`, bawaan 300). Selama dibaca, mesin menampilkan
+  "Bekerja" dan menolak sidik jari — satu siklus menahan WL20 ±2 detik (1,5 dtk menyiapkan buffer 17 rb
+  log). Dulu tiap 30 detik: karyawan tidak bisa tap (29 Okt 2026). Jangan di bawah ±2 menit; jangan di
+  atas 10 menit (`STALE_MS` tab Device → "Agent tidak terdengar"). Daftar user dibaca maks sejam sekali.
 - **Agent hanya Python** (`frontend/agent/attendance-agent.py`): kirim per 5.000 log, tap > 10 menit
   di masa depan / > 400 hari lalu dilewati, **tap sebelum `kirim_sejak` (bawaan 2026-09-26) tidak
   dikirim** — mesin menyimpan riwayat sejak 2021 dan PIN 13/15 pernah dipakai dua orang. Agent Node
