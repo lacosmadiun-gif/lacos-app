@@ -26,7 +26,7 @@ Keputusan pemilik (29 Okt 2026):
 |---|---|
 | Isi bensin | Dicatat lewat **Kas Keluar** yang sudah ada (akun 5-3004 "Biaya BBM, Tol & Parkir") + isian kendaraan & liter. Satu kali input. |
 | Pengemudi | **Pengemudi tetap per kendaraan** (berperiode), admin bisa mengganti per trip. |
-| Titik rute | Dikirim **tiap 30 detik**, disimpan **12 bulan**. microSD tetap menyimpan versi rapat (1 detik). Pelacakan langsung **tidak dibutuhkan** — yang penting rute tiap trip terlihat di peta sesudah terkirim. |
+| Titik rute | Dikirim **tiap 30 detik + titik belok** (arah berubah ≥ 30° atau tiap 300 m, disetujui 29 Okt), disimpan **12 bulan**. microSD tetap menyimpan versi rapat (1 detik). Pelacakan langsung **tidak dibutuhkan** — yang penting rute tiap trip terlihat di peta sesudah terkirim. |
 | Peta | **OpenStreetMap** lewat Leaflet (gratis, tanpa akun/deposit). Google Maps tidak dipakai (butuh billing). |
 
 Fakta dari ERP per 29 Okt 2026 (dicek baca-saja):
@@ -144,7 +144,7 @@ waktu_wib,jenis,liter,odometer_km,penuh,catatan
 | P2a | Kurva bensin bertahap | Mulai dekat reserve, standar tengah. Isi **bertahap** (mis. 1 L per langkah, angka liter di layar pompa SPBU), tiap langkah tunggu 60 detik, ambil median rasio 30 detik. Ulangi mesin MATI dan HIDUP. Ulangi di hari lain. | Hari berbeda: selisih ≤ 3% skala penuh untuk liter yang sama. Mesin mati vs hidup: ≤ 3%. |
 | P2b | Kurva pasif (alternatif P2a) | Tiap isi bensin normal catat liter + "penuh?"; perangkat mencatat rasio sebelum & sesudah. 2–3 minggu memberi banyak titik kurva tanpa repot di SPBU. | Sama dengan P2a |
 | P3 | Guncangan | Jalan 20 menit campur jalan rusak. Bandingkan pembacaan saat jalan vs median saat berhenti (kecepatan 0 ≥ 20 detik). | Median saat diam masuk ±3% dari kurva P2. Pembacaan saat jalan TIDAK dipakai. |
-| P4 | Jarak | ≥ 5 trip ≥ 3 km di rute yang jaraknya diketahui (Google Maps) + catat odometer. | GPS vs peta ≤ 3%. Odometer motor sering lebih tinggi beberapa persen — pembanding, bukan acuan. |
+| P4 | Jarak | ≥ 5 trip ≥ 3 km di rute yang jaraknya diketahui (Google Maps) + catat odometer. | GPS vs peta ≤ 3%. Odometer motor sering lebih tinggi beberapa persen — pembanding, bukan acuan. Titik yang akan dikirim (30 dtk + belok) digambar di OpenStreetMap: garis mengikuti jalan, tidak memotong blok di tikungan. |
 | P5 | Konsumsi | 3× isi penuh → jalan → isi penuh lagi. km GPS ÷ liter isi = km/L nyata. Bandingkan dengan liter terpakai menurut sensor. | km/L konsisten antar putaran ±10%. Sensor dipakai untuk deteksi isi ulang & kejanggalan (selisih ≥ ¼ tangki), bukan bensin per trip. |
 | P6 | Ketahanan | 10× matikan kunci saat sedang menulis; cabut kartu; hitung arus saat kunci OFF. | 0 trip hilang/rusak. Arus OFF × 72 jam (libur akhir pekan) jauh di bawah kapasitas aki. |
 | P7 | Sinyal WiFi di parkiran | Tracker di dalam kotak, terpasang di motor, diparkir di tempat biasa; program uji mencatat kekuatan sinyal (RSSI) dan waktu kirim 1 trip + 600 titik, 10× di jam berbeda. | RSSI ≥ −75 dBm dan kirim berhasil 10/10. −75 s/d −85 dBm: antena luar atau penguat WiFi dulu. |
@@ -248,7 +248,8 @@ Catatan desain:
   di `started_at`. Kalibrasi baru dengan `berlaku_mulai` lampau langsung memperbaiki laporan lama.
 - `vehicle_fuel_fills` meniru `payroll_manual_entries`: rincian menempel di jurnal Kas Keluar, jurnal
   dihapus → rinciannya ikut. Kas Keluar gagal menyimpan rincian → jurnalnya dibatalkan.
-- Ukuran: titik 30 detik ≈ 110 byte/baris termasuk indeks; motor jalan ±3 jam/hari → ±15 MB/tahun.
+- Ukuran: titik 30 detik ≈ 110 byte/baris termasuk indeks; motor jalan ±3 jam/hari → ±15 MB/tahun,
+  ±25–30 MB/tahun per motor dengan titik belok.
 - Izin baru `kendaraan:view` / `kendaraan:manage` (izin EKSAK seperti HR). Rute perangkat memakai
   kunci perangkat, bukan login.
 
@@ -441,7 +442,7 @@ Larik ringkas `[waktu UTC, lat, lon, km/jam]` supaya JSON kecil di memori ESP32 
 }
 ```
 
-**Usulan (29 Okt, menunggu OK pemilik): titik tiap 30 detik + titik belok.** Pada 40 km/jam titik
+**Titik tiap 30 detik + titik belok (disetujui pemilik 29 Okt).** Pada 40 km/jam titik
 30 detik berjarak ±330 m, jadi garis di peta memotong tikungan dan menembus blok. Firmware ikut
 menyimpan titik kalau arah berubah ≥ 30° dari titik terakhir (hanya saat > 5 km/jam, supaya GPS yang
 goyang saat diam tidak ikut), atau sudah ≥ 300 m. Perkiraan jumlah titik naik 1,5–2× (±25–30 MB/tahun
