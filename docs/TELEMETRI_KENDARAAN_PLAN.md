@@ -5,6 +5,9 @@ membuktikan perangkatnya: uji di motor pribadi **Yamaha Jupiter Z1 (injeksi)** s
 dipindah ke motor logistik kantor **Yamaha Nuvo (karburator)** dan ERP-nya dibangun. Satu desain harus
 cocok untuk kedua motor (bagian 1a).
 
+**PCB pembawa modul v0.1 (DRAF, belum dipesan): `perangkat/tracker-kendaraan/pcb/`** — dibangun dari
+kode (KiCad 7), dikunci setelah urutan pin modul GPS/microSD yang dibeli dicocokkan.
+
 **Perakitan untuk pemula: `perangkat/tracker-kendaraan/README.md`** (pemilik tanpa latar elektronik,
 29 Okt): prototipe dari modul jadi dulu, PCB custom sesudah prototipe terbukti. Versi pertama hidup
 hanya saat kunci ON (charger USB motor dari bengkel), dan mengirim data saat kunci ON di WiFi kantor
@@ -65,7 +68,7 @@ kalibrasi di ERP, bukan ganti firmware atau PCB.
 
 | Bagian | Isi |
 |---|---|
-| Input sensor bensin | Pembagi tegangan dengan **solder jumper dua rentang** (±0–5,5 V untuk sensor berreferensi 5 V, ±0–16 V untuk sensor dialiri aki) — resolusi tetap baik di kedua motor. RC filter (footprint kapasitor dibuat lebih besar, isi sesuai hasil ukur langkah 5), klem tegangan. Pin ADC1. |
+| Input sensor bensin | Pembagi tegangan; rentang (±0–5,5 V untuk sensor berreferensi 5 V, ±0–16 V untuk sensor dialiri aki) dipilih lewat **nilai R bawah saat merakit — satu PCB per motor** (PCB v0.1 tidak memakai jumper; dipesan minimal 5 lembar). Kapasitor filter (footprint kaki 5 mm, nilai sesuai hasil ukur langkah 5), zener 3,3 V. Pin ADC1. |
 | Input aki | Pembagi 0–16 V, RC filter, klem. Pin ADC1. |
 | Input analog cadangan | Rangkaian sama dengan input sensor, belum dipakai (kalau kabel referensi meter ternyata bisa diambil, atau sensor lain). |
 | Kunci kontak (ACC) | Optocoupler ke GPIO yang **bisa membangunkan dari deep sleep** (RTC GPIO). |
