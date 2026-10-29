@@ -6,9 +6,10 @@ Desain lengkap (data, ERP, kriteria uji): `docs/TELEMETRI_KENDARAAN_PLAN.md`.
 
 ## Prinsipnya
 
-1. **Modul diuji di meja dulu, PCB custom dipesan sekali sesudahnya.** PCB pembawa modul sudah
-   didesain (`pcb/`, dua ukuran), tetapi baru dikunci setelah urutan pin modul yang dibeli dicocokkan
-   (Fase 2–3) dan sensor bensin kedua motor diukur (Fase 4) — memesannya lebih dulu berisiko revisi.
+1. **Langsung PCB custom, tanpa perfboard** (pemilik 29 Okt, tata ringkas 5,8 × 6,4 cm). Modul diuji
+   dulu di meja dengan kabel jumper (Fase 2–3) — sekaligus mencocokkan urutan pin dan ukurannya dengan
+   PCB. Begitu cocok, PCB dikunci dan dipesan; sensor bensin diukur (Fase 4) sambil menunggu kiriman,
+   karena hasil ukur hanya menentukan nilai resistor yang dipasang, bukan PCB-nya.
    Modul (ESP32, GPS, microSD) ditancap ke **header female yang disolder di PCB** — bisa dicabut
    untuk diganti, dan tidak goyang. **Kabel dupont hanya untuk uji di meja**: di motor getaran melepasnya.
 2. **Fase 1–3 dan 5 di meja, dialiri USB laptop (5 V).** Tidak ada risiko apa pun ke motor maupun diri.
@@ -74,16 +75,16 @@ sesi Claude, program untuk fase itu disiapkan di folder ini.
 |---|---|---|---|
 | 0 | — | Belanja; Arduino IDE + paket ESP32 + driver USB (lewati kalau sudah ada) | ESP32 muncul sebagai port COM di laptop |
 | 1 | Meja | Program pertama ke ESP32 (lewati kalau sudah pernah; board "ESP32 Dev Module") | Lampu di board berkedip |
-| 2 | Meja, dekat jendela | Sambung GPS (4 kabel) | Layar menampilkan lokasi, satelit ≥ 6 |
-| 3 | Meja | Sambung modul microSD (6 kabel), catat GPS ke file | File CSV terbaca di laptop |
-| 4 | Motor (multimeter saja) | Ukur sensor bensin & aki **Jupiter Z1 dan Nuvo** | Angka & foto konektor dikirim; nilai resistor ditentukan |
-| 5 | Meja | PCB dikunci & dipesan (±1–2 minggu); rakit, uji pakai adaptor 12 V + potensiometer | Angka di layar = angka multimeter (selisih ≤ 2%) |
+| 2 | Meja, dekat jendela | Sambung GPS (4 kabel jumper) | Layar menampilkan lokasi, satelit ≥ 6; foto pin + ukuran modul + panjang kabel antena dikirim |
+| 3 | Meja | Sambung modul microSD (6 kabel jumper), catat GPS ke file | File CSV terbaca di laptop; foto pin + ukuran modul dikirim → PCB dikunci |
+| 4 | Motor (multimeter saja) | PCB dipesan (±1–2 minggu); sambil menunggu, ukur sensor bensin & aki **Jupiter Z1 dan Nuvo** | Angka & foto konektor dikirim; nilai resistor ditentukan |
+| 5 | Meja | Rakit PCB; uji pakai adaptor 12 V + potensiometer | Angka di layar = angka multimeter (selisih ≤ 2%) |
 | 6 | Bengkel + motor | Charger USB dipasang; kotak, antena GPS, 2 kabel sinyal ke Jupiter | Satu perjalanan tercatat lengkap di microSD |
 | 7 | Jalan | Uji P1–P6 (`docs/TELEMETRI_KENDARAAN_PLAN.md` bagian 1) | Semua kriteria lolos |
 | 8 | Nuvo | Pindah, kalibrasi ulang bensin & konsumsi | Uji P2 & P5 lolos di Nuvo |
 | 9 | — | (Opsional) PCB terintegrasi: chip ESP32 & rangkaian daya langsung di papan | — |
 
-Fase 4 cukup multimeter — bisa dikerjakan sambil menunggu komponen datang.
+Fase 4 cukup multimeter — bisa dikerjakan sambil menunggu komponen atau PCB datang.
 
 ## Sambungan kabel (tetap untuk semua fase)
 

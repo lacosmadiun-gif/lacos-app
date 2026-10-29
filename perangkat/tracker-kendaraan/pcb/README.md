@@ -1,7 +1,12 @@
 # PCB pembawa modul — Lacos Tracker v0.1 (DRAF)
 
 **Status: DRAF — jangan dipesan dulu.** Desain dimulai sebelum modul datang (keputusan pemilik
-29 Okt 2026); dikunci setelah urutan pin modul yang dibeli dicocokkan. ESP32 = **DevKitC V4 38 pin,
+29 Okt 2026); dikunci setelah urutan pin modul yang dibeli dicocokkan. **Pemilik memilih tata ringkas
+dan langsung PCB tanpa perfboard (29 Okt)** — standar tetap dibangun sebagai cadangan.
+
+**Kapan dipesan:** begitu modul datang dan dicek (Fase 2–3: pin, ukuran, panjang kabel antena GPS).
+Hasil ukur sensor bensin (Fase 4) tidak mengubah PCB — hanya nilai resistor & kapasitor yang dipasang,
+jadi dikerjakan sambil menunggu PCB dikirim. ESP32 = **DevKitC V4 38 pin,
 modul WROOM-32U** (antena luar u.FL), dipilih pemilik 29 Okt.
 
 Papan 2 lapis: ESP32, modul microSD, dan modul GPS **ditancap ke header
@@ -60,7 +65,8 @@ letak, papan standar dibuktikan identik dengan sebelumnya (posisi & net tiap pad
    Ringkas: dianggap microSD 42 × 24 dan GPS 36 × 25 mm, header di tepi pendek — celah antar-badan
    3,4 mm, GPS boleh sampai ±38 mm sebelum menabrak spacer kiri bawah (garis User.2 di gambar bawah).
 3. **ESP32**: urutan pin cocok dengan tabel di bawah, dan jarak baris diukur.
-4. **Pilih tata letak** (standar/ringkas) dari ukuran ruang di bawah jok kedua motor.
+4. **Tata letak: ringkas** (pemilik, 29 Okt). Cek ruang di bawah jok kedua motor muat kotak
+   ±7 × 7,5 × 4,5 cm, dan kabel antena GPS cukup panjang (lihat "Tata letak ringkas").
 
 ## Saat ESP32 (clone, DevKitC V4 WROOM-32U) datang
 

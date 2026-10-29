@@ -38,8 +38,10 @@ Fakta dari ERP per 29 Okt 2026 (dicek baca-saja):
 
 ## 0. Urutan kerja
 
-1. **Ukur sensor bensin KEDUA motor dengan multimeter SEBELUM memesan PCB** (bagian 1a, ±15 menit per
-   motor). Injeksi dan karburator bisa beda cara menyalakan sensornya; PCB harus menampung keduanya.
+1. **PCB dipesan begitu modul datang dan pin & ukurannya dicek** (Fase 2–3 panduan) — tanpa perfboard
+   (keputusan pemilik 29 Okt: langsung PCB, tata ringkas). **Ukur sensor bensin KEDUA motor** (bagian 1a,
+   ±15 menit per motor) sambil menunggu PCB: injeksi dan karburator bisa beda cara menyalakan sensornya,
+   tetapi PCB menampung keduanya — hasil ukur hanya menentukan nilai resistor & kapasitor saat merakit.
 2. **Uji perangkat di Jupiter Z1** (bagian 1) sampai semua kriteria lolos.
 3. Pindah ke Nuvo kantor, **ulangi kalibrasi bensin & konsumsi** — angka kalibrasi tidak bisa dipindah
    antar motor; yang terbukti dari Jupiter Z1 adalah *caranya*.
@@ -50,7 +52,7 @@ Fakta dari ERP per 29 Okt 2026 (dicek baca-saja):
 
 ## 1a. Satu PCB untuk injeksi & karburator
 
-### Ukur dua motor sebelum memesan PCB
+### Ukur dua motor sebelum merakit kanal
 
 Untuk Jupiter Z1 dan Nuvo masing-masing (cukup multimeter):
 
@@ -63,8 +65,8 @@ Untuk Jupiter Z1 dan Nuvo masing-masing (cukup multimeter):
      **`tegangan`** (`sender_mv` saja). Kemungkinan untuk motor injeksi seperti Jupiter Z1 — dipastikan
      dari hasil ukur, bukan ditebak.
 4. Ulangi sesudah isi bensin → rentang tegangan terendah–tertinggi tiap motor.
-5. Angka multimeter melompat-lompat teratur → meter membaca sensor secara berdenyut; PCB butuh filter
-   RC lebih besar (catat, kirim ke sesi ini).
+5. Angka multimeter melompat-lompat teratur → meter membaca sensor secara berdenyut; butuh kapasitor
+   filter lebih besar (footprint di PCB muat keramik sampai ±10 µF; catat, kirim ke sesi ini).
 
 Firmware dan ERP sudah menampung keduanya: perangkat **selalu mengirim `sender_mv` dan `vbat_mv`**,
 mode dipilih per kendaraan di kalibrasi ERP (`calibration.mode` di bagian 10). Pindah motor = ganti
