@@ -1,14 +1,18 @@
-# Perakitan Tracker Kendaraan — panduan dari nol
+# Perakitan Tracker Kendaraan — panduan langkah demi langkah
 
-Untuk pemula tanpa latar elektronik. Desain lengkap (data, ERP, kriteria uji):
-`docs/TELEMETRI_KENDARAAN_PLAN.md`.
+Untuk perakit yang bisa menyolder dan pernah memakai ESP32, tapi tidak mendesain rangkaian sendiri:
+rangkaian, perhitungan, dan program disiapkan di sesi Claude; perakit menyolder, mengukur, dan menguji.
+Desain lengkap (data, ERP, kriteria uji): `docs/TELEMETRI_KENDARAAN_PLAN.md`.
 
 ## Prinsipnya
 
-1. **Prototipe dari modul jadi dulu, PCB custom belakangan.** Modul jadi (ESP32, GPS, microSD) tinggal
-   disambung kabel — tidak perlu mendesain rangkaian. PCB custom baru dipesan sesudah prototipe
-   terbukti jalan di Jupiter Z1, dari rangkaian yang sudah teruji. Memesan PCB sebelum ada prototipe
-   hampir pasti berakhir dengan revisi.
+1. **Prototipe dari modul jadi di perfboard dulu, PCB custom belakangan.** Bukan soal kemampuan
+   menyolder: tegangan sensor bensin tiap motor, letak antena GPS, dan gangguan listrik motor baru
+   ketahuan saat prototipe dipasang. PCB custom dipesan dari rangkaian yang sudah terbukti di Jupiter Z1
+   — memesannya lebih dulu hampir pasti berakhir revisi. Perfboard yang rapi bisa saja cukup untuk
+   dipakai seterusnya.
+   Modul (ESP32, GPS, microSD) ditancap ke **header female yang disolder di perfboard** — bisa dicabut
+   untuk diganti, dan tidak goyang. **Kabel dupont jangan dipakai di motor**: getaran melepasnya.
 2. **Fase 1–3 dan 5 di meja, dialiri USB laptop (5 V).** Tidak ada risiko apa pun ke motor maupun diri.
 3. **Listrik dari motor lewat charger USB motor yang dipasang bengkel** (ambil dari kabel kontak,
    bersekring). Tracker cukup dicolok USB — tidak ada rangkaian daya yang dirakit sendiri.
@@ -43,7 +47,8 @@ Untuk pemula tanpa latar elektronik. Desain lengkap (data, ERP, kriteria uji):
 | Barang | Jml | Kata kunci di marketplace |
 |---|---|---|
 | ESP32 DevKit V1 30 pin | 2 (1 cadangan) | "ESP32 DevKit V1 30 pin CP2102" atau "CH340" |
-| Papan terminal ESP32 30 pin | 1 | "ESP32 expansion board 30 pin terminal" — kabel dijepit sekrup, tanpa solder |
+| Header female 2,54 mm 40 pin | 4 | "female header 1x40" — dudukan modul di perfboard |
+| Terminal block sekrup 2,54/5 mm, 2–3 pin | 4 | sambungan kabel dari motor ke perfboard |
 | Modul GPS + antena | 1 | "GPS NEO-M8N" (lebih bagus di kota) atau "GPS NEO-6M GY-GPS6MV2" (lebih murah, cukup untuk uji) |
 | Modul microSD (SPI) | 1 | "micro SD card module SPI Arduino" |
 | Kartu microSD 8–32 GB | 1 | Merek jelas; diformat FAT32 |
@@ -52,7 +57,7 @@ Untuk pemula tanpa latar elektronik. Desain lengkap (data, ERP, kriteria uji):
 | Dioda zener 3,3 V | 10 | "zener 3V3 BZX55" |
 | Potensiometer 10 kΩ | 1 | untuk mensimulasikan sensor bensin di meja |
 | Adaptor 12 V 1–2 A | 1 | adaptor CCTV/LED biasa — mensimulasikan aki di meja |
-| Kabel jumper dupont female-female | 1 set | |
+| Kabel jumper dupont female-female | 1 set | hanya untuk uji di meja |
 | PCB lubang (perfboard) 5×7 cm | 2 | |
 | Kabel serabut 2–3 inti, 2 m | 1 | |
 | Selongsong bakar (heat shrink), cable ties, lem tembak | secukupnya | |
@@ -66,8 +71,8 @@ sesi Claude, program untuk fase itu disiapkan di folder ini.
 
 | Fase | Di mana | Apa | Selesai kalau |
 |---|---|---|---|
-| 0 | — | Belanja; pasang Arduino IDE + paket ESP32 + driver USB | ESP32 muncul sebagai port COM di laptop |
-| 1 | Meja | Program pertama ke ESP32 | Lampu biru di board berkedip |
+| 0 | — | Belanja; Arduino IDE + paket ESP32 + driver USB (lewati kalau sudah ada) | ESP32 muncul sebagai port COM di laptop |
+| 1 | Meja | Program pertama ke ESP32 (lewati kalau sudah pernah) | Lampu biru di board berkedip |
 | 2 | Meja, dekat jendela | Sambung GPS (4 kabel) | Layar menampilkan lokasi, satelit ≥ 6 |
 | 3 | Meja | Sambung modul microSD (6 kabel), catat GPS ke file | File CSV terbaca di laptop |
 | 4 | Motor (multimeter saja) | Ukur sensor bensin & aki **Jupiter Z1 dan Nuvo** | Angka & foto konektor dikirim; nilai resistor ditentukan |
