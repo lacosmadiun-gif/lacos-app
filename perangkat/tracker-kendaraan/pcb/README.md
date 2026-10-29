@@ -117,14 +117,21 @@ Bahasa Inggris dan tanpa nama perusahaan (pemilik 29 Okt), juga nama file Gerber
 
 Per kanal: **R atas** (R1/R3/R5), **R bawah** (R2/R4/R6), kapasitor filter C1–C3, dan **dioda
 penjepit Schottky** D1–D3 dari pin ADC ke +3V3 (garis di badan dioda = kaki K, ke kotak bertanda K).
-Tidak ada jumper rentang: **satu PCB per motor, nilai R bawah dipilih saat merakit** dari hasil ukur
-sensor (PCB dipesan minimal 5 lembar). Nilai pasti dihitung Claude dari tab "Ukur sensor" di halaman
-panduan.
+**Kotak bisa dipindah antarmotor (keputusan pemilik 29 Okt):** semua kotak dirakit sama — **R bawah
+satu nilai untuk semua**, posisi **R1 dan R3 (R atas) diganti kawat**. R atas dipasang di **kabel tetap
+tiap motor**, di titik sambung, dan nilainya dipilih per motor dari hasil ukur sensor, sehingga rentang
+sensor tiap motor jatuh di rentang baca ADC. Faktor pembagi tiap kendaraan dicatat di kalibrasi ERP
+(ERP menyimpan pembacaan mentah). Nilai pasti dihitung Claude dari tab "Ukur sensor" di halaman panduan.
 
-**R atas untuk AKI WAJIB dipasang di ujung kabel motor** (di titik sambung, dibungkus selongsong
-bakar), dan di PCB posisi R3 diganti kawat. Kalau R atas di PCB, kabel dari motor ke kotak membawa
-tegangan aki tanpa pembatas: tergencet ke rangka = korsleting. Untuk BENSIN dan CADANGAN dianjurkan
-sama. Pilih salah satu tempat — jangan dua-duanya, nilai pembagi jadi salah.
+**R atas di ujung kabel motor itu juga pengaman:** kalau R atas di PCB, kabel dari motor ke kotak
+membawa tegangan aki tanpa pembatas — tergencet ke rangka = korsleting. Dengan R atas di titik
+sambung, kabel itu hanya membawa arus ±0,1 mA. Pilih salah satu tempat — jangan dua-duanya, nilai
+pembagi jadi salah.
+
+**Sambungan kotak ↔ motor: GX12 4 pin** (konektor "aviasi" bulat, dikunci putar, sepasang ±Rp11.000).
+Soket (kaki jantan) dibaut di dinding kotak, disolder ke terminal J5; colokan (lubang betina) di ujung
+kabel motor. Urutan pin 1 GND, 2 FUEL, 3 BATT, 4 AUX — sama dengan J5. GX12 tidak kedap air: letakkan
+sambungannya di ruang bawah jok, jangan di tempat kena cipratan. Cabut-pasang dengan kunci OFF.
 
 ## Daftar komponen (BOM)
 

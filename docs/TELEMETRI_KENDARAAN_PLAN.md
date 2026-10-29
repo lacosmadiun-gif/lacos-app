@@ -77,7 +77,7 @@ kalibrasi di ERP, bukan ganti firmware atau PCB.
 
 | Bagian | Isi |
 |---|---|
-| Input sensor bensin | Pembagi tegangan; rentang (±0–5,5 V untuk sensor berreferensi 5 V, ±0–16 V untuk sensor dialiri aki) dipilih lewat **nilai R bawah saat merakit — satu PCB per motor** (PCB v0.1 tidak memakai jumper; dipesan minimal 5 lembar). Kapasitor filter (footprint kaki 5 mm, nilai sesuai hasil ukur langkah 5), dioda Schottky penjepit ke +3V3 (bukan zener ke GND — zener 3,3 V bocor dan menggeser pembacaan). Pin ADC1. |
+| Input sensor bensin | Pembagi tegangan; rentang (±0–5,5 V untuk sensor berreferensi 5 V, ±0–16 V untuk sensor dialiri aki) dipilih lewat **R atas di kabel tetap tiap motor** (R bawah sama di semua kotak; kotak dipindah antarmotor lewat konektor GX12, pemilik 29 Okt). Kapasitor filter (footprint kaki 5 mm, nilai sesuai hasil ukur langkah 5), dioda Schottky penjepit ke +3V3 (bukan zener ke GND — zener 3,3 V bocor dan menggeser pembacaan). Pin ADC1. |
 | Input aki | Pembagi 0–16 V, RC filter, klem. Pin ADC1. |
 | Input analog cadangan | Rangkaian sama dengan input sensor, belum dipakai (kalau kabel referensi meter ternyata bisa diambil, atau sensor lain). |
 | Kunci kontak (ACC) | Optocoupler ke GPIO yang **bisa membangunkan dari deep sleep** (RTC GPIO). |
@@ -329,7 +329,9 @@ Menu **Kendaraan** dengan tab Kendaraan · Perangkat · Trip · Laporan.
   mundur) → pratinjau: *"7 trip sejak 5 Nov 10.00 akan pindah dari Nuvo ke Pickup"* → konfirmasi. Satu
   fungsi DB menutup penugasan lama, membuka yang baru, dan mencocokkan ulang trip di rentang itu —
   sekaligus, atau tidak sama sekali.
-- **Kalibrasi** (per kendaraan, berversi): kapasitas tangki, konsumsi km/L, tabel titik rasio → liter.
+- **Kalibrasi** (per kendaraan, berversi): kapasitas tangki, konsumsi km/L, tabel titik rasio → liter,
+  faktor pembagi FUEL & BATT (R atas di kabel motor itu, R bawah kotak) — kotak yang dipindah ke motor
+  lain otomatis memakai faktor kendaraan barunya.
   **Kalibrasi di halaman kantor**: selama motor di WiFi kantor, heartbeat mengirim rasio tiap 10 detik.
   Admin mengisi bensin bertahap dan menekan "Catat titik" tiap langkah (rasio terbaru + liter yang
   diisi) — prosedur P2a tanpa laptop. Konsumsi disarankan dari median 5 putaran isi-penuh terakhir;

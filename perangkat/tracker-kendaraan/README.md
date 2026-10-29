@@ -16,8 +16,12 @@ Desain lengkap (data, ERP, kriteria uji): `docs/TELEMETRI_KENDARAAN_PLAN.md`.
 3. **Listrik dari motor lewat charger USB motor yang dipasang bengkel** (ambil dari kabel kontak,
    bersekring). Tracker cukup dicolok USB — tidak ada rangkaian daya yang dirakit sendiri.
 4. **Yang disambung sendiri ke kabel motor hanya 2 kabel sinyal + massa**, masing-masing lewat resistor
-   100 kΩ yang dipasang di ujung kabel motor. Kalau kabel ke kotak tergencet atau korsleting, arusnya
-   kecil sekali (±0,1 mA) — tidak bisa merusak motor.
+   (±100 kΩ, nilainya per motor) yang dipasang di ujung kabel motor. Kalau kabel ke kotak tergencet atau
+   korsleting, arusnya kecil sekali (±0,1 mA) — tidak bisa merusak motor.
+5. **Kotak bisa dipindah antarmotor** (pemilik 29 Okt). Tiap motor punya kabel tetap: step-down 5 V +
+   kabel 3 inti dari titik sambung (dengan R atas motor itu) yang berakhir di colokan GX12 4 pin. Kotak
+   tracker identik: soket GX12 di dindingnya + kabel USB. Pindah = putar lepas GX12, cabut USB, lepas
+   strap, pasang di motor lain, lalu "Pindahkan perangkat" di ERP. Kabel tetap per motor ±Rp110 ribu.
 
 ### Cara kerja versi pertama (lebih sederhana dari desain awal)
 
@@ -62,6 +66,8 @@ Desain lengkap (data, ERP, kriteria uji): `docs/TELEMETRI_KENDARAAN_PLAN.md`.
 | Kabel serabut 2–3 inti, 2 m | 1 | |
 | Selongsong bakar (heat shrink), cable ties, lem tembak | secukupnya | |
 | Kotak proyek plastik | 1 | "box project plastik" — dalam ±11×8×4 cm (PCB standar) atau ±7×7,5×4,5 cm (ringkas) |
+| Konektor GX12 4 pin "4P-Complete" (soket + colokan) | 2 set | Innovtronic ±Rp11.000/set — satu set per motor |
+| Strap velcro / pengikat kotak | 2 | kotak dilepas-pasang saat pindah motor |
 | Baut M3 + spacer kuningan 20 mm | 4 set | penyangga PCB di kotak, dibaut di sisi modul |
 | Header male lurus 1×40, 2,54 mm | 1 | "pin header male 1x40" — GPS 1×4 + pengganti header siku modul microSD 1×6 (lihat `pcb/README.md`) |
 | PCB dari JLCPCB | 5 lembar | dipesan sesudah Fase 2–4, lihat `pcb/README.md` |
