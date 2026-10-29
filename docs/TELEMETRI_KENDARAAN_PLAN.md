@@ -458,7 +458,7 @@ memotong tikungan dan mengurangi km.
   dicatat ke microSD, dikirim lewat jaringan mana pun yang dikenal (daftar SSID di `config`). Pilihan:
   (1) **hotspot HP pengemudi** — tanpa perangkat tambahan, tetapi bergantung pada pengemudi menyalakannya;
   (2) SSID tempat tujuan rutin (gudang, pelanggan tetap); (3) modul 4G LTE Cat-1 (mis. SIMCom A7670) +
-  SIM data di colokan UART cadangan PCB; (4) modem WiFi saku (MiFi) dari port USB kedua step-down —
+  SIM data (butuh colokan UART cadangan di PCB — belum ada, ditambahkan sebelum dikunci kalau dipilih); (4) modem WiFi saku (MiFi) dari port USB kedua step-down —
   baterainya kepanasan di bawah jok. **Bukan WiFi gratisan acak**: kebanyakan berhalaman login (wifi.id,
   kafe), motor hanya beberapa detik dalam jangkauan, dan menyambung ke jaringan orang tanpa izin
   bermasalah hukum (UU ITE Pasal 30).
