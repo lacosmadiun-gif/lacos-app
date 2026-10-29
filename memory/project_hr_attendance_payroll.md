@@ -113,8 +113,11 @@ Pemilik memutuskan: perbaiki semua temuan; gaji bulanan = bulan kalender, **diba
   tanpa tunjangan absensi, tanpa lembur mesin. Ulangi aturan ini saat menautkan perangkat
   ADMS/agent (mapping per perangkat); jangan pakai "Buat & Mapping Otomatis" (mencocokkan nama →
   Ali ikut tertaut).
-- Gaji pokok diisi pemilik 28 Okt untuk semua karyawan aktif kecuali satu (belum ada angka dari
-  pemilik — payroll melewatinya). Satu karyawan mingguan dibayar **tarif harian** (`daily_rate`,
+- Gaji pokok diisi pemilik 28 Okt untuk semua karyawan aktif. Satu profil hasil migrasi gaji manual
+  ternyata bukan karyawan retail (salah input sejak awal) — dihapus 29 Okt lewat migrasi
+  `20261028113000_koreksi_gaji_bukan_retail` (dijalankan pemilik di SQL Editor): gaji manualnya
+  Agt & Sep tidak pernah keluar dari rekening retail, jadi baris 5-4001 & BCA dua jurnal gaji
+  gabungan dikurangi; arsip `koreksi_gaji_bukan_retail_arsip_20261028`, PIN mesinnya dilepas. Satu karyawan mingguan dibayar **tarif harian** (`daily_rate`,
   fitur dibuat hari itu: pemilik ingin pas tarif × hari kerja, bukan gaji bulanan ÷ hari kerja
   bulan itu). Angkanya di profil HR & hr_audit_log, bukan di repo.
 - **Kuota cuti = 1 hari per bulan** (pemilik 28 Okt; aturan mulai Okt 2026 → kuota 2026 = 3 untuk
