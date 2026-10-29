@@ -6,11 +6,14 @@ dipindah ke motor logistik kantor **Yamaha Nuvo (karburator)** dan ERP-nya diban
 cocok untuk kedua motor (bagian 1a).
 
 **PCB pembawa modul v0.1 (DRAF, belum dipesan): `perangkat/tracker-kendaraan/pcb/`** — dibangun dari
-kode (KiCad 7, rute manual tanpa autorouter), dikunci setelah urutan pin modul GPS/microSD yang dibeli
-dicocokkan. Temuan logika rangkaian & sistem (14 butir): `pcb/README.md`.
+kode (KiCad 7, rute manual tanpa autorouter) dalam dua tata letak berangkaian sama: standar 100 × 70 mm
+dan ringkas 58 × 64 mm (microSD & GPS di sisi bawah). Dikunci setelah urutan pin modul GPS/microSD yang
+dibeli dicocokkan. ESP32 = DevKitC V4 38 pin bermodul WROOM-32U + antena WiFi SMA (pemilik 29 Okt).
+Temuan logika rangkaian & sistem (16 butir): `pcb/README.md`.
 
-**Perakitan untuk pemula: `perangkat/tracker-kendaraan/README.md`** (pemilik tanpa latar elektronik,
-29 Okt): prototipe dari modul jadi dulu, PCB custom sesudah prototipe terbukti. Versi pertama hidup
+**Perakitan untuk pemula: `perangkat/tracker-kendaraan/README.md`** (pemilik bisa menyolder, rangkaian
+disiapkan Claude, 29 Okt): modul diuji di meja dulu, PCB custom dipesan sekali sesudah pin modul dicocokkan
+dan sensor kedua motor diukur. Versi pertama hidup
 hanya saat kunci ON (charger USB motor dari bengkel), dan mengirim data saat kunci ON di WiFi kantor
 (pagi sebelum berangkat) — tanpa deep sleep, deteksi kunci, maupun aliran aki terus. Akibatnya trip
 yang berakhir di kantor baru terkirim saat kunci ON berikutnya di kantor; **jeda ini diterima pemilik
@@ -280,7 +283,8 @@ Kontrak firmware: **microSD adalah sumber kebenaran; WiFi hanya jalur kirim yang
 - Kirim kapan pun dalam jangkauan dengan kunci ON — termasuk saat lewat depan kantor. `config` bisa
   memuat lebih dari satu SSID (mis. kantor + gudang).
 - Uji P7 sebelum mengandalkannya. Kalau lemah: (1) penguat/titik akses WiFi murah dekat parkiran — sekali
-  pasang untuk semua kendaraan; (2) ESP32 berantena luar (WROOM-32U + antena u.FL).
+  pasang untuk semua kendaraan; (2) ESP32 berantena luar — **sudah dipilih** (WROOM-32U + antena SMA di
+  dinding kotak, 29 Okt), jadi (1) hanya kalau P7 tetap lemah.
 - **Cadangan manual**: halaman ERP "Unggah dari kartu" — cabut microSD, pilih file trip, ERP mengirimnya
   ke endpoint yang sama (aturan dobel sama). Dipakai kalau perangkat lama tidak masuk jangkauan.
 - **ERP memberi tahu**: perangkat yang tidak mengirim apa pun > 2 hari kerja (dari `last_seen_at`) →
