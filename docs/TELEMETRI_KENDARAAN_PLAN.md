@@ -6,7 +6,8 @@ dipindah ke motor logistik kantor **Yamaha Nuvo (karburator)** dan ERP-nya diban
 cocok untuk kedua motor (bagian 1a).
 
 **PCB pembawa modul v0.1 (DRAF, belum dipesan): `perangkat/tracker-kendaraan/pcb/`** — dibangun dari
-kode (KiCad 7), dikunci setelah urutan pin modul GPS/microSD yang dibeli dicocokkan.
+kode (KiCad 7, rute manual tanpa autorouter), dikunci setelah urutan pin modul GPS/microSD yang dibeli
+dicocokkan. Temuan logika rangkaian & sistem (14 butir): `pcb/README.md`.
 
 **Perakitan untuk pemula: `perangkat/tracker-kendaraan/README.md`** (pemilik tanpa latar elektronik,
 29 Okt): prototipe dari modul jadi dulu, PCB custom sesudah prototipe terbukti. Versi pertama hidup
@@ -68,7 +69,7 @@ kalibrasi di ERP, bukan ganti firmware atau PCB.
 
 | Bagian | Isi |
 |---|---|
-| Input sensor bensin | Pembagi tegangan; rentang (±0–5,5 V untuk sensor berreferensi 5 V, ±0–16 V untuk sensor dialiri aki) dipilih lewat **nilai R bawah saat merakit — satu PCB per motor** (PCB v0.1 tidak memakai jumper; dipesan minimal 5 lembar). Kapasitor filter (footprint kaki 5 mm, nilai sesuai hasil ukur langkah 5), zener 3,3 V. Pin ADC1. |
+| Input sensor bensin | Pembagi tegangan; rentang (±0–5,5 V untuk sensor berreferensi 5 V, ±0–16 V untuk sensor dialiri aki) dipilih lewat **nilai R bawah saat merakit — satu PCB per motor** (PCB v0.1 tidak memakai jumper; dipesan minimal 5 lembar). Kapasitor filter (footprint kaki 5 mm, nilai sesuai hasil ukur langkah 5), dioda Schottky penjepit ke +3V3 (bukan zener ke GND — zener 3,3 V bocor dan menggeser pembacaan). Pin ADC1. |
 | Input aki | Pembagi 0–16 V, RC filter, klem. Pin ADC1. |
 | Input analog cadangan | Rangkaian sama dengan input sensor, belum dipakai (kalau kabel referensi meter ternyata bisa diambil, atau sensor lain). |
 | Kunci kontak (ACC) | Optocoupler ke GPIO yang **bisa membangunkan dari deep sleep** (RTC GPIO). |
@@ -101,7 +102,7 @@ kalibrasi di ERP, bukan ganti firmware atau PCB.
 - ADC pakai pin **ADC1 (GPIO32–39)**: ADC2 tidak bisa dibaca saat WiFi aktif, padahal pembacaan
   terakhir terjadi saat masuk WiFi kantor.
 - Tiap input analog: pembagi tegangan supaya puncaknya (≈14,4 V untuk aki) di bawah ±2,4 V pada
-  atenuasi 11 dB, kapasitor 100 nF, dan klem tegangan (zener 3,3 V / TVS). Baca dengan
+  atenuasi 11 dB, kapasitor 100 nF, dan dioda Schottky penjepit ke +3V3. Baca dengan
   `analogReadMilliVolts()` dan rata-rata ±64 sampel.
 - Baca **dua** tegangan: kabel sensor (`sender_mv`) dan aki (`vbat_mv`). Mode `rasio` memakai
   `sender_mv / vbat_mv` — tegangan aki yang berubah saat mesin hidup tidak lagi menggeser pembacaan;

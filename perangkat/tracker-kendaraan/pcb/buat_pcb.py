@@ -4,22 +4,21 @@ PCB pembawa modul tracker kendaraan — v0.1 (DRAF, belum untuk dipesan).
 
 Membangun papan 2 lapis dari kode: ESP32 DevKit V1 30 pin, modul microSD, modul GPS (semuanya
 ditancap ke header female), 3 kanal input tegangan (sensor bensin, aki, cadangan), terminal sekrup,
-tombol, 4 lubang M3. Rute jalur oleh Freerouting, GND dicor di kedua lapis.
+tombol, kapasitor penahan daya (opsional), 4 lubang M3. Jalur dirutekan MANUAL di RUTE (tanpa
+autorouter), GND dicor di kedua lapis.
 
-    python3 buat_pcb.py              # tata letak + routing + DRC + Gerber + gambar
-    python3 buat_pcb.py --tanpa-rute # tata letak saja (cepat, untuk cek posisi)
+    python3 buat_pcb.py              # tata letak + rute + cor GND + DRC + Gerber + gambar
+    python3 buat_pcb.py --tanpa-rute # tata letak saja
 
-Butuh: KiCad 7 (modul python pcbnew + kicad-cli + footprint bawaan), Java, xvfb-run,
-freerouting.jar (FREEROUTING_JAR atau ./alat/freerouting.jar).
+Butuh: KiCad 7 (modul python pcbnew + kicad-cli + footprint bawaan).
 
 YANG DIKUNCI SETELAH MODUL DATANG (lihat README.md di folder ini):
-  - URUTAN PIN GPS & microSD (GPS_PINS, SD_PINS) — beda per penjual.
+  - URUTAN PIN GPS & microSD (GPS_PINS, SD_PINS) — beda per penjual. Kalau berubah, RUTE ke J3/J4
+    ikut disesuaikan (cek_rute() menolak rute yang ujungnya tidak di pad bernet sama).
   - Jarak baris ESP32: papan menyediakan dua (22,86 & 25,4 mm); cukup solder satu.
   - Badan modul tidak menabrak (posisi header).
 """
-import math
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -64,6 +63,7 @@ KANAL_X0, KANAL_Y, KANAL_DX = 40.0, 54.0, 15.0
 TERM_X, TERM_Y = 95.0, 66.0      # pin 1 terminal (GND), pin berikutnya ke atas
 TOMBOL_XY = (84.0, 32.0)
 LUBANG = [(3.5, 3.5), (96.5, 3.5), (3.5, 66.5), (96.5, 44.0)]
+C_TAHAN_XY = (92.0, 20.0)        # kapasitor penahan daya +5V (pad +), pad - 5 mm ke kanan
 
 LEBAR_JALUR = 0.5
 CELAH = 0.25
@@ -235,19 +235,26 @@ def bangun():
         P.teks(n, GPS_X - 1.8, GPS_Y + 2.54 * i, 0.8, rata='kanan')
     P.teks('GPS', GPS_X + 2.2, GPS_Y - 2.4, 1.0, rata='kiri')
 
-    # ── 3 kanal input: R atas, R bawah, kapasitor, zener — tegak, pin atas di KANAL_Y ──
+    # ── 3 kanal input: R atas, R bawah, kapasitor, dioda penjepit — tegak, semua pad ADC di KANAL_Y ──
+    # Penjepit = Schottky dari ADC ke +3V3 (anoda di ADC), BUKAN zener ke GND: zener 3,3 V sudah
+    # bocor beberapa µA pada 2 V, dan lewat resistor 100 kΩ kebocoran itu menggeser pembacaan.
     for k, (nama, _) in enumerate(KANAL):
         bx = KANAL_X0 + KANAL_DX * k
         n_in, n_adc = f'IN_{nama}', f'ADC_{nama}'
         ra = P.fp('Resistor_THT', 'R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal', f'R{2 * k + 1}', 'R atas', bx, KANAL_Y, -90)
-        P.pasang_net(ra, {'1': n_in, '2': n_adc})
+        P.pasang_net(ra, {'1': n_adc, '2': n_in})
         rb = P.fp('Resistor_THT', 'R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal', f'R{2 * k + 2}', 'R bawah', bx + 3.5, KANAL_Y, -90)
         P.pasang_net(rb, {'1': n_adc, '2': 'GND'})
-        c = P.fp('Capacitor_THT', 'C_Disc_D5.0mm_W2.5mm_P5.00mm', f'C{k + 1}', '100n', bx + 7.0, KANAL_Y + 2.0, -90)
+        c = P.fp('Capacitor_THT', 'C_Disc_D5.0mm_W2.5mm_P5.00mm', f'C{k + 1}', '100n', bx + 7.0, KANAL_Y, -90)
         P.pasang_net(c, {'1': n_adc, '2': 'GND'})
-        d = P.fp('Diode_THT', 'D_DO-35_SOD27_P7.62mm_Horizontal', f'D{k + 1}', 'zener 3V3', bx + 10.5, KANAL_Y + 1.0, -90)
-        P.pasang_net(d, {'1': n_adc, '2': 'GND'})
+        d = P.fp('Diode_THT', 'D_DO-35_SOD27_P7.62mm_Horizontal', f'D{k + 1}', 'BAT85', bx + 10.5, KANAL_Y + 7.62, 90)
+        P.pasang_net(d, {'1': '+3V3', '2': n_adc})
         P.teks(NAMA_KANAL[nama], bx + 5.2, KANAL_Y - 2.6, 1.0)
+
+    # ── Kapasitor penahan daya (opsional): ESP32 sempat menutup file saat kunci OFF ──
+    ct = P.fp('Capacitor_THT', 'CP_Radial_D10.0mm_P5.00mm', 'C4', '2200u 10V', C_TAHAN_XY[0], C_TAHAN_XY[1])
+    P.pasang_net(ct, {'1': '+5V', '2': 'GND'})
+    P.teks('C4 opsional', C_TAHAN_XY[0] + 2.5, C_TAHAN_XY[1] + 6.4, 0.8)
 
     # ── Terminal sekrup di tepi kanan, lubang kabel menghadap keluar ──
     term = P.fp('TerminalBlock_Phoenix', 'TerminalBlock_Phoenix_MKDS-1,5-4-5.08_1x04_P5.08mm_Horizontal', 'J5', 'dari motor', TERM_X, TERM_Y, 90)
@@ -278,6 +285,9 @@ def bangun():
         if ref[0] in 'JSH':
             r.SetVisible(False)
             continue
+        if ref == 'C4':
+            r.SetPosition(titik(C_TAHAN_XY[0] - 2.6, C_TAHAN_XY[1]))
+            continue
         r.SetTextSize(pcbnew.VECTOR2I(mm(0.8), mm(0.8)))
         r.SetTextThickness(mm(0.12))
         r.SetTextAngleDegrees(0)
@@ -286,82 +296,172 @@ def bangun():
     return P
 
 
-# ── Freerouting: DSN keluar, SES masuk ───────────────────────────────────
-def rute(P, dsn, ses):
-    if not pcbnew.ExportSpecctraDSN(P.b, dsn):
-        raise SystemExit('gagal ekspor DSN')
-    jar = os.environ.get('FREEROUTING_JAR') or os.path.join(SINI, 'alat', 'freerouting.jar')
-    if not os.path.exists(jar):
-        raise SystemExit(f'freerouting.jar tidak ditemukan: {jar}')
-    if os.path.exists(ses):
-        os.remove(ses)
-    cmd = ['java', '-jar', jar, '-de', dsn, '-do', ses, '-mp', '40', '-dl']
-    if shutil.which('xvfb-run'):
-        cmd = ['xvfb-run', '-a'] + cmd
-    subprocess.run(cmd, check=False, timeout=900, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    if not os.path.exists(ses):
-        raise SystemExit('Freerouting tidak menghasilkan SES')
-    impor_ses(P, ses)
+# ── Rute manual ──────────────────────────────────────────────────────────
+# Tiap baris: (net, lapis, [titik...]) dalam mm papan. Ujung setiap rute WAJIB di tengah pad bernet sama
+# (cek_rute). Semua ujung adalah pad THT, jadi tidak perlu via. Rancangan lajur:
+#   F.Cu  sambungan pendek di sisi modul: kolom ESP32 kanan → microSD/GPS, +5V, +3V3, baris ADC kanal.
+#   B.Cu  jalur panjang: ADC ke baris kiri ESP32 (lajur x=5,2/6,4/7,6), MOSI, tombol, IN ke terminal.
+# Urutan lajur dipilih supaya tidak ada jalur satu lapis yang bersilangan (lihat README).
+def _baris(r):
+    return ESP_Y + 2.54 * (r - 1)
 
 
-def sexp(teks):
-    """Pembaca s-expression kecil untuk file SES."""
-    token = re.findall(r'\(|\)|"[^"]*"|[^\s()]+', teks)
-    tumpuk, akar = [], []
-    sekarang = akar
-    for t in token:
-        if t == '(':
-            baru = []
-            sekarang.append(baru)
-            tumpuk.append(sekarang)
-            sekarang = baru
-        elif t == ')':
-            sekarang = tumpuk.pop()
-        else:
-            sekarang.append(t.strip('"'))
-    return akar[0]
+def daftar_rute():
+    A, B = ESP_X + JARAK_A, ESP_X + JARAK_B
+    R = []
+    # Kolom kanan ESP32: dua kolom pilihan disambung per baris yang dipakai.
+    for r, net in ((1, 'SD_MOSI'), (6, 'SD_MISO'), (7, 'SD_SCK'), (8, 'SD_CS'), (9, 'GPS_RX'), (10, 'GPS_TX'), (14, 'GND'), (15, '+3V3')):
+        R.append((net, 'F', [(A, _baris(r)), (B, _baris(r))]))
+    sd = {n: SD_Y + 2.54 * i for i, n in enumerate(SD_PINS)}
+    gp = {n: GPS_Y + 2.54 * i for i, n in enumerate(GPS_PINS)}
+    # microSD (F.Cu kecuali MOSI: urutan MISO/MOSI di modul terbalik dari ESP32 → MOSI di B.Cu)
+    R.append(('SD_MISO', 'F', [(B, _baris(6)), (40.0, _baris(6)), (40.0, sd['MISO']), (SD_X, sd['MISO'])]))
+    R.append(('SD_SCK', 'F', [(B, _baris(7)), (41.2, _baris(7)), (41.2, sd['SCK']), (SD_X, sd['SCK'])]))
+    R.append(('SD_CS', 'F', [(B, _baris(8)), (42.4, _baris(8)), (42.4, sd['CS']), (SD_X, sd['CS'])]))
+    R.append(('SD_MOSI', 'B', [(B, _baris(1)), (38.8, _baris(1)), (38.8, sd['MOSI']), (SD_X, sd['MOSI'])]))
+    # GPS: TX2 ESP32 → RX GPS, RX2 ESP32 ← TX GPS
+    R.append(('GPS_RX', 'F', [(B, _baris(9)), (39.2, _baris(9)), (39.2, gp['RX']), (GPS_X, gp['RX'])]))
+    R.append(('GPS_TX', 'F', [(B, _baris(10)), (37.8, _baris(10)), (37.8, gp['TX']), (GPS_X, gp['TX'])]))
+    # +5V: VIN ESP32 → VCC microSD → kapasitor penahan
+    R.append(('+5V', 'F', [(ESP_X, _baris(15)), (21.0, _baris(15)), (21.0, 7.4), (44.0, 7.4), (44.0, sd['VCC']), (SD_X, sd['VCC'])]))
+    R.append(('+5V', 'F', [(SD_X, sd['VCC']), (C_TAHAN_XY[0], sd['VCC']), C_TAHAN_XY]))
+    # +3V3: 3V3 ESP32 → VCC GPS (masuk dari kanan header) → katoda ketiga dioda penjepit
+    kat = [(KANAL_X0 + KANAL_DX * k + 10.5, KANAL_Y + 7.62) for k in range(3)]
+    R.append(('+3V3', 'F', [(B, _baris(15)), (52.75, _baris(15))]))
+    # Ke VCC GPS lewat B.Cu dari kiri header: di F.Cu jalur ini mengurung pad GND GPS (cor GND hanya
+    # menyentuh satu sisi pad itu).
+    R.append(('+3V3', 'B', [(B, _baris(15)), (44.0, _baris(15)), (44.0, gp['VCC']), (GPS_X, gp['VCC'])]))
+    R.append(('+3V3', 'F', [(52.75, _baris(15)), (52.75, kat[0][1])]))
+    R.append(('+3V3', 'F', [kat[0], kat[2]]))
+    # Baris ADC tiap kanal (R atas, R bawah, C, anoda dioda) di y = KANAL_Y
+    for k in range(3):
+        bx = KANAL_X0 + KANAL_DX * k
+        R.append((f'ADC_{KANAL[k][0]}', 'F', [(bx, KANAL_Y), (bx + 10.5, KANAL_Y)]))
+    # ADC → baris kiri ESP32 lewat B.Cu: CAD paling atas/dalam, BENSIN paling bawah/luar
+    for k, (nama, pin) in enumerate(KANAL):
+        bx = KANAL_X0 + KANAL_DX * k
+        y_lajur = {'BENSIN': 52.0, 'AKI': 50.8, 'CAD': 49.6}[nama]
+        x_lajur = {'BENSIN': 5.2, 'AKI': 6.4, 'CAD': 7.6}[nama]
+        y_pin = ESP_Y + 2.54 * ESP_KIRI.index(pin)
+        R.append((f'ADC_{nama}', 'B', [(bx, KANAL_Y), (bx, y_lajur), (x_lajur, y_lajur), (x_lajur, y_pin), (ESP_X, y_pin)]))
+    # IN dari kaki bawah R atas ke terminal, B.Cu: lajur CAD paling atas, BENSIN paling bawah
+    for k, (nama, _) in enumerate(KANAL):
+        bx = KANAL_X0 + KANAL_DX * k
+        y_lajur = {'CAD': 66.2, 'AKI': 67.4, 'BENSIN': 68.6}[nama]
+        x_naik = {'CAD': 89.0, 'AKI': 90.2, 'BENSIN': 91.4}[nama]
+        y_term = TERM_Y - 5.08 * {'BENSIN': 1, 'AKI': 2, 'CAD': 3}[nama]
+        R.append((f'IN_{nama}', 'B', [(bx, KANAL_Y + 10.16), (bx, y_lajur), (x_naik, y_lajur), (x_naik, y_term), (TERM_X, y_term)]))
+    # Tombol → D27, B.Cu: memutari bawah header ESP32 kanan, masuk dari tengah
+    # Dua kaki '1' tombol sudah tersambung di dalam tombol; jalurnya tetap dibuat supaya DRC tidak menganggapnya putus.
+    R.append(('TOMBOL', 'F', [TOMBOL_XY, (TOMBOL_XY[0] + 6.5, TOMBOL_XY[1])]))
+    y_d27 = ESP_Y + 2.54 * ESP_KIRI.index('D27')
+    R.append(('TOMBOL', 'B', [TOMBOL_XY, (80.0, TOMBOL_XY[1]), (80.0, 47.5), (24.0, 47.5), (24.0, y_d27), (ESP_X, y_d27)]))
+    return R
 
 
-def cari(node, kunci):
-    return [n for n in node if isinstance(n, list) and n and n[0] == kunci]
+def pasang_rute(P):
+    lapis = {'F': pcbnew.F_Cu, 'B': pcbnew.B_Cu}
+    n = 0
+    for net, ly, pts in daftar_rute():
+        for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
+            t = pcbnew.PCB_TRACK(P.b)
+            t.SetStart(titik(x1, y1))
+            t.SetEnd(titik(x2, y2))
+            t.SetWidth(mm(LEBAR_JALUR))
+            t.SetLayer(lapis[ly])
+            t.SetNet(P.net(net))
+            P.b.Add(t)
+            n += 1
+    print(f'  rute manual: {n} segmen')
 
 
-def impor_ses(P, ses):
-    pohon = sexp(open(ses, encoding='utf-8', errors='replace').read())
-    ruteN = cari(pohon, 'routes')[0]
-    res = cari(ruteN, 'resolution')[0]
-    satuan, skala = res[1], float(res[2])
-    ke_mm = {'um': 0.001, 'mm': 1.0, 'mil': 0.0254, 'inch': 25.4}[satuan] / skala
-    lapis = {'F.Cu': pcbnew.F_Cu, 'B.Cu': pcbnew.B_Cu}
-    jalur = via = 0
-    for jaringan in cari(ruteN, 'network_out'):
-        for n in cari(jaringan, 'net'):
-            net = P.net(n[1])
-            for w in cari(n, 'wire'):
-                for path in cari(w, 'path'):
-                    ly, lebar = path[1], float(path[2]) * ke_mm
-                    koord = [float(v) * ke_mm for v in path[3:]]
-                    pts = [(koord[i], -koord[i + 1]) for i in range(0, len(koord) - 1, 2)]
-                    for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
-                        t = pcbnew.PCB_TRACK(P.b)
-                        t.SetStart(pcbnew.VECTOR2I(mm(x1), mm(y1)))
-                        t.SetEnd(pcbnew.VECTOR2I(mm(x2), mm(y2)))
-                        t.SetWidth(mm(lebar))
-                        t.SetLayer(lapis[ly])
-                        t.SetNet(net)
-                        P.b.Add(t)
-                        jalur += 1
-            for v in cari(n, 'via'):
-                x, y = float(v[2]) * ke_mm, -float(v[3]) * ke_mm
-                vi = pcbnew.PCB_VIA(P.b)
-                vi.SetPosition(pcbnew.VECTOR2I(mm(x), mm(y)))
-                vi.SetWidth(mm(VIA_D))
-                vi.SetDrill(mm(VIA_BOR))
-                vi.SetLayerPair(pcbnew.F_Cu, pcbnew.B_Cu)
-                vi.SetNet(net)
-                P.b.Add(vi)
-                via += 1
-    print(f'  rute: {jalur} segmen, {via} via')
+def cek_rute(P):
+    """Ujung tiap rute harus jatuh di tengah pad yang netnya sama. Menangkap salah urutan pin modul,
+    salah koordinat, dan rute yang menyambung ke net lain lewat pad."""
+    pads = {}
+    for f in P.b.GetFootprints():
+        for p in f.Pads():
+            pos = p.GetPosition()
+            key = (round(pcbnew.ToMM(pos.x) - ASAL[0], 2), round(pcbnew.ToMM(pos.y) - ASAL[1], 2))
+            pads.setdefault(key, []).append((f.GetReference(), p.GetNumber(), p.GetNetname()))
+    rute = daftar_rute()
+
+    def di_segmen(pt, net_cari, kecuali):
+        # Percabangan T: ujung boleh jatuh di tengah segmen rute lain yang netnya sama.
+        for i, (net, ly, pts) in enumerate(rute):
+            if net != net_cari or i == kecuali:
+                continue
+            for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
+                if min(x1, x2) - 1e-6 <= pt[0] <= max(x1, x2) + 1e-6 and min(y1, y2) - 1e-6 <= pt[1] <= max(y1, y2) + 1e-6 \
+                        and abs((x2 - x1) * (pt[1] - y1) - (y2 - y1) * (pt[0] - x1)) < 1e-6:
+                    return True
+        return False
+
+    salah = []
+    for i, (net, ly, pts) in enumerate(rute):
+        for ujung in (pts[0], pts[-1]):
+            key = (round(ujung[0], 2), round(ujung[1], 2))
+            ada = pads.get(key)
+            if ada and any(nm != net for _, _, nm in ada):
+                salah.append(f'{net}: ujung {key} di pad {ada}')
+            elif not ada and not di_segmen(ujung, net, i):
+                salah.append(f'{net}: ujung {key} tidak di pad maupun jalur bernet sama')
+    if salah:
+        raise SystemExit('RUTE SALAH:\n  ' + '\n  '.join(salah))
+    print('  cek ujung rute: semua di pad atau percabangan bernet sama')
+
+
+# ── Netlist yang SEHARUSNYA, ditulis per fungsi (bukan diturunkan dari tabel NET_*) ─────────
+# Membandingkan papan jadi dengan maksud rangkaian: salah pemetaan pin, pad ekstra/ hilang di net.
+def netlist_seharusnya():
+    kiri = {n: str(i + 1) for i, n in enumerate(ESP_KIRI)}
+    kanan = {}
+    for i, n in enumerate(ESP_KANAN):
+        kanan.setdefault(n, []).extend([str(2 * i + 1), str(2 * i + 2)])   # dua kolom pilihan
+    sd = {n: str(i + 1) for i, n in enumerate(SD_PINS)}
+    gp = {n: str(i + 1) for i, n in enumerate(GPS_PINS)}
+    J2 = lambda n: {('J2', p) for p in kanan[n]}
+    E = {
+        # Daya
+        'GND': {('J1', kiri['GND']), ('J3', sd['GND']), ('J4', gp['GND']), ('J5', '1'), ('SW1', '2'),
+                ('R2', '2'), ('R4', '2'), ('R6', '2'), ('C1', '2'), ('C2', '2'), ('C3', '2'), ('C4', '2')} | J2('GND'),
+        '+5V': {('J1', kiri['VIN']), ('J3', sd['VCC']), ('C4', '1')},
+        '+3V3': {('J4', gp['VCC']), ('D1', '1'), ('D2', '1'), ('D3', '1')} | J2('3V3'),
+        # microSD di VSPI bawaan Arduino-ESP32: SCK 18, MISO 19, MOSI 23, CS 5
+        'SD_SCK': {('J3', sd['SCK'])} | J2('D18'),
+        'SD_MISO': {('J3', sd['MISO'])} | J2('D19'),
+        'SD_MOSI': {('J3', sd['MOSI'])} | J2('D23'),
+        'SD_CS': {('J3', sd['CS'])} | J2('D5'),
+        # GPS di Serial2 bawaan: RX2 = GPIO16 menerima TX GPS, TX2 = GPIO17 ke RX GPS (silang)
+        'GPS_TX': {('J4', gp['TX'])} | J2('RX2'),
+        'GPS_RX': {('J4', gp['RX'])} | J2('TX2'),
+        # Kanal: pin ADC1 (aman saat WiFi menyala)
+        'ADC_BENSIN': {('J1', kiri['D34']), ('R1', '1'), ('R2', '1'), ('C1', '1'), ('D1', '2')},
+        'ADC_AKI': {('J1', kiri['D35']), ('R3', '1'), ('R4', '1'), ('C2', '1'), ('D2', '2')},
+        'ADC_CAD': {('J1', kiri['D32']), ('R5', '1'), ('R6', '1'), ('C3', '1'), ('D3', '2')},
+        'IN_BENSIN': {('R1', '2'), ('J5', '2')},
+        'IN_AKI': {('R3', '2'), ('J5', '3')},
+        'IN_CAD': {('R5', '2'), ('J5', '4')},
+        'TOMBOL': {('J1', kiri['D27']), ('SW1', '1')},
+    }
+    return E
+
+
+def cek_netlist(b):
+    nyata = {}
+    for f in b.GetFootprints():
+        for p in f.Pads():
+            if p.GetNetname():
+                nyata.setdefault(p.GetNetname(), set()).add((f.GetReference(), p.GetNumber()))
+    E = netlist_seharusnya()
+    salah = []
+    for net in sorted(set(E) | set(nyata)):
+        a, e = nyata.get(net, set()), E.get(net, set())
+        if a != e:
+            salah.append(f'{net}: lebih {sorted(a - e)} kurang {sorted(e - a)}')
+    if salah:
+        raise SystemExit('NETLIST TIDAK SESUAI MAKSUD:\n  ' + '\n  '.join(salah))
+    print(f'  netlist: {len(E)} net sesuai maksud rangkaian')
 
 
 def tuang_gnd(papan_file):
@@ -379,6 +479,7 @@ def tuang_gnd(papan_file):
         z.SetThermalReliefGap(mm(0.4))
         z.SetThermalReliefSpokeWidth(mm(0.5))
         z.SetPadConnection(pcbnew.ZONE_CONNECTION_THERMAL)
+        z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
         o = z.Outline()
         o.NewOutline()
         for x, y in ((m, m), (LEBAR - m, m), (LEBAR - m, TINGGI - m), (m, TINGGI - m)):
@@ -422,26 +523,26 @@ def ekspor(papan_file):
 
 def main():
     tanpa_rute = '--tanpa-rute' in sys.argv
-    ses_ada = sys.argv[sys.argv.index('--ses') + 1] if '--ses' in sys.argv else None
     os.makedirs(KELUAR, exist_ok=True)
     P = bangun()
     papan_file = os.path.join(SINI, f'lacos-tracker-{VERSI}.kicad_pcb')
-    if ses_ada:
-        # Pakai hasil Freerouting yang sudah ada (tata letak tidak berubah sejak rute itu dibuat).
-        pcbnew.ExportSpecctraDSN(P.b, os.path.join(KELUAR, 'rute.dsn'))
-        impor_ses(P, ses_ada)
-    elif not tanpa_rute:
-        rute(P, os.path.join(KELUAR, 'rute.dsn'), os.path.join(KELUAR, 'rute.ses'))
+    if not tanpa_rute:
+        cek_rute(P)
+        pasang_rute(P)
     pcbnew.SaveBoard(papan_file, P.b)
-    b = tuang_gnd(papan_file) if (ses_ada or not tanpa_rute) else pcbnew.LoadBoard(papan_file)
+    b = pcbnew.LoadBoard(papan_file) if tanpa_rute else tuang_gnd(papan_file)
+    cek_netlist(b)
     sisa = tak_tersambung(b)
     print(f'  belum tersambung: {sisa}')
     laporan = os.path.join(KELUAR, 'drc.txt')
     pcbnew.WriteDRCReport(b, laporan, pcbnew.EDA_UNITS_MILLIMETRES, True)
-    print('  DRC:', laporan)
-    if ses_ada or not tanpa_rute:
+    pelanggaran = [l for l in open(laporan, encoding='utf-8') if l.startswith('[') and 'lib_footprint' not in l]
+    print(f'  DRC: {len(pelanggaran)} pelanggaran desain (di luar peringatan pustaka) — {laporan}')
+    for l in pelanggaran[:20]:
+        print('   ', l.rstrip())
+    if not tanpa_rute:
         print('  gerber:', ekspor(papan_file))
-    return 0 if (tanpa_rute or sisa == 0) else 1
+    return 0 if (tanpa_rute or (sisa == 0 and not pelanggaran)) else 1
 
 
 if __name__ == '__main__':

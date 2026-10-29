@@ -54,7 +54,8 @@ Desain lengkap (data, ERP, kriteria uji): `docs/TELEMETRI_KENDARAAN_PLAN.md`.
 | Kartu microSD 8–32 GB | 1 | Merek jelas; diformat FAT32 |
 | Paket resistor 1% (assortment) | 1 | "resistor kit 1% 1/4W" — nilai pasti dipilih dari paket sesudah Fase 4 |
 | Kapasitor keramik 100 nF (104) | 10 | "kapasitor 104 100nF" |
-| Dioda zener 3,3 V | 10 | "zener 3V3 BZX55" |
+| Dioda Schottky BAT85 (atau BAT43) | 10 | "dioda BAT85" — penjepit ke 3,3 V, bukan zener (lihat `pcb/README.md`) |
+| Elco 2200 µF 10 V, diameter ≤ 10 mm | 1 | opsional, penahan daya saat kunci OFF |
 | Potensiometer 10 kΩ | 1 | untuk mensimulasikan sensor bensin di meja |
 | Adaptor 12 V 1–2 A | 1 | adaptor CCTV/LED biasa — mensimulasikan aki di meja |
 | Kabel jumper dupont female-female | 1 set | hanya untuk uji di meja |
