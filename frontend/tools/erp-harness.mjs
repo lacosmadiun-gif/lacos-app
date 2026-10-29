@@ -258,6 +258,19 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs, closing = {}
       const counts = q.get('counts') === '0' ? null : Object.fromEntries(Object.entries(STATUS_TAB).map(([t, f]) => [t, base.filter(o => f(o.status)).length]));
       return json(sensorOrder({ data: rows, total: rows.length, page: 1, limit: Number(q.get('limit')) || 25, counts }));
     }
+    // Order baru (+ Buat Order): nomor seperti generateOrderNumber Worker; lambat seperti HP.
+    if (p === '/orders' && m === 'POST') {
+      await new Promise(r => setTimeout(r, 300));
+      let b = {}; try { b = JSON.parse(req.postData() || '{}'); } catch { }
+      const n = db.orders.filter(o => o.nomor_order.startsWith('INV-20261008-')).length + 1;
+      const row = {
+        diskon_flat: 0, revision_count: 0, trello_card_id: null, deadline_time: null, customer_telp: null, customer_email: null,
+        tax_ppn: false, tax_pph: false, dpp_nominal: null, material_audited_at: null, assigned_user_id: null, ...b,
+        id: id(980 + n), nomor_order: `INV-20261008-${String(n).padStart(3, '0')}`, created_at: NOW.toISOString(), updated_at: NOW.toISOString(),
+      };
+      db.orders.unshift({ ...row, _total: 0, _paid: 0 });
+      return json(sensorOrder(row), 201);
+    }
     // Papan Timeline: order aktif + status_sejak, tanpa angka keuangan (timeline-handlers.js)
     if (p === '/timeline-orders' && m === 'GET') {
       return json(sensorOrder(db.orders.filter(o => TIMELINE_ACTIVE_STATUSES.includes(o.status))

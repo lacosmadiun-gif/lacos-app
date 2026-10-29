@@ -221,14 +221,22 @@ export function createOrdersCoreHandler({
           ...baseFilters,
         ];
         if (statusFilter) parts.push(statusFilter);
-        const dataRes = await sbFetch(env, `/orders?${parts.join('&')}`, {
+        // Hitungan per tab tidak bergantung pada baris halaman ini — diminta bersamaan, bukan
+        // sesudah baris & totalnya selesai (dulu tiga tahap berurutan ke database). Baris
+        // dimulai lebih dulu: Worker hanya membuka 6 koneksi sekaligus, sisanya mengantre.
+        const dataP = sbFetch(env, `/orders?${parts.join('&')}`, {
           headers: { Prefer: 'count=exact' },
         });
-        if (!dataRes.ok) return err('Gagal ambil data', 500, origin);
+        const includeCounts = url.searchParams.get('counts') !== '0';
+        const countsP = includeCounts ? countOrdersByTabs(sbFetch, env, baseFilters) : null;
+        const dataRes = await dataP;
+        if (!dataRes.ok) {
+          countsP?.catch(() => {});
+          return err('Gagal ambil data', 500, origin);
+        }
         const rows = await enrichOrdersWithTotals(sbFetch, env, Array.isArray(dataRes.data) ? dataRes.data : []);
         const total = contentRangeTotal(dataRes.headers, rows.length);
-        const includeCounts = url.searchParams.get('counts') !== '0';
-        const counts = includeCounts ? await countOrdersByTabs(sbFetch, env, baseFilters) : null;
+        const counts = countsP ? await countsP : null;
         return ok({ data: rows, total, page, limit, counts }, origin);
       }
 

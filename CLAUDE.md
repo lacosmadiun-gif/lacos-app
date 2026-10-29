@@ -718,6 +718,28 @@ See: `worker/modules/orders-core-handler.js:600-602, 599-623`
 - `worker/modules/finance/engine.ts` — report builders
 - `supabase/migrations/20260614*` — journal extend + COA seed + closed_periods table + tax/customer columns
 
+## Backup database harian (2026-10-28)
+
+Supabase paket **Free = tanpa backup otomatis** (backup harian hanya Pro ke atas). Workflow
+`.github/workflows/backup.yml`, tiap 01.43 WIB (cadangan 04.43 WIB, `sudah-ada.sh` — GitHub bisa
+membuang jadwal cron tanpa email; 28 Okt jadwal `0 19` tidak jalan): `supabase db dump` (roles, skema, data COPY,
+riwayat migrasi) → tiap tabel public produksi wajib ikut → **uji pulih** ke Supabase lokal kosong
+(jumlah baris tiap tabel = jumlah baris blok COPY di dump, buku besar seimbang) → 7z AES-256 →
+Google Drive "Backup ERP Lacos" lewat rclone (scope `drive.file`; `harian/` 30 hari, `bulanan/`
+12 bulan). Uji pulih gagal → berkas `-gagal-uji` tetap diunggah, run merah (email GitHub).
+Secret: `SUPABASE_DB_URL` (session pooler), `BACKUP_PASSWORD`, `RCLONE_DRIVE_TOKEN`.
+
+- **Pemulihan darurat** = workflow `pulihkan.yml` (+ secret `RESTORE_DB_URL`) ke project BARU;
+  menolak project produksi dan database yang sudah berisi. Setup, cara membuka berkas, dan
+  langkah menyambungkan aplikasi sesudah pulih: `docs/BACKUP.md`.
+- Skrip di `scripts/backup/` dipakai bersama kedua workflow. Tes: `node --test
+  'scripts/backup/*.test.mjs'`; job `uji-mandiri` (push ke branch selain main yang menyentuh
+  skrip backup) menjalankan seluruh alur dengan data sintetis, tanpa secret.
+- Tabel baru otomatis ikut. Yang TIDAK ikut `supabase db dump`: perubahan buatan sendiri di
+  skema `auth`/`storage` (trigger, policy) dan ekstensi non-bawaan — per Okt 2026 tidak ada
+  keduanya. Menambahkannya = catat di `docs/BACKUP.md` (project baru harus menyiapkannya).
+- File R2 (foto, lampiran) bukan bagian backup ini.
+
 ## GitHub Repository
 
 ```
@@ -892,6 +914,22 @@ meninggalkan HEAD detached, jadi `scripts/guard-deploy.js` akan membaca branch
 **Manual masih tersedia** (fallback kalau Actions down):
 - `npm run deploy` dari `worker/` — bukan `wrangler deploy` langsung. `wrangler deploy` TIDAK branch-aware; `npm run deploy` menjalankan guard dulu. Override: `ALLOW_NON_MAIN_DEPLOY=1 npm run deploy`
 - Dry-run (aman dari branch manapun, tidak kena guard): `wrangler deploy --dry-run`
+
+### Worker dekat database — `[placement]` (2026-10-28)
+
+`wrangler.toml` memaku Worker ke `region = "aws:ap-southeast-1"` (Supabase Lacos Webapp =
+Singapura). Sebelumnya Worker berjalan di colo tempat request masuk: log Supabase 24 jam
+(28 Okt) — ±45% request ERP dari Hong Kong, Tokyo/Osaka, bahkan Marseille; median per kueri
+55–280 ms vs 28 ms dari Singapura, dan satu klik memanggil database 3–15 kali berurutan
+(contoh bayar order dari HKG: ±1 detik hanya di sisi database). Cek sesudah deploy:
+`request.cf.colo` subrequest ke Supabase (`edge_logs`) harus SIN. Placement hanya untuk fetch
+handler — cron tetap berjalan di colo mana saja (wajar, bukan keluhan pengguna).
+
+Prinsip di klien: **jangan menunggu data yang sudah diketahui.** "+ Buat Order" membuka modal
+dari respons POST (`openOrd(id, { baru })` — order baru pasti kosong, tidak ada trigger di
+`orders`) dan memuat ulang daftar di belakang modal; dulu 3 putaran berurutan. Tarif PPN
+(`getGlobalPpnRate`) memakai nilai tersimpan dan menyegarkannya di belakang — render modal
+order tidak lagi menunggu server tiap > 60 detik; dokumen cetak memakai `{ segar: true }`.
 
 ### Emergency Manual Deploy (Terakhir Resort)
 

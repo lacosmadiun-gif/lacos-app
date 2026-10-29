@@ -99,6 +99,26 @@ for (const width of [1440, 390]) for (const theme of ['dark', 'light']) {
   await ctx.close();
 }
 
+// 3b. "+ Buat Order": modal dibuka langsung dari respons POST. Order baru pasti kosong — item,
+//     pembayaran, riwayat, lampiran, dokumen, tugas, label tidak diminta, dan daftar dimuat ulang
+//     di belakang modal (dulu: muat ulang daftar → 7 request → modal = 3 putaran berurutan).
+{
+  const { ctx, page, log } = await open({ label: 'order-baru' });
+  await go(page, 'penjualan', 1200);
+  log.length = 0;
+  await page.click('#page-penjualan [onclick="openAddOrder()"]');
+  await page.waitForSelector('#mo-ord.on', { timeout: 5000 });
+  await page.waitForTimeout(1000);
+  const baruId = id(981);
+  check('buat order: satu POST /orders', log.filter(l => l === 'POST /orders').length === 1, log.join(', '));
+  const dataOrderBaru = log.filter(l => l.startsWith(`GET /orders/${baruId}`) || l.startsWith('GET /tasks'));
+  check('buat order: data order baru (pasti kosong) tidak diminta', dataOrderBaru.length === 0, dataOrderBaru.join(', '));
+  check('buat order: modal menampilkan nomor baru', (await text(page, '#mo-ord')).includes('INV-20261008-001'));
+  await page.evaluate(() => cModal('mo-ord')); await page.waitForTimeout(300);
+  check('buat order: daftar disegarkan di belakang modal', (await text(page, '#ord-list')).includes('INV-20261008-001'));
+  await ctx.close();
+}
+
 // 4. Keuangan: laporan
 {
   const { ctx, page } = await open({ label: 'keuangan' });
