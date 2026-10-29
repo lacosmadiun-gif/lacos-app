@@ -6,10 +6,10 @@ Desain lengkap (data, ERP, kriteria uji): `docs/TELEMETRI_KENDARAAN_PLAN.md`.
 
 ## Prinsipnya
 
-1. **Langsung PCB custom, tanpa perfboard** (pemilik 29 Okt, tata ringkas 5,8 × 6,4 cm). Modul diuji
-   dulu di meja dengan kabel jumper (Fase 2–3) — sekaligus mencocokkan urutan pin dan ukurannya dengan
-   PCB. Begitu cocok, PCB dikunci dan dipesan; sensor bensin diukur (Fase 4) sambil menunggu kiriman,
-   karena hasil ukur hanya menentukan nilai resistor yang dipasang, bukan PCB-nya.
+1. **Langsung PCB custom, tanpa perfboard** (pemilik 29 Okt, tata ringkas 5,8 × 6,4 cm). PCB dikunci
+   dari foto modul penjual (29 Okt) dan dipesan sebelum modul datang. Modul diuji di meja dengan kabel
+   jumper (Fase 2–3) dan dicocokkan sekali lagi dengan fotonya; sensor bensin diukur (Fase 4) sambil
+   menunggu PCB, karena hasil ukur hanya menentukan nilai resistor yang dipasang, bukan PCB-nya.
    Modul (ESP32, GPS, microSD) ditancap ke **header female yang disolder di PCB** — bisa dicabut
    untuk diganti, dan tidak goyang. **Kabel dupont hanya untuk uji di meja**: di motor getaran melepasnya.
 2. **Fase 1–3 dan 5 di meja, dialiri USB laptop (5 V).** Tidak ada risiko apa pun ke motor maupun diri.
@@ -62,7 +62,8 @@ Desain lengkap (data, ERP, kriteria uji): `docs/TELEMETRI_KENDARAAN_PLAN.md`.
 | Kabel serabut 2–3 inti, 2 m | 1 | |
 | Selongsong bakar (heat shrink), cable ties, lem tembak | secukupnya | |
 | Kotak proyek plastik | 1 | "box project plastik" — dalam ±11×8×4 cm (PCB standar) atau ±7×7,5×4,5 cm (ringkas) |
-| Baut M3 + spacer kuningan 15–20 mm | 4 set | penyangga PCB di kotak |
+| Baut M3 + spacer kuningan 20 mm | 4 set | penyangga PCB di kotak, dibaut di sisi modul |
+| Header male lurus 1×40, 2,54 mm | 1 | "pin header male 1x40" — GPS 1×4 + pengganti header siku modul microSD 1×6 (lihat `pcb/README.md`) |
 | PCB dari JLCPCB | 5 lembar | dipesan sesudah Fase 2–4, lihat `pcb/README.md` |
 | Modul step-down 12 V → 5 V USB kedap air (atau charger USB motor) | 1 | "step down 12v 5v 3a usb waterproof" — kotak hitam dicor resin berkabel (mis. merek CPT), bukan papan telanjang; keluaran 5 V (bukan 6 V); disembunyikan di bawah jok dekat kotak; **tanpa saklar** (saklar lupa ON = trip tidak tercatat), keluaran USB-A ≥ 2 A, input mulai ≤ 8 V (tahan saat starter). Bengkel menyambungnya **ke kabel kontak (ACC) + sekring 2 A**, bukan langsung ke aki. Bukan colokan pemantik mobil. Dipilih pemilik 29 Okt: DM (diymore) 15 W dual USB, 46 × 26 × 14 mm, My Aladin |
 
@@ -75,9 +76,9 @@ sesi Claude, program untuk fase itu disiapkan di folder ini.
 |---|---|---|---|
 | 0 | — | Belanja; Arduino IDE + paket ESP32 + driver USB (lewati kalau sudah ada) | ESP32 muncul sebagai port COM di laptop |
 | 1 | Meja | Program pertama ke ESP32 (lewati kalau sudah pernah; board "ESP32 Dev Module") | Lampu di board berkedip |
-| 2 | Meja, dekat jendela | Sambung GPS (4 kabel jumper) | Layar menampilkan lokasi, satelit ≥ 6; foto pin + ukuran modul + panjang kabel antena dikirim |
-| 3 | Meja | Sambung modul microSD (6 kabel jumper), catat GPS ke file | File CSV terbaca di laptop; foto pin + ukuran modul dikirim → PCB dikunci |
-| 4 | Motor (multimeter saja) | PCB dipesan (±1–2 minggu); sambil menunggu, ukur sensor bensin & aki **Jupiter Z1 dan Nuvo** | Angka & foto konektor dikirim; nilai resistor ditentukan |
+| 2 | Meja, dekat jendela | Sambung GPS (4 kabel jumper) | Layar menampilkan lokasi, satelit ≥ 6; modul cocok dengan foto penjual |
+| 3 | Meja | Sambung modul microSD (6 kabel jumper), catat GPS ke file | File CSV terbaca di laptop; modul cocok dengan foto penjual (pin & ukuran) |
+| 4 | Motor (multimeter saja) | Sambil menunggu PCB, ukur sensor bensin & aki **Jupiter Z1 dan Nuvo** | Angka & foto konektor dikirim; nilai resistor ditentukan |
 | 5 | Meja | Rakit PCB; uji pakai adaptor 12 V + potensiometer | Angka di layar = angka multimeter (selisih ≤ 2%) |
 | 6 | Bengkel + motor | Charger USB dipasang; kotak, antena GPS, 2 kabel sinyal ke Jupiter | Satu perjalanan tercatat lengkap di microSD |
 | 7 | Jalan | Uji P1–P6 (`docs/TELEMETRI_KENDARAAN_PLAN.md` bagian 1) | Semua kriteria lolos |

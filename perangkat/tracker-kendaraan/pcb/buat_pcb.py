@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-PCB pembawa modul tracker kendaraan — v0.1 (DRAF, belum untuk dipesan).
+PCB pembawa modul tracker kendaraan — v0.1 (dikunci 29 Okt 2026 dari foto modul penjual).
 
 Membangun papan 2 lapis dari kode: ESP32 DevKitC V4 38 pin (WROOM-32U), modul microSD, modul GPS (semuanya
 ditancap ke header female), 3 kanal input tegangan (sensor bensin, aki, cadangan), terminal sekrup,
@@ -16,11 +16,12 @@ GND dicor di kedua lapis. Dua tata letak dengan rangkaian yang sama persis:
 
 Butuh: KiCad 7 (modul python pcbnew + kicad-cli + footprint bawaan).
 
-YANG DIKUNCI SETELAH MODUL DATANG (lihat README.md di folder ini):
-  - URUTAN PIN GPS & microSD (GPS_PINS, SD_PINS di papan.py) — beda per penjual. Kalau berubah, rute ke
-    J3/J4 ikut disesuaikan (cek_rute() menolak rute yang ujungnya tidak di pad bernet sama).
+DIKUNCI DARI FOTO PENJUAL (lihat README.md di folder ini):
+  - URUTAN PIN GPS & microSD (GPS_PINS, SD_PINS di papan.py) — berlaku dengan arah header di README. Kalau
+    modul lain dipakai, rute ke J3/J4 ikut disesuaikan (cek_rute() menolak rute yang ujungnya tidak di pad
+    bernet sama) dan TERKUNCI di papan.py dikembalikan ke False sampai dicek.
   - Jarak baris ESP32: papan menyediakan dua (22,86 & 25,4 mm); cukup solder satu.
-  - Badan modul tidak menabrak (posisi header).
+  - Badan modul tidak menabrak (garis User.2 di gambar bawah).
 """
 import os
 import shutil

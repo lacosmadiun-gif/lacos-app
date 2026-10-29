@@ -5,10 +5,10 @@ membuktikan perangkatnya: uji di motor pribadi **Yamaha Jupiter Z1 (injeksi)** s
 dipindah ke motor logistik kantor **Yamaha Nuvo (karburator)** dan ERP-nya dibangun. Satu desain harus
 cocok untuk kedua motor (bagian 1a).
 
-**PCB pembawa modul v0.1 (DRAF, belum dipesan): `perangkat/tracker-kendaraan/pcb/`** — dibangun dari
+**PCB pembawa modul v0.1 (dikunci 29 Okt dari foto modul penjual, tata ringkas): `perangkat/tracker-kendaraan/pcb/`** — dibangun dari
 kode (KiCad 7, rute manual tanpa autorouter) dalam dua tata letak berangkaian sama: standar 100 × 70 mm
-dan ringkas 58 × 64 mm (microSD & GPS di sisi bawah). Dikunci setelah urutan pin modul GPS/microSD yang
-dibeli dicocokkan. ESP32 = DevKitC V4 38 pin bermodul WROOM-32U + antena WiFi SMA (pemilik 29 Okt).
+dan ringkas 58 × 64 mm (microSD & GPS di sisi bawah). Urutan pin berlaku dengan arah header modul di
+`pcb/README.md` (header microSD diganti lurus; kaki header GPS di sisi komponen). ESP32 = DevKitC V4 38 pin bermodul WROOM-32U + antena WiFi SMA (pemilik 29 Okt).
 Temuan logika rangkaian & sistem (16 butir): `pcb/README.md`.
 
 **Perakitan untuk pemula: `perangkat/tracker-kendaraan/README.md`** (pemilik bisa menyolder, rangkaian

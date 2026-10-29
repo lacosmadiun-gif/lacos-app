@@ -7,13 +7,15 @@ import os
 import pcbnew
 
 VERSI = 'v0.1'
-# True setelah urutan pin GPS/microSD & ukuran modul dicocokkan dengan modul yang dibeli.
-# Selama False, nama zip memuat "DRAF" supaya tidak terpesan tidak sengaja.
-TERKUNCI = False
+# Dikunci 29 Okt 2026 dari foto penjual (CNC Store: microSD "MicroSD Card Adapter"; GY-GPS6MV2): urutan
+# pin, ukuran, dan letak header cocok — lihat README "Dikunci dari foto penjual". False = nama zip memuat
+# "DRAF" supaya tidak terpesan tidak sengaja; set False lagi kalau papan diubah sebelum dicek ulang.
+TERKUNCI = True
 FP = '/usr/share/kicad/footprints'
 
 # ── Urutan pin modul (dari pin 1 = paling atas di papan, badan modul menjauhi ESP32) ──
-# Sementara: urutan modul yang paling umum. WAJIB dicocokkan dengan tulisan di modul yang dibeli.
+# Dicocokkan dengan foto modul yang dibeli (29 Okt), BERLAKU dengan arah header di README: microSD = header
+# lurus, kaki keluar di sisi tanpa komponen; GPS = kaki keluar di sisi komponen (antena di sisi satunya).
 GPS_PINS = ['VCC', 'RX', 'TX', 'GND']                      # GY-NEO6MV2 umum
 SD_PINS = ['GND', 'VCC', 'MISO', 'MOSI', 'SCK', 'CS']      # modul microSD SPI 42 × 24 mm (Catalex)
 

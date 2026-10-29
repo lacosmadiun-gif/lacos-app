@@ -1,12 +1,9 @@
-# PCB pembawa modul — Lacos Tracker v0.1 (DRAF)
+# PCB pembawa modul — GPS Tracker v0.1 (dikunci)
 
-**Status: DRAF — jangan dipesan dulu.** Desain dimulai sebelum modul datang (keputusan pemilik
-29 Okt 2026); dikunci setelah urutan pin modul yang dibeli dicocokkan. **Pemilik memilih tata ringkas
-dan langsung PCB tanpa perfboard (29 Okt)** — standar tetap dibangun sebagai cadangan.
-
-**Kapan dipesan:** begitu modul datang dan dicek (Fase 2–3: pin, ukuran, panjang kabel antena GPS).
-Hasil ukur sensor bensin (Fase 4) tidak mengubah PCB — hanya nilai resistor & kapasitor yang dipasang,
-jadi dikerjakan sambil menunggu PCB dikirim. ESP32 = **DevKitC V4 38 pin,
+**Status: DIKUNCI 29 Okt 2026 dari foto penjual** (lihat "Dikunci dari foto penjual") — tata **ringkas**
+siap dipesan ke JLCPCB sebelum modul datang (kupon membuat PCB gratis, ongkir UPS $9,88). **Pemilik memilih
+tata ringkas dan langsung PCB tanpa perfboard (29 Okt)** — standar tetap dibangun sebagai cadangan.
+Hasil ukur sensor bensin (Fase 4) tidak mengubah PCB — hanya nilai resistor & kapasitor yang dipasang. ESP32 = **DevKitC V4 38 pin,
 modul WROOM-32U** (antena luar u.FL), dipilih pemilik 29 Okt.
 
 Papan 2 lapis: ESP32, modul microSD, dan modul GPS **ditancap ke header
@@ -19,7 +16,7 @@ tata letak dengan rangkaian yang sama persis** — pilih satu sesudah ruang di b
 | Papan | 100 × 70 mm | 58 × 64 mm (53% luas standar) |
 | Modul microSD & GPS | sisi atas, di kanan ESP32 | **sisi bawah**, headernya di bawah badan ESP32 |
 | Kotak (dalam, perkiraan) | ±11 × 8 × 4 cm | ±7 × 7,5 × 4,5 cm |
-| Spacer baut | bebas | ≥ 15 mm (modul menggantung ±13 mm di bawah papan) |
+| Spacer baut | bebas | 20 mm, di sisi modul (modul GPS + antenanya ±17 mm dari papan) |
 | Merakit & memeriksa | semua terlihat dari atas | modul bawah baru terlihat kalau papan dibalik |
 | Harga JLCPCB | sama (keduanya ≤ 10 × 10 cm) | sama |
 
@@ -54,19 +51,21 @@ Pemeriksaan 1 dan 2 diuji dengan sengaja merusak papan (TX/RX GPS ditukar, SCK d
 RX GPS diarahkan ke pad TX di tata ringkas): semuanya ditolak. Saat generator dipecah jadi dua tata
 letak, papan standar dibuktikan identik dengan sebelumnya (posisi & net tiap pad, jalur, via, teks).
 
-## Yang dikunci setelah modul datang
+## Dikunci dari foto penjual (29 Okt 2026)
 
-1. **Urutan pin GPS & microSD** — `GPS_PINS`, `SD_PINS` di `papan.py`. Sementara: GPS
-   `VCC RX TX GND` (GY-NEO6MV2), microSD `GND VCC MISO MOSI SCK CS` (modul SPI biru 42 × 24 mm). Foto
-   sisi modul yang ada tulisan pinnya. Kalau berbeda, rute ke J3/J4 disesuaikan — pemeriksaan 1 & 2
-   menolak papan sampai cocok.
-2. **Badan modul tidak bertabrakan.** Ukur panjang & lebar kedua modul (mm) dan letak headernya.
-   Standar: modul berdiri ±8,5 mm di atas PCB, badan microSD & GPS menjorok ke kanan dari headernya.
-   Ringkas: dianggap microSD 42 × 24 dan GPS 36 × 25 mm, header di tepi pendek — celah antar-badan
-   3,4 mm, GPS boleh sampai ±38 mm sebelum menabrak spacer kiri bawah (garis User.2 di gambar bawah).
-3. **ESP32**: urutan pin cocok dengan tabel di bawah, dan jarak baris diukur.
-4. **Tata letak: ringkas** (pemilik, 29 Okt). Cek ruang di bawah jok kedua motor muat kotak
-   ±7 × 7,5 × 4,5 cm, dan kabel antena GPS cukup panjang (lihat "Tata letak ringkas").
+Dari foto jelas kedua sisi modul (CNC Store) dan deskripsinya:
+
+| Modul | Yang terbaca di foto | Akibatnya di papan |
+|---|---|---|
+| microSD "MicroSD Card Adapter" (MH) | 42 × 24 mm, header 6 pin di tengah tepi pendek, urutan `CS SCK MOSI MISO VCC GND`, **header siku (90°)** terpasang | cocok dengan `SD_PINS` **asal header siku diganti header lurus** dengan kaki keluar di sisi TANPA komponen (sisi bertulisan "MicroSD Card Adapter") |
+| GPS GY-GPS6MV2 (NEO-6M) | 25 × 35 mm, 4 lubang di tengah tepi pendek tanpa header, urutan `GND TX RX VCC` (dibaca dari sisi komponen, lubang di bawah), **antena keramik ditempel di punggung modul**, baterai cadangan ada | cocok dengan `GPS_PINS` **asal kaki header keluar di sisi KOMPONEN** — antena tetap di punggung, menjauhi papan |
+| ESP32 DevKitC V4 WROOM-32U | urutan sablon sama dengan tabel di bawah (foto pemilik) | papan menyediakan kedua jarak baris |
+
+Diperiksa di papan ringkas: badan modul (garis User.2) tidak menyentuh spacer 20 mm di keempat sudut —
+celah microSD 2,7 mm, GPS 4,5 mm; antarbadan 3,4 mm. **Kalau header modul dipasang terbalik, urutan pin
+ikut terbalik** — modul tidak bisa ditancap dengan badan di tempatnya. Saat modul datang tetap
+dicocokkan sekali dengan foto (penjual kadang mengirim revisi lain); kalau beda, beri tahu Claude
+sebelum menyolder header.
 
 ## Saat ESP32 (clone, DevKitC V4 WROOM-32U) datang
 
@@ -141,7 +140,8 @@ sama. Pilih salah satu tempat — jangan dua-duanya, nilai pembagi jadi salah.
 | D1–D3 | Dioda Schottky DO-35: BAT85 (atau BAT43) | 3 | penjepit ke +3V3 — bukan zener |
 | C4 | Elco 2200 µF 10 V, kaki 5 mm, diameter ≤ 10 mm | 1 | opsional, lihat temuan 5 |
 | SW1 | Tombol tactile 6 × 6 mm THT | 1 | |
-| H1–H4 | Baut M3 + spacer | 4 | ringkas: spacer ≥ 15 mm |
+| H1–H4 | Baut M3 + spacer kuningan 20 mm | 4 | ringkas: spacer di sisi modul |
+| — | Header male lurus 1×40, 2,54 mm | 1 | GPS 1×4 + pengganti header siku microSD 1×6 |
 
 Header female dibeli 1×40 lalu dipotong (2× 19 + 6 + 4 = 48 pin → 2 batang).
 
@@ -150,13 +150,17 @@ GPS dan katoda dioda penjepit.
 
 ## Tata letak ringkas — yang berbeda
 
-- Header J3/J4 **disolder di sisi bawah** (kaki menembus ke atas, disolder dari sisi atas di bawah
-  badan ESP32 — sebelum ESP32 ditancap). Labelnya di sablon bawah; tancapkan modul dengan
-  mencocokkan tulisan pin di modul dengan label itu.
-- **Antena GPS harus menghadap langit.** Modul GPS menggantung di bawah papan, jadi antena
-  keramiknya (berkabel ±5 cm) bisa tidak sampai ke tutup kotak. Pasang papan **terbalik** di kotak
-  (sisi modul menghadap tutup), atau cek panjang kabel antenanya sebelum memilih versi ini.
-- Kabel motor masuk dari tepi kiri, USB ESP32 di tepi bawah, antena WiFi dari atas.
+- Header female J3/J4 **disolder di sisi bawah** (kaki menembus ke atas, disolder dari sisi atas di
+  bawah badan ESP32 — sebelum ESP32 ditancap). Labelnya di sablon bawah; tancapkan modul dengan
+  mencocokkan tulisan pin di modul dengan label itu — badan modul menutupi garis "badan" di gambar bawah.
+- **Header di modul** (male, lurus): microSD — cabut header siku bawaan (potong plastiknya, lepas kaki
+  satu per satu dengan solder + penyedot), pasang header lurus dengan kaki keluar di sisi TANPA
+  komponen. GPS — kaki keluar di sisi KOMPONEN (sisi chip NEO-6M), antena keramik tetap di punggung.
+- **Antena GPS menghadap langit.** Spacer dibaut di sisi modul, jadi saat di motor **sisi modul
+  menghadap ke atas** (kotak dipasang dengan dasarnya menghadap jok); antena di punggung modul GPS
+  menjauhi papan, menghadap ke atas.
+- Kabel motor masuk dari tepi kiri, USB ESP32 di tepi bawah, antena WiFi dari atas. Sisi ESP32
+  ±16 mm tinggi (C4 tegak 2200 µF ±20 mm — pilih yang pendek atau rebahkan kalau kotaknya mepet).
 
 ## Temuan saat menelusuri logika rangkaian (29 Okt 2026)
 
@@ -231,9 +235,9 @@ sablon dipotong solder mask, drill Excellon mm desimal). Papan juga diperiksa te
 mereka: jalur 0,5 mm (batas 0,127), celah 0,25 mm (batas 0,127), via penjahit GND 0,8 mm dengan bor
 0,4 mm (batas bor 0,3), tulisan sablon ≥ 1 mm dengan garis ≥ 0,16 mm.
 
-Selama `TERKUNCI = False` di `papan.py`, nama zip memuat `DRAF` — boleh di-upload untuk melihat
-pratinjau & harga, **jangan dibayar**. Sesudah dikunci: `TERKUNCI = True`, jalankan ulang, upload
-`keluaran/gps-tracker-v0.1-compact-gerber.zip` (ringkas) atau `keluaran/gps-tracker-v0.1-gerber.zip` (standar).
+`TERKUNCI = True` di `papan.py` (29 Okt): upload `keluaran/gps-tracker-v0.1-compact-gerber.zip`
+(ringkas) atau `keluaran/gps-tracker-v0.1-gerber.zip` (standar). Kalau papan diubah, kembalikan ke
+`False` dulu — nama zip memuat `DRAF` supaya versi yang belum dicek tidak terpesan.
 
 Di halaman order (jlcpcb.com → Order now → Add gerber file):
 

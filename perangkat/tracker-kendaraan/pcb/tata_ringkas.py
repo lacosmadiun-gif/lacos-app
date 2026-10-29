@@ -4,7 +4,8 @@ ditancap di SISI BAWAH papan, headernya di bawah badan ESP32 (sisi atas di situ 
 melayang 8,5 mm di atas papan). Sisi atas: ESP32, lalu di kirinya terminal, 3 kanal, C4, tombol.
 
 Harga: kotak lebih tinggi (modul di dua sisi, ±4,5 cm), modul bawah baru terlihat kalau papan dibalik,
-header bawah disolder SEBELUM ESP32 ditancap. Garis bantu di lapis User.1 (badan ESP32, atas) dan User.2
+header bawah disolder SEBELUM ESP32 ditancap. Spacer di sisi modul; di motor sisi modul menghadap ke atas
+(antena GPS di punggung modul GPS menghadap langit). Garis bantu di lapis User.1 (badan ESP32, atas) dan User.2
 (badan modul bawah + baut penyangga) hanya untuk gambar tinjauan, tidak ikut Gerber.
 """
 import pcbnew
@@ -18,15 +19,15 @@ ESP_X, ESP_Y = 28.6, 10.0        # pin 1 baris kiri (3V3)
 # Header modul di sisi bawah, 7,46 mm kiri dari kolom dalam ESP32: lajur sinyal lewat di celahnya.
 SD_X, SD_Y = 44.0, 15.08
 GPS_X, GPS_Y = 44.0, 45.52
-# Ukuran badan modul yang dianggap (dikunci setelah modul datang): microSD 42 × 24, GPS 36 × 25 mm,
-# header di tepi pendek, badan menjorok 1,5 mm melewati deretan pin.
-SD_BADAN, GPS_BADAN = (42.0, 24.0), (36.0, 25.0)
+# Badan modul dari foto & deskripsi penjual (29 Okt): (panjang, lebar, jarak deretan pin ke tepi), mm.
+# Header di tepi pendek, di tengah. GPS GY-GPS6MV2 25 × 35; microSD "MicroSD Card Adapter" 42 × 24.
+SD_BADAN, GPS_BADAN = (42.0, 24.0, 2.0), (35.0, 25.0, 2.2)
 KANAL_X, KANAL_Y = 13.8, (10.5, 22.0, 33.5)
 TERM_X, TERM_Y = 5.0, 10.5       # pin 1 terminal (GND), pin berikutnya ke bawah, lubang kabel ke kiri
 TOMBOL_XY = (14.0, 47.5)
 C_TAHAN_XY = (3.6, 46.5)         # pad + C4; pad - 5 mm ke kanan
 LUBANG = [(3.5, 3.5), (54.5, 3.5), (3.5, 61.0), (54.5, 61.0)]
-R_PENYANGGA = 3.2                # spacer M3 heksagonal 5,5 mm (sudut ke sudut 6,4) di sisi bawah
+R_PENYANGGA = 3.2                # spacer M3 heksagonal 5,5 mm (sudut ke sudut 6,4), 20 mm, di sisi modul
 
 
 def _baris(r):
@@ -56,7 +57,7 @@ def bangun(P):
         P.modul(ref, nilai, pins, peta, x, y, bawah=True)
         P.teks(nama, x - 2.0, y - 2.6, 1.0, lapis=pcbnew.B_SilkS)
         tengah = y + 2.54 * (len(pins) - 1) / 2
-        P.kotak(x + 1.5 - badan[0], tengah - badan[1] / 2, x + 1.5, tengah + badan[1] / 2, pcbnew.User_2)
+        P.kotak(x + badan[2] - badan[0], tengah - badan[1] / 2, x + badan[2], tengah + badan[1] / 2, pcbnew.User_2)
 
     for k in range(len(KANAL)):
         P.kanal(k, KANAL_X, KANAL_Y[k])
