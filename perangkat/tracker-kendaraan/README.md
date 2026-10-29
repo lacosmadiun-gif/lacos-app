@@ -64,7 +64,7 @@ Desain lengkap (data, ERP, kriteria uji): `docs/TELEMETRI_KENDARAAN_PLAN.md`.
 | Kotak proyek plastik | 1 | "box project plastik" — dalam ±11×8×4 cm (PCB standar) atau ±7×7,5×4,5 cm (ringkas) |
 | Baut M3 + spacer kuningan 15–20 mm | 4 set | penyangga PCB di kotak |
 | PCB dari JLCPCB | 5 lembar | dipesan sesudah Fase 2–4, lihat `pcb/README.md` |
-| Modul step-down 12 V → 5 V USB kedap air (atau charger USB motor) | 1 | "step down 12v 5v 3a usb waterproof" — disembunyikan di bawah jok dekat kotak; **tanpa saklar** (saklar lupa ON = trip tidak tercatat), keluaran USB-A ≥ 2 A, input mulai ≤ 8 V (tahan saat starter). Bengkel menyambungnya **ke kabel kontak (ACC) + sekring 2 A**, bukan langsung ke aki. Bukan colokan pemantik mobil |
+| Modul step-down 12 V → 5 V USB kedap air (atau charger USB motor) | 1 | "step down 12v 5v 3a usb waterproof" — kotak hitam dicor resin berkabel (mis. merek CPT), bukan papan telanjang; keluaran 5 V (bukan 6 V); disembunyikan di bawah jok dekat kotak; **tanpa saklar** (saklar lupa ON = trip tidak tercatat), keluaran USB-A ≥ 2 A, input mulai ≤ 8 V (tahan saat starter). Bengkel menyambungnya **ke kabel kontak (ACC) + sekring 2 A**, bukan langsung ke aki. Bukan colokan pemantik mobil |
 
 ## Tahapan
 
