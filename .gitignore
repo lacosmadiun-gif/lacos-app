@@ -65,3 +65,4 @@ frontend/agent/.attendance-agent-state.json
 frontend/agent/agent-config.json
 frontend/agent/agent.log*
 mobile/src-capacitor/www/
+__pycache__/
