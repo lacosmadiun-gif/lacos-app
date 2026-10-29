@@ -10,6 +10,7 @@ import { createPayrollHandler } from '../worker/modules/payroll-handler.js';
 import { createHrHandler } from '../worker/modules/hr-handler.js';
 import { createAttendanceHandler, createAdmsPushHandler } from '../worker/modules/attendance-handler.js';
 import { runLeaveQuotaReset } from '../worker/modules/hr-common.js';
+import { liburNasional, TAHUN_LIBUR_NASIONAL } from '../worker/modules/libur-nasional.js';
 
 // ── Perlengkapan ─────────────────────────────────────────────────────────
 
@@ -1901,6 +1902,104 @@ const admsReq = (query, { method = 'GET', body, path = '/iclock/cdata' } = {}) =
   assert.match(db.find('GET', '/payrolls?status=in.(paid,finalized)')[0].path, /or=\(and\(period_start/, 'periode gaji ATAU rentang absensi');
   assert.equal(db.find('PATCH', `/payrolls?id=in.(${P})`)[0].body.stale_reason, 'Kalender kerja diubah sesudah finalisasi');
   assert.equal(res.data.warnings.length, 1);
+}
+
+{
+  // Data SKB: urut, unik, di tahunnya sendiri, jenis dikenal
+  for (const tahun of TAHUN_LIBUR_NASIONAL) {
+    const { hari } = liburNasional(tahun);
+    const tanggal = hari.map(h => h.tanggal);
+    assert.deepEqual(tanggal, [...tanggal].sort(), `libur ${tahun} urut`);
+    assert.equal(new Set(tanggal).size, tanggal.length, `libur ${tahun} unik`);
+    assert.ok(tanggal.every(t => t.startsWith(`${tahun}-`) && !Number.isNaN(Date.parse(t))));
+    assert.ok(hari.every(h => ['libur', 'cuti_bersama'].includes(h.jenis) && h.nama));
+  }
+  assert.equal(liburNasional(2026).hari.find(h => h.tanggal === '2026-03-21').nama, 'Idulfitri 1447 H');
+  assert.equal(liburNasional(1999), null);
+}
+
+{
+  // Libur nasional: hanya pengelola absensi, tanggal yang sudah ada di kalender ditandai
+  const db = fakeDb([['GET', '/attendance_calendar?calendar_date=gte.2026-01-01', { data: [{ calendar_date: '2026-12-24', day_type: 'workday', name: 'Masuk' }] }]]);
+  const handleAttendance = createAttendanceHandler(deps(db.sbFetch));
+  const denied = await handleAttendance(req('GET', undefined, { path: '/attendance/calendar/nasional?year=2026' }), ENV, ORIGIN, 'calendar/nasional', STAFF);
+  assert.equal(denied.status, 403);
+  const res = await handleAttendance(req('GET', undefined, { path: '/attendance/calendar/nasional?year=2026' }), ENV, ORIGIN, 'calendar/nasional', ATT_MGR);
+  assert.equal(res.status, 200, res.message);
+  assert.equal(res.data.tersedia, true);
+  assert.deepEqual(res.data.hari.find(h => h.tanggal === '2026-12-24').kalender, { day_type: 'workday', name: 'Masuk' });
+  assert.equal(res.data.hari.find(h => h.tanggal === '2026-12-25').kalender, null);
+  const kosong = await handleAttendance(req('GET', undefined, { path: '/attendance/calendar/nasional?year=2031' }), ENV, ORIGIN, 'calendar/nasional', ATT_MGR);
+  assert.equal(kosong.data.tersedia, false);
+  assert.deepEqual(kosong.data.hari, []);
+  const salah = await handleAttendance(req('GET', undefined, { path: '/attendance/calendar/nasional?year=abc' }), ENV, ORIGIN, 'calendar/nasional', ATT_MGR);
+  assert.equal(salah.status, 400);
+}
+
+{
+  // Kalender massal: yang sudah sama dilewati, satu kueri payroll untuk seluruh rentang
+  // (tanpa batas 50), payroll yang beririsan rentang tapi tidak memuat tanggal mana pun tidak kena
+  const db = fakeDb([
+    ['GET', '/attendance_calendar?calendar_date=in.', { data: [{ calendar_date: '2026-01-01', day_type: 'holiday', name: 'Tahun Baru 2026 Masehi' }] }],
+    ['GET', '/payrolls?status=in.(paid,finalized)', { data: [
+      { id: P, status: 'paid', stale_since: null, pay_cycle: 'monthly', period_start: '2026-02-01', period_end: '2026-02-28', att_start: '2026-01-26', att_end: '2026-02-25' },
+      { id: uid(101), status: 'finalized', stale_since: null, pay_cycle: 'monthly', period_start: '2026-03-01', period_end: '2026-03-31', att_start: '2026-02-26', att_end: '2026-03-25' },
+    ] }],
+    ['PATCH', `/payrolls?id=in.(${uid(101)})`, ({ body }) => ({ data: [{ id: uid(101), ...body }] })],
+    ['POST', '/attendance_calendar?on_conflict=calendar_date', ({ body }) => ({ data: body })],
+  ]);
+  const handleAttendance = createAttendanceHandler(deps(db.sbFetch));
+  const days = [
+    { calendar_date: '2026-01-01', day_type: 'holiday', name: 'Tahun Baru 2026 Masehi' },
+    { calendar_date: '2026-03-21', day_type: 'holiday', name: 'Idulfitri 1447 H' },
+    { calendar_date: '2026-03-22', day_type: 'holiday', name: 'Idulfitri 1447 H' },
+  ];
+  const res = await handleAttendance(req('PUT', { days }, { path: '/attendance/calendar/bulk' }), ENV, ORIGIN, 'calendar/bulk', ATT_MGR);
+  assert.equal(res.status, 200, res.message);
+  assert.equal(res.data.skipped, 1);
+  assert.deepEqual(db.find('POST', '/attendance_calendar')[0].body.map(d => d.calendar_date), ['2026-03-21', '2026-03-22']);
+  const q = db.find('GET', '/payrolls?status=in.(paid,finalized)');
+  assert.equal(q.length, 1);
+  assert.match(q[0].path, /period_start\.lte\.2026-03-22,period_end\.gte\.2026-03-21/);
+  assert.match(q[0].path, /offset=0/, 'dipaging, bukan limit=50');
+  assert.equal(db.find('PATCH', `/payrolls?id=in.(${uid(101)})`).length, 1, 'payroll Maret basi');
+  assert.equal(res.data.warnings.length, 1);
+  const audit = db.find('POST', '/hr_audit_log')[0].body;
+  assert.equal(audit.action, 'bulk_upsert');
+  assert.equal(audit.after.length, 2);
+}
+
+{
+  // Kalender massal: satu tanggal di payroll yang sudah dibayar → seluruhnya ditolak, tanggalnya disebut
+  const db = fakeDb([
+    ['GET', '/payrolls?status=in.(paid,finalized)', { data: [
+      { id: P, status: 'paid', stale_since: null, pay_cycle: 'monthly', period_start: '2026-01-01', period_end: '2026-01-31', att_start: '2025-12-26', att_end: '2026-01-25' },
+    ] }],
+  ]);
+  const handleAttendance = createAttendanceHandler(deps(db.sbFetch));
+  const days = [
+    { calendar_date: '2026-01-16', day_type: 'holiday', name: 'Isra Mikraj' },
+    { calendar_date: '2026-02-17', day_type: 'holiday', name: 'Imlek' },
+  ];
+  const res = await handleAttendance(req('PUT', { days }, { path: '/attendance/calendar/bulk' }), ENV, ORIGIN, 'calendar/bulk', ATT_MGR);
+  assert.equal(res.status, 409);
+  assert.match(res.message, /2026-01-16/);
+  assert.doesNotMatch(res.message, /2026-02-17/);
+  assert.equal(db.find('POST', '/attendance_calendar').length, 0);
+}
+
+{
+  // Kalender massal: validasi & izin
+  const handleAttendance = createAttendanceHandler(deps(fakeDb().sbFetch));
+  const put = (body, who = ATT_MGR) => handleAttendance(req('PUT', body, { path: '/attendance/calendar/bulk' }), ENV, ORIGIN, 'calendar/bulk', who);
+  assert.equal((await put({ days: [{ calendar_date: '2026-01-01', day_type: 'holiday' }] }, STAFF)).status, 403);
+  assert.equal((await put({ days: [] })).status, 400);
+  assert.equal((await put({ days: [{ calendar_date: '2026-01-01', day_type: 'cuti' }] })).status, 400);
+  assert.equal((await put({ days: [{ calendar_date: '2026-1-1', day_type: 'holiday' }] })).status, 400);
+  const dobel = await put({ days: [{ calendar_date: '2026-01-01', day_type: 'holiday' }, { calendar_date: '2026-01-01', day_type: 'workday' }] });
+  assert.equal(dobel.status, 400);
+  const banyak = Array.from({ length: 63 }, (_, i) => ({ calendar_date: `2026-01-${String((i % 28) + 1).padStart(2, '0')}`, day_type: 'holiday' }));
+  assert.equal((await put({ days: banyak })).status, 400);
 }
 
 {

@@ -8,6 +8,7 @@ import {
   wibDayStartUtc, addDays, monthBounds, parseWibTimestamp, cleanText, sbFetchAll,
   sbErrorMessage, logHrAudit, findPayrollsCovering, markPayrollsStale, payrollPeriodLabel,
 } from './hr-common.js';
+import { liburNasional, TAHUN_LIBUR_NASIONAL } from './libur-nasional.js';
 
 /** Namespace device untuk import XLS. Yang pertama dikirim frontend saat ini. */
 const XLS_DEVICE_IDS = new Set(['zkteco-xls-import', 'xls-import']);
@@ -436,12 +437,23 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
    * ikut menentukan prorata. Dulu hanya payroll 'paid' yang dicek; payroll final dibayar dengan
    * hari kerja lama tanpa peringatan.
    */
-  async function calendarLock(env, date) {
-    const found = await findPayrollsCovering(sbFetch, env, { from: date, to: date, statuses: ['paid', 'finalized'], by: 'any' });
+  async function calendarLock(env, dates) {
+    const list = [...new Set([].concat(dates))].sort();
+    const from = list[0];
+    const to = list[list.length - 1];
+    // Satu kueri untuk seluruh rentang, lalu disaring per tanggal: libur nasional setahun tidak
+    // boleh menjadi 25 kueri (batas subrequest Worker).
+    const found = await findPayrollsCovering(sbFetch, env, { from, to, statuses: ['paid', 'finalized'], by: 'any', semua: list.length > 1 });
     if (!found.ok) return { error: 'Gagal memeriksa periode payroll', status: 500 };
-    const paid = found.rows.find(p => p.status === 'paid');
-    if (paid) return { error: `Tanggal ini masuk payroll ${payrollPeriodLabel(paid)} yang sudah dibayar`, status: 409 };
-    const finalized = found.rows.filter(p => p.status === 'finalized');
+    const covers = (p, d) => (p.period_start <= d && d <= p.period_end) || (!!p.att_start && p.att_start <= d && d <= p.att_end);
+    const rows = found.rows.filter(p => list.some(d => covers(p, d)));
+    const paid = rows.find(p => p.status === 'paid');
+    if (paid) {
+      const kena = list.filter(d => covers(paid, d));
+      const siapa = list.length > 1 ? `Tanggal ${kena.join(', ')}` : 'Tanggal ini';
+      return { error: `${siapa} masuk payroll ${payrollPeriodLabel(paid)} yang sudah dibayar`, status: 409, dates: kena };
+    }
+    const finalized = rows.filter(p => p.status === 'finalized');
     const marked = await markPayrollsStale(sbFetch, env, finalized, 'Kalender kerja diubah sesudah finalisasi');
     if (!marked.ok) return { error: 'Gagal menandai payroll yang perlu dihitung ulang — coba lagi', status: 500 };
     return { warnings: finalized.map(p => `Payroll ${payrollPeriodLabel(p)} sudah difinalisasi — hitung ulang sebelum dibayar.`) };
@@ -530,6 +542,68 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
         summary,
         rows: asArray(details).map(d => ({ ...d, total_minutes: d.check_in && d.check_out ? minutesBetween(d.check_in, d.check_out) : 0 })),
       }, origin);
+    }
+
+    // ── Libur nasional (SKB): daftar + tanda yang sudah ada di kalender ─────
+    if (sub === 'calendar/nasional') {
+      if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
+      if (!caps.manage) return deny(origin, 'absensi:manage_all');
+      const tahun = Number(url.searchParams.get('year') || todayWib().slice(0, 4));
+      if (!Number.isInteger(tahun) || tahun < 2000 || tahun > 2100) return err('Tahun tidak valid', 400, origin);
+      const data = liburNasional(tahun);
+      if (!data) {
+        return ok({ tahun, tersedia: false, tahun_tersedia: TAHUN_LIBUR_NASIONAL, sumber: null, hari: [] }, origin);
+      }
+      const res = await sbFetchAll(sbFetch, env, `/attendance_calendar?calendar_date=gte.${tahun}-01-01&calendar_date=lte.${tahun}-12-31&order=calendar_date.asc`);
+      if (!res.ok) return err(res.error, 500, origin);
+      const ada = new Map(asArray(res.data).map(r => [String(r.calendar_date).slice(0, 10), r]));
+      const hari = data.hari.map(h => {
+        const row = ada.get(h.tanggal);
+        return { ...h, kalender: row ? { day_type: row.day_type, name: row.name || null } : null };
+      });
+      return ok({ ...data, tersedia: true, tahun_tersedia: TAHUN_LIBUR_NASIONAL, hari }, origin);
+    }
+
+    // ── Kalender kerja massal: libur nasional terpilih / libur perusahaan beberapa hari ──
+    if (sub === 'calendar/bulk') {
+      if (method !== 'PUT') return err('Method tidak diizinkan', 405, origin);
+      if (!caps.manage) return deny(origin, 'absensi:manage_all');
+      const body = await safeJson(request);
+      const days = Array.isArray(body.days) ? body.days : [];
+      if (!days.length) return err('Pilih minimal satu tanggal', 400, origin);
+      if (days.length > MAX_RANGE_DAYS) return err(`Maksimal ${MAX_RANGE_DAYS} tanggal sekali simpan`, 400, origin);
+      const seen = new Set();
+      const payload = [];
+      for (const d of days) {
+        if (!isIsoDate(d?.calendar_date)) return err('Tanggal kalender tidak valid', 400, origin);
+        if (!['holiday', 'workday'].includes(d.day_type)) return err('Tipe hari tidak valid', 400, origin);
+        if (seen.has(d.calendar_date)) return err(`Tanggal ${d.calendar_date} dikirim dua kali`, 400, origin);
+        seen.add(d.calendar_date);
+        payload.push({ calendar_date: d.calendar_date, day_type: d.day_type, name: cleanText(d.name, 120), created_by: caps.selfId });
+      }
+      // Tanggal yang isinya sudah sama dilewati — tidak menandai payroll basi tanpa perubahan.
+      const existing = await sbFetch(env, `/attendance_calendar?calendar_date=in.(${payload.map(p => p.calendar_date).join(',')})&select=calendar_date,day_type,name`);
+      if (!existing.ok) return err('Gagal membaca kalender kerja', 500, origin);
+      const lama = new Map(asArray(existing.data).map(r => [String(r.calendar_date).slice(0, 10), r]));
+      const changed = payload.filter(p => {
+        const r = lama.get(p.calendar_date);
+        return !r || r.day_type !== p.day_type || (r.name || null) !== (p.name || null);
+      });
+      if (!changed.length) return ok({ saved: [], skipped: payload.length, warnings: [] }, origin);
+      const lock = await calendarLock(env, changed.map(p => p.calendar_date));
+      if (lock.error) return err(lock.error, lock.status, origin);
+      const saved = await sbFetch(env, '/attendance_calendar?on_conflict=calendar_date', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+        body: JSON.stringify(changed),
+      });
+      if (!saved.ok) return err('Gagal menyimpan kalender kerja', 500, origin);
+      await logHrAudit(sbFetch, env, {
+        entity: 'attendance_calendar', action: 'bulk_upsert', actorId: caps.selfId,
+        before: changed.map(p => lama.get(p.calendar_date)).filter(Boolean),
+        after: changed.map(({ created_by, ...p }) => p),
+      });
+      return ok({ saved: asArray(saved.data), skipped: payload.length - changed.length, warnings: lock.warnings }, origin);
     }
 
     // ── Kalender kerja: baca boleh untuk semua pemakai absensi/HR ───────────
@@ -1152,7 +1226,11 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
           total_minutes: row.check_in && row.check_out ? minutesBetween(row.check_in, row.check_out) : 0,
         };
       });
-      return ok({ date, workday: workDates(date, date, settings, calendar).length > 0, rows }, origin);
+      const workday = workDates(date, date, settings, calendar).length > 0;
+      // Nama liburnya untuk layar: dulu tanggal libur tampil "Belum Ada Data Presensi".
+      const cal = calendar.find(c => c.day_type === 'holiday');
+      const libur = workday ? null : { nama: cal ? (cal.name || 'Libur perusahaan') : null, kalender: !!cal };
+      return ok({ date, workday, libur, rows }, origin);
     }
 
     // ── Rekap bulanan ──────────────────────────────────────────────────────

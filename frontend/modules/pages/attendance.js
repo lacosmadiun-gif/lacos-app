@@ -78,8 +78,11 @@ function attArg(v) {
 
 const ATT_MANAGE_TABS = ['daily', 'monthly', 'logs', 'mapping', 'devices'];
 let _attPendingImport = null;
-/** Baris kalender yang sedang tampil di modal Kebijakan (untuk tombol Ubah) */
+/** Baris kalender yang sedang tampil di modal Kalender Libur (untuk tombol Ubah) */
 let _attCalendarRows = [];
+/** Tahun yang sedang dibuka di Kalender Libur & daftar libur nasionalnya (GET /attendance/calendar/nasional) */
+let _attCalYear = null;
+let _attCalNasional = null;
 /** Batas baris tab Log di server (attendance-handler.js, rute logs maxRows) */
 const ATT_LOG_LIMIT = 5000;
 
@@ -609,6 +612,17 @@ function renderAttendanceDaily(rows) {
     );
   }
 
+  // Tanggal libur: tidak ada baris karena bukan hari kerja — dulu tampil "Belum Ada Data Presensi".
+  if (!rows.length && ATT_DATA?.workday === false) {
+    const libur = ATT_DATA.libur || {};
+    body.innerHTML = `
+      <div class="att-empty-state">
+        <svg class="att-empty-icon" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>
+        <div class="att-empty-title">${libur.kalender ? `Libur — ${esc(libur.nama || 'Libur perusahaan')}` : 'Bukan Hari Kerja'}</div>
+        <div class="att-empty-desc">${libur.kalender ? 'Tanggal ini libur di Kalender Libur: tidak ada yang dihitung mangkir atau telat.' : 'Di luar hari kerja rutin (Kebijakan). Kalau kantor masuk hari ini, tandai sebagai hari kerja tambahan di Kalender Libur.'}</div>
+      </div>`;
+    return;
+  }
   if (!rows.length) {
     body.innerHTML = `
       <div class="att-empty-state">
@@ -1177,25 +1191,12 @@ async function openAttendancePolicyModal() {
   const caps = attCaps();
   if (!caps.policyView) return;
   await attRun('policy:open', null, async () => {
-    const year = attToday().slice(0, 4);
-    const [policy, calendar] = await Promise.all([
-      api('GET', '/attendance/policy'),
-      api('GET', `/attendance/calendar?from=${year}-01-01&to=${year}-12-31`),
-    ]);
+    const policy = await api('GET', '/attendance/policy');
     if (!policy) return;
     // Kebijakan ini mengubah gaji (potongan telat, reward), jadi mengubahnya
     // butuh izin payroll — sama dengan Parameter Payroll di modul HR.
     const editable = policy.can_edit === true;
     const dis = editable ? '' : 'disabled';
-    _attCalendarRows = Array.isArray(calendar) ? calendar : [];
-    const calendarRows = _attCalendarRows.map(row => `
-      <div class="u-flex u-ac u-jsb u-g8 u-mb8">
-        <span><strong>${esc(attDay(row.calendar_date))}</strong> · ${row.day_type === 'holiday' ? 'Libur' : 'Hari kerja'}${row.name ? ` · ${esc(row.name)}` : ''}</span>
-        ${caps.manage ? `<span class="u-flex u-g8">
-          <button type="button" class="btn btn-sm btn-ghost" onclick="editAttendanceCalendarDay('${attArg(row.calendar_date)}')">Ubah</button>
-          <button type="button" class="btn btn-sm btn-ghost" onclick="removeAttendanceCalendarDay('${attArg(row.calendar_date)}', this)">Hapus</button>
-        </span>` : ''}
-      </div>`).join('') || '<div class="u-text3 u-t12">Belum ada pengecualian kalender tahun ini.</div>';
     _attendanceModal('m-att-policy', `
       <div class="mhd"><div class="mtitle">Kebijakan Kehadiran &amp; Payroll</div>${attCloseBtn('m-att-policy')}</div>
       <form class="att-modal-body" onsubmit="saveAttendancePolicy(event)">
@@ -1221,20 +1222,13 @@ async function openAttendancePolicyModal() {
         <div class="hr-note u-mb12">Karyawan mingguan mendapat ¼ tunjangan per minggu (100.000 → 25.000/minggu; telat sekali dalam seminggu menghabiskannya). Hilang seluruhnya kalau ada hari mangkir, tap tidak lengkap (lupa tap), atau pulang cepat; cuti, sakit, dan izin yang disetujui tidak menghilangkannya.</div>
         <label class="u-flex u-ac u-g8 u-mb12"><input id="att-policy-use-leave" type="checkbox" ${dis} ${policy.attendance_absence_consumes_leave !== false ? 'checked' : ''}><span>Ketidakhadiran tanpa alasan memakai kuota cuti sebelum memotong gaji</span></label>
         <div class="hr-note u-mb12">Nominal nol berarti aturan tersebut belum aktif. Karyawan dilacak mulai tap mesin pertamanya: hari sebelumnya (atau karyawan yang belum pernah tap) tidak dianggap mangkir dan tidak otomatis mendapat reward. Hanya tap pertama sebelum ±4 jam setelah jam masuk yang dihitung sebagai tap masuk; satu tap sore tidak dihitung telat.</div>
-        <div class="hr-section">Pengecualian Kalender Kerja</div>
-        ${caps.manage ? `
-        <div class="hr-form-grid">
-          <div>
-            <label class="lbl">Tanggal</label>
-            <div class="dp-wrap u-w100" id="att-policy-date-wrap"><div class="dp-trigger u-w100" id="att-policy-date-trigger" onclick="dpToggle('att-policy-date')"><span class="dp-val ph" id="att-policy-date-label">Pilih tanggal</span></div><input type="hidden" id="att-policy-date"></div>
-          </div>
-          <div><label class="lbl">Jenis Hari</label><select class="inp u-w100" id="att-policy-day-type"><option value="holiday">Libur perusahaan</option><option value="workday">Hari kerja tambahan</option></select></div>
+        <div class="hr-section">Kalender Kerja</div>
+        <div class="att-cal-link u-mb12">
+          <span class="u-t12 u-text3">Libur nasional, cuti bersama, libur perusahaan, dan hari kerja tambahan menimpa hari kerja rutin di atas.</span>
+          <button type="button" class="btn btn-sm btn-ghost" onclick="cModal('m-att-policy'); openAttendanceCalendarModal()">Kalender Libur</button>
         </div>
-        <div class="u-flex u-g8 u-mb12"><input class="inp u-w100" id="att-policy-day-name" maxlength="120" placeholder="Nama hari/libur"><button type="button" class="btn btn-ghost" id="att-policy-day-save" onclick="saveAttendanceCalendarDay(this)">Tambahkan</button></div>` : ''}
-        <div class="u-mb12">${calendarRows}</div>
         <div class="att-foot"><button type="button" class="btn btn-ghost" onclick="cModal('m-att-policy')">${editable ? 'Batal' : 'Tutup'}</button>${editable ? '<button type="submit" class="btn btn-acc">Simpan Kebijakan</button>' : ''}</div>
       </form>`, 'att-modal-lg');
-    if (caps.manage && typeof dpInitFromEl === 'function') dpInitFromEl('att-policy-date', { ph: 'Pilih tanggal' });
   });
 }
 
@@ -1260,31 +1254,188 @@ async function saveAttendancePolicy(event) {
   });
 }
 
-/** Isi editor kalender dengan baris yang sudah ada — simpan = timpa tanggal yang sama */
+// ── 6b. KALENDER LIBUR ────────────────────────────────────────────────────
+// attendance_calendar menimpa hari kerja rutin untuk SEMUA karyawan: libur = bukan hari kerja
+// (tidak mangkir/telat, gaji bulanan utuh, pekerja harian tidak dibayar), hari kerja tambahan =
+// hari libur yang wajib masuk. Libur nasional dari SKB (worker/modules/libur-nasional.js) dipilih
+// per tanggal — cuti bersama tidak wajib untuk swasta. Dulu satu per satu, tahun berjalan saja.
+
+/** Batas tanggal sekali simpan — sama dengan MAX_RANGE_DAYS di Worker */
+const ATT_CAL_MAX_DAYS = 62;
+
+function attCalDow(date) {
+  const [y, m, d] = String(date).slice(0, 10).split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+}
+/** Cermin isRoutineWorkday (payroll-helper.js): N hari kerja pertama mulai Senin */
+function attCalRoutineWorkday(date, workdaysPerWeek) {
+  const n = Math.min(7, Math.max(1, Math.round(Number(workdaysPerWeek) || 6)));
+  const dow = attCalDow(date);
+  return (dow === 0 ? 6 : dow - 1) < n;
+}
+function attCalDates(from, to) {
+  const out = [];
+  for (let t = Date.parse(`${from}T00:00:00Z`), end = Date.parse(`${to}T00:00:00Z`); t <= end && out.length <= ATT_CAL_MAX_DAYS; t += 86400000) {
+    out.push(new Date(t).toISOString().slice(0, 10));
+  }
+  return out;
+}
+function attCalWorkdayLabel(n) {
+  const hari = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+  const k = Math.min(7, Math.max(1, Math.round(Number(n) || 6)));
+  return k === 7 ? 'setiap hari' : (k === 1 ? 'Senin' : `Senin–${hari[k - 1]}`);
+}
+
+async function openAttendanceCalendarModal(year) {
+  const caps = attCaps();
+  if (!caps.policyView) return;
+  const thisYear = Number(attToday().slice(0, 4));
+  const tahun = Number(year) || _attCalYear || thisYear;
+  _attCalYear = tahun;
+  await attRun('calendar:open', null, async () => {
+    const [calendar, nasional, policy] = await Promise.all([
+      api('GET', `/attendance/calendar?from=${tahun}-01-01&to=${tahun}-12-31`),
+      caps.manage ? api('GET', `/attendance/calendar/nasional?year=${tahun}`, null, { silent: true }).catch(() => null) : null,
+      api('GET', '/attendance/policy', null, { silent: true }).catch(() => null),
+    ]);
+    _attCalendarRows = Array.isArray(calendar) ? calendar : [];
+    _attCalNasional = nasional && Array.isArray(nasional.hari) ? nasional : null;
+    const perMinggu = Number(policy?.payroll_workdays_per_week) || 6;
+    const dayLabel = (date) => esc(attDay(date));
+
+    const listRows = _attCalendarRows.map(row => {
+      const date = String(row.calendar_date).slice(0, 10);
+      const badge = row.day_type === 'holiday'
+        ? '<span class="badge att-badge-leave">Libur</span>'
+        : '<span class="badge att-badge-warn">Hari kerja</span>';
+      return `
+      <div class="att-cal-row">
+        <span class="att-cal-tgl">${dayLabel(date)}</span>
+        <span class="att-cal-nama">${badge}${row.name ? ` ${esc(row.name)}` : ''}</span>
+        ${caps.manage ? `<span class="att-cal-aksi">
+          <button type="button" class="btn btn-sm btn-ghost" onclick="editAttendanceCalendarDay('${attArg(date)}')">Ubah</button>
+          <button type="button" class="btn btn-sm btn-ghost" onclick="removeAttendanceCalendarDay('${attArg(date)}', this)">Hapus</button>
+        </span>` : ''}
+      </div>`;
+    }).join('') || `<div class="u-text3 u-t12">Belum ada libur atau hari kerja tambahan di ${tahun}.</div>`;
+
+    let nasionalHtml = '';
+    if (caps.manage && _attCalNasional?.tersedia) {
+      const hari = _attCalNasional.hari;
+      const sudah = hari.filter(h => h.kalender?.day_type === 'holiday').length;
+      const rows = hari.map(h => {
+        const routine = attCalRoutineWorkday(h.tanggal, perMinggu);
+        const applied = h.kalender?.day_type === 'holiday';
+        const masuk = h.kalender?.day_type === 'workday';
+        // Bawaan dicentang: libur nasional di hari kerja rutin yang belum diterapkan. Cuti bersama
+        // tidak (opsional untuk swasta), hari libur rutin tidak (tidak mengubah apa pun).
+        const checked = applied || (h.jenis === 'libur' && routine && !masuk);
+        const tags = [
+          applied ? '<span class="badge att-badge-ok">Sudah</span>' : '',
+          masuk ? `<span class="badge att-badge-warn" title="${esc(h.kalender.name || '')}">Ditetapkan masuk</span>` : '',
+          !routine && !applied && !masuk ? '<span class="badge att-badge-mut">Libur rutin</span>' : '',
+        ].join('');
+        return `
+        <label class="att-cal-row att-cal-pilih">
+          <input type="checkbox" data-nasional="${attArg(h.tanggal)}" ${checked ? 'checked' : ''} ${applied ? 'disabled' : ''}>
+          <span class="att-cal-tgl">${dayLabel(h.tanggal)}</span>
+          <span class="att-cal-nama">${esc(h.nama)} ${tags}</span>
+        </label>`;
+      }).join('');
+      nasionalHtml = `
+        <div class="hr-section">Libur Nasional &amp; Cuti Bersama ${tahun}</div>
+        <div class="hr-note">${esc(_attCalNasional.sumber || '')} · ${sudah} dari ${hari.length} tanggal sudah diterapkan. Cuti bersama tidak wajib untuk swasta — centang hanya kalau kantor ikut libur; harinya dihitung libur, tidak memotong kuota cuti.</div>
+        <div class="att-cal-list" id="att-cal-nasional">${rows}</div>
+        <div class="att-foot u-mb12"><button type="button" class="btn btn-acc" onclick="applyNationalHolidays(this)">Terapkan yang dicentang</button></div>`;
+    } else if (caps.manage && _attCalNasional && !_attCalNasional.tersedia) {
+      nasionalHtml = `
+        <div class="hr-section">Libur Nasional ${tahun}</div>
+        <div class="hr-note">Daftar libur nasional ${tahun} belum ada di aplikasi — SKB 3 Menteri biasanya terbit September tahun sebelumnya. Sementara itu tambahkan manual di bawah.</div>`;
+    }
+
+    const formHtml = caps.manage ? `
+        <div class="hr-section">Tambah Libur Perusahaan / Hari Kerja</div>
+        <div class="hr-form-grid">
+          <div>
+            <label class="lbl">Tanggal</label>
+            <div class="dp-wrap u-w100" id="att-cal-from-wrap"><div class="dp-trigger u-w100" id="att-cal-from-trigger" onclick="dpToggle('att-cal-from')"><span class="dp-val ph" id="att-cal-from-label">Pilih tanggal</span></div><input type="hidden" id="att-cal-from"></div>
+          </div>
+          <div>
+            <label class="lbl">Sampai (opsional)</label>
+            <div class="dp-wrap u-w100" id="att-cal-to-wrap"><div class="dp-trigger u-w100" id="att-cal-to-trigger" onclick="dpToggle('att-cal-to')"><span class="dp-val ph" id="att-cal-to-label">Satu hari saja</span></div><input type="hidden" id="att-cal-to"></div>
+          </div>
+        </div>
+        <div class="hr-form-grid">
+          <div><label class="lbl">Jenis Hari</label><select class="inp u-w100" id="att-cal-type"><option value="holiday">Libur</option><option value="workday">Hari kerja tambahan</option></select></div>
+          <div><label class="lbl">Keterangan</label><input class="inp u-w100" id="att-cal-name" maxlength="120" placeholder="mis. Libur Lebaran kantor"></div>
+        </div>
+        <div class="att-foot u-mb12"><button type="button" class="btn btn-ghost" id="att-cal-save" onclick="saveAttendanceCalendarDay(this)">Tambahkan</button></div>` : '';
+
+    const chevron = (d) => `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+    const yearBtn = (y, label) => `<button type="button" class="btn btn-sm btn-ghost" onclick="openAttendanceCalendarModal(${y})" title="${label}" aria-label="${label}">${y < tahun ? `${chevron('m15 18-6-6 6-6')}${y}` : `${y}${chevron('m9 18 6-6-6-6')}`}</button>`;
+    _attendanceModal('m-att-calendar', `
+      <div class="mhd"><div class="mtitle">Kalender Libur</div>${attCloseBtn('m-att-calendar')}</div>
+      <div class="att-modal-body">
+        <div class="att-cal-tahun">
+          ${tahun > thisYear - 1 ? yearBtn(tahun - 1, 'Tahun sebelumnya') : '<span></span>'}
+          <strong>${tahun}</strong>
+          ${tahun < thisYear + 1 ? yearBtn(tahun + 1, 'Tahun berikutnya') : '<span></span>'}
+        </div>
+        <div class="hr-note">Hari kerja rutin: ${attCalWorkdayLabel(perMinggu)} (atur di Kebijakan). Tanggal di kalender ini berlaku untuk semua karyawan. <strong>Libur</strong>: tidak dihitung mangkir atau telat, gaji bulanan utuh, pekerja harian tidak dibayar. <strong>Hari kerja tambahan</strong>: hari libur yang wajib masuk.</div>
+        ${nasionalHtml}
+        ${formHtml}
+        <div class="hr-section">Daftar ${tahun} (${_attCalendarRows.length})</div>
+        <div class="att-cal-list">${listRows}</div>
+      </div>`, 'att-modal-lg');
+    if (caps.manage && typeof dpInitFromEl === 'function') {
+      dpInitFromEl('att-cal-from', { ph: 'Pilih tanggal' });
+      dpInitFromEl('att-cal-to', { ph: 'Satu hari saja' });
+    }
+  });
+}
+
+async function applyNationalHolidays(btn) {
+  const hari = _attCalNasional?.hari || [];
+  const pilih = new Set([...document.querySelectorAll('#att-cal-nasional input[data-nasional]:checked:not(:disabled)')].map(el => el.dataset.nasional));
+  const days = hari.filter(h => pilih.has(h.tanggal)).map(h => ({ calendar_date: h.tanggal, day_type: 'holiday', name: h.nama }));
+  if (!days.length) return toast('Belum ada tanggal baru yang dicentang', 'error');
+  await attRun('calendar', btn, async () => {
+    const res = await api('PUT', '/attendance/calendar/bulk', { days });
+    if (!res) return;
+    attToastWarnings(res.warnings, `${res.saved?.length || 0} libur nasional diterapkan`);
+    await openAttendanceCalendarModal(_attCalYear);
+  });
+}
+
+/** Isi form dengan baris yang sudah ada — simpan = timpa tanggal yang sama */
 function editAttendanceCalendarDay(date) {
   const row = _attCalendarRows.find(r => String(r.calendar_date).slice(0, 10) === date);
   if (!row) return;
-  if (typeof dpSetVal === 'function') dpSetVal('att-policy-date', date);
-  const type = document.getElementById('att-policy-day-type');
+  if (typeof dpSetVal === 'function') { dpSetVal('att-cal-from', date); dpSetVal('att-cal-to', ''); }
+  const type = document.getElementById('att-cal-type');
   if (type) type.value = row.day_type === 'workday' ? 'workday' : 'holiday';
-  const name = document.getElementById('att-policy-day-name');
+  const name = document.getElementById('att-cal-name');
   if (name) { name.value = row.name || ''; name.focus(); }
-  const save = document.getElementById('att-policy-day-save');
+  const save = document.getElementById('att-cal-save');
   if (save) save.textContent = 'Simpan Perubahan';
 }
 
 async function saveAttendanceCalendarDay(btn) {
-  const date = document.getElementById('att-policy-date')?.value;
-  if (!date) return toast('Pilih tanggal kalender', 'error');
+  const from = document.getElementById('att-cal-from')?.value;
+  const to = document.getElementById('att-cal-to')?.value || from;
+  if (!from) return toast('Pilih tanggal kalender', 'error');
+  if (to < from) return toast('Tanggal "sampai" tidak boleh sebelum tanggal mulai', 'error');
+  const dates = attCalDates(from, to);
+  if (dates.length > ATT_CAL_MAX_DAYS) return toast(`Maksimal ${ATT_CAL_MAX_DAYS} hari sekali simpan`, 'error');
+  const dayType = document.getElementById('att-cal-type').value;
+  const name = document.getElementById('att-cal-name').value.trim();
   await attRun('calendar', btn, async () => {
-    const res = await api('PUT', '/attendance/calendar', {
-      calendar_date: date,
-      day_type: document.getElementById('att-policy-day-type').value,
-      name: document.getElementById('att-policy-day-name').value.trim(),
+    const res = await api('PUT', '/attendance/calendar/bulk', {
+      days: dates.map(d => ({ calendar_date: d, day_type: dayType, name })),
     });
     if (!res) return;
-    attToastWarnings(res.warnings, 'Kalender kerja diperbarui');
-    await openAttendancePolicyModal();
+    attToastWarnings(res.warnings, dates.length > 1 ? `${dates.length} hari disimpan ke kalender` : 'Kalender kerja diperbarui');
+    await openAttendanceCalendarModal(Number(from.slice(0, 4)));
   });
 }
 
@@ -1292,8 +1443,8 @@ async function removeAttendanceCalendarDay(date, btn) {
   await attRun('calendar', btn, async () => {
     const res = await api('DELETE', `/attendance/calendar?date=${encodeURIComponent(date)}`);
     if (!res) return;
-    attToastWarnings(res.warnings, 'Pengecualian kalender dihapus');
-    await openAttendancePolicyModal();
+    attToastWarnings(res.warnings, 'Tanggal dihapus dari kalender');
+    await openAttendanceCalendarModal(_attCalYear);
   });
 }
 
@@ -1697,6 +1848,8 @@ window.saveAttendanceAdjustment = saveAttendanceAdjustment;
 window.removeAttendanceAdjustment = removeAttendanceAdjustment;
 window.saveAttendancePolicy = saveAttendancePolicy;
 window.saveAttendanceCalendarDay = saveAttendanceCalendarDay;
+window.openAttendanceCalendarModal = openAttendanceCalendarModal;
+window.applyNationalHolidays = applyNationalHolidays;
 window.removeAttendanceCalendarDay = removeAttendanceCalendarDay;
 window.parseZktecoAttendanceRows = parseZktecoAttendanceRows;
 window.editAttendanceCalendarDay = editAttendanceCalendarDay;

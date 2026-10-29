@@ -27,6 +27,7 @@ import {
 } from '../../worker/modules/workflow.js';
 // Uang order per pengguna — penyensor yang SAMA dengan Worker (router-compose.js).
 import { bolehLihatUangOrder, petakan, saringItem, saringOrder } from '../../worker/modules/order-money.js';
+import { liburNasional, TAHUN_LIBUR_NASIONAL } from '../../worker/modules/libur-nasional.js';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 const ORIGIN = 'https://erp.test';
@@ -225,6 +226,8 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs, closing = {}
   closing.jam ??= FINANCE['/closing-harian/pengaturan']?.jam_pengingat || '16:30';
   closing.modal ??= { ...(FINANCE['/closing-harian/pengaturan']?.modal_laci || {}) };
   const gajiManual = structuredClone(GAJI_MANUAL);
+  // Kalender Libur (attendance-handler.js): satu hari kerja tambahan yang sudah ada
+  const kalender = [{ calendar_date: '2026-12-24', day_type: 'workday', name: 'Masuk stok opname' }];
   let session = loggedIn;
   return ctx.route(`${API}/**`, async route => {
     const req = route.request(), u = new URL(req.url()), p = u.pathname, m = req.method(), q = u.searchParams;
@@ -375,6 +378,44 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs, closing = {}
     if (p === '/hr/payroll/settings' && m === 'GET') return json(PAYROLL_SETTINGS);
     if (p === '/hr/payroll' && m === 'GET') return json(PAYROLLS);
     if (p.startsWith('/hr/')) return json([]);
+    // ── Kalender Libur: daftar SKB dari modul Worker yang sama; massal = upsert, yang sama dilewati ──
+    const kelolaAbsensi = ['all', 'absensi:manage_all', 'absensi:edit_clock'].some(k => user.permissions.includes(k));
+    if (p === '/attendance/calendar' && m === 'GET') {
+      return json(kalender.filter(r => r.calendar_date >= (q.get('from') || '') && r.calendar_date <= (q.get('to') || '9999')).sort((a, b) => a.calendar_date.localeCompare(b.calendar_date)));
+    }
+    if (p === '/attendance/calendar' && m === 'DELETE') {
+      const i = kalender.findIndex(r => r.calendar_date === q.get('date'));
+      if (i >= 0) kalender.splice(i, 1);
+      return json({ deleted: true, warnings: [] });
+    }
+    if (p === '/attendance/calendar/nasional' && m === 'GET') {
+      if (!kelolaAbsensi) return json({ error: 'Forbidden — butuh izin absensi:manage_all' }, 403);
+      const tahun = Number(q.get('year'));
+      const data = liburNasional(tahun);
+      if (!data) return json({ tahun, tersedia: false, tahun_tersedia: TAHUN_LIBUR_NASIONAL, sumber: null, hari: [] });
+      const ada = new Map(kalender.map(r => [r.calendar_date, r]));
+      return json({ ...data, tersedia: true, tahun_tersedia: TAHUN_LIBUR_NASIONAL, hari: data.hari.map(h => ({ ...h, kalender: ada.has(h.tanggal) ? { day_type: ada.get(h.tanggal).day_type, name: ada.get(h.tanggal).name } : null })) });
+    }
+    if (p === '/attendance/calendar/bulk' && m === 'PUT') {
+      if (!kelolaAbsensi) return json({ error: 'Forbidden — butuh izin absensi:manage_all' }, 403);
+      let b = {}; try { b = JSON.parse(req.postData() || '{}'); } catch { }
+      const days = Array.isArray(b.days) ? b.days : [];
+      if (!days.length || days.length > 62) return json({ error: 'Jumlah tanggal tidak valid' }, 400);
+      const saved = [];
+      for (const d of days) {
+        const lama = kalender.find(r => r.calendar_date === d.calendar_date);
+        const baru = { calendar_date: d.calendar_date, day_type: d.day_type, name: d.name || null };
+        if (lama && lama.day_type === baru.day_type && lama.name === baru.name) continue;
+        if (lama) Object.assign(lama, baru); else kalender.push(baru);
+        saved.push(baru);
+      }
+      return json({ saved, skipped: days.length - saved.length, warnings: [] });
+    }
+    if (p === '/attendance/report/daily' && m === 'GET') {
+      const t = q.get('date');
+      const libur = kalender.find(r => r.calendar_date === t && r.day_type === 'holiday');
+      return json({ date: t, workday: !libur, libur: libur ? { nama: libur.name, kalender: true } : null, rows: [] });
+    }
     // Kas Keluar/Masuk: akun gaji → memo generik + rincian_hr, seperti Worker (gaji-manual.js)
     if (p === '/pembukuan' && m === 'POST') {
       let b = {}; try { b = JSON.parse(req.postData() || '{}'); } catch { }

@@ -649,6 +649,32 @@ itu: 0 karyawan, 0 payroll, 0 log absensi):
   bernama sama). Koreksi: status `leave` dihapus (cuti lewat menu Cuti & Izin); jam pulang
   sebelum 06.00 yang lebih awal dari jam masuk = besok paginya.
 
+### Kalender Libur — libur nasional & cuti bersama (2026-10-29)
+
+`attendance_calendar` (holiday/workday) menimpa hari kerja rutin untuk SEMUA karyawan (`workDates`):
+libur = tidak mangkir/telat, gaji bulanan utuh, pekerja harian tidak dibayar, kuota cuti tidak terpakai.
+Sampai 29 Okt tabelnya KOSONG di produksi — Tahun Baru, Idulfitri, dst. dihitung hari kerja (mangkir),
+karena satu-satunya cara mengisi = satu per satu di modal Kebijakan, tahun berjalan saja.
+- Modal sendiri **Kalender Libur** (tombol di toolbar Absensi; Kebijakan hanya menautkannya), tahun
+  berjalan ±1. Data SKB 3 Menteri di `worker/modules/libur-nasional.js` (2026: 1497/2/5 Tahun 2025;
+  2027: 1205/3/2 Tahun 2026) — **tahun baru ditambahkan begitu SKB-nya terbit** (± September); tanggal
+  hari raya Islam mengikuti SKB, bukan hitungan sendiri. Tahun tanpa data → UI menyuruh isi manual.
+- Daftar dicentang per tanggal: bawaan = libur nasional di hari kerja rutin yang belum ada di kalender.
+  **Cuti bersama tidak dicentang** (tidak wajib untuk swasta; kalau diterapkan = libur dibayar, tidak
+  memotong kuota cuti), hari libur rutin (Minggu) dan tanggal yang sudah "hari kerja tambahan" juga tidak.
+- `GET /attendance/calendar/nasional?year=` (pengelola absensi) → daftar SKB + baris kalender yang ada.
+  `PUT /attendance/calendar/bulk {days:[{calendar_date, day_type, name}]}` (≤ 62, tanpa tanggal dobel):
+  tanggal yang isinya sudah sama dilewati; kunci payroll SATU kueri untuk seluruh rentang
+  (`findPayrollsCovering … semua: true`, tanpa batas 50 — payroll mingguan setahun = 52) lalu disaring per
+  tanggal — satu tanggal di payroll `paid` → seluruh permintaan 409 dengan tanggalnya disebut; `finalized`
+  → basi. Satu audit `bulk_upsert`. Rentang libur perusahaan (mis. libur Lebaran kantor) memakai rute ini.
+- Laporan harian di tanggal libur: respons `libur {nama, kalender}` → layar "Libur — Idulfitri 1447 H"
+  (dulu "Belum Ada Data Presensi").
+- **Belum diputuskan pemilik**: cuti bersama memotong kuota cuti (belum didukung — sekarang pilihannya
+  libur dibayar atau hari kerja), dan bayaran masuk di hari libur (tap di hari libur tidak dihitung hadir
+  maupun lembur; pekerja harian tidak dibayar).
+- Tes: `scripts/test-hr-handlers.mjs` (data SKB, nasional, massal, kunci payroll), check-erp §12c.
+
 ### Order Status Lifecycle & Cancellation Safety
 
 Valid transitions (`VALID_TRANSITIONS` di `worker/modules/workflow.js` — satu sumber; mock PUT di
