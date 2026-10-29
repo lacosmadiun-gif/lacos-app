@@ -332,7 +332,8 @@ kas/bank. Worker `worker/modules/closing-harian-handler.js`, UI
 - Tanggal "hari ini" di jurnal balik void PO, terima barang, dan bayar hutang kini `todayWib()`
   (dulu UTC — transaksi 00.00–06.59 WIB tercatat kemarin, jatuh ke closing hari yang salah).
 - **Hitung per lembar (pemilik 29 Okt 2026)**: kartu kas menampilkan GAMBAR uang kertas & koin
-  (`frontend/modules/pages/closing-pecahan.js`, ilustrasi warna per pecahan — bukan foto uang; warna
+  (`frontend/modules/pages/closing-pecahan.js`; uang kertas = ilustrasi dari pemilik,
+  `frontend/assets/uang/<kunci>.webp` 360px dipotong dari satu lembar gambarnya; koin = SVG, warnanya
   di `_closing.css`), ketuk = +1 lembar, −/+/ketik di bawahnya — sengaja tanpa subtotal per baris
   (angka bertumpuk = noise). Total otomatis jadi "Uang dihitung" (terkunci; Kosongkan = kembali ketik
   total). POST `akun[].pecahan` `{k100000: n, …, c100: n}` (kunci `PECAHAN_RUPIAH` di

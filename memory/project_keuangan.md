@@ -62,8 +62,8 @@ Aturan lengkapnya di CLAUDE.md ("Audit keuangan — aturan sejak 2026-10-09"). R
 - **Closing pertama** membukukan selisih yang terkumpul sejak Agustus ke 5-3014 di hari itu.
 - **29 Okt 2026 — hitung per lembar + modal laci** (permintaan pemilik): uang laci dihitung lewat
   gambar uang kertas/koin, bukan deretan angka ("angka bertumpuk jadi noise dalam satu modal");
-  pemilik minta "gambar mata uang asli" — dipakai ILUSTRASI yang mengikuti warna & bentuk tiap
-  pecahan, bukan foto uang (reproduksi gambar Rupiah diatur BI, dan foto butuh sumber berlisensi).
+  uang kertas memakai ilustrasi yang dikirim pemilik (satu lembar berisi 100rb–1rb + 75rb; 75rb
+  tidak dipakai), dipotong per pecahan ke `frontend/assets/uang/*.webp`; koin tetap SVG.
   Modal laci per akun kas diatur Admin; closing hanya menyarankan yang bisa disetor, setoran tetap
   dicatat sebagai Transfer. Per 29 Okt Closing Harian belum pernah dipakai di produksi (0 closing).
   Kalau penyebabnya diketahui (mis. diambil pemilik), Admin memindahkannya lewat Jurnal Manual

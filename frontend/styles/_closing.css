@@ -333,8 +333,9 @@
 }
 
 /* ── Hitung per lembar & modal laci (pemilik 29 Okt 2026) ─────────
-   Gambar uang = ilustrasi (closing-pecahan.js), warnanya di sini per pecahan. Kartu kas
-   yang sedang dihitung selebar daftar akun supaya petaknya muat satu-dua baris. */
+   Uang kertas = gambar dari pemilik (assets/uang/*.webp), koin = SVG (closing-pecahan.js,
+   warnanya di sini). Kartu kas yang sedang dihitung selebar daftar akun supaya petaknya
+   muat satu-dua baris. */
 .clo-akun.is-hitung {
   grid-column: 1 / -1;
 }
@@ -425,6 +426,17 @@
   overflow: visible;
 }
 
+/* Gambar uang kertas: selebar petak, tinggi mengikuti gambarnya (sedikit lebih pipih dari 2:1) */
+.clo-pc-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  border-radius: 3px;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
 .clo-pc.is-koin .clo-pc-svg,
 .clo-pc-mini.is-koin .clo-pc-svg {
   width: auto;
@@ -444,12 +456,13 @@
 }
 
 .clo-pc.is-nol .clo-pc-uang {
-  opacity: .42;
-  filter: saturate(.55);
+  opacity: .55;
+  filter: saturate(.6);
 }
 
 /* Lebih dari satu lembar: tumpukan di belakangnya */
-.clo-pc.is-tumpuk .clo-pc-svg {
+.clo-pc.is-tumpuk .clo-pc-svg,
+.clo-pc.is-tumpuk .clo-pc-img {
   filter: drop-shadow(2px 2px 0 var(--pc-gelap)) drop-shadow(2px 2px 0 var(--pc-gelap));
 }
 
@@ -511,14 +524,14 @@
   }
 }
 
-/* Warna tiap pecahan — mengikuti warna dominan uang aslinya */
-.clo-pc--k100000 { --pc: #c8374f; --pc-gelap: #8c1f33; --pc-teks: #fff; }
-.clo-pc--k50000 { --pc: #2c64b0; --pc-gelap: #1b417a; --pc-teks: #fff; }
-.clo-pc--k20000 { --pc: #2f8a52; --pc-gelap: #1d5c35; --pc-teks: #fff; }
-.clo-pc--k10000 { --pc: #7a4aa6; --pc-gelap: #51307a; --pc-teks: #fff; }
-.clo-pc--k5000 { --pc: #8f6a2c; --pc-gelap: #5f441a; --pc-teks: #fff; }
-.clo-pc--k2000 { --pc: #6f7782; --pc-gelap: #4a5059; --pc-teks: #fff; }
-.clo-pc--k1000 { --pc: #94922b; --pc-gelap: #63621a; --pc-teks: #fff; }
+/* Warna lembar di belakang tumpukan — nada gelap gambar tiap pecahan */
+.clo-pc--k100000 { --pc-gelap: #b0303a; }
+.clo-pc--k50000 { --pc-gelap: #1f5677; }
+.clo-pc--k20000 { --pc-gelap: #2f6a2e; }
+.clo-pc--k10000 { --pc-gelap: #3e2b74; }
+.clo-pc--k5000 { --pc-gelap: #6e3816; }
+.clo-pc--k2000 { --pc-gelap: #575757; }
+.clo-pc--k1000 { --pc-gelap: #5d6129; }
 
 .clo-pc--c1000,
 .clo-pc--c500,
@@ -535,16 +548,6 @@
   stroke-width: 1.5;
 }
 
-.clo-pc-motif {
-  fill: #fff;
-  opacity: .12;
-}
-
-.clo-pc-tanda {
-  fill: #fff;
-  opacity: .18;
-}
-
 .clo-pc-bingkai {
   fill: none;
   stroke: var(--pc-teks);
@@ -554,25 +557,13 @@
 
 .clo-pc-angka {
   fill: var(--pc-teks);
-  font-size: 18px;
+  font-size: 13px;
   font-weight: 800;
   letter-spacing: -.02em;
 }
 
-.is-koin .clo-pc-angka {
-  font-size: 13px;
-}
-
 .clo-pc--c1000 .clo-pc-angka {
   font-size: 11px;
-}
-
-.clo-pc-satuan {
-  fill: var(--pc-teks);
-  font-size: 7px;
-  font-weight: 700;
-  letter-spacing: .12em;
-  opacity: .9;
 }
 
 .clo-pc-rp {
@@ -603,6 +594,10 @@
 .clo-pc-mini .clo-pc-svg {
   width: 40px;
   height: 20px;
+}
+
+.clo-pc-mini .clo-pc-img {
+  width: 44px;
 }
 
 .clo-pc-mini.is-koin .clo-pc-svg {

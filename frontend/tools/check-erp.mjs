@@ -1148,9 +1148,11 @@ const adaBaris = (sheet, ...isi) => sheet?.baris.some(b => isi.every(x => b.some
   await go(page, 'closing', 1500);
   const kartu = page.locator(`#clo-root [data-akun-kartu="${kas.account_id}"]`);
   const uang = kartu.locator('.clo-uang');
-  check('Pecahan: kartu kas selebar daftar, 7 uang kertas + 4 koin bergambar, semua masih pudar',
-    await kartu.evaluate(el => el.classList.contains('is-hitung')) && await kartu.locator('.clo-pc.is-kertas svg').count() === 7
-    && await kartu.locator('.clo-pc.is-koin svg').count() === 4 && await kartu.locator('.clo-pc.is-nol').count() === 11);
+  // Uang kertas = gambar dari pemilik (assets/uang/*.webp) — wajib benar-benar termuat
+  const gambarKertas = await kartu.locator('.clo-pc.is-kertas img.clo-pc-img').evaluateAll(els => els.map(e => [e.getAttribute('src'), e.complete && e.naturalWidth]));
+  check('Pecahan: kartu kas selebar daftar, 7 gambar uang kertas termuat + 4 koin, semua masih pudar',
+    await kartu.evaluate(el => el.classList.contains('is-hitung')) && gambarKertas.length === 7 && gambarKertas.every(([src, w]) => /^\.\/assets\/uang\/k\d+\.webp$/.test(src) && w === 360)
+    && await kartu.locator('.clo-pc.is-koin svg').count() === 4 && await kartu.locator('.clo-pc.is-nol').count() === 11, JSON.stringify(gambarKertas));
   const pc = k => kartu.locator(`.clo-pc[data-pc="${k}"]`);
   for (let i = 0; i < 3; i++) await pc('k100000').locator('.clo-pc-uang').click();
   await pc('k50000').locator('.clo-pc-btn').last().click();
