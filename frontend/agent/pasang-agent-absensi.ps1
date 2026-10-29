@@ -163,7 +163,7 @@ function Pasang {
   $pelaku = New-ScheduledTaskPrincipal -UserId $pengguna -LogonType Interactive -RunLevel Limited
   try {
     Register-ScheduledTask -TaskName $NamaTugas -Action $aksi -Trigger @($saatLogin, $tiap10) -Settings $atur -Principal $pelaku `
-      -Description 'Menarik log mesin absensi tiap 5 menit dan mengirimnya ke Lacos ERP. Dipasang oleh pasang-agent-absensi.ps1.' -Force -ErrorAction Stop | Out-Null
+      -Description 'Menarik log mesin absensi tiap 30 menit (menit 20 & 50) dan mengirimnya ke Lacos ERP. Dipasang oleh pasang-agent-absensi.ps1.' -Force -ErrorAction Stop | Out-Null
     Start-ScheduledTask -TaskName $NamaTugas -ErrorAction Stop
   } catch {
     Berhenti "Gagal membuat jadwal otomatis: $($_.Exception.Message). Coba jalankan PowerShell sebagai Administrator."

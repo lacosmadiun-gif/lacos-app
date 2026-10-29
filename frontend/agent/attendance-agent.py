@@ -110,8 +110,17 @@ SERVER_URL = setting('server_url', 'https://api.lacosindonesia.com').rstrip('/')
 AGENT_SECRET = setting('agent_secret', '')
 # Selama PC membaca, mesin menampilkan "Bekerja" dan menolak sidik jari. Satu siklus menahan WL20
 # kantor ±2 detik (1,5 detik untuk menyiapkan buffer log) — dulu tiap 30 detik, karyawan sampai tidak
-# bisa tap (29 Okt 2026). 5 menit tetap di bawah batas "Agent tidak terdengar" ERP (10 menit).
-INTERVAL_SECONDS = int(setting('interval_seconds', '300'))
+# bisa tap (29 Okt 2026). Maka mesin dibaca pada menit tetap tiap jam, bukan per selang: :20 dan :50
+# jatuh SESUDAH antrean tap terpadat (08.05–08.15 menjelang batas telat, 17.00–17.10). Batas
+# "Agent tidak terdengar" di tab Device (STALE_MS, attendance.js) harus > selang terlama di sini.
+def _menit_baca(teks):
+    menit = sorted({int(x) for x in str(teks).replace(' ', '').split(',') if x != ''})
+    if not menit or any(m < 0 or m > 59 for m in menit):
+        raise ValueError(f'menit_baca tidak valid: {teks!r} (contoh "20,50")')
+    return menit
+
+
+MENIT_BACA = _menit_baca(setting('menit_baca', '20,50'))
 # Daftar user mesin jarang berubah; dibaca paling sering sekali per periode ini.
 USERS_INTERVAL = timedelta(hours=1)
 STATE_FILE = setting('state_file', os.path.join(HERE, '.attendance-agent-state.json'))
@@ -739,17 +748,33 @@ def main():
     print(f"📡 IP Mesin      : {DEVICE_IP}:{DEVICE_PORT}")
     print(f"🌐 ERP Server   : {SERVER_URL}")
     print(f"📅 Kirim sejak   : {KIRIM_SEJAK}")
-    print(f"⏱️ Interval Pull : {'sekali' if OPSI.sekali else f'Tiap {INTERVAL_SECONDS} detik ({INTERVAL_SECONDS / 60:g} menit)'}")
+    jadwal = ', '.join(f':{m:02d}' for m in MENIT_BACA)
+    print(f"⏱️ Jadwal baca   : {'sekali' if OPSI.sekali else f'tiap jam menit {jadwal}'}")
     print("====================================================")
     if OPSI.sekali:
         return 0 if sync_logs() else 1
+    # Tidak membaca saat baru menyala: agent bisa dinyalakan ulang Task Scheduler kapan saja,
+    # termasuk di tengah antrean tap. Tunggu jadwal berikutnya.
+    print(f"⏳ Baca pertama {jadwal_berikutnya(datetime.now(WIB)):%H:%M} WIB")
     while True:
+        nanti = jadwal_berikutnya(datetime.now(WIB))
+        time.sleep(max(1.0, (nanti - datetime.now(WIB)).total_seconds()))
         try:
             sync_logs()
         except Exception as e:
             # Satu siklus yang gagal tak terduga tidak boleh menghentikan agent.
             print(f"❌ Siklus gagal: {e}")
-        time.sleep(INTERVAL_SECONDS)
+
+
+def jadwal_berikutnya(now):
+    """Waktu baca berikutnya sesudah `now`: menit MENIT_BACA di jam ini atau jam berikutnya."""
+    jam_ini = now.replace(minute=0, second=0, microsecond=0)
+    for dasar in (jam_ini, jam_ini + timedelta(hours=1)):
+        for menit in MENIT_BACA:
+            t = dasar + timedelta(minutes=menit)
+            if t > now:
+                return t
+    raise AssertionError('MENIT_BACA kosong')
 
 
 if __name__ == "__main__":
