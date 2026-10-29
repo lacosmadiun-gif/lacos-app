@@ -231,13 +231,14 @@ Di halaman order (jlcpcb.com → Order now → Add gerber file):
 | PCB Qty | 5 | minimum; cukup untuk Jupiter, Nuvo, dan cadangan |
 | Delivery Format | Single PCB | |
 | PCB Thickness | 1.6 mm | |
-| PCB Color | Green | paling murah & cepat; warna lain bisa menambah hari |
+| PCB Color | Green | jalur tembaga masih terlihat di bawah lapisan hijau — memudahkan menelusuri sambungan; hitam menutupinya |
 | Silkscreen | White | |
 | Surface Finish | HASL (with lead) atau LeadFree HASL | dua-duanya mudah disolder tangan |
 | Outer Copper Weight | 1 oz | |
-| Via Covering | Tented | via hanya penjahit GND (4–5 buah) |
-| Mark on PCB | **Specify a location** | nomor order dicetak di tulisan `JLCJLCJLCJLC` di sisi bawah, bukan di tengah sisi depan |
+| Via Covering | **Tented** | gratis; via hanya penjahit GND (4–5 buah). Pilihan lain (Plugged, Epoxy Filled) menambah ±$16 |
+| Mark on PCB | **Remove Mark** (tampilan order Okt 2026, tanpa biaya) | tulisan `JLCJLCJLCJLC` di sisi bawah dihapus dari papan saat dikunci — tanpa itu tercetak apa adanya. Kalau ada pilihan "Specify a location", tulisan itu yang diganti nomor order |
 | Electrical Test | Flying Probe Fully Test | |
+| Kurir | bandingkan semua pilihan di Shipping Estimate | DDP = pajak impor sudah termasuk; kurir murah sering DAP (bea ditagih saat sampai) |
 | Gold fingers, Castellated holes, Edge plating | No | |
 | PCB Assembly, Stencil | tidak | komponen THT, disolder sendiri |
 
