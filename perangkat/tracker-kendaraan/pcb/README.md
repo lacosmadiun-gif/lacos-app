@@ -44,6 +44,20 @@ keduanya ditolak.
    ke kanan dari headernya. Ukur panjang & lebar kedua modul (mm) dan letak headernya.
 3. **ESP32**: urutan pin cocok dengan tabel di bawah (DOIT DevKit V1), dan jarak baris diukur.
 
+## Saat ESP32 (clone CP2102) datang
+
+Board yang dibeli: ESP32 DevKit 30 pin, USB CP2102, bukan original. CP2102 hanya untuk memprogram dari
+laptop (driver CP210x Silicon Labs) dan tidak tersambung ke rangkaian PCB ini. Yang dicek:
+
+1. Tulisan modul **ESP32-WROOM-32 / 32D / 32E**, bukan WROVER (GPIO16/17 dipakai PSRAM).
+2. Urutan pin sama dengan PCB: kiri atas EN, kiri bawah VIN, kanan atas D23, kanan bawah 3V3. Ukur
+   jarak baris (22,86 atau 25,4 mm).
+3. Regulator 3,3 V tahan beban WiFi: jalankan program uji WiFi, ukur pin 3V3 — harus ≥ 3,2 V, tanpa
+   restart (brownout). Regulator lemah sering ada di board clone.
+4. Tegangan pin VIN saat dicolok USB (±4,7 V = ada dioda USB→VIN; ±5,0 V = tanpa dioda) — menentukan
+   apakah C4 ikut menahan keluaran charger.
+5. Upload macet di "Connecting…" → tahan tombol BOOT (rangkaian reset otomatis clone sering lemah).
+
 ## ESP32: dua jarak baris
 
 Board ESP32 30 pin di pasaran ada yang jarak barisnya 22,86 mm (0,9") dan 25,4 mm (1"). Baris kiri
@@ -121,7 +135,7 @@ Listrik: ESP32 dialiri lewat colokan USB-nya (charger USB motor). VIN = 5 V ke m
 8. **ESP32 terbalik 180° = 5 V masuk ke pin GPIO.** Sisi ANTENA di atas, USB di bawah, sesuai tulisan
    di PCB.
 9. **Board ESP32 harus bermodul WROOM-32, bukan WROVER**: di WROVER, GPIO16/17 (GPS) dipakai PSRAM.
-   Lihat tulisan di kaleng modulnya.
+   Lihat tulisan di kaleng modulnya (daftar cek clone di atas).
 10. **GND terminal tetap disambung** walau USB sudah membawa GND: charger USB berisolasi tidak menyambung
     GND keluaran ke rangka, dan pembacaan sensor butuh acuan yang sama dengan motor.
 11. **Modul GPS dengan baterai cadangan** (bukan kapasitor kecil): tracker mati setiap kunci OFF, dan
@@ -138,6 +152,16 @@ Listrik: ESP32 dialiri lewat colokan USB-nya (charger USB motor). VIN = 5 V ke m
     pakai board ESP32 berantena luar (modul WROOM-32U + antena u.FL).
 14. **Tanpa RTC, jam berasal dari GPS** (dan NTP saat di WiFi kantor). Modul GPS dengan baterai
     cadangan mengirim jam beberapa detik setelah hidup; trip tanpa jam sama sekali ditandai firmware.
+15. **Menyimpang dari rancangan sistem: kirim saat masuk area kantor.** Versi ini hidup hanya saat kunci
+    ON. Trip yang selesai sebelumnya terkirim saat motor masuk WiFi kantor, tetapi trip yang BERAKHIR di
+    kantor baru terkirim saat kunci ON berikutnya di kantor. Menunggu keputusan pemilik: terima jeda itu,
+    atau tambah cadangan daya kecil (±30–60 dtk sesudah kunci OFF) — harus diputuskan sebelum dikunci.
+
+## Yang sudah dan belum terbukti (29 Okt 2026)
+
+Terbukti di atas kertas: sambungan papan = maksud rangkaian (cek_netlist), 0 terputus, 0 pelanggaran
+DRC, sesuai batas produksi JLCPCB. **Belum terbukti**: program (belum ditulis), modul asli (pin & ukuran),
+ketelitian bensin & jarak, ketahanan di motor — dibuktikan lewat Fase 2–7 di halaman panduan.
 
 ## Memesan di JLCPCB (sesudah dikunci)
 
