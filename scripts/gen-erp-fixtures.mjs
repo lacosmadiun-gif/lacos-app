@@ -111,6 +111,14 @@ const COA_DEF = [
   ['5-7003', 'PPh 23/Final', 'expense', 'debit', 583, false, false, '5-7000'],
   // Requested by the harness brief (CLAUDE.md lists it) — NOT seeded by any migration.
   ['5-9001', 'Beban PPh', 'expense', 'debit', 590, false, false, '5-7000', '2026-06-14T10:00:00.000+00:00'],
+  ['5-3013', 'Biaya Langganan Software', 'expense', 'debit', 543, false, false, '5-3000', '2026-10-08T14:08:52.000+00:00'],
+  // 20261029062940_cicilan_aset_tetap.sql
+  ['1-2000', 'Aset Tetap', 'asset', 'debit', 150, false, true, '1-0000', '2026-10-29T06:00:00.000+00:00'],
+  ['1-2001', 'Kendaraan', 'asset', 'debit', 151, false, false, '1-2000', '2026-10-29T06:00:00.000+00:00'],
+  ['1-2091', 'Akumulasi Penyusutan Kendaraan', 'asset', 'kredit', 159, false, false, '1-2000', '2026-10-29T06:00:00.000+00:00'],
+  ['5-7004', 'Beban Bunga Pinjaman', 'expense', 'debit', 584, false, false, '5-7000', '2026-10-29T06:00:00.000+00:00'],
+  ['5-8000', 'Beban Penyusutan', 'expense', 'debit', 590, false, true, '5-0000', '2026-10-29T06:00:00.000+00:00'],
+  ['5-8001', 'Beban Penyusutan Kendaraan', 'expense', 'debit', 591, false, false, '5-8000', '2026-10-29T06:00:00.000+00:00'],
 ];
 
 // ── Kas/bank accounts (`accounts` table) ─────────────────────────────────────
@@ -824,6 +832,57 @@ jeClosing('2026-10-08', '2026-10-08T03:05:00.000Z', 'Beli air galon', 'manual', 
 out['/closing-harian?tanggal=2026-10-08#berubah'] = await closing('GET', null, { query: 'tanggal=2026-10-08' });
 crypto.randomUUID = randomUUIDAsli;
 
+// ── Langganan & cicilan (subscriptions-handler.js asli), hari ini 8 Okt 10.00 WIB ──────────
+// Angka sintetis — bukan kontrak leasing pemilik. Tagihan dibentuk langsung di tabel: emulator
+// tidak menjalankan RPC subscription_generate_due (Worker melewatinya tanpa error).
+const { createSubscriptionsHandler } = await import(`${REPO}/worker/modules/subscriptions-handler.js`);
+const SUB = { chatgpt: uid('5b500000', 1), pickup: uid('5b500000', 2) };
+const DBS = JSON.parse(JSON.stringify({
+  journal_entries: [], journal_lines: [], chart_of_accounts: chartOfAccounts,
+  accounts: DB.accounts, closed_periods: [],
+  subscriptions: [
+    { id: SUB.chatgpt, nama: 'ChatGPT Plus', jenis: 'biaya', siklus: 'monthly', tanggal_tagih: 5, next_due: '2026-11-05', nominal: 330000, mata_uang: 'USD', harga_valas: 20, account_id: ACC.bca.id, coa_kode: '5-3013', aktif: true, catatan: null, berakhir: null, hutang_coa_kode: null, pokok_awal: null, created_at: '2026-10-08T07:00:00.000Z', updated_at: '2026-10-08T07:00:00.000Z' },
+    { id: SUB.pickup, nama: 'Cicilan pickup', jenis: 'cicilan', siklus: 'monthly', tanggal_tagih: 5, next_due: '2026-11-05', nominal: 5500000, mata_uang: 'IDR', harga_valas: null, account_id: ACC.bca.id, coa_kode: '5-7004', aktif: true, catatan: null, berakhir: '2027-11-05', hutang_coa_kode: '2-2003', pokok_awal: 70000000, created_at: '2026-09-01T07:00:00.000Z', updated_at: '2026-09-01T07:00:00.000Z' },
+  ],
+  subscription_charges: [
+    { id: uid('5c500000', 1), subscription_id: SUB.pickup, jatuh_tempo: '2026-09-05', status: 'pending', nominal: null, pokok: null, bunga: null, tanggal_bayar: null, account_id: null, journal_entry_id: null, catatan: null, dibayar_oleh: null, created_at: '2026-09-05T00:00:00.000Z', updated_at: '2026-09-05T00:00:00.000Z' },
+    { id: uid('5c500000', 2), subscription_id: SUB.pickup, jatuh_tempo: '2026-10-05', status: 'pending', nominal: null, pokok: null, bunga: null, tanggal_bayar: null, account_id: null, journal_entry_id: null, catatan: null, dibayar_oleh: null, created_at: '2026-10-05T00:00:00.000Z', updated_at: '2026-10-05T00:00:00.000Z' },
+    { id: uid('5c500000', 3), subscription_id: SUB.chatgpt, jatuh_tempo: '2026-10-05', status: 'pending', nominal: null, pokok: null, bunga: null, tanggal_bayar: null, account_id: null, journal_entry_id: null, catatan: null, dibayar_oleh: null, created_at: '2026-10-05T00:00:00.000Z', updated_at: '2026-10-05T00:00:00.000Z' },
+  ],
+}));
+const subEmu = createPostgrestEmulator({
+  tables: DBS,
+  maxRows: 1000,
+  cascades: { journal_entries: [['journal_lines', 'journal_entry_id']] },
+  beforeWrite: ({ method, table, row }) => {
+    if (method !== 'POST') return;
+    row.created_at = new Date(Date.now()).toISOString();
+    if (table === 'journal_entries') row.nomor = `JE-202609-7${String(DBS.journal_entries.length + 1).padStart(2, '0')}`;
+  },
+});
+let idSub = 0;
+crypto.randomUUID = () => uid('5d500000', ++idSub);
+const DateNowAsli = Date.now;
+const { handleSubscriptions: handleSubs } = createSubscriptionsHandler({
+  sbFetch: subEmu.sbFetch, ok, err,
+  respond: (data, status) => ({ status, data }),
+  hasPermission: (u, m) => (u?.permissions || []).some((k) => k === 'all' || k === m || k.startsWith(`${m}:`)),
+});
+async function subs(method, id, sub, body, status = method === 'POST' ? 201 : 200) {
+  const init = body === undefined ? { method } : { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+  const res = await handleSubs(new Request(`https://api.lacosindonesia.com/subscriptions${id ? `/${id}${sub ? `/${sub}` : ''}` : ''}`, init),
+    {}, 'https://app.lacosindonesia.com', id || null, sub || null, CLO_USER.admin);
+  if (res.status !== status) throw new Error(`subscriptions ${method} ${id || ''}/${sub || ''}: ${res.status} ${JSON.stringify(res.data)}`);
+  return JSON.parse(JSON.stringify(res.data));
+}
+// Angsuran September dibayar 5 Sep (pecahan otomatis), lalu daftar per 8 Okt
+Date.now = () => wibMs('2026-09-05', '09:00');
+await subs('POST', SUB.pickup, 'pay', { charge_id: uid('5c500000', 1), nominal: 5500000, tanggal: '2026-09-05', account_id: ACC.bca.id });
+Date.now = () => wibMs('2026-10-08', '10:00');
+out['/subscriptions'] = await subs('GET');
+Date.now = DateNowAsli;
+crypto.randomUUID = randomUUIDAsli;
+
 mkdirSync(OUT_DIR, { recursive: true });
 writeFileSync(`${OUT_DIR}/erp-finance.json`, JSON.stringify(out, null, 2) + '\n');
 
@@ -908,6 +967,18 @@ chk(c8.perlu_dicek.some((x) => x.jenis === 'pembayaran_tunai') && c8.penjualan.o
 chk(out['POST /closing-harian'].status === 'sudah' && kasDi(out['POST /closing-harian']).saldo_sistem === kasDi(c8).saldo_sistem - 15000, 'POST 8 Okt: kas = fisik (kurang Rp15.000)');
 chk(out['/closing-harian?tanggal=2026-10-08#berubah'].status === 'berubah', '8 Okt: Kas Keluar sesudah closing → berubah');
 chk(out['/notifications#closing'].length === 1 && out['/notifications#closing'][0].ref_id === '2026-10-07', 'notifikasi selisih 7 Okt ke Admin (bukan CS yang menghitung)');
+const coaById = new Map(chartOfAccounts.map((c) => [c.id, c.kode]));
+const sbl = out['/subscriptions'];
+const pickup = sbl.subscriptions.find((x) => x.id === SUB.pickup);
+const sepPaid = sbl.charges.find((c) => c.jatuh_tempo === '2026-09-05');
+const okt = sbl.charges.find((c) => c.subscription_id === SUB.pickup && c.jatuh_tempo === '2026-10-05');
+chk(sepPaid.status === 'paid' && sepPaid.pokok + sepPaid.bunga === 5500000 && sepPaid.bunga > 0, 'cicilan Sep: dibayar, pokok + bunga = angsuran');
+chk(pickup.cicilan.sisa_pokok === 70000000 - sepPaid.pokok && pickup.cicilan.angsuran_tersisa === 14, 'cicilan: sisa pokok turun sebesar pokok Sep, 14 angsuran tersisa (Okt + Nov–Nov)');
+chk(okt.saran && okt.saran.pokok + okt.saran.bunga === 5500000 && okt.saran.bunga < sepPaid.bunga, 'cicilan Okt: saran pecahan, bunga turun');
+chk(sbl.ringkasan.per_bulan === 330000 && sbl.ringkasan.cicilan_per_bulan === 5500000 && sbl.ringkasan.sisa_hutang === pickup.cicilan.sisa_pokok, 'langganan: ringkasan biaya & cicilan terpisah');
+const jeSep = DBS.journal_entries[0];
+chk(DBS.journal_lines.filter((l) => l.journal_entry_id === jeSep.id).map((l) => `${coaById.get(l.coa_id)}:${l.debit}/${l.kredit}`).join(' ')
+  === `2-2003:${sepPaid.pokok}/0 5-7004:${sepPaid.bunga}/0 1-1102:0/5500000`, 'jurnal cicilan: Dr hutang + Dr bunga / Cr BCA');
 const rw = out['/closing-harian/riwayat'].hari, rw2 = out['/closing-harian/riwayat#sesudah'].hari;
 chk(rw.find((h) => h.tanggal === '2026-10-07')?.selisih_kas_dibukukan === -20000 && rw.find((h) => h.tanggal === '2026-10-08')?.status === 'tidak'
   && rw2.find((h) => h.tanggal === '2026-10-08')?.status === 'sudah', 'riwayat: 7 Okt −Rp20.000, 8 Okt belum → sudah');

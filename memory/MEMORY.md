@@ -38,7 +38,7 @@
 - [Modul Timeline](project_timeline.md) — arsitektur, koneksi ke Penjualan, Finalisasi satu langkah + penanda Telat/Diam, tab kolom HP, produksi dua tim Cetak & Cutting → Rakit (Okt 2026)
 - [Modul Bahan Baku](project_bahan_baku.md) — struktur array M, batasan stok_mutasi, BB10 pending (stok belum atomic), potong stok sekali per order + kerugian material (Okt 2026)
 - [Modul Pengadaan](project_pengadaan.md) — rules lifecycle void PO/GR, rollback behavior
-- [Modul Keuangan](project_keuangan.md) — audit 9 Okt 2026 (paging >1000 jurnal, izin tulis, refund, koreksi saldo Agt), gaji manual → HR + penerima per karyawan (10 Okt), Closing Harian + Selisih Kas 5-3014 (10 Okt), gap frontend lama, batasan ref_id/routing
+- [Modul Keuangan](project_keuangan.md) — audit 9 Okt 2026 (paging >1000 jurnal, izin tulis, refund, koreksi saldo Agt), gaji manual → HR + penerima per karyawan (10 Okt), Closing Harian + Selisih Kas 5-3014 (10 Okt), cicilan pickup + aset tetap & penyusutan (29 Okt), gap frontend lama, batasan ref_id/routing
 - [Modul Produk](project_produk.md) — batasan hpp auto-calc, struktur PRODUCT_VARIANTS/FINISHING_OPTIONS
 - [Calculator Baru — Channel Letter/Neonbox/Box](project_calculator_baru.md) — tab baru di Calculator, calc_price_configs, font-metrics HPP, follow-up admin link material/resep
 

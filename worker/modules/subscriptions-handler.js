@@ -1,6 +1,7 @@
-// Langganan — pengeluaran berulang (software, cloud, AI).
+// Langganan — pengeluaran berulang (software, cloud, AI) dan cicilan (leasing kendaraan).
 //
-// Skema & alasan desain: supabase/migrations/20261008140852_langganan.sql.
+// Skema & alasan desain: supabase/migrations/20261008140852_langganan.sql dan
+// 20261029062940_cicilan_aset_tetap.sql (jenis 'cicilan').
 // Ringkasnya: langganan punya tanggal tagih; saat jatuh tempo terbentuk
 // TAGIHAN (subscription_charges) berstatus pending. Tagihan baru dijurnal
 // ketika dikonfirmasi dengan nominal yang benar-benar terpotong — langganan
@@ -18,6 +19,11 @@
 // 'subscription', source_id = id tagihan. Dibuat SINKRON — kalau jurnal gagal,
 // tagihan tidak ditandai lunas (bukan ctx.waitUntil + catch yang diam-diam
 // meninggalkan pembayaran tanpa jurnal).
+//
+// Cicilan: angsuran bukan beban. Jurnalnya Dr <hutang, 2-2003> pokok + Dr <coa_kode =
+// akun bunga, 5-7004> bunga / Cr kas. Sisa pokok = pokok_awal − Σ pokok tagihan lunas;
+// pecahan bawaan mengikuti anuitas (bunga efektif dari sisa pokok, angsuran, dan jumlah
+// angsuran tersisa) dan boleh diganti angka dari bukti bayar leasing.
 import { validateDeps } from './contracts.js';
 import { createJournalEntry } from './journal-helper.js';
 import { sendPushToMany } from './web-push.js';
@@ -28,8 +34,11 @@ import {
 } from './hr-common.js';
 
 export const SUBSCRIPTION_COA_DEFAULT = '5-3013';
+export const CICILAN_HUTANG_DEFAULT = '2-2003';
+export const CICILAN_BUNGA_DEFAULT = '5-7004';
 const SIKLUS = ['monthly', 'yearly'];
 const MATA_UANG = ['IDR', 'USD'];
+const JENIS = ['biaya', 'cicilan'];
 const NAMA_BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
 /** '2026-10-31' → 'Okt 2026' */
@@ -42,6 +51,95 @@ export function periodeLabel(tanggal) {
 export function biayaPerBulan(s) {
   const n = Number(s?.nominal) || 0;
   return s?.siklus === 'yearly' ? n / 12 : n;
+}
+
+/** Tanggal tagih sesudah `dari` — sama dengan fungsi DB subscription_next_due. */
+export function nextDue(dari, tanggal, siklus = 'monthly') {
+  const [y, m] = String(dari).split('-').map(Number);
+  const idx = y * 12 + (m - 1) + (siklus === 'yearly' ? 12 : 1);
+  const ny = Math.floor(idx / 12);
+  const nm = (idx % 12) + 1;
+  const akhir = new Date(Date.UTC(ny, nm, 0)).getUTCDate();
+  return `${ny}-${String(nm).padStart(2, '0')}-${String(Math.min(Number(tanggal) || 1, akhir)).padStart(2, '0')}`;
+}
+
+/** Jumlah tanggal tagih dari `dari` sampai `berakhir` (keduanya ikut). */
+export function jumlahTagihan(dari, berakhir, tanggal, siklus = 'monthly') {
+  let n = 0;
+  for (let d = dari; d && berakhir && d <= berakhir && n < 600; d = nextDue(d, tanggal, siklus)) n++;
+  return n;
+}
+
+/**
+ * Bunga efektif per bulan r dari anuitas: sisa = angsuran × (1 − (1+r)^−n) / r.
+ * 0 kalau angsuran × n tidak melebihi sisa (tanpa bunga, atau angkanya tidak cukup).
+ */
+export function bungaEfektif(sisa, angsuran, n) {
+  if (!(sisa > 0) || !(angsuran > 0) || !(n > 0) || angsuran * n <= sisa) return 0;
+  const pv = (r) => angsuran * (1 - (1 + r) ** -n) / r;
+  let lo = 1e-12;
+  let hi = 1;
+  for (let i = 0; i < 200; i++) {
+    const mid = (lo + hi) / 2;
+    if (pv(mid) > sisa) lo = mid; else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+/** Pecah satu angsuran: bunga = sisa × r (dibulatkan); angsuran terakhir melunasi sisa pokok. */
+export function pecahAngsuran(sisa, r, nominal, terakhir = false) {
+  const bungaNormal = terakhir ? 0 : Math.min(Math.round(sisa * r), nominal);
+  const pokok = Math.max(0, Math.min(nominal - bungaNormal, sisa));
+  return { pokok, bunga: nominal - pokok };
+}
+
+/**
+ * Keadaan sebuah cicilan dari tagihannya: sisa pokok, angsuran tersisa (yang menunggu +
+ * yang belum jatuh tempo s/d `berakhir`), bunga efektif, dan saran pokok/bunga per tagihan
+ * yang menunggu — urut jatuh tempo, tiap saran mengandaikan yang sebelumnya dibayar sesuai saran.
+ */
+export function statusCicilan(sub, charges) {
+  const milik = (charges || []).filter((c) => c.subscription_id === sub.id);
+  const dibayar = milik.filter((c) => c.status === 'paid').reduce((t, c) => t + (Number(c.pokok) || 0), 0);
+  const sisa = Math.max(0, Math.round((Number(sub.pokok_awal) || 0) - dibayar));
+  const pending = milik.filter((c) => c.status === 'pending')
+    .sort((a, b) => String(a.jatuh_tempo).localeCompare(String(b.jatuh_tempo)));
+  const akanDatang = sub.aktif !== false && sub.berakhir
+    ? jumlahTagihan(sub.next_due, sub.berakhir, sub.tanggal_tagih, 'monthly') : 0;
+  const n = pending.length + akanDatang;
+  const angsuran = Math.round(Number(sub.nominal) || 0);
+  const r = bungaEfektif(sisa, angsuran, n);
+  const saran = new Map();
+  let s = sisa;
+  pending.forEach((c, i) => {
+    const p = pecahAngsuran(s, r, angsuran, i === n - 1);
+    saran.set(c.id, p);
+    s -= p.pokok;
+  });
+  return { sisa_pokok: sisa, angsuran_tersisa: n, bunga_bulanan: r, selesai: sisa === 0 || n === 0, saran };
+}
+
+/**
+ * Sisa pokok & jumlah angsuran harus masuk akal: angsuran × jumlahnya ≥ sisa pokok, dan
+ * masih ada angsuran kalau sisa pokok belum nol. `sub` = baris lengkap sesudah perubahan.
+ */
+export function cekCicilan(sub, charges = []) {
+  if (sub.jenis !== 'cicilan') return null;
+  if (sub.siklus !== 'monthly') return 'Cicilan harus bulanan';
+  if (sub.mata_uang && sub.mata_uang !== 'IDR') return 'Cicilan harus dalam rupiah';
+  if (!sub.hutang_coa_kode) return 'Akun hutang wajib diisi';
+  if (!(Number(sub.pokok_awal) > 0)) return 'Sisa pokok hutang wajib diisi';
+  if (!sub.berakhir) return 'Angsuran terakhir wajib diisi';
+  // Dinonaktifkan (mis. dilunasi di luar aplikasi): jadwal & angkanya tidak lagi diperiksa.
+  if (sub.aktif === false) return null;
+  if (sub.berakhir < sub.next_due) return 'Angsuran terakhir tidak boleh sebelum tagihan berikutnya';
+  const st = statusCicilan(sub, charges);
+  if (st.sisa_pokok > 0 && st.angsuran_tersisa === 0) return 'Tidak ada angsuran tersisa padahal sisa pokok belum lunas — periksa tanggal angsuran terakhir';
+  const total = Math.round(Number(sub.nominal) || 0) * st.angsuran_tersisa;
+  if (total < st.sisa_pokok) {
+    return `Angsuran Rp${Math.round(Number(sub.nominal)).toLocaleString('id-ID')} × ${st.angsuran_tersisa} kali = Rp${total.toLocaleString('id-ID')}, lebih kecil dari sisa pokok Rp${st.sisa_pokok.toLocaleString('id-ID')} — periksa angkanya`;
+  }
+  return null;
 }
 
 /** Siapa saja yang mengurus keuangan: admin dan pemegang izin keuangan. */
@@ -59,6 +157,13 @@ export function parseSubscriptionBody(body, { partial = false } = {}) {
   const row = {};
   const has = (k) => Object.prototype.hasOwnProperty.call(b, k);
 
+  if (!partial || has('jenis')) {
+    const jenis = b.jenis || 'biaya';
+    if (!JENIS.includes(jenis)) return { error: 'Jenis harus biaya rutin atau cicilan' };
+    row.jenis = jenis;
+  }
+  const cicilan = (row.jenis || b.jenis) === 'cicilan';
+
   if (!partial || has('nama')) {
     const nama = cleanText(b.nama, 100);
     if (!nama) return { error: 'Nama langganan wajib diisi' };
@@ -67,6 +172,7 @@ export function parseSubscriptionBody(body, { partial = false } = {}) {
   if (!partial || has('siklus')) {
     const siklus = b.siklus || 'monthly';
     if (!SIKLUS.includes(siklus)) return { error: 'Siklus harus bulanan atau tahunan' };
+    if (cicilan && siklus !== 'monthly') return { error: 'Cicilan harus bulanan' };
     row.siklus = siklus;
   }
   if (!partial || has('next_due')) {
@@ -89,6 +195,7 @@ export function parseSubscriptionBody(body, { partial = false } = {}) {
   if (!partial || has('mata_uang')) {
     const mu = b.mata_uang || 'IDR';
     if (!MATA_UANG.includes(mu)) return { error: 'Mata uang harus IDR atau USD' };
+    if (cicilan && mu !== 'IDR') return { error: 'Cicilan harus dalam rupiah' };
     row.mata_uang = mu;
   }
   if (!partial || has('harga_valas') || has('mata_uang')) {
@@ -101,9 +208,30 @@ export function parseSubscriptionBody(body, { partial = false } = {}) {
     row.account_id = b.account_id || null;
   }
   if (!partial || has('coa_kode')) {
-    const kode = cleanText(b.coa_kode, 20) || SUBSCRIPTION_COA_DEFAULT;
-    if (!/^5-\d{4}$/.test(kode)) return { error: 'Akun beban harus akun beban (5-xxxx)' };
+    const kode = cleanText(b.coa_kode, 20) || (cicilan ? CICILAN_BUNGA_DEFAULT : SUBSCRIPTION_COA_DEFAULT);
+    if (!/^5-\d{4}$/.test(kode)) return { error: cicilan ? 'Akun bunga harus akun beban (5-xxxx)' : 'Akun beban harus akun beban (5-xxxx)' };
     row.coa_kode = kode;
+  }
+  if (!partial || has('berakhir')) {
+    if (b.berakhir == null || b.berakhir === '') row.berakhir = null;
+    else if (!isIsoDate(b.berakhir)) return { error: 'Tanggal angsuran terakhir tidak valid' };
+    else row.berakhir = b.berakhir;
+  }
+  if (cicilan) {
+    if (!partial || has('hutang_coa_kode')) {
+      const kode = cleanText(b.hutang_coa_kode, 20) || CICILAN_HUTANG_DEFAULT;
+      if (!/^2-\d{4}$/.test(kode)) return { error: 'Akun hutang harus akun liabilitas (2-xxxx)' };
+      row.hutang_coa_kode = kode;
+    }
+    if (!partial || has('pokok_awal')) {
+      const pokok = toAmount(b.pokok_awal, { min: 0, allowZero: false });
+      if (pokok == null) return { error: 'Sisa pokok hutang harus lebih dari 0' };
+      row.pokok_awal = Math.round(pokok);
+    }
+  } else if (row.jenis === 'biaya') {
+    // Pindah dari cicilan ke biaya rutin: kolom cicilan dikosongkan.
+    row.hutang_coa_kode = null;
+    row.pokok_awal = null;
   }
   if (has('aktif')) row.aktif = !!b.aktif;
   if (!partial || has('catatan')) row.catatan = cleanText(b.catatan, 500);
@@ -192,6 +320,12 @@ export function createSubscriptionsHandler({ sbFetch, ok, err, respond, hasPermi
       const coa = asArray(data)[0];
       if (!coa || coa.tipe !== 'expense' || coa.is_header) return 'Akun beban tidak ditemukan atau bukan akun beban';
     }
+    if (row.hutang_coa_kode) {
+      if (isAkunGaji(row.hutang_coa_kode)) return 'Akun gaji tidak bisa dipakai untuk cicilan';
+      const { data } = await sbFetch(env, `/chart_of_accounts?kode=eq.${encodeURIComponent(row.hutang_coa_kode)}&select=tipe,is_header&limit=1`);
+      const coa = asArray(data)[0];
+      if (!coa || coa.tipe !== 'liability' || coa.is_header) return 'Akun hutang tidak ditemukan atau bukan akun liabilitas';
+    }
     if (row.account_id) {
       const { data } = await sbFetch(env, `/accounts?id=eq.${row.account_id}&select=id&limit=1`);
       if (!asArray(data).length) return 'Akun pembayaran tidak ditemukan';
@@ -211,17 +345,27 @@ export function createSubscriptionsHandler({ sbFetch, ok, err, respond, hasPermi
       sbFetch(env, '/subscription_charges?select=*&order=jatuh_tempo.desc,created_at.desc&limit=2000'),
     ]);
     if (!subsRes.ok || !chargesRes.ok) return err('Gagal memuat langganan', 500, origin);
-    const subs = asArray(subsRes.data);
     const charges = asArray(chargesRes.data);
+    // Cicilan: sisa pokok & saran pokok/bunga dihitung di sini, satu rumus dengan bayar.
+    const saran = new Map();
+    const subs = asArray(subsRes.data).map((s) => {
+      if (s.jenis !== 'cicilan') return s;
+      const { saran: per, ...st } = statusCicilan(s, charges);
+      per.forEach((v, k) => saran.set(k, v));
+      return { ...s, cicilan: st };
+    });
     const aktif = subs.filter((s) => s.aktif);
     const pending = charges.filter((c) => c.status === 'pending');
+    const cicilanJalan = aktif.filter((s) => s.cicilan && !s.cicilan.selesai);
     return ok({
       hari_ini: hariIni,
       subscriptions: subs,
-      charges,
+      charges: charges.map((c) => (saran.has(c.id) ? { ...c, saran: saran.get(c.id) } : c)),
       ringkasan: {
         aktif: aktif.length,
-        per_bulan: Math.round(aktif.reduce((t, s) => t + biayaPerBulan(s), 0)),
+        per_bulan: Math.round(aktif.filter((s) => s.jenis !== 'cicilan').reduce((t, s) => t + biayaPerBulan(s), 0)),
+        cicilan_per_bulan: Math.round(cicilanJalan.reduce((t, s) => t + (Number(s.nominal) || 0), 0)),
+        sisa_hutang: Math.round(subs.reduce((t, s) => t + (s.cicilan?.sisa_pokok || 0), 0)),
         menunggu: pending.length,
         menunggu_nominal: Math.round(pending.reduce((t, c) => {
           const s = subs.find((x) => x.id === c.subscription_id);
@@ -274,19 +418,48 @@ export function createSubscriptionsHandler({ sbFetch, ok, err, respond, hasPermi
     }
     if (charge.status === 'paid') return err('Tagihan ini sudah dibayar', 409, origin);
 
+    // Cicilan: pecah jadi pokok (mengurangi hutang) + bunga (beban). Bawaan dari anuitas;
+    // `bunga` dari bukti bayar leasing (termasuk denda) boleh menggantinya.
+    let pecahan = null;
+    if (sub.jenis === 'cicilan') {
+      const semua = await sbFetch(env, `/subscription_charges?subscription_id=eq.${id}&select=id,subscription_id,status,pokok,jatuh_tempo&order=jatuh_tempo.asc&limit=1000`);
+      if (!semua.ok) return err('Gagal memuat tagihan cicilan', 500, origin);
+      const st = statusCicilan(sub, asArray(semua.data));
+      const total = Math.round(nominal);
+      if (body.bunga != null && body.bunga !== '') {
+        const bunga = toAmount(body.bunga, { min: 0, allowZero: true });
+        if (bunga == null || bunga > total) return err('Bunga harus antara 0 dan nominal yang dibayar', 400, origin);
+        pecahan = { pokok: total - Math.round(bunga), bunga: Math.round(bunga) };
+      } else {
+        pecahan = st.saran.get(charge.id) && Math.round(Number(sub.nominal)) === total
+          ? st.saran.get(charge.id)
+          : pecahAngsuran(st.sisa_pokok, st.bunga_bulanan, total, st.angsuran_tersisa <= 1);
+      }
+      if (pecahan.pokok > st.sisa_pokok) {
+        return err(`Pokok Rp${pecahan.pokok.toLocaleString('id-ID')} melebihi sisa hutang Rp${st.sisa_pokok.toLocaleString('id-ID')} — sisanya isi sebagai bunga/denda`, 422, origin);
+      }
+    }
+
     const accountId = body.account_id || sub.account_id;
+    const nominalJurnal = pecahan ? pecahan.pokok + pecahan.bunga : nominal;
     let jeId;
     try {
       jeId = await createJournalEntry(sbFetch, env, {
         tanggal,
-        memo: `Langganan ${sub.nama} — ${periodeLabel(charge.jatuh_tempo)}`,
+        memo: `${pecahan ? 'Cicilan' : 'Langganan'} ${sub.nama} — ${periodeLabel(charge.jatuh_tempo)}`,
         source_type: 'subscription',
         source_id: charge.id,
         created_by: isUuid(user?.userId) ? user.userId : null,
-        lines: [
-          { coa_kode: sub.coa_kode || SUBSCRIPTION_COA_DEFAULT, debit: nominal, kredit: 0 },
-          { coa_kode: kasCoa, debit: 0, kredit: nominal },
-        ],
+        lines: pecahan
+          ? [
+            pecahan.pokok > 0 && { coa_kode: sub.hutang_coa_kode, debit: pecahan.pokok, kredit: 0, keterangan: 'Pokok' },
+            pecahan.bunga > 0 && { coa_kode: sub.coa_kode || CICILAN_BUNGA_DEFAULT, debit: pecahan.bunga, kredit: 0, keterangan: 'Bunga' },
+            { coa_kode: kasCoa, debit: 0, kredit: nominalJurnal },
+          ].filter(Boolean)
+          : [
+            { coa_kode: sub.coa_kode || SUBSCRIPTION_COA_DEFAULT, debit: nominal, kredit: 0 },
+            { coa_kode: kasCoa, debit: 0, kredit: nominal },
+          ],
       });
     } catch (e) {
       return err(`Jurnal gagal dibuat — pembayaran tidak dicatat: ${e.message}`, 500, origin);
@@ -298,7 +471,8 @@ export function createSubscriptionsHandler({ sbFetch, ok, err, respond, hasPermi
       method: 'PATCH',
       body: JSON.stringify({
         status: 'paid',
-        nominal: Math.round(nominal),
+        nominal: Math.round(nominalJurnal),
+        ...(pecahan ? { pokok: pecahan.pokok, bunga: pecahan.bunga } : {}),
         tanggal_bayar: tanggal,
         account_id: accountId,
         journal_entry_id: jeId,
@@ -343,7 +517,7 @@ export function createSubscriptionsHandler({ sbFetch, ok, err, respond, hasPermi
     const upd = await sbFetch(env, `/subscription_charges?id=eq.${id}`, {
       method: 'PATCH',
       body: JSON.stringify({
-        status: 'pending', nominal: null, tanggal_bayar: null, account_id: null,
+        status: 'pending', nominal: null, pokok: null, bunga: null, tanggal_bayar: null, account_id: null,
         journal_entry_id: null, dibayar_oleh: null, updated_at: new Date().toISOString(),
       }),
     });
@@ -360,7 +534,7 @@ export function createSubscriptionsHandler({ sbFetch, ok, err, respond, hasPermi
       if (method === 'POST') {
         const parsed = parseSubscriptionBody(await request.json().catch(() => ({})));
         if (parsed.error) return err(parsed.error, 400, origin);
-        const refErr = await validateRefs(env, parsed.row);
+        const refErr = await validateRefs(env, parsed.row) || cekCicilan(parsed.row);
         if (refErr) return err(refErr, 400, origin);
         const res = await sbFetch(env, '/subscriptions', {
           method: 'POST',
@@ -387,11 +561,17 @@ export function createSubscriptionsHandler({ sbFetch, ok, err, respond, hasPermi
       // Mata uang & harga dolar saling bergantung: PUT yang hanya mengubah
       // nominal tidak boleh menghapus harga dolar yang sudah tersimpan.
       const parsed = parseSubscriptionBody(
-        { mata_uang: existing.mata_uang, harga_valas: existing.harga_valas, ...body },
+        { jenis: existing.jenis || 'biaya', mata_uang: existing.mata_uang, harga_valas: existing.harga_valas, ...body },
         { partial: true },
       );
       if (parsed.error) return err(parsed.error, 400, origin);
-      const refErr = await validateRefs(env, parsed.row);
+      let refErr = await validateRefs(env, parsed.row);
+      const akhir = { ...existing, ...parsed.row };
+      if (!refErr && akhir.jenis === 'cicilan') {
+        const ch = await sbFetch(env, `/subscription_charges?subscription_id=eq.${id}&select=id,subscription_id,status,pokok,jatuh_tempo&limit=1000`);
+        if (!ch.ok) return err('Gagal memuat tagihan cicilan', 500, origin);
+        refErr = cekCicilan(akhir, asArray(ch.data));
+      }
       if (refErr) return err(refErr, 400, origin);
       const res = await sbFetch(env, `/subscriptions?id=eq.${id}`, {
         method: 'PATCH',

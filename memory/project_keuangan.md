@@ -83,6 +83,20 @@ Aturan lengkapnya di CLAUDE.md ("Audit keuangan — aturan sejak 2026-10-09"). R
   aturan `[hidden] { display: none }` sendiri (lihat `.keu-nav-actions[hidden]`).
 - Notifikasi/push membuka tab lewat `window.__keuTabAwal` (dibaca `go('keuangan')`).
 
+## Cicilan & aset tetap (2026-10-29)
+
+- Pemilik: cicilan pickup, angsuran tetap per bulan s/d Nov 2027, dibayar dari BCA (Lacos tidak punya
+  rekening BRI — COA 1-1103/2-2002 ada tapi tak terpakai). Pemilik memilih pencatatan yang benar
+  (aset + hutang leasing + penyusutan), bukan angsuran sebagai beban.
+- Per 29 Okt: buku belum punya aset tetap; 2-2003 Hutang Leasing kosong; tidak ada angsuran yang
+  pernah tercatat keluar dari BCA (Agt–Okt). Pickup hanya muncul di solar/parkir/servis.
+- Dibangun: Langganan jenis cicilan (pokok/bunga), `fixed_assets` + penyusutan otomatis, COA
+  1-2000/1-2001/1-2091/5-7004/5-8000/5-8001. Detail: bagian "Cicilan & aset tetap" di CLAUDE.md.
+- Menunggu data pemilik: harga + DP (atau pokok kontrak), angsuran pertama & tanggal jatuh tempo,
+  apakah Agt–Okt dibayar dari BCA. Sesudah itu: aset pickup + jurnal saldo awal (Kendaraan,
+  akumulasi, Hutang Leasing, selisih ke Modal) + langganan cicilan dicatat lewat SQL. Umur 8 tahun
+  garis lurus (kelompok 2 pajak) = asumsi yang disampaikan ke pemilik.
+
 ## Screening Penjualan & Expenses (2026-09-18)
 
 - Laporan default dan summary keuangan menggunakan `/finance/sales-expenses`, bukan P&L akuntansi.

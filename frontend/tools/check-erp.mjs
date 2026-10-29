@@ -1318,6 +1318,89 @@ for (const who of ['desain', 'kasir']) {
   await ctx.close();
 }
 
+// 15c. Langganan jenis cicilan (pemilik 29 Okt 2026) — fixture dari subscriptions-handler.js asli:
+//      cicilan sintetis (bukan kontrak pemilik), angsuran Sep sudah dibayar, Okt menunggu dengan saran
+//      pokok/bunga; form Bayar memecah angsuran, form tambah menyembunyikan siklus & mata uang.
+{
+  const L = FINANCE['/subscriptions'];
+  const pickup = L.subscriptions.find(s => s.jenis === 'cicilan');
+  const okt = L.charges.find(c => c.subscription_id === pickup.id && c.status === 'pending');
+  const sep = L.charges.find(c => c.subscription_id === pickup.id && c.status === 'paid');
+  const rpL = n => `Rp ${Math.round(n).toLocaleString('id-ID')}`;
+  const { ctx, page, bodies } = await open({ label: 'langganan-cicilan' });
+  await go(page, 'keuangan', 1200);
+  await page.evaluate(() => switchKeuTab('langganan')); await page.waitForTimeout(800);
+  const isi = await text(page, '#lg-root');
+  check('Cicilan: ringkasan Sisa Hutang Cicilan + angsuran per bulan, terpisah dari biaya langganan',
+    isi.includes('Sisa Hutang Cicilan') && isi.includes(rpL(L.ringkasan.sisa_hutang)) && isi.includes(`angsuran ${rpL(5500000)} / bulan`)
+    && isi.includes(rpL(330000)), isi.slice(0, 400));
+  check('Cicilan: baris daftar — tag Cicilan, sisa hutang, 14 angsuran lagi s/d Nov 2027, bunga per tahun',
+    isi.includes(`Sisa hutang ${rpL(pickup.cicilan.sisa_pokok)} · 14 angsuran lagi s/d Nov 2027 · bunga ±`)
+    && await page.locator('#lg-root .lg-tag--cicilan').count() === 1, isi);
+  check('Cicilan: tagihan menunggu menampilkan saran pokok & bunga',
+    isi.includes(`pokok ${rpL(okt.saran.pokok)}bunga ${rpL(okt.saran.bunga)}`), isi); // dua <small> bertumpuk
+
+  // Bayar: bunga terisi saran, pokok = nominal − bunga; bunga dari bukti leasing mengganti saran
+  await page.evaluate(([s, c]) => openBayarLangganan(s, c), [pickup.id, okt.id]); await page.waitForTimeout(300);
+  const awalBunga = await page.inputValue('#lgb-bunga');
+  const awalPokok = await text(page, '#lgb-pokok');
+  check('Bayar cicilan: bunga = saran, pokok = angsuran − bunga, sisa hutang di info',
+    // inputValue = tampilan berformat (ui-controls); .value yang dibaca aplikasi = angka polos
+    await page.locator('#lgb-cicilan').isVisible() && awalBunga === okt.saran.bunga.toLocaleString('id-ID')
+    && await page.evaluate(() => document.getElementById('lgb-bunga').value) === String(okt.saran.bunga) && awalPokok === rpL(okt.saran.pokok)
+    && (await text(page, '#lgb-info')).includes(`Sisa hutang ${rpL(pickup.cicilan.sisa_pokok)}`), `${awalBunga} ${awalPokok}`);
+  await page.fill('#lgb-bunga', '1500000'); await page.waitForTimeout(100);
+  check('Bayar cicilan: ganti bunga → pokok & sisa hutang sesudah bayar ikut',
+    (await text(page, '#lgb-pokok')) === rpL(4000000)
+    && (await text(page, '#lgb-cicilan-help')).includes(`Sisa hutang sesudah bayar: ${rpL(pickup.cicilan.sisa_pokok - 4000000)}`), await text(page, '#lgb-cicilan-help'));
+  await page.fill('#lgb-bunga', '');
+  await page.fill('#lgb-bunga', '1500000');
+  await page.click('#lgb-simpan'); await page.waitForTimeout(500);
+  const bayar = bodies.find(b => b.m === 'POST' && b.p === `/subscriptions/${pickup.id}/pay`);
+  check('Bayar cicilan: body membawa charge_id, nominal angsuran, bunga dari bukti, akun BCA',
+    bayar && bayar.body.charge_id === okt.id && bayar.body.nominal === 5500000 && bayar.body.bunga === 1500000 && bayar.body.account_id === pickup.account_id,
+    JSON.stringify(bayar?.body));
+
+  // Riwayat: angsuran lunas menyebut pokok & bunga
+  await page.evaluate(s => openRiwayatLangganan(s), pickup.id); await page.waitForTimeout(300);
+  check('Riwayat cicilan: angsuran Sep lunas dengan pokok & bunga',
+    (await text(page, '#lgr-body')).includes(`pokok ${rpL(sep.pokok)} · bunga ${rpL(sep.bunga)}`), await text(page, '#lgr-body'));
+  await page.evaluate(() => cModal('mo-langganan-riwayat')); await page.waitForTimeout(200);
+
+  // Tambah cicilan baru: siklus & mata uang disembunyikan, akun bunga & hutang bawaan
+  await page.evaluate(() => openLanggananForm()); await page.waitForTimeout(400);
+  const awalTersembunyi = await page.locator('#lg-cicilan-fld').isHidden();
+  await page.locator('#mo-langganan .csel:has(#lg-jenis) .csel-trigger').click();
+  await page.locator('.csel-dd.open .csel-item[data-val="cicilan"]').click(); await page.waitForTimeout(200);
+  check('Form cicilan: field pokok/angsuran terakhir/akun hutang muncul, siklus & mata uang hilang, akun bunga 5-7004',
+    awalTersembunyi && await page.locator('#lg-cicilan-fld').isVisible() && await page.locator('#lg-siklus-fld').isHidden()
+    && await page.locator('#lg-uang-row').isHidden() && (await text(page, '#lg-coa-lbl')) === 'Akun bunga'
+    && await page.evaluate(() => csVal('lg-coa')) === '5-7004' && await page.evaluate(() => csVal('lg-hutang')) === '2-2003'
+    && (await text(page, '#lg-nominal-lbl')) === 'Angsuran per bulan *');
+  await page.fill('#lg-nama', 'Cicilan mesin');
+  await page.fill('#lg-nominal', '2000000');
+  await page.locator('#mo-langganan .mft .btn-acc').click(); await page.waitForTimeout(300);
+  const ditolak = !bodies.some(b => b.m === 'POST' && b.p === '/subscriptions');
+  await page.fill('#lg-pokok', '20000000');
+  await page.evaluate(() => dpSetVal('lg-berakhir', '2027-10-05'));
+  await page.locator('#mo-langganan .mft .btn-acc').click(); await page.waitForTimeout(500);
+  const tambah = bodies.find(b => b.m === 'POST' && b.p === '/subscriptions')?.body || {};
+  check('Form cicilan: tanpa sisa pokok ditolak di form; simpan → jenis cicilan, bulanan, rupiah, pokok, angsuran terakhir, akun',
+    ditolak && tambah.jenis === 'cicilan' && tambah.siklus === 'monthly' && tambah.mata_uang === 'IDR' && tambah.pokok_awal === 20000000
+    && tambah.berakhir === '2027-10-05' && tambah.hutang_coa_kode === '2-2003' && tambah.coa_kode === '5-7004' && tambah.nominal === 2000000,
+    JSON.stringify(tambah));
+  await shot(page, 'langganan-cicilan-1440.png');
+  await ctx.close();
+}
+{
+  const { ctx, page } = await open({ width: 390, touch: true, theme: 'light', label: 'langganan-cicilan-hp' });
+  await go(page, 'keuangan', 1200);
+  await page.evaluate(() => switchKeuTab('langganan')); await page.waitForTimeout(800);
+  check('[390] Langganan dengan cicilan: tanpa scroll samping, 4 kartu ringkasan', (await overflowX(page)) <= 0
+    && await page.locator('#lg-root .lg-summary.ada-cicilan .keu-chip').count() === 4);
+  await shot(page, 'langganan-cicilan-390.png', { fullPage: true });
+  await ctx.close();
+}
 // 16. Tampilan HP layar harian (390, layar sentuh = pointer: coarse). Alur status tidak berubah;
 //     tablet/desktop dibuktikan identik dengan erp-style-dump (LEBAR=1440,820). Lihat CLAUDE.md
 //     "Tampilan HP layar harian".

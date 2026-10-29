@@ -66,7 +66,7 @@
              'po-from','po-to',
              'gr-date','bayar-date',
              'of-tanggal','if-tanggal','tr-tanggal',
-             'jm-tanggal', 'lg-next-due', 'lgb-tanggal'].forEach(id => dpInit(id));
+             'jm-tanggal', 'lg-next-due', 'lg-berakhir', 'lgb-tanggal'].forEach(id => dpInit(id));
             dpInit('po-from', { onChange: () => rPengadaan() });
             dpInit('po-to',   { onChange: () => rPengadaan() });
             dpInit('peng-month', { monthOnly: true, ph: 'Semua Bulan', onChange: () => { rPengadaan(); rHutang(); } });

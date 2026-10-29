@@ -541,6 +541,7 @@
           let COA_EXPENSE = [];
           let COA_REVENUE = [];
           let COA_PRIVE = [];
+          let COA_HUTANG_PANJANG = [];
           let _coaTreeLoaded = false;
           async function loadCoaTree() {
             if (_coaTreeLoaded) return;
@@ -549,6 +550,8 @@
             COA_EXPENSE = list.filter(c => c.tipe === 'expense' && !c.is_header);
             COA_REVENUE = list.filter(c => c.tipe === 'revenue' && !c.is_header);
             COA_PRIVE = list.filter(c => c.kode === '3-2001' && c.tipe === 'equity' && !c.is_header);
+            // Akun hutang cicilan (Langganan jenis cicilan): hutang jangka panjang 2-2xxx
+            COA_HUTANG_PANJANG = list.filter(c => c.tipe === 'liability' && !c.is_header && String(c.kode).startsWith('2-2'));
             _coaTreeLoaded = true;
           }
 

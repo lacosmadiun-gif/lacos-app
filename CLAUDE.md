@@ -61,10 +61,11 @@ Angka ditulis sebagai angka, subtotal dijumlah dari barisnya sendiri, persen seb
 
 ### COA Kode Penting
 - `1-1101` Kas Kecil, `1-1102` Bank, `1-1300` Persediaan, `1-1400` PPh Dibayar Dimuka
-- `2-1001` Uang Muka Customer, `2-1002` Hutang Usaha, `2-1003` PPN Keluaran
+- `1-2001` Kendaraan, `1-2091` Akumulasi Penyusutan Kendaraan (aset bersaldo normal kredit)
+- `2-1001` Uang Muka Customer, `2-1002` Hutang Usaha, `2-1003` PPN Keluaran, `2-2003` Hutang Leasing
 - `3-3001` Laba Ditahan
 - `4-1001` Pendapatan Retail (direct orders), `4-1002` Pendapatan Project (design_prod/file_prod)
-- `5-1001` HPP Penjualan, `5-1002` Biaya Material, `5-3004` Beban Operasional, `5-3013` Biaya Langganan Software, `5-3014` Selisih Kas (closing harian), `5-9001` Beban PPh
+- `5-1001` HPP Penjualan, `5-1002` Biaya Material, `5-3004` Beban Operasional, `5-3013` Biaya Langganan Software, `5-3014` Selisih Kas (closing harian), `5-7004` Beban Bunga Pinjaman, `5-8001` Beban Penyusutan Kendaraan, `5-9001` Beban PPh
 
 ### HPP Calculation & COGS Accuracy
 - **HPP is snapshot** — `order_items.hpp` copied from product/material master saat item ditambah
@@ -289,6 +290,32 @@ skema `supabase/migrations/20261008140852_langganan.sql`.
 | `GET/POST /subscriptions`, `PUT/DELETE /subscriptions/:id` | daftar + tagihan + ringkasan / kelola |
 | `POST /subscriptions/:id/pay` | bayar tagihan (`charge_id`) atau catat pembayaran di luar jadwal |
 | `POST /subscription-charges/:id/skip` · `/reset` | lewati / batalkan bayar-lewati |
+
+### Cicilan & aset tetap (pemilik 29 Okt 2026)
+
+Cicilan pickup (angsuran tetap s/d Nov 2027, dibayar dari BCA). **Angsuran bukan beban**: pokok
+mengurangi hutang, hanya bunga yang beban; kendaraannya aset yang disusutkan. Migrasi
+`20261029062940_cicilan_aset_tetap` (expand, sudah diterapkan) + `20261029063000_penyusutan_source_type`
+(CHECK `source_type` + `'penyusutan'`, dijalankan pemilik di SQL Editor SEBELUM aset pertama dicatat).
+
+- **Langganan `jenis = 'cicilan'`** (form Langganan → Jenis): bulanan & rupiah saja (CHECK), `pokok_awal`
+  = sisa pokok saat mulai dicatat, `berakhir` = angsuran terakhir (generator tagihan berhenti di situ;
+  boleh juga untuk biaya rutin), `hutang_coa_kode` (bawaan 2-2003), `coa_kode` = akun BUNGA (bawaan 5-7004).
+  Sisa pokok = `pokok_awal` − Σ `subscription_charges.pokok` lunas (tidak disimpan dobel).
+- **Bayar** → `Dr hutang (pokok) + Dr bunga / Cr kas`, `source_type='subscription'`. Pecahan bawaan =
+  anuitas (`statusCicilan`/`bungaEfektif`/`pecahAngsuran` di `subscriptions-handler.js`: bunga efektif dari
+  sisa pokok, angsuran, dan jumlah angsuran tersisa; angsuran terakhir melunasi sisa). `bunga` dari bukti
+  bayar leasing (termasuk denda) boleh menggantinya; pokok > sisa → 422. CHECK `pokok + bunga = nominal`.
+  `GET /subscriptions` menambah `subscriptions[].cicilan` (sisa_pokok, angsuran_tersisa, bunga_bulanan,
+  selesai), `charges[].saran`, dan `ringkasan.cicilan_per_bulan`/`sisa_hutang`; `per_bulan` = biaya saja.
+- **Aset tetap** — `fixed_assets` (harga, nilai sisa, umur bulan, `mulai_susut`, `jurnal_mulai`) tanpa UI
+  (dicatat lewat SQL). Cron 5 menit `runPenyusutan` (`aset-tetap.js`) → fungsi DB
+  `fixed_asset_depreciate_due`: satu jurnal `Dr 5-8001 / Cr 1-2091` per bulan yang SUDAH berakhir,
+  bertanggal akhir bulan, `source_type='penyusutan'`, idempoten lewat `UNIQUE(asset_id, bulan)`; garis
+  lurus, sisa pembulatan di bulan terakhir; bulan di periode tutup buku ditahan (`tertahan`). Penyusutan
+  sebelum `jurnal_mulai` = saldo awal akumulasi (`fixed_asset_akumulasi`, jurnal `opening_balance`).
+- Tes: `npm --prefix worker run test:langganan` (anuitas, bayar, migrasi + penyusutan di PGlite),
+  check-erp §15c (fixture dari handler asli, angka sintetis).
 
 ### Closing Harian — tutup kas & rekap harian (2026-10-10)
 
