@@ -68,6 +68,7 @@ Desain lengkap (data, ERP, kriteria uji): `docs/TELEMETRI_KENDARAAN_PLAN.md`.
 | Kotak proyek plastik | 1 | "box project plastik" — dalam ±11×8×4 cm (PCB standar) atau ±7×7,5×4,5 cm (ringkas) |
 | Konektor GX12 4 pin "4P-Complete" (soket + colokan) | 2 set | Innovtronic ±Rp11.000/set — satu set per motor |
 | Strap velcro / pengikat kotak | 2 | kotak dilepas-pasang saat pindah motor |
+| Rumah sekring inline + sekring 2 A (atau *fuse tap*) | 2 | "fuse holder inline" / "fuse tap" — dipasang di **pangkal** kabel step-down, di titik sambung ACC, bukan di PCB (lihat `pcb/README.md`) |
 | Baut M3 + spacer kuningan 20 mm | 4 set | penyangga PCB di kotak, dibaut di sisi modul |
 | Header male lurus 1×40, 2,54 mm | 1 | "pin header male 1x40" — GPS 1×4 + pengganti header siku modul microSD 1×6 (lihat `pcb/README.md`) |
 | PCB dari JLCPCB | 5 lembar | dipesan sesudah Fase 2–4, lihat `pcb/README.md` |

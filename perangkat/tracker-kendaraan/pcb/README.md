@@ -152,6 +152,12 @@ sambungannya di ruang bawah jok, jangan di tempat kena cipratan. Cabut-pasang de
 
 Header female dibeli 1×40 lalu dipotong (2× 19 + 6 + 4 = 48 pin → 2 batang).
 
+**Sekring tidak di PCB, dan memang tidak boleh.** Sekring melindungi KABEL, jadi dipasang di pangkal
+kabel baru — di titik sambung ACC, sebelum step-down. Sekring di ujung kabel (di PCB) membiarkan seluruh
+kabel dari motor ke kotak tanpa pengaman: tergencet ke rangka = korsleting yang hanya diputus sekring
+utama motor (10–15 A) atau kabelnya terbakar. PCB ini juga tidak dilewati 12 V: listrik masuk lewat USB
+ESP32 (5 V dari step-down), dan FUEL/BATT dibatasi R atas di titik sambung (±0,1 mA).
+
 Listrik: ESP32 dialiri lewat colokan USB-nya (charger USB motor). Pin 5V ke microSD dan C4, 3V3 ke
 GPS dan katoda dioda penjepit.
 
