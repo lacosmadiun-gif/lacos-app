@@ -12,7 +12,9 @@ dicocokkan. Temuan logika rangkaian & sistem (14 butir): `pcb/README.md`.
 **Perakitan untuk pemula: `perangkat/tracker-kendaraan/README.md`** (pemilik tanpa latar elektronik,
 29 Okt): prototipe dari modul jadi dulu, PCB custom sesudah prototipe terbukti. Versi pertama hidup
 hanya saat kunci ON (charger USB motor dari bengkel), dan mengirim data saat kunci ON di WiFi kantor
-(pagi sebelum berangkat) — tanpa deep sleep, deteksi kunci, maupun aliran aki terus. Bagian "Daya" dan
+(pagi sebelum berangkat) — tanpa deep sleep, deteksi kunci, maupun aliran aki terus. Akibatnya trip
+yang berakhir di kantor baru terkirim saat kunci ON berikutnya di kantor; **jeda ini diterima pemilik
+(29 Okt)**, PCB v0.1 tanpa cadangan daya. Bagian "Daya" dan
 "Kunci kontak" di 1a berlaku untuk PCB nanti.
 
 Keputusan pemilik (29 Okt 2026):

@@ -154,8 +154,9 @@ Listrik: ESP32 dialiri lewat colokan USB-nya (charger USB motor). VIN = 5 V ke m
     cadangan mengirim jam beberapa detik setelah hidup; trip tanpa jam sama sekali ditandai firmware.
 15. **Menyimpang dari rancangan sistem: kirim saat masuk area kantor.** Versi ini hidup hanya saat kunci
     ON. Trip yang selesai sebelumnya terkirim saat motor masuk WiFi kantor, tetapi trip yang BERAKHIR di
-    kantor baru terkirim saat kunci ON berikutnya di kantor. Menunggu keputusan pemilik: terima jeda itu,
-    atau tambah cadangan daya kecil (±30–60 dtk sesudah kunci OFF) — harus diputuskan sebelum dikunci.
+    kantor baru terkirim saat kunci ON berikutnya di kantor. **Diputuskan pemilik 29 Okt: jeda itu
+    diterima** — PCB tanpa cadangan daya. Cadangan daya (±30–60 dtk sesudah kunci OFF) baru dipertimbangkan
+    di revisi berikutnya, dan hanya berguna kalau uji P7 (sinyal di parkiran) bagus.
 
 ## Yang sudah dan belum terbukti (29 Okt 2026)
 
