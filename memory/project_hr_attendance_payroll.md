@@ -37,7 +37,7 @@ Perubahan yang menggerakkan uang/kuota tercatat di `hr_audit_log` (tab Riwayat d
 
 - ADMS (`/iclock/*`): SN baru otomatis terdaftar `pending` dan ditolak 403 sampai disetujui di tab Device; `blocked` selalu 403. Antrean pending maks 20.
 - Agent (`/attendance/agent/*`): wajib secret Worker `ATTENDANCE_AGENT_TOKEN` (≥ 16 karakter); tanpa itu 503. Tidak ada lagi secret default di repo.
-- Agent hanya `scripts/attendance-agent.py` (pyzk) sejak 10 Okt 2026 — `.js` dihentikan (exit + pesan). Interval 30 detik, env `AGENT_SECRET`, sync inkremental via `scripts/.attendance-agent-state.json` (gitignored), kirim per 5.000 log.
+- Agent hanya `frontend/agent/attendance-agent.py` (pyzk; dipindah dari `scripts/` 29 Okt 2026 supaya bisa diunduh pemasang `pasang-agent-absensi.ps1`) sejak 10 Okt 2026 — `.js` dihentikan (exit + pesan). Interval 30 detik, env `AGENT_SECRET`, sync inkremental via `.attendance-agent-state.json` di samping agent (gitignored), kirim per 5.000 log.
 - Gagal membaca mapping PIN → batch ditolak (500) supaya dikirim ulang; log tanpa `employee_id` tidak pernah diperbaiki oleh kiriman ulang.
 
 ## Payroll

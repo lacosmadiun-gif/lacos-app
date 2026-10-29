@@ -778,7 +778,8 @@ for (const [who, adminSaja] of [['admin', true], ['gaji', false]]) {
   const panduan = await text(page, '#m-agent-info');
   check('panduan agent: hanya Python (pip install pyzk) — agent Node tidak ditawarkan',
     panduan.includes('pip install pyzk requests') && panduan.includes('attendance-agent.py') && !panduan.includes('node scripts/attendance-agent.js'), panduan.slice(0, 200));
-  check('panduan agent: sintaks CMD set "NAMA=nilai"', panduan.includes('set "DEVICE_IP=192.168.1.201"'));
+  check('panduan agent: satu perintah pemasang PowerShell',
+    panduan.includes('irm https://app.lacosindonesia.com/agent/pasang-agent-absensi.ps1 | iex') && panduan.includes('LacosAbsensi\\agent.log'), panduan.slice(0, 300));
   await ctx.close();
 }
 

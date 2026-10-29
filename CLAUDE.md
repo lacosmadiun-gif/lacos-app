@@ -580,7 +580,16 @@ itu: 0 karyawan, 0 payroll, 0 log absensi):
 
 **Absensi — audit 2026-10-10:**
 
-- **Agent hanya Python** (`scripts/attendance-agent.py`, pustaka pyzk): kirim per 5.000 log, state
+- **Pemasang sekali tempel (29 Okt 2026)** — mesin kantor (ZKTeco Wi-Fi, 192.168.1.10) tidak punya
+  menu ADMS/Cloud Server, tetapi port 4370 terjangkau dari PC kantor. Di PowerShell PC kantor:
+  `irm https://app.lacosindonesia.com/agent/pasang-agent-absensi.ps1 | iex` → Python (winget) +
+  pyzk, `%LOCALAPPDATA%\LacosAbsensi\agent-config.json` (IP, secret, Comm Key), tes `--sekali`
+  (gagal = tidak dipasang), lalu Task Scheduler "Lacos ERP - Agent Absensi" (pythonw saat login +
+  dinyalakan lagi tiap 10 menit, `agent.log`). Jalankan lagi = perbarui/ganti IP/hapus. Agent &
+  pemasang ada di `frontend/agent/` supaya bisa diunduh (repo privat) — jangan taruh rahasia di
+  folder itu. Agent ikut mengirim daftar user mesin (`/attendance/agent/device-users`) saat berubah,
+  untuk mapping PIN → karyawan per nama.
+- **Agent hanya Python** (`frontend/agent/attendance-agent.py`, pustaka pyzk): kirim per 5.000 log, state
   maju per batch yang diterima, tap > 10 menit di masa depan / > 400 hari lalu dilewati (tap masa
   depan dulu bisa membekukan `lastPunchTime`). Agent Node dihentikan — pembaca protokol ZK-nya
   menebak ukuran record. 413/500 di server ditulis ke `last_error` perangkat; ukuran batch dicek

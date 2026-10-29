@@ -4,18 +4,19 @@ LACOS ERP — Local Wi-Fi Attendance Agent (Python + PyZK)
 --------------------------------------------------------
 Agent lokal Python menggunakan library pyzk untuk menarik log dari Mesin Absensi
 Non-ADMS (ZKTeco, Solution, Fingerspot, dll) via Wi-Fi / IP Lokal Port 4370.
-Satu-satunya agent yang didukung — agent Node.js (attendance-agent.js) dihentikan
+Satu-satunya agent yang didukung — agent Node.js (scripts/attendance-agent.js) dihentikan
 karena tidak bisa men-decode semua format record mesin.
 
-Prasyarat:
-    pip install pyzk requests
+Cara biasa (Windows): pemasang sekali tempel — Python, pyzk, tes baca mesin, lalu agent
+menyala sendiri tiap Windows login (Task Scheduler, tanpa jendela):
+    irm https://app.lacosindonesia.com/agent/pasang-agent-absensi.ps1 | iex
+Pemasang menulis agent-config.json di samping file ini; variabel lingkungan dengan nama
+yang sama (huruf besar) menimpanya.
 
-Jalankan (Windows PowerShell):
-    $env:AGENT_SECRET="<sama dengan ATTENDANCE_AGENT_TOKEN di Worker>"; python scripts/attendance-agent.py 192.168.1.10
-Windows CMD:
-    set AGENT_SECRET=<secret> && python scripts/attendance-agent.py 192.168.1.10
-Linux/macOS:
-    AGENT_SECRET=<secret> python3 scripts/attendance-agent.py 192.168.1.10
+Manual:
+    pip install pyzk requests
+    $env:AGENT_SECRET="<sama dengan ATTENDANCE_AGENT_TOKEN di Worker>"; python attendance-agent.py 192.168.1.10
+    python attendance-agent.py --sekali     # satu kali sinkron lalu keluar (exit 0 = berhasil)
 """
 
 import sys
@@ -23,11 +24,28 @@ import io
 import json
 import time
 import os
-import requests
 from datetime import datetime, timedelta, timezone
 
-# Windows UTF-8 stdout fix
-sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='replace')
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+# pythonw (dipakai Task Scheduler supaya tidak ada jendela) tidak punya stdout/stderr:
+# keluaran ditulis ke agent.log di samping agent, digulir di 2 MB.
+if sys.stdout is None or sys.stderr is None:
+    log_path = os.path.join(HERE, 'agent.log')
+    try:
+        if os.path.getsize(log_path) > 2 * 1024 * 1024:
+            os.replace(log_path, log_path + '.1')
+    except OSError:
+        pass
+    sys.stdout = sys.stderr = open(log_path, 'a', encoding='utf-8', errors='replace', buffering=1)
+else:
+    # Windows UTF-8 stdout fix
+    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='replace', line_buffering=True)
+
+try:
+    import requests
+except ImportError:
+    requests = None
 
 try:
     from zk import ZK, const
@@ -39,20 +57,49 @@ except ImportError:
 # terkirim tanpa zona dan terbaca sebagai UTC, sehingga semua tap bergeser 7 jam.
 WIB = timezone(timedelta(hours=7))
 
-# Ambil IP dari Argumen CLI atau Environment (Default IP kantor user: 192.168.1.10)
-cli_ip = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('-') else None
+ARGS = [a for a in sys.argv[1:] if not a.startswith('-')]
+SEKALI = '--sekali' in sys.argv[1:]
+
+
+def load_config():
+    path = os.getenv('AGENT_CONFIG', os.path.join(HERE, 'agent-config.json'))
+    try:
+        # utf-8-sig: berkas tulisan PowerShell 5 bisa ber-BOM.
+        with open(path, 'r', encoding='utf-8-sig') as fh:
+            data = json.load(fh)
+        return data if isinstance(data, dict) else {}
+    except FileNotFoundError:
+        return {}
+    except Exception as e:
+        print(f"⚠️ agent-config.json tidak terbaca ({e}) — memakai variabel lingkungan saja.")
+        return {}
+
+
+CONFIG = load_config()
+
+
+def setting(name, default=''):
+    """Variabel lingkungan NAMA_BESAR menimpa kunci nama_kecil di agent-config.json."""
+    env = os.getenv(name.upper())
+    if env not in (None, ''):
+        return env
+    val = CONFIG.get(name.lower())
+    return default if val in (None, '') else str(val)
+
 
 # ── KONFIGURASI ──
-DEVICE_IP = cli_ip or os.getenv('DEVICE_IP', '192.168.1.10')
-DEVICE_PORT = int(os.getenv('DEVICE_PORT', '4370'))
-DEVICE_SN = os.getenv('DEVICE_SN', 'ZKT-LOCAL-01')
-DEVICE_NAME = os.getenv('DEVICE_NAME', 'ZKTeco Wi-Fi Kantor')
-SERVER_URL = os.getenv('SERVER_URL', 'https://db-app-worker.lacosmadiun.workers.dev')
+DEVICE_IP = (ARGS[0] if ARGS else None) or setting('device_ip', '192.168.1.10')
+DEVICE_PORT = int(setting('device_port', '4370'))
+# Comm Key (Komunikasi → Kunci/Comm Key di mesin). 0 = tanpa kunci, bawaan pabrik.
+COMM_KEY = int(setting('comm_key', '0'))
+DEVICE_SN = setting('device_sn', 'ZKT-LOCAL-01')
+DEVICE_NAME = setting('device_name', 'ZKTeco Wi-Fi Kantor')
+SERVER_URL = setting('server_url', 'https://api.lacosindonesia.com').rstrip('/')
 # WAJIB diisi — tidak ada nilai default. Dulu nilai default tertulis di repo dan
 # selalu diterima server.
-AGENT_SECRET = os.getenv('AGENT_SECRET', '')
-INTERVAL_SECONDS = int(os.getenv('INTERVAL_SECONDS', '30'))
-STATE_FILE = os.getenv('STATE_FILE', os.path.join(os.path.dirname(os.path.abspath(__file__)), '.attendance-agent-state.json'))
+AGENT_SECRET = setting('agent_secret', '')
+INTERVAL_SECONDS = int(setting('interval_seconds', '30'))
+STATE_FILE = setting('state_file', os.path.join(HERE, '.attendance-agent-state.json'))
 # Log dikirim ulang mulai 1 hari sebelum log terakhir yang tercatat (jaga-jaga
 # jam mesin mundur). Duplikat dilewati server.
 RESEND_OVERLAP = timedelta(days=1)
@@ -71,15 +118,15 @@ if len(AGENT_SECRET) < 16:
 
 # Tanpa pyzk agent tidak bisa membaca mesin sama sekali. Dulu kondisi ini diam-diam
 # menghasilkan log kosong yang dilaporkan "online" — 278 sinkron tanpa satu tap pun.
-if ZK is None:
-    print("Pustaka pyzk belum terpasang. Jalankan: pip install pyzk requests")
+if ZK is None or requests is None:
+    print("Pustaka pyzk/requests belum terpasang. Jalankan: pip install pyzk requests")
     sys.exit(1)
 
 print("====================================================")
-print("🚀 LACOS ERP - Python Wi-Fi Attendance Agent Running")
+print(f"🚀 LACOS ERP - Python Wi-Fi Attendance Agent Running ({datetime.now(WIB):%Y-%m-%d %H:%M} WIB)")
 print(f"📡 IP Mesin      : {DEVICE_IP}:{DEVICE_PORT}")
 print(f"🌐 ERP Server   : {SERVER_URL}")
-print(f"⏱️ Interval Pull : Tiap {INTERVAL_SECONDS} detik")
+print(f"⏱️ Interval Pull : {'sekali' if SEKALI else f'Tiap {INTERVAL_SECONDS} detik'}")
 print("====================================================")
 
 
@@ -108,41 +155,74 @@ def to_wib_iso(ts):
     return ts.isoformat()
 
 
-PUNCH_LABEL = {"0": "check_in", "1": "check_out", "4": "ot_in", "5": "ot_out"}
-
-
-def read_records(force_udp):
-    zk = ZK(DEVICE_IP, port=DEVICE_PORT, timeout=5, password=0, force_udp=force_udp, ommit_ping=False)
+def read_device(force_udp):
+    # ommit_ping: pyzk memanggil ping.exe sebelum konek — di bawah pythonw tiap panggilan
+    # memunculkan jendela hitam sekejap (tiap 30 detik). Koneksi TCP/UDP sendiri sudah
+    # membuktikan mesin terjangkau.
+    zk = ZK(DEVICE_IP, port=DEVICE_PORT, timeout=5, password=COMM_KEY, force_udp=force_udp, ommit_ping=True)
     conn = zk.connect()
     print(f"✅ Terhubung ke mesin absensi{' UDP' if force_udp else ''} ({DEVICE_IP})!")
     try:
-        # pyzk: `punch` = tombol yang ditekan (0 Masuk, 1 Pulang, 4 Lembur Masuk, 5 Lembur Pulang),
-        # `status` = cara verifikasi (sidik jari, wajah, ...). ERP membaca tombol dari kolom
-        # `status` — sama dengan ADMS — untuk lembur. Dulu `status` berisi cara verifikasi.
-        return [{
+        records = [{
             "device_user_id": str(rec.user_id),
             "punch_time": to_wib_iso(rec.timestamp),
-            "status": str(rec.punch),
-            "punch": PUNCH_LABEL.get(str(rec.punch), str(rec.punch)),
-            "verify_type": str(rec.status),
+            "status": str(rec.status),
+            "punch": "check_out" if str(rec.status) == "1" else "check_in",
         } for rec in conn.get_attendance()]
+        # Nama user di mesin → ERP menautkan PIN ke karyawan bernama sama (tab Mapping).
+        try:
+            users = [{
+                "device_user_id": str(u.user_id),
+                "uid": str(u.uid),
+                "name": u.name,
+                "card_no": str(u.card or ''),
+                "role": str(u.privilege),
+            } for u in conn.get_users()]
+        except Exception as e:
+            print(f"⚠️ Daftar user mesin tidak terbaca: {e}")
+            users = None
+        return records, users
     finally:
         conn.disconnect()
 
 
+def kirim_users(users, headers, state):
+    """Kirim daftar user mesin hanya kalau berubah sejak kiriman terakhir yang diterima."""
+    sidik = json.dumps(sorted((u["device_user_id"], u["name"]) for u in users), ensure_ascii=False)
+    if not users or state.get('usersSent') == sidik:
+        return
+    payload = {
+        "device": {"agent_device_id": DEVICE_SN, "name": DEVICE_NAME, "connection_type": "wlan", "ip": DEVICE_IP, "port": DEVICE_PORT},
+        "users": users,
+    }
+    try:
+        res = requests.post(f"{SERVER_URL}/attendance/agent/device-users", json=payload, headers=headers, timeout=60)
+    except Exception as err:
+        print(f"⚠️ Gagal mengirim daftar user mesin: {err}")
+        return
+    if res.status_code != 200:
+        print(f"⚠️ Daftar user mesin ditolak ({res.status_code}): {res.text[:300]}")
+        return
+    state['usersSent'] = sidik
+    save_state(state)
+    print(f"👥 {len(users)} user mesin dikirim ke ERP (untuk mapping karyawan).")
+
+
 def sync_logs():
+    """Satu siklus. True = mesin terbaca dan semua kiriman diterima server."""
     now_str = datetime.now(WIB).isoformat()
     print(f"[{datetime.now().strftime('%H:%M:%S')}] Menghubungkan ke mesin fingerprint ({DEVICE_IP})...")
 
     # None = mesin tidak terbaca (beda dengan [] = terbaca, memang belum ada log).
     logs = None
+    users = None
     error = None
     try:
-        logs = read_records(False)
+        logs, users = read_device(False)
     except Exception as e:
         print(f"⚠️ Gagal komunikasi ZKProtocol ({DEVICE_IP}): {e}")
         try:
-            logs = read_records(True)
+            logs, users = read_device(True)
         except Exception as e2:
             print(f"⚠️ Gagal komunikasi UDP ZKProtocol ({DEVICE_IP}): {e2}")
             error = f"Mesin {DEVICE_IP}:{DEVICE_PORT} tidak terjangkau: {e2}"
@@ -182,6 +262,9 @@ def sync_logs():
         "Authorization": f"Bearer {AGENT_SECRET}",
         "x-agent-secret": AGENT_SECRET
     }
+    if users:
+        kirim_users(users, headers, state)
+
     # Mesin tak terbaca → satu kiriman kosong berstatus offline.
     batches = [fresh[i:i + BATCH_SIZE] for i in range(0, len(fresh), BATCH_SIZE)] or [[]]
     inserted = 0
@@ -207,13 +290,13 @@ def sync_logs():
             res = requests.post(f"{SERVER_URL}/attendance/agent/sync-logs", json=payload, headers=headers, timeout=60)
         except Exception as err:
             print(f"❌ HTTP Error ke ERP Server: {err}")
-            return
+            return False
         if res.status_code != 200:
             print(f"❌ Response Error ({res.status_code}): {res.text}")
-            return
+            return False
         if not reachable:
             print("📴 Mesin tidak terbaca — status OFFLINE dilaporkan ke ERP.")
-            return
+            return False
         data = res.json()
         inserted += data.get('inserted', 0)
         sent += len(batch)
@@ -225,9 +308,16 @@ def sync_logs():
 
     note = f", {skipped} dilewati (jam di luar batas)" if skipped else ""
     print(f"🎉 Sync Berhasil! {len(logs)} log di mesin, {sent} dikirim, {inserted} log baru tersimpan di ERP{note}.")
+    return True
 
 
 if __name__ == "__main__":
+    if SEKALI:
+        sys.exit(0 if sync_logs() else 1)
     while True:
-        sync_logs()
+        try:
+            sync_logs()
+        except Exception as e:
+            # Satu siklus yang gagal tak terduga tidak boleh menghentikan agent.
+            print(f"❌ Siklus gagal: {e}")
         time.sleep(INTERVAL_SECONDS)

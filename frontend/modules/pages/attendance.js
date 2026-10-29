@@ -1634,33 +1634,38 @@ async function executeImportZkteco(btn) {
 
 // ── 10. MODAL: PANDUAN AGENT WI-FI ─────────────────────────────────────────
 
+const ATT_AGENT_PASANG = 'irm https://app.lacosindonesia.com/agent/pasang-agent-absensi.ps1 | iex';
+
+function attSalinPerintahAgent() {
+  navigator.clipboard.writeText(ATT_AGENT_PASANG)
+    .then(() => toast('Perintah disalin — tempel di PowerShell PC kantor'))
+    .catch(() => toast('Gagal menyalin — pilih teks perintahnya lalu salin manual', 'error'));
+}
+
 function showLocalAgentInfoModal() {
   const html = `
     <div class="mhd">
-      <div class="mtitle">Panduan Sync Wi-Fi Local Agent (Non-ADMS)</div>
+      <div class="mtitle">Agent Absensi Otomatis (mesin tanpa ADMS)</div>
       ${attCloseBtn('m-agent-info')}
     </div>
     <div class="att-modal-body">
-      <p class="u-mb12">Untuk mesin fingerprint ZKTeco Non-ADMS yang terhubung ke Wi-Fi kantor, jalankan <strong>agent Python</strong> di Laptop/PC Kantor yang menyala selama jam kerja.</p>
+      <p class="u-mb12">Untuk mesin ZKTeco tanpa menu ADMS / Cloud Server: <strong>agent Python</strong> di PC kantor yang satu jaringan dengan mesin menarik data tiap 30 detik dan mengirimnya ke ERP.</p>
 
       <div class="att-code-box">
-        <div class="att-code-title"># Sekali saja: pasang Python 3, lalu</div>
-        <div class="att-code-cmd">pip install pyzk requests</div>
-        <div class="att-code-title-sub"># Jalankan — PowerShell (Windows)</div>
-        <div class="att-code-cmd">$env:DEVICE_IP="192.168.1.201"; $env:AGENT_SECRET="&lt;secret dari admin&gt;"; python scripts/attendance-agent.py</div>
-        <div class="att-code-title-sub"># Jalankan — Command Prompt (CMD)</div>
-        <div class="att-code-cmd">set "DEVICE_IP=192.168.1.201" &amp;&amp; set "AGENT_SECRET=&lt;secret dari admin&gt;" &amp;&amp; python scripts/attendance-agent.py</div>
+        <div class="att-code-title"># Di PC kantor (Windows): buka PowerShell, tempel perintah ini</div>
+        <div class="att-code-cmd">${esc(ATT_AGENT_PASANG)}</div>
       </div>
 
       <ul class="att-modal-list">
-        <li><strong>AGENT_SECRET wajib</strong> dan harus sama dengan secret <code>ATTENDANCE_AGENT_TOKEN</code> di Worker (minimal 16 karakter). Tanpa itu agent berhenti, dan server menolak kiriman.</li>
-        <li>Di CMD, tanda kutip di <code>set "NAMA=nilai"</code> wajib — tanpa itu spasi sebelum <code>&amp;&amp;</code> ikut masuk ke IP/secret.</li>
-        <li>Agent terhubung ke IP mesin di jaringan lokal Wi-Fi kantor via port TCP 4370. Mesin yang tidak terbaca dilaporkan <em>offline</em> beserta sebabnya di tab Device.</li>
-        <li>Setiap 30 detik hanya log baru yang dikirim, per 5.000 log. Tap dengan jam tidak wajar (masa depan atau lebih dari ±13 bulan lalu) dilewati.</li>
-        <li>Agent Node.js (<code>attendance-agent.js</code>) sudah dihentikan — tidak bisa membaca semua format data mesin.</li>
+        <li>Pemasang memasang Python (kalau belum ada) dan pustaka pyzk, menanyakan IP mesin, secret agent, dan Comm Key, lalu <strong>mengetes membaca mesin</strong>. Hanya kalau tes berhasil, agent dipasang menyala sendiri tiap Windows login, tanpa jendela.</li>
+        <li><strong>Secret agent</strong> = isi <code>ATTENDANCE_AGENT_TOKEN</code> di Cloudflare (Workers → db-app-worker → Settings → Variables and Secrets), minimal 16 karakter.</li>
+        <li>Agent mengirim selama PC menyala. Tap saat PC mati tersimpan di mesin dan ikut terkirim begitu PC menyala lagi. Mesin yang tidak terbaca dilaporkan <em>offline</em> beserta sebabnya di tab Device.</li>
+        <li>Jalankan perintah yang sama lagi untuk mengganti IP/secret atau menghapus agent. Catatan agent: <code>%LOCALAPPDATA%\\LacosAbsensi\\agent.log</code>.</li>
+        <li>Manual tanpa pemasang: <code>pip install pyzk requests</code>, unduh <code>attendance-agent.py</code> dari alamat yang sama, lalu jalankan dengan <code>AGENT_SECRET</code> di lingkungan.</li>
       </ul>
 
-      <div class="att-foot">
+      <div class="att-foot u-g8">
+        <button class="btn btn-ghost" onclick="attSalinPerintahAgent()">Salin perintah</button>
         <button class="btn btn-acc" onclick="cModal('m-agent-info')">Selesai</button>
       </div>
     </div>
@@ -1678,6 +1683,7 @@ function showLocalAgentInfoModal() {
 }
 
 window.showLocalAgentInfoModal = showLocalAgentInfoModal;
+window.attSalinPerintahAgent = attSalinPerintahAgent;
 window.setAttendanceDeviceStatus = setAttendanceDeviceStatus;
 window.openMappingBackfillModal = openMappingBackfillModal;
 window.submitMappingBackfill = submitMappingBackfill;

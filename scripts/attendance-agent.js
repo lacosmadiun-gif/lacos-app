@@ -6,17 +6,15 @@
  * Tap bisa terbaca dengan PIN atau jam yang salah TANPA error — dan tap yang salah masuk ke
  * potongan gaji. Pakai agent Python (pustaka pyzk), yang men-decode semua format record:
  *
- *   pip install pyzk requests
- *   python scripts/attendance-agent.py 192.168.1.10
+ *   irm https://app.lacosindonesia.com/agent/pasang-agent-absensi.ps1 | iex   (PowerShell)
  *
  * Variabel lingkungannya sama (AGENT_SECRET, DEVICE_SN, SERVER_URL, ...) — lihat header
- * scripts/attendance-agent.py. Panduan lengkap: menu Absensi → tab Device di ERP.
+ * frontend/agent/attendance-agent.py. Panduan lengkap: menu Absensi → tab Device di ERP.
  */
 console.error([
   'Agent absensi Node.js sudah dihentikan — tidak bisa membaca semua format data mesin.',
-  'Pakai agent Python:',
-  '  pip install pyzk requests',
-  '  python scripts/attendance-agent.py <IP mesin>',
+  'Pakai agent Python — di PowerShell PC kantor:',
+  '  irm https://app.lacosindonesia.com/agent/pasang-agent-absensi.ps1 | iex',
   '(variabel AGENT_SECRET, DEVICE_SN, SERVER_URL sama seperti sebelumnya)',
 ].join('\n'));
 process.exit(1);
