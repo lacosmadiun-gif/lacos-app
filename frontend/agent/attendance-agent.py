@@ -108,7 +108,12 @@ SERVER_URL = setting('server_url', 'https://api.lacosindonesia.com').rstrip('/')
 # WAJIB diisi untuk kirim ke ERP — tidak ada nilai default. Dulu nilai default tertulis di repo
 # dan selalu diterima server.
 AGENT_SECRET = setting('agent_secret', '')
-INTERVAL_SECONDS = int(setting('interval_seconds', '30'))
+# Selama PC membaca, mesin menampilkan "Bekerja" dan menolak sidik jari. Satu siklus menahan WL20
+# kantor ±2 detik (1,5 detik untuk menyiapkan buffer log) — dulu tiap 30 detik, karyawan sampai tidak
+# bisa tap (29 Okt 2026). 5 menit tetap di bawah batas "Agent tidak terdengar" ERP (10 menit).
+INTERVAL_SECONDS = int(setting('interval_seconds', '300'))
+# Daftar user mesin jarang berubah; dibaca paling sering sekali per periode ini.
+USERS_INTERVAL = timedelta(hours=1)
 STATE_FILE = setting('state_file', os.path.join(HERE, '.attendance-agent-state.json'))
 # Tap sebelum tanggal ini tidak dikirim ke ERP (keputusan pemilik 29 Okt 2026: mulai rentang
 # absensi gaji Oktober). Mesin menyimpan riwayat sejak 2021, dan beberapa PIN pernah dipakai
@@ -481,13 +486,20 @@ def sync_logs():
     error = None
     ukuran = ekor = penuh = None
     try:
+        users_lalu = datetime.fromisoformat(state['usersReadAt']) if state.get('usersReadAt') else None
+    except ValueError:
+        users_lalu = None
+    perlu_users = users_lalu is None or datetime.now(WIB) - users_lalu >= USERS_INTERVAL
+    try:
         with buka_mesin() as m:
             data, ukuran, ekor, penuh = m.attlog_baru(state.get('attlogSize'), state.get('attlogTail'))
             rows = parse_attlog(data)
-            try:
-                users = m.users()
-            except Exception as e:
-                print(f"⚠️ Daftar user mesin tidak terbaca: {e}")
+            if perlu_users or penuh:
+                try:
+                    users = m.users()
+                    state['usersReadAt'] = datetime.now(WIB).isoformat()
+                except Exception as e:
+                    print(f"⚠️ Daftar user mesin tidak terbaca: {e}")
     except Exception as e:
         error = f"Mesin {DEVICE_IP}:{DEVICE_PORT} tidak terbaca: {e}"
         print(f"⚠️ {error}")
@@ -727,7 +739,7 @@ def main():
     print(f"📡 IP Mesin      : {DEVICE_IP}:{DEVICE_PORT}")
     print(f"🌐 ERP Server   : {SERVER_URL}")
     print(f"📅 Kirim sejak   : {KIRIM_SEJAK}")
-    print(f"⏱️ Interval Pull : {'sekali' if OPSI.sekali else f'Tiap {INTERVAL_SECONDS} detik'}")
+    print(f"⏱️ Interval Pull : {'sekali' if OPSI.sekali else f'Tiap {INTERVAL_SECONDS} detik ({INTERVAL_SECONDS / 60:g} menit)'}")
     print("====================================================")
     if OPSI.sekali:
         return 0 if sync_logs() else 1
