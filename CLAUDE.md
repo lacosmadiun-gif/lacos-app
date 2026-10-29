@@ -616,6 +616,13 @@ itu: 0 karyawan, 0 payroll, 0 log absensi):
   pemasang ada di `frontend/agent/` supaya bisa diunduh (repo privat) — jangan taruh rahasia di
   folder itu. Agent ikut mengirim daftar user mesin (`/attendance/agent/device-users`) saat berubah,
   untuk mapping PIN → karyawan per nama.
+- **Agent membaca mesin di menit tetap: :20 & :50 tiap jam** (`menit_baca`, bawaan `20,50`; keputusan
+  pemilik 29 Okt 2026). Selama dibaca, mesin menampilkan "Bekerja" dan menolak sidik jari — satu siklus
+  menahan WL20 ±2 detik (1,5 dtk menyiapkan buffer 17 rb log). Dulu tiap 30 detik, lalu 5 menit:
+  karyawan tidak bisa tap (29 Okt: 0 tap 08.46–17.07). Menit tetap, bukan selang, supaya bacaan jatuh
+  SESUDAH antrean terpadat (08.05–08.15, 17.00–17.10); agent yang baru menyala menunggu jadwal, tidak
+  langsung membaca. `STALE_MS` tab Device ("Agent tidak terdengar") = 70 menit — wajib lebih besar dari
+  selang terlama `menit_baca`. Daftar user dibaca maks sejam sekali. Tugas arsip: 12.35 & 18.35.
 - **Agent hanya Python** (`frontend/agent/attendance-agent.py`): kirim per 5.000 log, tap > 10 menit
   di masa depan / > 400 hari lalu dilewati, **tap sebelum `kirim_sejak` (bawaan 2026-09-26) tidak
   dikirim** — mesin menyimpan riwayat sejak 2021 dan PIN 13/15 pernah dipakai dua orang. Agent Node
@@ -634,8 +641,8 @@ itu: 0 karyawan, 0 payroll, 0 log absensi):
 - **Arsip lokal** — `attendance-agent.py --arsip data/absensi-mesin` (tanpa ERP, tanpa secret):
   `mentah/attlog.bin` (salinan record, ditambah di belakang; isi mesin berubah → salinan lama
   diarsipkan, bukan ditimpa), `bulanan/YYYY-MM.json`, `mingguan/YYYY-Www.json` (ISO), `user-mesin.json`,
-  `status.json`, `arsip.log`. Task Scheduler PC kantor "Lacos - Arsip Absensi Mesin" (tiap jam + saat
-  login). **`data/absensi-mesin/` di-.gitignore** — nama + jam kerja. Nama di arsip hanya untuk slot
+  `status.json`, `arsip.log`. Task Scheduler PC kantor "Lacos - Arsip Absensi Mesin" (12.35 & 18.35 —
+  dulu tiap jam di menit :05, termasuk 08.05 dan 17.05 di tengah antrean tap). **`data/absensi-mesin/` di-.gitignore** — nama + jam kerja. Nama di arsip hanya untuk slot
   mesin yang PIN-nya masih sama; tap PIN yang sudah dipindah bernama kosong. `--uji` = baca &
   tampilkan yang akan dikirim tanpa kirim.
 - **ADMS**: urutan kolom resmi protokol PUSH `PIN, waktu, status, verify, workcode` (dulu parser

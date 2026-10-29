@@ -1476,8 +1476,10 @@ function renderAttendanceDevices(devices, runs) {
   };
   // Sumber perangkat: hanya 'adms' yang diterima endpoint /iclock tanpa autentikasi.
   const sourceLabel = { adms: 'ADMS (push mesin)', agent: 'Agent PC kantor', xls: 'Impor XLS' };
-  // Agent mengirim tiap ±30 detik. Lama tak terdengar = PC/agent mati, bukan mesin.
-  const STALE_MS = 10 * 60 * 1000;
+  // Agent membaca mesin di menit :20 & :50 tiap jam (selang 30 menit — lebih sering membuat mesin
+  // "Bekerja" terus). Batas ini > satu selang + satu tarikan gagal. Lama tak terdengar = PC/agent
+  // mati, bukan mesin.
+  const STALE_MS = 70 * 60 * 1000;
   const deviceRows = devices.length ? devices.map(d => {
     const stale = d.source === 'agent' && d.status === 'online' && d.last_seen_at
       && Date.now() - new Date(d.last_seen_at).getTime() > STALE_MS;
@@ -1800,7 +1802,7 @@ function showLocalAgentInfoModal() {
       ${attCloseBtn('m-agent-info')}
     </div>
     <div class="att-modal-body">
-      <p class="u-mb12">Untuk mesin ZKTeco tanpa menu ADMS / Cloud Server: <strong>agent Python</strong> di PC kantor yang satu jaringan dengan mesin menarik data tiap 30 detik dan mengirimnya ke ERP.</p>
+      <p class="u-mb12">Untuk mesin ZKTeco tanpa menu ADMS / Cloud Server: <strong>agent Python</strong> di PC kantor yang satu jaringan dengan mesin menarik data tiap 30 menit (menit ke-20 dan ke-50) dan mengirimnya ke ERP. Selama dibaca (±2 detik) mesin menampilkan "Bekerja" dan sidik jari menunggu sebentar.</p>
 
       <div class="att-code-box">
         <div class="att-code-title"># Di PC kantor (Windows): buka PowerShell, tempel perintah ini</div>

@@ -47,7 +47,7 @@ Belum dikerjakan dari sesi audit:
 Arsitektur: **ZKTeco LAN/WLAN → Local Agent (Python) atau ADMS push → Cloudflare Worker → Supabase → Webapp laporan**
 
 Key decisions:
-- Agent: `frontend/agent/attendance-agent.py` saja (pemasang Windows `pasang-agent-absensi.ps1`, 29 Okt 2026) (agent Node dihentikan 10 Okt 2026), auto-sync tiap 30 detik, wajib `AGENT_SECRET`
+- Agent: `frontend/agent/attendance-agent.py` saja (pemasang Windows `pasang-agent-absensi.ps1`, 29 Okt 2026) (agent Node dihentikan 10 Okt 2026), auto-sync di menit :20 & :50 tiap jam (30 detik / 5 menit membuat mesin "Bekerja" terus, 29 Okt 2026), wajib `AGENT_SECRET`
 - Worker endpoints: `POST /attendance/agent/sync`, `GET /attendance/logs`, `GET /attendance/report/daily|monthly`, `GET/PUT /attendance/mapping`
 - Auth agent pakai header `Authorization: Bearer <ATTENDANCE_AGENT_TOKEN>` (bukan cookie)
 - Tabel Supabase: `attendance_devices`, `attendance_device_users`, `attendance_logs`, `attendance_sync_runs`
