@@ -40,7 +40,8 @@ TATA = {'standar': tata_standar, 'ringkas': tata_ringkas}
 
 
 def nama_berkas(tata):
-    return f'lacos-tracker-{VERSI}' + (f'-{tata.NAMA}' if tata.NAMA else '')
+    # Nama netral (tanpa nama perusahaan): ikut terbaca di halaman order & komentar file Gerber.
+    return f'gps-tracker-{VERSI}' + (f'-{tata.NAMA}' if tata.NAMA else '')
 
 
 def pasang_rute(P, tata):

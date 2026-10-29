@@ -9,10 +9,10 @@ header bawah disolder SEBELUM ESP32 ditancap. Garis bantu di lapis User.1 (badan
 """
 import pcbnew
 
-from papan import (ASAL, JARAK_A, JARAK_B, KANAL, KANAL_P, VERSI, ESP_KIRI, GPS_PINS, NET_GPS, NET_SD, SD_PINS,
+from papan import (ASAL, JARAK_A, JARAK_B, KANAL, KANAL_P, LABEL_TERMINAL, VERSI, ESP_KIRI, GPS_PINS, NET_GPS, NET_SD, SD_PINS,
                    kanan_ke, kiri_ke, titik)
 
-NAMA = 'ringkas'
+NAMA = 'compact'                 # akhiran nama file (dibaca JLCPCB, jadi bahasa Inggris)
 LEBAR, TINGGI = 58.0, 64.0
 ESP_X, ESP_Y = 28.6, 10.0        # pin 1 baris kiri (3V3)
 # Header modul di sisi bawah, 7,46 mm kiri dari kolom dalam ESP32: lajur sinyal lewat di celahnya.
@@ -40,12 +40,12 @@ def bangun(P):
     n = len(ESP_KIRI)
     P.esp32(ESP_X, ESP_Y)
     A, B = ESP_X + JARAK_A, ESP_X + JARAK_B
-    P.teks('22,86', A, ESP_Y - 2.6, 0.8)
-    P.teks('25,4', B + 2.9, _baris(5), 0.8, sudut=90)
+    P.teks('22.86', A, ESP_Y - 2.6, 0.8)
+    P.teks('25.4', B + 2.9, _baris(5), 0.8, sudut=90)
     # Di bawah badan ESP32 hanya muat satu baris (badan sampai y=60, lubang baut di kedua ujung)
-    P.teks('USB ESP32 di sisi ini', ESP_X + JARAK_B / 2, 62.0, 1.0)
-    P.teks('ANTENA u.FL', ESP_X + JARAK_B / 2, 1.6, 0.9)
-    P.teks('microSD+GPS: sisi bawah', 40.0, 3.8, 0.9)
+    P.teks('ESP32 USB this side', ESP_X + JARAK_B / 2, 62.0, 1.0)
+    P.teks('ANTENNA u.FL', ESP_X + JARAK_B / 2, 1.6, 0.9)
+    P.teks('microSD + GPS on bottom', 40.0, 3.8, 0.9)
     # Badan ESP32 DevKitC (54,4 × 27,9 mm) — garis bantu
     tengah = ESP_Y + 2.54 * (n - 1) / 2
     P.kotak(ESP_X - 1.25, tengah - 27.2, B + 1.25, tengah + 27.2, pcbnew.User_1)
@@ -62,11 +62,11 @@ def bangun(P):
         P.kanal(k, KANAL_X, KANAL_Y[k])
 
     P.c_tahan(*C_TAHAN_XY)
-    P.teks('C4 opsional', C_TAHAN_XY[0] + 2.5, C_TAHAN_XY[1] + 6.7, 0.8)
+    P.teks('C4 optional', C_TAHAN_XY[0] + 2.5, C_TAHAN_XY[1] + 6.7, 0.8)
 
     # Terminal sekrup di tepi kiri; label tegak di antara badan terminal dan kanal
     P.terminal(TERM_X, TERM_Y, -90)
-    for i, nm in enumerate(['GND', 'BENSIN', 'AKI', 'CAD']):
+    for i, nm in enumerate(LABEL_TERMINAL):
         P.teks(nm, TERM_X + 6.4, TERM_Y + 5.08 * i, 0.9, sudut=90)
 
     P.tombol(*TOMBOL_XY)
@@ -74,12 +74,11 @@ def bangun(P):
     for x, y in LUBANG:
         P.lingkaran(x, y, R_PENYANGGA, pcbnew.User_2)
 
-    P.teks(f'LACOS TRACKER {VERSI}', 16.5, 61.6, 1.2, tebal=0.2)
-    P.teks(f'LACOS TRACKER {VERSI} ringkas', 28.0, 2.6, 1.2, lapis=pcbnew.B_SilkS)
-    # Tempat nomor order JLCPCB (pilih "Specify a location" saat memesan): tidak dicetak di sisi depan.
-    P.teks('JLCJLCJLCJLC', 28.0, 5.4, 1.0, lapis=pcbnew.B_SilkS)
+    # Tanpa nama perusahaan (pemilik 29 Okt). Order JLCPCB memakai "Remove Mark": tanpa tempat nomor order.
+    P.teks(f'GPS TRACKER {VERSI}', 16.5, 61.6, 1.2, tebal=0.2)
+    P.teks(f'GPS TRACKER {VERSI} compact', 28.0, 3.4, 1.2, lapis=pcbnew.B_SilkS)
 
-    # Referensi R/C/D mendatar, satu baris di bawah kanalnya. C4 cukup label "C4 opsional".
+    # Referensi R/C/D mendatar, satu baris di bawah kanalnya. C4 cukup label "C4 optional".
     P.rapikan_sablon()
     for f in b.GetFootprints():
         r = f.Reference()

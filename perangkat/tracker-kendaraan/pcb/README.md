@@ -28,8 +28,8 @@ tata letak dengan rangkaian yang sama persis** — pilih satu sesudah ruang di b
 | `buat_pcb.py` | Perintah: rute, cor GND, empat pemeriksaan, Gerber, gambar — untuk kedua tata letak |
 | `papan.py` | Bagian bersama: urutan pin, net, batas JLCPCB, pembangun komponen, **netlist yang seharusnya** |
 | `tata_standar.py`, `tata_ringkas.py` | Posisi, label, dan **rute manual** (`daftar_rute`) tiap tata letak |
-| `lacos-tracker-v0.1.kicad_pcb`, `lacos-tracker-v0.1-ringkas.kicad_pcb` (+ `.kicad_pro`) | Papan jadi, bisa dibuka di KiCad 7+ |
-| `keluaran/` (tidak di-commit) | Gerber zip untuk JLCPCB, laporan DRC, gambar tinjauan `tinjau[-ringkas]-atas/bawah.svg` |
+| `gps-tracker-v0.1.kicad_pcb`, `gps-tracker-v0.1-compact.kicad_pcb` (+ `.kicad_pro`) | Papan jadi (standar, ringkas), bisa dibuka di KiCad 7+ |
+| `keluaran/` (tidak di-commit) | Gerber zip untuk JLCPCB, laporan DRC, gambar tinjauan `tinjau[-compact]-atas/bawah.svg` |
 
 ```bash
 python3 buat_pcb.py              # kedua tata letak: tata letak, rute, cor GND, pemeriksaan, Gerber, gambar
@@ -88,7 +88,7 @@ PCB ini. Yang dicek:
 ## ESP32: dua jarak baris
 
 Board ESP32 38 pin di pasaran ada yang jarak barisnya 25,4 mm (1", DevKitC asli) dan 22,86 mm (0,9").
-Baris kiri satu; baris kanan punya **dua kolom lubang** (label `22,86` di atas kolom dalam, `25,4` di
+Baris kiri satu; baris kanan punya **dua kolom lubang** (label `22.86` di atas kolom dalam, `25.4` di
 bawah/samping kolom luar), tersambung satu sama lain. **Solder header female 1×19 hanya di kolom yang
 cocok** dengan board Anda.
 
@@ -99,6 +99,20 @@ kanan `GND 23 22 TX RX 21 GND 19 18 5 17 16 4 0 2 15 SD1 SD0 CLK`.
 Yang dipakai: 34/35/32 (kanal ADC1), 23/19/18/5 (microSD, VSPI), 17/16 (GPS, Serial2), 4 (tombol),
 3V3, 5V, GND. Pin flash `SD0–SD3 CMD CLK`, pin strapping `0 2 12 15`, dan `TX RX` (USB) tidak
 tersambung ke apa pun di PCB.
+
+## Tulisan di papan
+
+Bahasa Inggris dan tanpa nama perusahaan (pemilik 29 Okt), juga nama file Gerber (`gps-tracker-v0.1…`):
+
+| Di papan | Artinya |
+|---|---|
+| `FUEL` | sensor bensin (kanal 1, GPIO34) |
+| `BATT` | tegangan aki (kanal 2, GPIO35) |
+| `AUX` | kanal cadangan (GPIO32) |
+| `BUTTON` | tombol (GPIO4) |
+| `C4 optional` | kapasitor penahan daya, boleh tidak dipasang |
+| `22.86` / `25.4` | kolom header kanan ESP32 sesuai jarak baris board |
+| `microSD + GPS on bottom` | (ringkas) header modul ada di sisi bawah |
 
 ## Kanal input (BENSIN → GPIO34, AKI → GPIO35, CADANGAN → GPIO32)
 
@@ -178,8 +192,8 @@ GPS dan katoda dioda penjepit.
 
 **Diperhatikan saat merakit & memasang**
 
-9. **ESP32 terbalik 180° = pin 5V board masuk lubang GND: USB terhubung singkat.** Sisi ANTENA u.FL di
-   atas, USB di bawah, sesuai tulisan di PCB.
+9. **ESP32 terbalik 180° = pin 5V board masuk lubang GND: USB terhubung singkat.** Sisi antena u.FL ke
+   tulisan `ANTENNA u.FL`, USB ke `ESP32 USB this side` (ringkas) / `USB` (standar).
 10. **Board ESP32 harus bermodul WROOM-32U, bukan WROVER**: di WROVER, GPIO16/17 (GPS) dipakai PSRAM.
 11. **GND terminal tetap disambung** walau USB sudah membawa GND: charger USB berisolasi tidak menyambung
     GND keluaran ke rangka, dan pembacaan sensor butuh acuan yang sama dengan motor.
@@ -219,7 +233,7 @@ mereka: jalur 0,5 mm (batas 0,127), celah 0,25 mm (batas 0,127), via penjahit GN
 
 Selama `TERKUNCI = False` di `papan.py`, nama zip memuat `DRAF` — boleh di-upload untuk melihat
 pratinjau & harga, **jangan dibayar**. Sesudah dikunci: `TERKUNCI = True`, jalankan ulang, upload
-`keluaran/lacos-tracker-v0.1-gerber.zip` (standar) atau `keluaran/lacos-tracker-v0.1-ringkas-gerber.zip`.
+`keluaran/gps-tracker-v0.1-compact-gerber.zip` (ringkas) atau `keluaran/gps-tracker-v0.1-gerber.zip` (standar).
 
 Di halaman order (jlcpcb.com → Order now → Add gerber file):
 
@@ -236,7 +250,7 @@ Di halaman order (jlcpcb.com → Order now → Add gerber file):
 | Surface Finish | HASL (with lead) atau LeadFree HASL | dua-duanya mudah disolder tangan |
 | Outer Copper Weight | 1 oz | |
 | Via Covering | **Tented** | gratis; via hanya penjahit GND (4–5 buah). Pilihan lain (Plugged, Epoxy Filled) menambah ±$16 |
-| Mark on PCB | **Remove Mark** (tampilan order Okt 2026, tanpa biaya) | tulisan `JLCJLCJLCJLC` di sisi bawah dihapus dari papan saat dikunci — tanpa itu tercetak apa adanya. Kalau ada pilihan "Specify a location", tulisan itu yang diganti nomor order |
+| Mark on PCB | **Remove Mark** (tampilan order Okt 2026, tanpa biaya) | papan tidak punya tempat nomor order (`JLCJLCJLCJLC`); kalau pilihan ini kelak berbayar, tambahkan tulisan itu di sisi bawah dan pilih "Specify a location" |
 | Electrical Test | Flying Probe Fully Test | |
 | Kurir | bandingkan semua pilihan di Shipping Estimate | DDP = pajak impor sudah termasuk; kurir murah sering DAP (bea ditagih saat sampai) |
 | Gold fingers, Castellated holes, Edge plating | No | |

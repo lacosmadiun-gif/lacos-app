@@ -32,7 +32,9 @@ NET_ESP = {
 NET_GPS = {'VCC': '+3V3', 'GND': 'GND', 'TX': 'GPS_TX', 'RX': 'GPS_RX'}
 NET_SD = {'VCC': '+5V', 'GND': 'GND', 'MISO': 'SD_MISO', 'MOSI': 'SD_MOSI', 'SCK': 'SD_SCK', 'CS': 'SD_CS'}
 KANAL = [('BENSIN', '34'), ('AKI', '35'), ('CAD', '32')]
-NAMA_KANAL = {'BENSIN': 'BENSIN', 'AKI': 'AKI', 'CAD': 'CADANGAN'}
+# Tulisan di papan berbahasa Inggris (pemilik 29 Okt): FUEL = bensin, BATT = aki, AUX = cadangan.
+NAMA_KANAL = {'BENSIN': 'FUEL', 'AKI': 'BATT', 'CAD': 'AUX'}
+LABEL_TERMINAL = ['GND'] + [NAMA_KANAL[k] for k, _ in KANAL]   # urutan pin J5
 
 JARAK_A, JARAK_B = 22.86, 25.40  # dua pilihan jarak baris ESP32
 KANAL_P = 5.08                   # komponen kanal berdiri, kaki 5,08 mm
@@ -213,7 +215,7 @@ class Papan:
     def tombol(self, x, y):
         sw = self.fp('Button_Switch_THT', 'SW_PUSH_6mm', 'SW1', 'tombol', x, y)
         self.pasang_net(sw, {'1': 'TOMBOL', '2': 'GND'})
-        self.teks('TOMBOL', x + 3.25, y - 2.6, 0.9)
+        self.teks('BUTTON', x + 3.25, y - 2.6, 0.9)
 
     def lubang(self, daftar):
         for i, (x, y) in enumerate(daftar):

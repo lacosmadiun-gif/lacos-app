@@ -4,7 +4,7 @@ Paling mudah dirakit, diukur, dan diperbaiki.
 """
 import pcbnew
 
-from papan import (JARAK_A, JARAK_B, KANAL, KANAL_P, VERSI, ESP_KIRI, GPS_PINS, NET_GPS, NET_SD, SD_PINS,
+from papan import (JARAK_A, JARAK_B, KANAL, KANAL_P, LABEL_TERMINAL, VERSI, ESP_KIRI, GPS_PINS, NET_GPS, NET_SD, SD_PINS,
                    ASAL, kanan_ke, kiri_ke, mm, titik)
 
 NAMA = ''                        # akhiran nama file (standar = tanpa akhiran)
@@ -27,11 +27,11 @@ def bangun(P):
     n = len(ESP_KIRI)
     P.esp32(ESP_X, ESP_Y)
     # Dua kolom kanan: label di atas kolom dalam, di bawah kolom luar (berjarak 2,54 mm, tidak muat berdampingan).
-    P.teks('22,86', ESP_X + JARAK_A, ESP_Y - 2.6, 0.8)
-    P.teks('25,4', ESP_X + JARAK_B, ESP_Y + 2.54 * (n - 1) + 2.6, 0.8)
+    P.teks('22.86', ESP_X + JARAK_A, ESP_Y - 2.6, 0.8)
+    P.teks('25.4', ESP_X + JARAK_B, ESP_Y + 2.54 * (n - 1) + 2.6, 0.8)
     P.teks('ESP32 DevKitC V4 38 pin', ESP_X + JARAK_B / 2, ESP_Y + 2.54 * (n + 0.6), 1.0)
     P.teks('USB', ESP_X + JARAK_B / 2, ESP_Y + 2.54 * (n + 1.7), 1.0)
-    P.teks('ANTENA u.FL', ESP_X + JARAK_B / 2, 1.4, 0.9)
+    P.teks('ANTENNA u.FL', ESP_X + JARAK_B / 2, 1.4, 0.9)
     # WROOM-32U tidak punya antena PCB (antena luar lewat u.FL) → tidak perlu area bebas tembaga.
 
     # microSD & GPS: header 1xN, pin 1 di atas, badan modul ke kanan
@@ -44,21 +44,20 @@ def bangun(P):
         P.kanal(k, KANAL_X0 + KANAL_DX * k, KANAL_Y)
 
     P.c_tahan(*C_TAHAN_XY)
-    P.teks('C4 opsional', C_TAHAN_XY[0] + 2.5, C_TAHAN_XY[1] + 6.4, 0.8)
+    P.teks('C4 optional', C_TAHAN_XY[0] + 2.5, C_TAHAN_XY[1] + 6.4, 0.8)
 
     # Terminal sekrup di tepi kanan, lubang kabel menghadap keluar
     P.terminal(TERM_X, TERM_Y, 90)
-    for i, n in enumerate(['GND', 'BENSIN', 'AKI', 'CAD']):
+    for i, n in enumerate(LABEL_TERMINAL):
         P.teks(n, TERM_X - 6.4, TERM_Y - 5.08 * i, 0.9, rata='kanan')
 
     P.tombol(*TOMBOL_XY)
     P.lubang(LUBANG)
 
-    P.teks(f'LACOS TRACKER {VERSI}', 60.0, 68.4, 1.2, tebal=0.2)
-    P.teks(f'LACOS TRACKER {VERSI}', 68.0, 28.0, 1.2, lapis=pcbnew.B_SilkS)
-    P.teks('pcb pembawa modul', 68.0, 30.4, 1.0, lapis=pcbnew.B_SilkS)
-    # Tempat nomor order JLCPCB (pilih "Specify a location" saat memesan): tidak dicetak di sisi depan.
-    P.teks('JLCJLCJLCJLC', 68.0, 33.2, 1.0, lapis=pcbnew.B_SilkS)
+    # Tanpa nama perusahaan (pemilik 29 Okt). Order JLCPCB memakai "Remove Mark": tanpa tempat nomor order.
+    P.teks(f'GPS TRACKER {VERSI}', 60.0, 68.4, 1.2, tebal=0.2)
+    P.teks(f'GPS TRACKER {VERSI}', 68.0, 28.0, 1.2, lapis=pcbnew.B_SilkS)
+    P.teks('module carrier board', 68.0, 30.4, 1.0, lapis=pcbnew.B_SilkS)
 
     # Referensi R/C/D: satu baris di bawah kanalnya, tegak lurus dengan komponennya, supaya urutan solder
     # terbaca (R1 = R atas, R2 = R bawah).
