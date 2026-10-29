@@ -51,7 +51,7 @@ Desain lengkap (data, ERP, kriteria uji): `docs/TELEMETRI_KENDARAAN_PLAN.md`.
 | Terminal block sekrup 4 pin, pitch 5,08 mm | 2 | "terminal block 5.08mm 4 pin" — kabel dari motor ke PCB |
 | Modul GPS GY-NEO6MV2 + antena keramik | 1 | "GPS NEO-6M GY-NEO6MV2" — pin `VCC RX TX GND`; cek ada baterai koin kecil di papan |
 | Modul microSD SPI biru 42 × 24 mm | 2 (1 cadangan) | "micro SD card module SPI" — pin `GND VCC MISO MOSI SCK CS`, ada regulator 3,3 V; bukan versi mini/3.3V |
-| Kartu microSD 8–32 GB | 1 | Merek jelas; diformat FAT32 |
+| Kartu microSD 8–32 GB | 1 | Merek jelas; diformat FAT32. Dipilih pemilik 29 Okt: SanDisk Ultra 16 GB (EAONLINE, garansi resmi) — hindari kartu yang jauh lebih murah dari toko resmi (palsu) |
 | Paket resistor 1% (assortment) | 1 | "resistor kit 1% 1/4W" — nilai pasti dipilih dari paket sesudah Fase 4 |
 | Kapasitor keramik 100 nF (104) | 10 | "kapasitor 104 100nF" |
 | Dioda Schottky BAT85 (atau BAT43) | 10 | "dioda BAT85" — penjepit ke 3,3 V, bukan zener (lihat `pcb/README.md`) |
