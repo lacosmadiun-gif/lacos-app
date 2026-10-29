@@ -52,7 +52,7 @@ Desain lengkap (data, ERP, kriteria uji): `docs/TELEMETRI_KENDARAAN_PLAN.md`.
 | Modul GPS + antena | 1 | "GPS NEO-M8N" (lebih bagus di kota) atau "GPS NEO-6M GY-GPS6MV2" (lebih murah, cukup untuk uji) |
 | Modul microSD (SPI) | 1 | "micro SD card module SPI Arduino" |
 | Kartu microSD 8–32 GB | 1 | Merek jelas; diformat FAT32 |
-| Resistor 1% (metal film) | 100 kΩ ×10, 22 kΩ ×10, 10 kΩ ×10 | "resistor 1% 100k" dst. — angka pasti ditentukan sesudah Fase 4 |
+| Paket resistor 1% (assortment) | 1 | "resistor kit 1% 1/4W" — nilai pasti dipilih dari paket sesudah Fase 4 |
 | Kapasitor keramik 100 nF (104) | 10 | "kapasitor 104 100nF" |
 | Dioda zener 3,3 V | 10 | "zener 3V3 BZX55" |
 | Potensiometer 10 kΩ | 1 | untuk mensimulasikan sensor bensin di meja |
