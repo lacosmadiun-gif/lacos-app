@@ -454,3 +454,11 @@ memotong tikungan dan mengurangi km.
 - Ambang penanda bensin (15%) dan jendela "diam" — dari hasil P2/P3.
 - Batas trip: kunci ON→OFF, atau berhenti < N menit digabung ke trip yang sama.
 - Pickup (mobil) ikut atau tidak, dan apakah perlu dicatat dulu di aset tetap.
+- **Posisi langsung saat jalan** (dibahas pemilik 29 Okt, belum diputuskan). Firmware tetap sama: semua
+  dicatat ke microSD, dikirim lewat jaringan mana pun yang dikenal (daftar SSID di `config`). Pilihan:
+  (1) **hotspot HP pengemudi** — tanpa perangkat tambahan, tetapi bergantung pada pengemudi menyalakannya;
+  (2) SSID tempat tujuan rutin (gudang, pelanggan tetap); (3) modul 4G LTE Cat-1 (mis. SIMCom A7670) +
+  SIM data di colokan UART cadangan PCB; (4) modem WiFi saku (MiFi) dari port USB kedua step-down —
+  baterainya kepanasan di bawah jok. **Bukan WiFi gratisan acak**: kebanyakan berhalaman login (wifi.id,
+  kafe), motor hanya beberapa detik dalam jangkauan, dan menyambung ke jaringan orang tanpa izin
+  bermasalah hukum (UU ITE Pasal 30).
