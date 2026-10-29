@@ -69,3 +69,10 @@ frontend/agent/agent.log*
 data/absensi-mesin/
 mobile/src-capacitor/www/
 __pycache__/
+
+# PCB tracker: hasil bangun & alat unduhan (dibuat ulang oleh buat_pcb.py)
+perangkat/tracker-kendaraan/pcb/keluaran/
+perangkat/tracker-kendaraan/pcb/alat/
+perangkat/tracker-kendaraan/pcb/*-backups/
+perangkat/tracker-kendaraan/pcb/fp-info-cache
+perangkat/tracker-kendaraan/pcb/*.kicad_prl

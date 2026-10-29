@@ -9491,6 +9491,81 @@
 .att-num-warn { color: var(--warning); }
 .att-num-ot { color: var(--info); }
 .att-strong   { color: var(--text); }
+
+/* ── Kalender Libur (29 Okt 2026) ─────────────────────────────────────────
+   Baris tanggal: HP = tanggal di atas nama, tombol di bawah; dari 560px satu baris. */
+.att-cal-tahun {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  margin-bottom: var(--space-12);
+  font-size: var(--fs-14);
+}
+
+.att-cal-link {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-8);
+}
+
+.att-cal-list {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: var(--space-12);
+}
+
+.att-cal-row {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  align-items: baseline;
+  column-gap: var(--space-10);
+  row-gap: var(--space-4);
+  padding: var(--space-8) 0;
+  border-bottom: 1px solid var(--border);
+  font-size: var(--fs-12-5);
+}
+
+.att-cal-row:last-child { border-bottom: 0; }
+
+.att-cal-pilih {
+  grid-template-columns: auto 84px 1fr;
+  cursor: pointer;
+}
+
+.att-cal-pilih input { align-self: center; }
+
+.att-cal-tgl {
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.att-cal-nama {
+  color: var(--text2);
+  min-width: 0;
+}
+
+.att-cal-nama .badge { margin-right: var(--space-4); }
+
+.att-cal-aksi {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: var(--space-8);
+}
+
+@media (min-width: 560.02px) {
+  .att-cal-link {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .att-cal-row { grid-template-columns: 96px 1fr auto; }
+  .att-cal-pilih { grid-template-columns: auto 96px 1fr; }
+  .att-cal-aksi { grid-column: auto; }
+}
 /* ══════════════════════════════════════════════════════════════
    INVENTARIS ALAT & MESIN (TOOLS & EQUIPMENT)
    Mobile-first modular stylesheet for tools catalog, loans, and maintenances.

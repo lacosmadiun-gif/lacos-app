@@ -298,10 +298,12 @@ export async function logHrAudit(sbFetch, env, {
  * `by: 'any'` = rentang absensi ATAU periode gaji — untuk perubahan yang juga menggeser
  * prorata gaji (kalender, tanggal masuk/keluar).
  * Dengan `employeeId`, hanya payroll yang memuat slip karyawan itu.
+ * `semua: true` = tanpa batas 50 baris (rentang panjang, mis. libur nasional setahun: payroll
+ * mingguan saja 52).
  * `ok: false` berarti pengecekan gagal — pemanggil harus menolak aksinya
  * (fail-closed), bukan menganggap tidak ada payroll.
  */
-export async function findPayrollsCovering(sbFetch, env, { from, to, employeeId = null, statuses = ['paid'], by = 'attendance' }) {
+export async function findPayrollsCovering(sbFetch, env, { from, to, employeeId = null, statuses = ['paid'], by = 'attendance', semua = false }) {
   const inner = employeeId
     ? `,payroll_items!inner(employee_id)&payroll_items.employee_id=eq.${employeeId}`
     : '';
@@ -309,11 +311,13 @@ export async function findPayrollsCovering(sbFetch, env, { from, to, employeeId 
   const overlap = by === 'any'
     ? `or=(and(${period}),and(att_start.lte.${to},att_end.gte.${from}))`
     : `or=(and(att_start.is.null,${period}),and(att_start.lte.${to},att_end.gte.${from}))`;
-  const res = await sbFetch(
-    env,
-    `/payrolls?status=in.(${statuses.join(',')})&${overlap}`
-      + `&select=id,status,pay_cycle,period_start,period_end,att_start,att_end,stale_since${inner}&order=period_start.asc&limit=50`,
-  );
+  const path = `/payrolls?status=in.(${statuses.join(',')})&${overlap}`
+    + `&select=id,status,pay_cycle,period_start,period_end,att_start,att_end,stale_since${inner}`;
+  if (semua) {
+    const all = await sbFetchAll(sbFetch, env, `${path}&order=period_start.asc,id.asc`);
+    return { ok: all.ok && !all.truncated, rows: all.ok ? asArray(all.data) : [] };
+  }
+  const res = await sbFetch(env, `${path}&order=period_start.asc&limit=50`);
   return { ok: res.ok, rows: res.ok ? asArray(res.data) : [] };
 }
 

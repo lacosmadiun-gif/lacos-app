@@ -23,6 +23,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { launch, open as openWith, go, overflowX, text, id, PAGES, USERS, FINANCE } from './erp-harness.mjs';
+import { liburNasional } from '../../worker/modules/libur-nasional.js';
 const OUT = process.argv[2] || '';
 if (OUT) fs.mkdirSync(OUT, { recursive: true });
 const browser = await launch();
@@ -780,6 +781,78 @@ for (const [who, adminSaja] of [['admin', true], ['gaji', false]]) {
     panduan.includes('pip install requests') && !panduan.includes('pyzk') && panduan.includes('attendance-agent.py') && !panduan.includes('node scripts/attendance-agent.js'), panduan.slice(0, 200));
   check('panduan agent: satu perintah pemasang PowerShell',
     panduan.includes('irm https://app.lacosindonesia.com/agent/pasang-agent-absensi.ps1 | iex') && panduan.includes('LacosAbsensi\\agent.log'), panduan.slice(0, 300));
+  await ctx.close();
+}
+
+// 12c. Kalender Libur: libur nasional SKB dicentang per tanggal (cuti bersama & hari libur rutin
+//      tidak dicentang bawaan), satu PUT massal; rentang tanggal untuk libur perusahaan;
+//      laporan harian di tanggal libur menyebut liburnya. Tanpa izin kelola: baca saja.
+{
+  const { ctx, page, bodies, log } = await open({ label: 'kalender-libur' });
+  await go(page, 'absensi', 1200);
+  await page.locator('#page-absensi button:has-text("Kalender Libur")').click();
+  await page.waitForSelector('#m-att-calendar.on #att-cal-nasional');
+  const pilihan = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#att-cal-nasional input[data-nasional]')]
+    .map(el => [el.dataset.nasional, { cek: el.checked, mati: el.disabled, teks: el.closest('label').textContent.replace(/\s+/g, ' ').trim() }])));
+  const awal = await pilihan();
+  const libur2026 = liburNasional(2026).hari;
+  const minggu = t => new Date(`${t}T12:00:00Z`).getUTCDay() === 0;
+  const harusDicentang = libur2026.filter(h => h.jenis === 'libur' && !minggu(h.tanggal) && h.tanggal !== '2026-12-24').map(h => h.tanggal);
+  check('Kalender Libur: semua tanggal SKB 2026 tampil', Object.keys(awal).length === libur2026.length, Object.keys(awal).length);
+  check('Kalender Libur: bawaan = libur nasional di hari kerja; cuti bersama, Minggu, dan "Ditetapkan masuk" tidak',
+    Object.entries(awal).filter(([, v]) => v.cek).map(([k]) => k).join() === harusDicentang.join()
+      && awal['2026-02-16'].teks.includes('Cuti bersama') && awal['2026-04-05'].teks.includes('Libur rutin') && awal['2026-12-24'].teks.includes('Ditetapkan masuk'),
+    JSON.stringify(Object.entries(awal).filter(([, v]) => v.cek).map(([k]) => k)));
+  await page.locator('#m-att-calendar button:has-text("Terapkan yang dicentang")').click();
+  await page.waitForTimeout(500);
+  const massal = bodies.filter(b => b.m === 'PUT' && b.p === '/attendance/calendar/bulk');
+  check('Kalender Libur: satu PUT massal berisi tanggal tercentang + nama SKB',
+    massal.length === 1 && massal[0].body.days.map(d => d.calendar_date).join() === harusDicentang.join()
+      && massal[0].body.days.every(d => d.day_type === 'holiday') && massal[0].body.days[0].name === 'Tahun Baru 2026 Masehi',
+    JSON.stringify(massal[0]?.body?.days?.slice(0, 2)));
+  const sesudah = await pilihan();
+  check('Kalender Libur: sesudah diterapkan → "Sudah", terkunci, daftar tahun ini bertambah',
+    harusDicentang.every(t => sesudah[t].mati && sesudah[t].teks.includes('Sudah'))
+      && (await text(page, '#m-att-calendar')).includes(`Daftar 2026 (${harusDicentang.length + 1})`));
+  // Libur perusahaan beberapa hari = satu rentang
+  await page.evaluate(() => { dpSetVal('att-cal-from', '2026-12-28'); dpSetVal('att-cal-to', '2026-12-31'); document.getElementById('att-cal-name').value = 'Libur akhir tahun'; });
+  await page.locator('#att-cal-save').click();
+  await page.waitForTimeout(500);
+  const rentang = bodies.filter(b => b.m === 'PUT' && b.p === '/attendance/calendar/bulk')[1]?.body?.days || [];
+  check('Kalender Libur: rentang 28–31 Des = 4 tanggal dalam satu PUT',
+    rentang.map(d => d.calendar_date).join() === '2026-12-28,2026-12-29,2026-12-30,2026-12-31' && rentang.every(d => d.name === 'Libur akhir tahun'), JSON.stringify(rentang));
+  // HP: baris tidak meluber
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(300);
+  const luber = await page.evaluate(() => { const m = document.querySelector('#m-att-calendar .modal'); return m.scrollWidth - m.clientWidth; });
+  check('[HP] Kalender Libur: tanpa gulir samping', luber <= 0, luber);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  // Tahun depan: daftar SKB 2027
+  await page.locator('#m-att-calendar button[title="Tahun berikutnya"]').click();
+  await page.waitForTimeout(500);
+  check('Kalender Libur: tahun berikutnya memuat SKB 2027',
+    log.includes('GET /attendance/calendar/nasional') && Object.keys(await pilihan()).length === liburNasional(2027).hari.length && (await text(page, '#m-att-calendar')).includes('1205/3/2'));
+  await page.evaluate(() => cModal('m-att-calendar'));
+  // Laporan harian di tanggal libur
+  await page.evaluate(() => { _attTab = 'daily'; dpSetVal('att-date', '2026-12-25'); return loadAttendance(); });
+  await page.waitForTimeout(400);
+  check('Absensi harian: tanggal libur menyebut liburnya, bukan "Belum Ada Data"',
+    (await text(page, '#att-body')).includes('Libur — Hari Raya Natal'), (await text(page, '#att-body')).slice(0, 120));
+  // Kebijakan: kalender pindah ke modal sendiri
+  await page.evaluate(() => openAttendancePolicyModal()); await page.waitForTimeout(400);
+  check('Kebijakan: tautan Kalender Libur, form kalender lama tidak ada',
+    await page.locator('#m-att-policy button:has-text("Kalender Libur")').isVisible() && !(await page.locator('#att-policy-date').count()));
+  await ctx.close();
+}
+{
+  // Absensi Saya + lihat payroll: Kebijakan & Kalender Libur terbaca, tidak bisa mengubah
+  const pembaca = { userId: 'u-baca', email: 'baca@lacos.test', nama: 'Bima Baca', role: 'cs', permissions: ['dashboard', 'absensi:view', 'hr:payroll_view'] };
+  const { ctx, page, log } = await open({ user: pembaca, label: 'kalender-libur-baca' });
+  await go(page, 'absensi', 1200);
+  await page.evaluate(() => openAttendanceCalendarModal()); await page.waitForTimeout(500);
+  check('Kalender Libur tanpa izin kelola: baca saja, tanpa daftar SKB & form',
+    await page.locator('#m-att-calendar.on').isVisible() && !(await page.locator('#att-cal-nasional, #att-cal-save').count())
+      && !log.includes('GET /attendance/calendar/nasional') && (await text(page, '#m-att-calendar')).includes('Masuk stok opname'));
   await ctx.close();
 }
 
