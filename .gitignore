@@ -59,4 +59,13 @@ supabase/local-only-migrations/20260614_seed_3months_operational.sql
 .wrangler/
 # State lokal agent absensi (log terakhir yang sudah terkirim)
 scripts/.attendance-agent-state.json
+# Agent absensi dijalankan dari folder repo: state, pengaturan (berisi secret!), catatan.
+# frontend/ disajikan publik oleh Cloudflare Pages — berkas ini tidak boleh ter-commit.
+frontend/agent/.attendance-agent-state.json
+frontend/agent/agent-config.json
+frontend/agent/agent.log*
+# Tarikan mentah mesin absensi: nama karyawan + jam kerja (data pribadi). Hanya kode dan
+# ringkasan tanpa nama (docs/) yang di-commit.
+data/absensi-mesin/
 mobile/src-capacitor/www/
+__pycache__/

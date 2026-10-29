@@ -37,7 +37,9 @@ Perubahan yang menggerakkan uang/kuota tercatat di `hr_audit_log` (tab Riwayat d
 
 - ADMS (`/iclock/*`): SN baru otomatis terdaftar `pending` dan ditolak 403 sampai disetujui di tab Device; `blocked` selalu 403. Antrean pending maks 20.
 - Agent (`/attendance/agent/*`): wajib secret Worker `ATTENDANCE_AGENT_TOKEN` (≥ 16 karakter); tanpa itu 503. Tidak ada lagi secret default di repo.
-- Agent hanya `scripts/attendance-agent.py` (pyzk) sejak 10 Okt 2026 — `.js` dihentikan (exit + pesan). Interval 30 detik, env `AGENT_SECRET`, sync inkremental via `scripts/.attendance-agent-state.json` (gitignored), kirim per 5.000 log.
+- Agent hanya `frontend/agent/attendance-agent.py` (dipindah dari `scripts/` 29 Okt 2026 supaya bisa diunduh pemasang `pasang-agent-absensi.ps1`) sejak 10 Okt 2026 — `.js` dihentikan (exit + pesan). Interval 30 detik, env `AGENT_SECRET`, sync inkremental via `.attendance-agent-state.json` di samping agent (gitignored, `attlogSize`/`attlogTail`), kirim per 5.000 log, hanya tap sejak `kirim_sejak` (bawaan 2026-09-26).
+- **Bukan pyzk lagi (29 Okt 2026):** mesin kantor ZKTeco WL20 (fw 6.60, TCP saja) menyimpan 17.449 tap sejak 2021, tapi pyzk 0.9 membaca 0 — balasan ukuran 4 byte nol, chunk dibatasi 4.096 byte, record ATTLOG 22 byte. Agent membaca protokolnya sendiri (`ZKMesin`); `--arsip data/absensi-mesin` mengisi arsip lokal per bulan/minggu (Task Scheduler "Lacos - Arsip Absensi Mesin" tiap jam, folder di-.gitignore). Temuan: `docs/ABSENSI_MESIN_DIAGNOSA.md`.
+- Mapping PIN per `agent_device_id`: 7 PIN yang dipetakan lewat impor XLS (`zkteco-xls-import`) TIDAK berlaku untuk log agent `ZKT-LOCAL-01` — perlu dipetakan lagi di tab Mapping perangkat agent.
 - Gagal membaca mapping PIN → batch ditolak (500) supaya dikirim ulang; log tanpa `employee_id` tidak pernah diperbaiki oleh kiriman ulang.
 
 ## Payroll

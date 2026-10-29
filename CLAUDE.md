@@ -209,8 +209,8 @@ toleransi 0) — 08.16 = telat 1 menit × **Rp300** (`attendance_late_deduction_
   (hari kerja bulan tanggal lembur × `payroll_hours_per_day` 8), semua jam sama (`overtimeFromPunches`
   di `attendance-policy.js`, uangnya di `payroll-compute.js`). SPKL tidak dibayar di mode ini
   (peringatan). Hanya hari kerja di ledger; lembur Minggu/libur belum dihitung.
-- Sumber kode tombol: ADMS (kolom ke-3 ATTLOG) dan agent pyzk (`rec.punch` — sejak 28 Okt; dulu agent
-  mengirim cara verifikasi di `status`). **Impor XLS "Lap. Log Absen" tidak membawa tombol** (status
+- Sumber kode tombol: ADMS (kolom ke-3 ATTLOG) dan agent (byte "status tombol" record mesin, dikirim
+  sebagai `status`; cara verifikasi terpisah di `verify_type` — dulu agent mengirim verifikasi di `status`). **Impor XLS "Lap. Log Absen" tidak membawa tombol** (status
   '0') → tidak pernah lembur; perlu parser laporan mesin yang memuat kolom tombol.
 - Kolom baru: migrasi `20261028052628_payroll_lembur_mesin_tunjangan` (expand, sudah diterapkan).
   Tes: `scripts/test-attendance-policy.mjs`, `scripts/test-payroll-compute.mjs`, `test:hr`, check-erp §12b.
@@ -603,15 +603,41 @@ itu: 0 karyawan, 0 payroll, 0 log absensi):
   telat. **Tidak memotong gaji** (keputusan pemilik). Koreksi HR menghapus penandanya.
 - **Agent melapor `offline`** (+ `last_error`) saat tidak bisa membaca mesin; server tidak
   menulis `last_sync_at`. Dulu agent mengirim `online` + log kosong — 278 sinkron "sukses"
-  tanpa satu tap (Mei & Agu 2026). Agent Python keluar di awal kalau `pyzk` tidak terpasang.
+  tanpa satu tap (Mei & Agu 2026) — penyebab sebenarnya ternyata pyzk, lihat di bawah.
 
 **Absensi — audit 2026-10-10:**
 
-- **Agent hanya Python** (`scripts/attendance-agent.py`, pustaka pyzk): kirim per 5.000 log, state
-  maju per batch yang diterima, tap > 10 menit di masa depan / > 400 hari lalu dilewati (tap masa
-  depan dulu bisa membekukan `lastPunchTime`). Agent Node dihentikan — pembaca protokol ZK-nya
-  menebak ukuran record. 413/500 di server ditulis ke `last_error` perangkat; ukuran batch dicek
-  sebelum perangkat ditandai online.
+- **Pemasang sekali tempel (29 Okt 2026)** — mesin kantor (ZKTeco Wi-Fi, 192.168.1.10) tidak punya
+  menu ADMS/Cloud Server, tetapi port 4370 terjangkau dari PC kantor. Di PowerShell PC kantor:
+  `irm https://app.lacosindonesia.com/agent/pasang-agent-absensi.ps1 | iex` → Python (winget) +
+  requests, `%LOCALAPPDATA%\LacosAbsensi\agent-config.json` (IP, secret, Comm Key), tes `--sekali`
+  (gagal = tidak dipasang), lalu Task Scheduler "Lacos ERP - Agent Absensi" (pythonw saat login +
+  dinyalakan lagi tiap 10 menit, `agent.log`). Jalankan lagi = perbarui/ganti IP/hapus. Agent &
+  pemasang ada di `frontend/agent/` supaya bisa diunduh (repo privat) — jangan taruh rahasia di
+  folder itu. Agent ikut mengirim daftar user mesin (`/attendance/agent/device-users`) saat berubah,
+  untuk mapping PIN → karyawan per nama.
+- **Agent hanya Python** (`frontend/agent/attendance-agent.py`): kirim per 5.000 log, tap > 10 menit
+  di masa depan / > 400 hari lalu dilewati, **tap sebelum `kirim_sejak` (bawaan 2026-09-26) tidak
+  dikirim** — mesin menyimpan riwayat sejak 2021 dan PIN 13/15 pernah dipakai dua orang. Agent Node
+  dihentikan. 413/500 di server ditulis ke `last_error` perangkat; ukuran batch dicek sebelum
+  perangkat ditandai online.
+- **Protokol mesin dibaca sendiri, BUKAN pyzk (29 Okt 2026).** Mesin kantor = ZKTeco WL20, firmware
+  6.60, hanya TCP. pyzk 0.9 membaca 0 log: `CMD_GET_FREE_SIZES` dijawab 4 byte nol (pyzk berhenti di
+  `records == 0`), chunk dibatasi 4.096 byte (pyzk maju sebesar yang diminta → terpotong diam-diam),
+  record ATTLOG 22 byte tidak dikenalnya. `ZKMesin` di agent: chunk maju sebesar yang diterima,
+  `recv` kosong = error (pyzk bisa berputar selamanya), satu sesi per `with` (mesin melayani satu
+  sesi; sesi berikutnya yang terlalu cepat bisa timeout — arsip mencoba ulang 3×). Baca inkremental:
+  ukuran buffer diumumkan di 1503 → baca dari ukuran lama, record terakhir yang diketahui dibaca
+  ulang sebagai bukti isi mesin tidak diganti (state `attlogSize`/`attlogTail`, maju hanya kalau
+  semua batch diterima). Baca penuh ±25 dtk, inkremental < 1 dtk. Diagnosa:
+  `scripts/absensi/diagnosa-mesin.py`, temuan: `docs/ABSENSI_MESIN_DIAGNOSA.md`.
+- **Arsip lokal** — `attendance-agent.py --arsip data/absensi-mesin` (tanpa ERP, tanpa secret):
+  `mentah/attlog.bin` (salinan record, ditambah di belakang; isi mesin berubah → salinan lama
+  diarsipkan, bukan ditimpa), `bulanan/YYYY-MM.json`, `mingguan/YYYY-Www.json` (ISO), `user-mesin.json`,
+  `status.json`, `arsip.log`. Task Scheduler PC kantor "Lacos - Arsip Absensi Mesin" (tiap jam + saat
+  login). **`data/absensi-mesin/` di-.gitignore** — nama + jam kerja. Nama di arsip hanya untuk slot
+  mesin yang PIN-nya masih sama; tap PIN yang sudah dipindah bernama kosong. `--uji` = baca &
+  tampilkan yang akan dikirim tanpa kirim.
 - **ADMS**: urutan kolom resmi protokol PUSH `PIN, waktu, status, verify, workcode` (dulu parser
   mengira `PIN, verify, waktu` — baris mesin asli selalu ditolak; urutan lama tetap diterima).
   Hanya `table=ATTLOG` yang diparse, handshake diawali `GET OPTION FROM: <SN>`, balasan
