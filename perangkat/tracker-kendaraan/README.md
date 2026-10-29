@@ -116,4 +116,8 @@ flash di dalam modul), atau TX/RX (dipakai USB).
 - Fase 1–5: hanya USB laptop dan adaptor 12 V. Aman.
 - Di motor: **jangan menyentuh selang bensin, pompa bensin, atau kabel busi.** Kerja dengan kunci OFF.
 - Sambung ke kabel motor **tanpa memotongnya** dan selalu lewat resistor 100 kΩ di ujung kabel motor.
+  Konektor tusuk (T-tap / "kabel tusuk") menembus isolasi tanpa dikupas — boleh untuk uji di Jupiter
+  karena mudah dilepas, tetapi ukurannya harus pas dengan kabel motor yang kecil, dan kena air & getaran
+  bisa berkarat → pembacaan putus-putus. Pemasangan tetap (Nuvo): kupas "jendela" kecil tanpa memotong
+  kabel, lilit & solder, tutup selongsong/isolasi karet; atau colokan paralel di konektor speedometer.
 - Kotak dipasang jauh dari knalpot, terikat kuat, tidak kena cipratan air langsung.
