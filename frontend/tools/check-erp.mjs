@@ -838,6 +838,15 @@ for (const [who, adminSaja] of [['admin', true], ['gaji', false]]) {
   await page.waitForTimeout(400);
   check('Absensi harian: tanggal libur menyebut liburnya, bukan "Belum Ada Data"',
     (await text(page, '#att-body')).includes('Libur — Hari Raya Natal'), (await text(page, '#att-body')).slice(0, 120));
+  // Satu tap masuk yang telat = Belum Lengkap, tapi jam masuknya tetap oranye + "Telat N mnt"
+  //   (dulu hijau seperti tepat waktu karena warnanya hanya mengikuti status Telat)
+  await page.evaluate(() => { dpSetVal('att-date', '2026-10-07'); return loadAttendance(); });
+  await page.waitForTimeout(400);
+  const pil = await page.evaluate(() => [...document.querySelectorAll('#att-body tbody tr')].map(tr => ({
+    nama: tr.querySelector('.att-emp-cell .u-fw700')?.textContent, pill: tr.querySelector('.att-time-pill')?.className, teks: tr.textContent })));
+  const telat = pil.find(r => r.nama === 'Telat Satu Tap'); const tepat = pil.find(r => r.nama === 'Tepat Satu Tap');
+  check('Absensi harian: satu tap masuk telat → jam masuk oranye + "Telat 31 mnt"; tepat waktu tetap hijau',
+    /\blate\b/.test(telat?.pill || '') && telat.teks.includes('Telat 31 mnt') && /\bin\b/.test(tepat?.pill || '') && !tepat.teks.includes('Telat'), JSON.stringify(pil));
   // Kebijakan: kalender pindah ke modal sendiri
   await page.evaluate(() => openAttendancePolicyModal()); await page.waitForTimeout(400);
   check('Kebijakan: tautan Kalender Libur, form kalender lama tidak ada',

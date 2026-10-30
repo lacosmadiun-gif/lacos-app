@@ -414,7 +414,11 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs, closing = {}
     if (p === '/attendance/report/daily' && m === 'GET') {
       const t = q.get('date');
       const libur = kalender.find(r => r.calendar_date === t && r.day_type === 'holiday');
-      return json({ date: t, workday: !libur, libur: libur ? { nama: libur.name, kalender: true } : null, rows: [] });
+      // 7 Okt: satu tap masuk telat (Belum Lengkap, telat 31 menit) + satu tap tepat waktu
+      const baris = (nama, status, jam, telat) => ({ employee_id: `emp-${nama}`, date: t, employee_name: nama, device_user_id: '7', status,
+        check_in: `${t}T${jam}:00+07:00`, check_out: null, late_minutes: telat, early_leave_minutes: 0, overtime_hours: 0, total_minutes: 0, tracked: true, source: 'machine' });
+      const rows = t === '2026-10-07' ? [baris('Telat Satu Tap', 'incomplete', '08:46', 31), baris('Tepat Satu Tap', 'incomplete', '08:05', 0)] : [];
+      return json({ date: t, workday: !libur, libur: libur ? { nama: libur.name, kalender: true } : null, rows });
     }
     // Kas Keluar/Masuk: akun gaji → memo generik + rincian_hr, seperti Worker (gaji-manual.js)
     if (p === '/pembukuan' && m === 'POST') {

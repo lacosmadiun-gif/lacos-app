@@ -128,6 +128,11 @@ function attEarlyLeave(r) {
   const n = Number(r?.early_leave_minutes) || 0;
   return n > 0 ? `<div class="u-t11 att-num-warn">Pulang cepat ${n} mnt</div>` : '';
 }
+/** Telat dari tap masuk walau statusnya bukan Telat (satu tap = Belum Lengkap, tapi jam masuknya telat) */
+function attLateNote(r) {
+  const n = Number(r?.late_minutes) || 0;
+  return n > 0 && r.status !== 'late' ? `<div class="u-t11 att-num-warn">Telat ${n} mnt</div>` : '';
+}
 /** Lembur dari tombol Lembur di mesin (Kebijakan payroll: jam mulai lembur) */
 function attOvertime(r) {
   const n = Number(r?.overtime_hours) || 0;
@@ -673,7 +678,7 @@ function renderAttendanceDaily(rows) {
               <td><span class="att-device-pill">${esc(r.device_user_id)}</span></td>
               <td>
                 ${r.check_in
-                  ? `<span class="att-time-pill ${r.status === 'late' ? 'late' : 'in'}">
+                  ? `<span class="att-time-pill ${r.status === 'late' || Number(r.late_minutes) > 0 ? 'late' : 'in'}">
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                       ${attTime(r.check_in)}
                     </span>`
@@ -688,7 +693,7 @@ function renderAttendanceDaily(rows) {
                   : '<span class="u-text3">—</span>'}
               </td>
               <td><span class="u-fw700">${attDuration(r.total_minutes)}</span></td>
-              <td>${attStatusBadge(r.status)}${attEarlyLeave(r)}${attOvertime(r)}</td>
+              <td>${attStatusBadge(r.status)}${attLateNote(r)}${attEarlyLeave(r)}${attOvertime(r)}</td>
               <td class="tdr">
                 ${r.employee_id && (!attIsMe(r.app_user_id) || attCaps().admin)
                   ? `<button class="btn btn-sm btn-ghost" onclick="openAttendanceAdjustment('${attArg(r.employee_id)}','${attArg(r.date)}','${attArg(r.status)}')">Ubah</button>`
