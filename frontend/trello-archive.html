@@ -185,6 +185,9 @@ body.light .fbox-sticky{background:rgba(242,242,247,.85);}
 .acb{padding:14px 16px 16px}
 .btag{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--accent);background:var(--adim);padding:2px 8px;border-radius:4px;margin-bottom:8px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .acn{font-weight:600;font-size:14px;line-height:1.4;margin-bottom:6px}
+.why{font-size:11px;color:var(--text2);margin:-2px 0 8px;line-height:1.4}
+.why b{color:var(--label);font-weight:600}
+.rh-note{font-size:12px;color:var(--text2);margin:-4px 0 12px;line-height:1.5}
 .acd{font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .lbls{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
 .lp{font-size:10px;padding:2px 8px;border-radius:10px;font-weight:600;color:#fff}
@@ -445,7 +448,7 @@ mark{background:var(--accent-dim);color:var(--text);border-radius:2px;padding:0 
     <div class="sbar">
       <div class="sw">
         <svg width="15" height="15"><use href="#ic-search"/></svg>
-        <input type="text" id="qi" oninput="debouncedFilter()" placeholder="Cari... atau board:nama label:warna after:2025-01"/>
+        <input type="text" id="qi" oninput="debouncedFilter()" placeholder="Cari nama, pelanggan, no. order, no. WA, lampiran..."/>
       </div>
       <div class="vtoggle" title="Ganti tampilan">
         <button class="vbtn on" id="vGrid" onclick="setView('grid')" title="Grid"><svg width="13" height="13"><use href="#ic-board"/></svg></button>
@@ -655,7 +658,7 @@ const L = {
     lsub:'Manajer Arsip Kartu',conn:'Akses Arsip',kph:'Sesi webapp digunakan otomatis',
     tph:'Tidak perlu kredensial Trello',lbtn:'Muat Arsip',ldg:'Memuat arsip...',
     gk:'Buka Webapp',sdef:'Login webapp aktif akan dipakai untuk memuat arsip Trello.',
-    qph:'Cari nama kartu, deskripsi, label...',ab:'Semua Board',
+    qph:'Cari nama, pelanggan, no. order, no. WA, lampiran...',ab:'Semua Board',
     am:'Semua Bulan',ay:'Tahun',rst:'Reset',
     fb:'Board',fd:'Tanggal',fs:'Urut',
     nw:'Terbaru',ol:'Terlama',az:'Nama A–Z',za:'Nama Z–A',
@@ -675,7 +678,7 @@ const L = {
     lsub:'Card Archive Manager',conn:'Archive Access',kph:'Webapp session is used automatically',
     tph:'No Trello credentials required',lbtn:'Load Archives',ldg:'Loading archives...',
     gk:'Open Webapp',sdef:'Your active webapp session is used to load Trello archives.',
-    qph:'Search card name, description, label...',ab:'All Boards',
+    qph:'Search name, customer, order no., WhatsApp, attachment...',ab:'All Boards',
     am:'All Months',ay:'Year',rst:'Reset',
     fb:'Board',fd:'Date',fs:'Sort',
     nw:'Newest',ol:'Oldest',az:'Name A–Z',za:'Name Z–A',
@@ -703,7 +706,12 @@ const isImg = n => /\.(jpe?g|png|gif|webp|bmp|svg)$/i.test(n||'');
 
 function fmtD(d){if(!d)return'–';const dt=new Date(d),m=T('months');return`${dt.getDate()} ${m[dt.getMonth()]} ${dt.getFullYear()}`;}
 function fmtDT(d){if(!d)return'–';const dt=new Date(d),m=T('months');const hm=dt.toLocaleTimeString(lang==='id'?'id-ID':'en-US',{hour:'2-digit',minute:'2-digit'});return`${dt.getDate()} ${m[dt.getMonth()]} ${dt.getFullYear()}, ${hm}`;}
-function hl(s,q){if(!q||!s)return esc(s);const re=new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')})`, 'gi');return esc(s).replace(re,'<mark>$1</mark>');}
+function hl(s,q){
+  const kata=(Array.isArray(q)?q:[q]).filter(k=>k&&String(k).trim());
+  if(!kata.length||!s)return esc(s);
+  const re=new RegExp(`(${kata.map(k=>esc(k).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')})`,'gi');
+  return esc(s).replace(re,'<mark>$1</mark>');
+}
 
 function tv(id,ei){const i=g(id),e=g(ei),sh=i.type==='password';i.type=sh?'text':'password';e.innerHTML=`<use href="${sh?'#ic-eye-off':'#ic-eye'}"/>`;}
 
@@ -859,6 +867,7 @@ async function load(){
   const tickLP=(target,_sub)=>{if(_lpTimer){clearInterval(_lpTimer);_lpTimer=null;}const ceil=_lpCur+(target-_lpCur)*0.85;_lpTimer=setInterval(()=>{_lpCur+=(ceil-_lpCur)*0.1;if(ceil-_lpCur<0.15){_lpCur=ceil;clearInterval(_lpTimer);_lpTimer=null;}},120);};
 
   try {
+    loadErp(); // bersamaan dengan arsip Trello; hasil pencarian diperbarui begitu selesai
     const bl = await workerGet('/trello/boards');
     boards=bl;
     addLog(`${bl.length} board(s)`,'ok');
@@ -1015,7 +1024,7 @@ function setupInfiniteScroll(){
   _iObs = new IntersectionObserver(entries => {
     if(entries[0].isIntersecting && window._fc && _page * PAGE_SIZE < window._fc.length){
       _page++;
-      appendCards(window._fc, g('qi').value.toLowerCase().trim());
+      appendCards(window._fc, window._hlKata || []);
     }
   }, { rootMargin: '200px' });
   _iObs.observe(sentinel);
@@ -1044,6 +1053,133 @@ function parseSyntax(raw){
   return tokens;
 }
 
+// ── Pencarian: teks card + data order ERP (pemilik 30 Okt 2026) ─────────────
+// Card order bernama "<nomor order> - <nama pelanggan di order>" — nama yang diketik CS saat order
+// dibuat, bukan nama di daftar Pelanggan. Contoh: card "INV-20261027-007 - KENANGA", sedangkan
+// pemilik mengenal pelanggannya sebagai "Ny. Rina Kenanga"; mencari "rina kenanga" dulu kosong
+// karena pencarian mencocokkan kalimat utuh. Sekarang:
+//   · cocok per kata, urutan bebas, tanpa beda huruf besar/kecil & tanda baca;
+//   · yang dicari: nama, deskripsi, board, label, NAMA FILE LAMPIRAN, dan order ERP yang tertaut
+//     (orders.trello_card_id, atau nomor order di nama card): nomor order, nama pelanggan di order
+//     & di daftar Pelanggan, no. WA (0812… = 62812…), catatan order, status;
+//   · tidak ada card yang memuat semua kata → card yang SEMUA kata nama pelanggannya ada di
+//     pencarian ikut tampil sebagai "pelanggan mirip" ("rina kenanga" → card "… - KENANGA"),
+//     ditandai di card & diberi tahu di atas hasil;
+//   · card menyebut di mana kata yang tidak terlihat itu cocok (lampiran, no. WA, pelanggan ERP).
+// Data ERP dimuat sekali per "Muat Arsip" (GET /customers + GET /orders per 200, uangnya tidak
+// dipakai); gagal → pencarian tetap jalan dengan teks card saja.
+const ERP = { byCard: new Map(), byNomor: new Map(), ver: 0 };
+const ERP_STATUS = {
+  draft:'Draft', negotiation:'Negosiasi', confirmed:'Dikonfirmasi', design_in_progress:'Desain', design_review:'Review desain',
+  revision_requested:'Revisi', design_approved:'Desain disetujui', ready_for_production:'Antri cetak/cutting',
+  ready_for_assembly:'Siap dirakit', in_production:'Dirakit', production_done:'Produksi selesai',
+  handover_pending:'Siap diserahkan', picked_up:'Diambil', installation_scheduled:'Jadwal pasang',
+  installation_done:'Terpasang', done:'Selesai', cancelled:'Batal',
+};
+// Kata sapaan & badan usaha tidak dihitung sebagai bagian nama pelanggan ("Ny. RINA KENANGA" → rina kenanga)
+const SAPAAN = new Set(['ny','nn','tn','bpk','bp','pak','bu','ibu','mas','mbak','mba','kak','sdr','sdri','dr','drg','ir','hj','h','cv','pt','ud','toko']);
+const NOMOR_ORDER_RE = /\b([A-Z]{2,5}-\d{4,8}-\d{2,5})\b/i;
+const IX = new WeakMap();      // card → indeks pencarian (dibangun ulang saat data ERP berganti)
+const MIRIP = new WeakMap();   // card → nama pelanggan yang membuatnya "mirip" (hasil filter terakhir)
+
+const normCari = s => String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+// No. WA: 0812… / +62 812… / 62812… → 812…
+function digitTelp(s){ let d=String(s||'').replace(/\D/g,''); if(d.startsWith('62')) d=d.slice(2); else if(d.startsWith('0')) d=d.slice(1); return d; }
+const intiNama = n => normCari(n).split(' ').filter(w => w && !SAPAAN.has(w));
+const namaDiCard = c => String(c.name||'').split(' - ').slice(1).join(' - ');
+
+async function loadErp(){
+  try{
+    const ambilOrder = async () => {
+      const semua = [];
+      for(let page=1; page<=50; page++){
+        const r = await workerGet(`/orders?tab=all&limit=200&page=${page}&counts=0&sort=created_at&dir=desc`);
+        const rows = Array.isArray(r?.data) ? r.data : [];
+        semua.push(...rows);
+        if(rows.length < 200) break;
+      }
+      return semua;
+    };
+    const [cust, orders] = await Promise.all([workerGet('/customers'), ambilOrder()]);
+    const pelanggan = new Map((Array.isArray(cust)?cust:[]).map(p => [p.id, p]));
+    ERP.byCard.clear(); ERP.byNomor.clear();
+    for(const o of orders){
+      const p = o.customer_id ? pelanggan.get(o.customer_id) : null;
+      const info = {
+        nomor: o.nomor_order || '', status: o.status || '',
+        pelangganOrder: o.customer_nama || '', pelanggan: p?.nama || '',
+        telp: [o.customer_telp, p?.telepon].map(digitTelp).filter(d => d.length >= 6),
+        catatan: o.catatan || '',
+      };
+      if(o.trello_card_id) ERP.byCard.set(o.trello_card_id, info);
+      if(o.nomor_order) ERP.byNomor.set(o.nomor_order.toUpperCase(), info);
+    }
+    ERP.ver++;
+    addLog(`ERP: ${orders.length} order, ${pelanggan.size} pelanggan`,'ok');
+    doFilter();
+  }catch(e){
+    addLog(`ERP: ${e.message} — pencarian memakai teks card saja`,'err');
+  }
+}
+
+function erpOf(c){
+  const byId = ERP.byCard.get(c.id);
+  if(byId) return byId;
+  const m = NOMOR_ORDER_RE.exec(c.name||'');
+  return m ? ERP.byNomor.get(m[1].toUpperCase()) || null : null;
+}
+
+function indeksCard(c){
+  const ada = IX.get(c);
+  if(ada && ada.ver === ERP.ver) return ada;
+  const e = erpOf(c);
+  const teks = [c.name, c.desc, c.board, ...(c.labels||[]).map(l => l.name||''), ...(c.attachments||[]).map(a => a.name||''),
+    e?.nomor, e?.pelangganOrder, e?.pelanggan, e?.catatan, e && ERP_STATUS[e.status]].filter(Boolean).join(' ');
+  const ix = {
+    ver: ERP.ver, erp: e,
+    teks: ' ' + normCari(teks) + ' ',
+    telp: e ? e.telp : [],
+    // Nama pelanggan card: di order, di daftar Pelanggan, dan di nama card (card tanpa order ERP)
+    pelanggan: [e?.pelangganOrder, e?.pelanggan, namaDiCard(c)].filter(Boolean)
+      .map(n => ({ nama: n, inti: intiNama(n) })).filter(x => x.inti.length),
+  };
+  IX.set(c, ix);
+  return ix;
+}
+
+// "rina kenanga" → [{teks:'rina'}, {teks:'kenanga'}]; "\"rina kenanga\"" → satu frasa; angka ≥ 6 digit juga no. WA
+function kataCari(q){
+  // Seluruh pencarian berupa nomor ("0813 9999 0001", "+62 823-3775-3190") = satu no. WA
+  const satu = String(q||'').trim();
+  if(/^[+\d\s()-]+$/.test(satu) && satu.replace(/\D/g,'').length >= 8) {
+    return [{ asli: satu, teks: normCari(satu), telp: digitTelp(satu) }];
+  }
+  return (String(q||'').match(/"[^"]+"|\S+/g) || []).map(t => {
+    const asli = t.replace(/"/g,'');
+    const d = /^[+\d\s()-]+$/.test(asli) ? digitTelp(asli) : '';
+    return { asli, teks: normCari(asli), telp: d.length >= 6 ? d : '' };
+  }).filter(t => t.teks);
+}
+const cocokKata = (ix, t) => ix.teks.includes(t.teks) || (!!t.telp && ix.telp.some(p => p.includes(t.telp)));
+
+// Kenapa card ini cocok padahal kata itu tidak terlihat di card (lampiran, no. WA, pelanggan ERP…)
+function alasanCocok(c, kata){
+  const ix = indeksCard(c), e = ix.erp;
+  const terlihat = ' ' + normCari([c.name, (c.desc||'').slice(0,120), c.board, ...(c.labels||[]).map(l => l.name||'')].join(' ')) + ' ';
+  const sumber = [
+    ...(c.attachments||[]).map(a => ['lampiran', a.name]),
+    e && ['pelanggan ERP', e.pelanggan], e && ['nama di order', e.pelangganOrder],
+    e && ['catatan order', e.catatan], e && ['order ERP', e.nomor],
+  ].filter(x => x && x[1]);
+  for(const t of kata){
+    if(terlihat.includes(t.teks)) continue;
+    if(t.telp && ix.telp.some(p => p.includes(t.telp))) return ['no. WA pelanggan', null];
+    const s = sumber.find(([, v]) => (' ' + normCari(v) + ' ').includes(t.teks));
+    if(s) return s;
+  }
+  return null;
+}
+
 // ── doFilter ─────────────────────────────────────────────────────────────
 function doFilter(){
   const raw = g('qi').value.toLowerCase().trim();
@@ -1051,11 +1187,15 @@ function doFilter(){
   const bF    = g('bfil').value;
   const from  = dpVal('dpFrom');
   const to    = dpVal('dpTo');
-  const dtFrom = from ? new Date(from) : null;
+  // Keduanya jam lokal: new Date('YYYY-MM-DD') = tengah malam UTC (07.00 WIB) — card yang diarsip
+  // 00.00–06.59 WIB di tanggal awal dulu ikut terbuang.
+  const dtFrom = from ? new Date(from + 'T00:00:00') : null;
   const dtTo   = to   ? new Date(to + 'T23:59:59') : null;
   const sort  = g('ss').value;
+  const kata  = kataCari(syn.q);
+  const kataSet = new Set(kata.flatMap(t => t.teks.split(' ')));
 
-  let r = cards.filter(c => {
+  const lolosFilter = c => {
     if(bF && c.boardId !== bF) return false;
     if(fI && !c.imageAttachments.length) return false;
     if(fA && !c.attachments.length) return false;
@@ -1070,27 +1210,47 @@ function doFilter(){
     if(syn.label  && !(c.labels||[]).some(l=>(l.name||'').toLowerCase().includes(syn.label)||(l.color||'').toLowerCase().includes(syn.label))) return false;
     if(syn.has.includes('image')      && !c.imageAttachments.length) return false;
     if(syn.has.includes('attachment') && !c.attachments.length)      return false;
-    if(syn.q){
-      const h = [c.name, c.desc, c.board, ...(c.labels||[]).map(l=>l.name||'')].join(' ').toLowerCase();
-      if(!h.includes(syn.q)) return false;
-    }
     return true;
-  });
+  };
 
-  r.sort((a,b) => {
+  const penuh = [], mirip = [];
+  for(const c of cards){
+    if(!lolosFilter(c)) continue;
+    MIRIP.delete(c);
+    if(!kata.length){ penuh.push(c); continue; }
+    const ix = indeksCard(c);
+    if(kata.every(t => cocokKata(ix, t))){ penuh.push(c); continue; }
+    // Pencarian lebih lengkap dari nama pelanggan card: semua kata inti namanya ada di pencarian,
+    // dan kata yang tidak cocok berupa huruf (nama orang, "rina") — bukan nomor order/tanggal/WA
+    if(kata.length >= 2 && kata.filter(t => !cocokKata(ix, t)).every(t => /^[a-z ]+$/.test(t.teks))){
+      const p = ix.pelanggan.find(x => x.inti.every(w => kataSet.has(w)));
+      if(p){ MIRIP.set(c, p.nama); mirip.push(c); }
+    }
+  }
+
+  const urut = (a,b) => {
     if(sort==='name')   return a.name.localeCompare(b.name);
     if(sort==='name-z') return b.name.localeCompare(a.name);
     if(sort==='date')   return new Date(b.dateLastActivity||0) - new Date(a.dateLastActivity||0);
     if(sort==='date-a') return new Date(a.dateLastActivity||0) - new Date(b.dateLastActivity||0);
     return 0;
-  });
+  };
+  penuh.sort(urut); mirip.sort(urut);
+  const r = penuh.concat(mirip);
 
   window._fc = r;
+  window._hlKata = kata.map(t => t.asli);
+  const namaMirip = [...new Set(mirip.map(c => MIRIP.get(c)))];
+  window._catatanHasil = mirip.length
+    ? (penuh.length
+      ? `${penuh.length} card memuat semua kata, ditambah ${mirip.length} card dari pelanggan bernama mirip (${namaMirip.slice(0,3).map(esc).join(', ')}${namaMirip.length > 3 ? ', …' : ''}).`
+      : `Tidak ada card yang memuat semua kata. Menampilkan ${mirip.length} card dari pelanggan bernama mirip: ${namaMirip.slice(0,3).map(esc).join(', ')}${namaMirip.length > 3 ? ', …' : ''}.`)
+    : '';
   _page = 1;
 
   if(curView === 'stats')    renderStats(r);
-  else if(curView === 'timeline') renderTimeline(r, syn.q);
-  else renderCards(r, syn.q);
+  else if(curView === 'timeline') renderTimeline(r, window._hlKata);
+  else renderCards(r, window._hlKata);
 }
 
 // ── Render single card ───────────────────────────────────────────────────
@@ -1118,9 +1278,17 @@ function renderCard(c,i,q){
   const lbls=(c.labels||[]).map(l=>'<span class="lp" style="background:'+lc(l.color)+'">'+esc(l.name||l.color)+'</span>').join('');
   const dsc=c.desc?'<div class="acd">'+hl(c.desc.slice(0,120),q)+'</div>':'';
   const mt='<div class="mr">'+(c.attachments.length?'<span class="mi"><svg width="12" height="12"><use href="#ic-clip"/></svg>'+c.attachments.length+'</span>':'')+(c.imageAttachments.length?'<span class="mi"><svg width="12" height="12"><use href="#ic-img"/></svg>'+c.imageAttachments.length+'</span>':'')+'<span class="mi"><svg width="12" height="12"><use href="#ic-cal"/></svg>'+fmtDT(c.dateLastActivity)+'</span></div>';
+  // Kenapa card ini muncul kalau kata yang dicari tidak terlihat di card-nya
+  const kata = kataCari((Array.isArray(q) ? q : [q]).filter(Boolean).map(k => /\s/.test(k) ? `"${k}"` : k).join(' '));
+  let why = '';
+  if(MIRIP.has(c)) why = '<div class="why">Pelanggan mirip: <b>'+esc(MIRIP.get(c))+'</b></div>';
+  else if(kata.length){
+    const a = alasanCocok(c, kata);
+    if(a) why = '<div class="why">Cocok di '+esc(a[0])+(a[1] ? ': <b>'+hl(a[1], q)+'</b>' : '')+'</div>';
+  }
   return '<div class="ac" onclick="openCard('+i+')">'
     +cov
-    +'<div class="ac-body"><div class="bpill">'+esc(c.board)+'</div>'+(lbls?'<div class="lrow">'+lbls+'</div>':'')+'<div class="act">'+hl(c.name,q)+'</div>'+dsc+mt+'</div></div>';
+    +'<div class="ac-body"><div class="bpill">'+esc(c.board)+'</div>'+(lbls?'<div class="lrow">'+lbls+'</div>':'')+'<div class="act">'+hl(c.name,q)+'</div>'+why+dsc+mt+'</div></div>';
 }
 
 // ── renderCards (grid/list + infinite scroll) ─────────────────────────────
@@ -1145,7 +1313,8 @@ function renderCards(items, q=''){
     return;
   }
   const slice = items.slice(0, PAGE_SIZE);
-  const hdr = `<div class="rh"><span class="rc">${T('shw')} <b>${items.length}</b> ${T('of')} ${cards.length} ${T('cl')}</span></div>`;
+  const hdr = `<div class="rh"><span class="rc">${T('shw')} <b>${items.length}</b> ${T('of')} ${cards.length} ${T('cl')}</span></div>`
+    + (window._catatanHasil ? `<div class="rh-note">${window._catatanHasil}</div>` : '');
   area.innerHTML = hdr + `<div class="grid">${slice.map((c,i)=>renderCard(c,i,q)).join('')}</div>`;
   setupInfiniteScroll();
 }
@@ -1187,7 +1356,8 @@ function renderTimeline(items, q=''){
   });
   const monthNames = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
   const sorted = Object.keys(groups).sort().reverse();
-  const hdr = `<div class="rh"><span class="rc">${T('shw')} <b>${items.length}</b> ${T('of')} ${cards.length} ${T('cl')}</span></div>`;
+  const hdr = `<div class="rh"><span class="rc">${T('shw')} <b>${items.length}</b> ${T('of')} ${cards.length} ${T('cl')}</span></div>`
+    + (window._catatanHasil ? `<div class="rh-note">${window._catatanHasil}</div>` : '');
   const html = sorted.map(key => {
     const [yr, mo] = key.split('-');
     const label = key === 'unknown' ? '?' : `${monthNames[parseInt(mo)-1]} ${yr}`;
@@ -1380,7 +1550,13 @@ function renderDet(){
     `<span class="qchip"><svg width="13" height="13"><use href="#ic-tag"/></svg>${T('llbl')} <strong>${(c.labels||[]).length}</strong></span>`,
     `<span class="qchip"><svg width="13" height="13"><use href="#ic-clip"/></svg>${T('ta')} <strong>${c.attachments.length}</strong></span>`,
     `<span class="qchip"><svg width="13" height="13"><use href="#ic-img"/></svg>${T('wi')} <strong>${c.imageAttachments.length}</strong></span>`
-  ].join('');
+  ].join('') + (() => {
+    // Order ERP yang tertaut ke card ini: nomor, status, nama di daftar Pelanggan
+    const e = indeksCard(c).erp;
+    if(!e) return '';
+    const nama = e.pelanggan || e.pelangganOrder;
+    return `<span class="qchip">Order ERP <strong>${esc(e.nomor)}</strong> · ${esc(ERP_STATUS[e.status] || e.status)}${nama ? ` · ${esc(nama)}` : ''}</span>`;
+  })();
 }
 
 function renderAtt(){
