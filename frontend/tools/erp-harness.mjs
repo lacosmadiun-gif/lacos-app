@@ -146,9 +146,9 @@ const GAJI_MANUAL = [
   { id: 'gm-1', tanggal: '2026-10-03', coa_kode: '5-4001', nominal: 1250000, kas_kode: '1-1102', keterangan: 'Gaji Karyawan Sintetis A — minggu 4 Sep', sumber: 'migrasi', je_id: 'je-gm-1', created_at: '2026-10-03T07:00:00Z', nomor_jurnal: 'JU-202610-0042', employee_id: null, employee_profiles: null },
 ];
 
-// Payroll (payroll-handler.js): gaji bulanan dibayar di muka tgl 25 — rentang absensi
-// 26 bulan lalu s/d 25 bulan ini. Payroll September sudah final, lalu ada cuti yang disetujui
-// sesudahnya → basi (bayar ditolak sampai dihitung ulang). Nama & angka sintetis.
+// Payroll (payroll-handler.js): periode gaji bulanan 26 bulan lalu s/d 25 (pemilik 31 Okt 2026).
+// Payroll September sudah final, lalu ada cuti yang disetujui sesudahnya → basi (bayar ditolak
+// sampai dihitung ulang). Nama & angka sintetis.
 const PAYROLL_SETTINGS = {
   overtime_rate_per_hour: 25000, payroll_workdays_per_week: 6, payroll_max_deduction_pct: 50,
   overtime_max_hours_per_day: 4, payroll_cutoff_day: 25, can_edit: true,
@@ -156,7 +156,7 @@ const PAYROLL_SETTINGS = {
   overtime_start_time: '17:00', payroll_hours_per_day: 8, attendance_punctual_late_cut: 25000,
 };
 const PAYROLLS = [{
-  id: 'pr-sep', pay_cycle: 'monthly', period_start: '2026-09-01', period_end: '2026-09-30',
+  id: 'pr-sep', pay_cycle: 'monthly', period_start: '2026-08-26', period_end: '2026-09-25',
   att_start: '2026-08-26', att_end: '2026-09-25', status: 'finalized', total_amount: 3000000,
   je_id: 'je-pr-sep', paid_je_id: null, paid_at: null, warnings: [],
   stale_since: '2026-10-02T03:00:00Z', stale_reason: 'Cuti disetujui sesudah finalisasi',

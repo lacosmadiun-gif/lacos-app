@@ -75,8 +75,8 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
    * Parameter + rentang absensi sebuah periode. Payroll yang sudah pernah difinalisasi memakai
    * rentang yang tersimpan, supaya mengubah tanggal tutup tidak menggeser periode lama.
    */
-  async function payrollWindow(env, period, prev) {
-    const settings = await getPayrollSettings(sbFetch, env);
+  async function payrollWindow(env, period, prev, given = null) {
+    const settings = given || await getPayrollSettings(sbFetch, env);
     if (settings.fallback) throw fail('Gagal membaca parameter payroll');
     const attendance = prev?.att_start && prev?.att_end
       ? { from: String(prev.att_start).slice(0, 10), to: String(prev.att_end).slice(0, 10) }
@@ -106,8 +106,8 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
     const { period_start: from, period_end: to } = period;
     const base = given || await getPayrollSettings(sbFetch, env);
     if (base.fallback) throw fail('Gagal membaca parameter payroll');
-    // Rentang ABSENSI (bulanan dibayar tgl 25: 26 bulan lalu s/d 25 bulan ini) — sumber SPKL,
-    // cuti, log, dan koreksi. Periode GAJI tetap bulan kalender.
+    // Rentang ABSENSI — sumber SPKL, cuti, log, dan koreksi. Sama dengan periode gaji (bulanan:
+    // 26 bulan lalu s/d 25), kecuali payroll lama berperiode bulan kalender (attendanceWindow).
     const att = attendance || attendanceWindow(period, base.cutoffDay);
     const calFrom = monthBounds((att.from < from ? att.from : from).slice(0, 7)).from;
     const calTo = monthBounds((att.to > to ? att.to : to).slice(0, 7)).to;
@@ -252,6 +252,9 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
     return snap;
   }
 
+  /** Bulan gaji: bulanan = bulan tanggal akhir periode (26 Sep–25 Okt = Oktober) */
+  const gajiBulan = (period) => (period.pay_cycle === 'monthly' ? period.period_end : period.period_start);
+
   /**
    * Klaim kunci proses untuk satu periode. Mengembalikan header yang
    * statusnya sudah 'draft' milik request ini.
@@ -263,8 +266,8 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
         method: 'POST',
         headers: { Prefer: 'return=representation' },
         body: JSON.stringify({
-          period_month: Number(period.period_start.slice(5, 7)),
-          period_year: Number(period.period_start.slice(0, 4)),
+          period_month: Number(gajiBulan(period).slice(5, 7)),
+          period_year: Number(gajiBulan(period).slice(0, 4)),
           period_start: period.period_start,
           period_end: period.period_end,
           pay_cycle: period.pay_cycle,
@@ -456,12 +459,14 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
       if (!hr.payrollView) return deny(origin, 'hr:payroll_view');
       let body;
       try { body = await request.json(); } catch { return err('Body tidak valid', 400, origin); }
+      const base = await getPayrollSettings(sbFetch, env);
+      if (base.fallback) return err('Gagal membaca parameter payroll', 500, origin);
       let period;
-      try { period = resolvePeriod(body); } catch (e) { return err(e.message, 400, origin); }
+      try { period = resolvePeriod(body, base.cutoffDay); } catch (e) { return err(e.message, 400, origin); }
 
       try {
         const prev = await findPayroll(env, period);
-        const { settings: current, attendance } = await payrollWindow(env, period, prev);
+        const { settings: current, attendance } = await payrollWindow(env, period, prev, base);
         if (attendance.to > todayWib()) return err(belumLengkap(attendance), 400, origin);
         const { items, total, warnings, settings, workdays, att_workdays } = await buildPayrollItems(env, period, {
           excludePayrollId: prev?.id || null,
@@ -472,8 +477,8 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
         if (prev?.stale_since) warnings.unshift('Ada perubahan sesudah finalisasi — finalisasi ulang supaya gajinya benar sebelum dibayar.');
         return ok({
           ...period,
-          month: Number(period.period_start.slice(5, 7)),
-          year: Number(period.period_start.slice(0, 4)),
+          month: Number(gajiBulan(period).slice(5, 7)),
+          year: Number(gajiBulan(period).slice(0, 4)),
           att_start: attendance.from,
           att_end: attendance.to,
           att_workdays,
@@ -496,18 +501,20 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
       if (!hr.payrollProcess) return deny(origin, 'hr:payroll_process');
       let body;
       try { body = await request.json(); } catch { return err('Body tidak valid', 400, origin); }
+      const base = await getPayrollSettings(sbFetch, env);
+      if (base.fallback) return err('Gagal membaca parameter payroll', 500, origin);
       let period;
-      try { period = resolvePeriod(body); } catch (e) { return err(e.message, 400, origin); }
+      try { period = resolvePeriod(body, base.cutoffDay); } catch (e) { return err(e.message, 400, origin); }
 
       let prev;
       let win;
       try {
         prev = await findPayroll(env, period);
-        win = await payrollWindow(env, period, prev);
+        win = await payrollWindow(env, period, prev, base);
       } catch (e) { return err(e.message, e.status || 500, origin); }
       if (win.attendance.to > todayWib()) return err(belumLengkap(win.attendance), 400, origin);
-      // Beban gaji diakui saat finalisasi (gaji bulanan dibayar di muka tgl 25), paling lambat
-      // akhir periode — bukan tanggal di masa depan.
+      // Beban gaji diakui saat finalisasi, paling lambat akhir periode (bulanan: tgl 25) — bukan
+      // tanggal di masa depan.
       const tanggalJurnal = period.period_end < todayWib() ? period.period_end : todayWib();
 
       const closed = await findClosedPeriod(sbFetch, env, tanggalJurnal);

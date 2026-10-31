@@ -269,7 +269,7 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
       for (const p of finalized) warnings.push(`Payroll ${payrollPeriodLabel(p)} sudah difinalisasi — hitung ulang sebelum dibayar.`);
       const paid = res.rows.filter(p => p.status === 'paid');
       for (const p of paid.slice(0, 3)) {
-        warnings.push(`Payroll ${payrollPeriodLabel(p)} sudah dibayar — perubahan masa kerja tidak ikut; selesaikan selisih gajinya manual (gaji bulanan dibayar di muka).`);
+        warnings.push(`Payroll ${payrollPeriodLabel(p)} sudah dibayar — perubahan masa kerja tidak ikut; selesaikan selisih gajinya manual.`);
       }
       if (paid.length > 3) warnings.push(`…dan ${paid.length - 3} payroll lain yang sudah dibayar.`);
     }
