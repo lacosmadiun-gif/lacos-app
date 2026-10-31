@@ -164,6 +164,64 @@ for (const width of [1440, 390]) for (const theme of ['dark', 'light']) {
   await ctx.close();
 }
 
+// 6a2. Kasbon (pemilik 31 Okt 2026): plafon % gaji satu periode, kasbon lama wajib lunas,
+//      potongan bawaan lunas di gajian berikutnya / dicicil per gajian; Admin boleh melewati.
+{
+  const { ctx, page, bodies } = await open({ user: USERS.admin, label: 'kasbon-aturan' });
+  await go(page, 'hr', 1500);
+  await page.evaluate(() => switchHrTab('loans')); await page.waitForTimeout(500);
+  const daftar = await text(page, '#hr-body');
+  check('kasbon: kolom Potongan menggantikan Cicilan/Bln (kasbon lama bercicilan bulanan tetap terbaca)',
+    daftar.includes('Potongan') && !daftar.includes('Cicilan / Bln') && daftar.includes('/ bln') && daftar.includes('dipotong proporsional per minggu'), daftar);
+  await page.evaluate(() => openAddLoanModal()); await page.waitForTimeout(500);
+  const pilih = async (nama) => {
+    await page.evaluate((n) => [...document.querySelectorAll('#m-hr-loan .csel-item')].find(el => el.textContent.startsWith(n)).click(), nama);
+    await page.waitForTimeout(400);
+  };
+  // Dewi (mingguan, gaji bulanan Rp3,2jt): plafon 50% × 3,2jt ÷ 52/12 = Rp369.230; kasbon lama sisa 750rb
+  await pilih('Dewi Produksi');
+  const dewi = await text(page, '#hr-loan-aturan');
+  check('kasbon: plafon 50% gaji seminggu + kasbon lama belum lunas → kotak peringatan + alasan Admin',
+    /Plafon kasbon \(50% gaji seminggu\)/.test(dewi) && /369\.230/.test(dewi) && /belum lunas \(sisa Rp750\.000\)/.test(dewi)
+    && await page.locator('#hr-loan-alasan').count() === 1 && !(await page.locator('#m-hr-loan button[type=submit]').isDisabled()), dewi);
+  // Rudi (harian Rp75rb × 6 = 450rb seminggu): plafon Rp225.000, tanpa kasbon berjalan
+  await pilih('Rudi Harian');
+  await page.fill('#hr-loan-total', '300000');
+  await page.evaluate(() => hrLoanRenderAturan());
+  const lebih = await text(page, '#hr-loan-aturan');
+  check('kasbon: nominal di atas plafon langsung diperingatkan', /225\.000/.test(lebih) && /Melebihi plafon kasbon/.test(lebih), lebih);
+  await page.fill('#hr-loan-total', '200000');
+  await page.evaluate(() => hrLoanRenderAturan());
+  check('kasbon: di bawah plafon tanpa peringatan', !(await page.locator('#hr-loan-aturan .hr-warn').count()));
+  check('kasbon: bawaan "Lunas di gajian berikutnya", isian cicilan tersembunyi',
+    (await page.inputValue('#hr-loan-cara')) === 'lunas' && await page.locator('#hr-loan-cicil-row').isHidden());
+  await page.evaluate(() => [...document.querySelectorAll('#m-hr-loan .csel-item')].find(el => el.dataset.val === 'cicil').click());
+  await page.waitForTimeout(150);
+  check('kasbon: "Dicicil per gajian" membuka isian + petunjuk per minggu',
+    await page.locator('#hr-loan-cicil-row').isVisible() && /tiap minggu/.test(await text(page, '#hr-loan-cicil-hint')));
+  await page.fill('#hr-loan-cicil', '50000');
+  await page.evaluate(() => { const box = document.getElementById('hr-loan-account').closest('.csel'); box.querySelector('.csel-item').click(); });
+  await shot(page, 'hr-kasbon-form-1440.png');
+  await page.click('#m-hr-loan button[type=submit]'); await page.waitForTimeout(800);
+  const kirim = bodies.filter(b => b.p === '/hr/loans' && b.m === 'POST').pop()?.body || {};
+  check('kasbon: dikirim {potongan: cicil, potongan_per_gajian} tanpa monthly_deduction',
+    kirim.potongan === 'cicil' && kirim.potongan_per_gajian === 50000 && kirim.total_amount === 200000 && !('monthly_deduction' in kirim) && !kirim.lewati_aturan, JSON.stringify(kirim));
+  check('kasbon: daftar menampilkan "Rp 50.000 / gajian"', /50\.000 \/ gajian/.test(await text(page, '#hr-body')), await text(page, '#hr-body'));
+  await ctx.close();
+
+  // Pengelola kasbon non-admin: pelanggaran = tombol Cairkan mati, tanpa isian alasan
+  const mgrKasbon = { userId: 'u-kasbon', email: 'kasbon@lacos.test', nama: 'Pengelola Kasbon', role: 'cs', roleCategory: 'cs', permissions: ['dashboard', 'hr:view', 'hr:loan_manage'] };
+  const s2 = await open({ user: mgrKasbon, label: 'kasbon-non-admin' });
+  await go(s2.page, 'hr', 1500);
+  await s2.page.evaluate(() => openAddLoanModal()); await s2.page.waitForTimeout(500);
+  await s2.page.evaluate(() => [...document.querySelectorAll('#m-hr-loan .csel-item')].find(el => el.textContent.startsWith('Dewi Produksi')).click());
+  await s2.page.waitForTimeout(400);
+  check('kasbon: non-admin + kasbon lama belum lunas → tombol Cairkan nonaktif, tanpa isian alasan',
+    await s2.page.locator('#m-hr-loan button[type=submit]').isDisabled() && !(await s2.page.locator('#hr-loan-alasan').count())
+    && /minta Admin/.test(await text(s2.page, '#hr-loan-aturan')));
+  await s2.ctx.close();
+}
+
 // 6b. Absensi: izin absensi:import (CS) = tombol Import XLS saja, tanpa tab pengelolaan
 {
   const importer = { userId: 'u-cs', email: 'cs@lacos.test', nama: 'Citra CS', role: 'Customer Service', roleCategory: 'cs', permissions: ['dashboard', 'penjualan', 'absensi:import'] };

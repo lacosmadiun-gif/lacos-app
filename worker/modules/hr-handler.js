@@ -1,6 +1,7 @@
 import { validateDeps } from './contracts.js';
 import { createJournalEntry } from './journal-helper.js';
 import { getPayrollSettings } from './payroll-helper.js';
+import { cekKasbonBaru, caraPotong } from './kasbon-aturan.js';
 import { employmentRange, workDates, wibDay } from './attendance-policy.js';
 import {
   asArray, hrCaps, isUuid, isIsoDate, cleanText, toAmount, todayWib, addDays, kuotaCutiAwal,
@@ -61,6 +62,8 @@ const SELF_LOCKED_FIELDS = [
 
 const DIRECTORY_SELECT = 'id,user_id,nama,nik,employment_status,join_date,contract_end_date,exit_date,pay_cycle,leave_quota,created_at,app_users!user_id(id,nama,role)';
 const EMPLOYEE_CORE = 'id,user_id,nama,join_date,exit_date,pay_cycle,leave_quota';
+/** Profil + gaji — hanya untuk menghitung plafon kasbon (angkanya tidak dikirim ke klien) */
+const EMPLOYEE_GAJI = `${EMPLOYEE_CORE},basic_salary,allowance,daily_rate`;
 
 function daysInclusive(from, to) {
   return Math.round((new Date(`${to}T12:00:00Z`) - new Date(`${from}T12:00:00Z`)) / 86400000) + 1;
@@ -834,6 +837,45 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
       if (decider.error) return err(decider.error, decider.status, origin);
       const myProfileId = decider.profile?.id || null;
 
+      /**
+       * Aturan kasbon (kasbon-aturan.js): plafon % gaji satu periode + kasbon lama wajib lunas.
+       * Setelan atau kasbon aktif gagal dibaca → tolak (503), bukan dianggap "tidak ada kasbon".
+       */
+      async function aturanKasbon(employee, amount) {
+        // Baris lama tanpa employee_id dikenali lewat akunnya (sama dengan payroll).
+        const pemilik = employee.user_id
+          ? `or=(employee_id.eq.${employee.id},and(employee_id.is.null,user_id.eq.${employee.user_id}))`
+          : `employee_id=eq.${employee.id}`;
+        const [settings, aktifRes] = await Promise.all([
+          getPayrollSettings(sbFetch, env),
+          sbFetch(env, `/employee_loans?status=eq.active&remaining_amount=gt.0&${pemilik}&select=id,remaining_amount`),
+        ]);
+        if (settings.fallback) return { error: 'Gagal membaca parameter payroll — coba lagi', status: 503 };
+        if (!aktifRes.ok) return { error: 'Gagal memeriksa kasbon yang masih berjalan — coba lagi', status: 503 };
+        return { aturan: cekKasbonBaru({ emp: employee, settings, amount, aktif: asArray(aktifRes.data) }), settings };
+      }
+
+      // Status aturan untuk form pencairan (sebelum nominal diketik)
+      if (method === 'GET' && id === 'plafon') {
+        const empId = new URL(request.url).searchParams.get('employee_id');
+        const employee = await getEmployee(env, empId, EMPLOYEE_GAJI);
+        if (!employee) return err('Karyawan tidak ditemukan', 404, origin);
+        const cek = await aturanKasbon(employee, null);
+        if (cek.error) return err(cek.error, cek.status, origin);
+        const { aturan, settings } = cek;
+        return ok({
+          employee_id: employee.id,
+          siklus: aturan.siklus,
+          pct: aturan.pct,
+          plafon: aturan.plafon,
+          sisa_aktif: aturan.sisa_aktif,
+          kasbon_aktif: aturan.kasbon_aktif,
+          pelanggaran: aturan.pelanggaran,
+          batas_potong_pct: settings.maxDeductionPct,
+          bisa_lewati: Boolean(hr.admin),
+        }, origin);
+      }
+
       // Pencairan kasbon menggerakkan kas — bukan self-service
       if (method === 'POST' && !id) {
         const { body, error: bad } = await readJson(request);
@@ -847,7 +889,7 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
           if (!dup.ok) return err('Gagal memeriksa kasbon yang sama — coba lagi', 503, origin);
           if (asArray(dup.data)[0]) return ok({ ...asArray(dup.data)[0], duplicate: true, warnings: [] }, origin);
         }
-        const employee = await getEmployee(env, body.employee_id);
+        const employee = await getEmployee(env, body.employee_id, EMPLOYEE_GAJI);
         if (!employee) return err('Pilih karyawan penerima kasbon', 400, origin);
         if (isSelf(employee, hr, myProfileId) && !hr.admin) return err('Kasbon untuk diri sendiri harus dicairkan pengelola lain', 403, origin);
         const tanggal = String(body.tanggal || todayWib()).slice(0, 10);
@@ -856,9 +898,26 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
 
         const amount = toAmount(body.total_amount, { allowZero: false });
         if (amount === null) return err('Nominal kasbon harus lebih dari nol', 400, origin);
-        const installment = body.monthly_deduction === undefined || body.monthly_deduction === '' ? amount : toAmount(body.monthly_deduction, { allowZero: false });
-        if (installment === null) return err('Cicilan per bulan harus lebih dari nol', 400, origin);
-        if (installment > amount) return err('Cicilan per bulan tidak boleh melebihi total kasbon', 400, origin);
+        const potong = caraPotong(body, amount, toAmount);
+        if (potong.error) return err(potong.error, 400, origin);
+
+        // Plafon & kasbon lama wajib lunas (pemilik 31 Okt 2026). Admin boleh melewati dengan alasan.
+        const cek = await aturanKasbon(employee, amount);
+        if (cek.error) return err(cek.error, cek.status, origin);
+        let lewati = null;
+        if (cek.aturan.pelanggaran.length) {
+          const pesan = cek.aturan.pelanggaran.map(p => p.pesan).join('. ');
+          if (body.lewati_aturan !== true) return err(pesan, 422, origin);
+          if (!hr.admin) return err('Hanya Admin yang boleh melewati aturan kasbon', 403, origin);
+          const alasan = cleanText(body.alasan_lewati, 300);
+          if (!alasan || alasan.length < 5) return err('Tulis alasan melewati aturan kasbon (minimal 5 huruf)', 422, origin);
+          lewati = {
+            alasan,
+            pelanggaran: cek.aturan.pelanggaran.map(p => p.kode),
+            plafon: cek.aturan.plafon,
+            sisa_aktif: cek.aturan.sisa_aktif,
+          };
+        }
 
         const closed = await findClosedPeriod(sbFetch, env, tanggal);
         if (closed) return err(closedPeriodMessage(closed, 'mencairkan kasbon'), 422, origin);
@@ -872,7 +931,9 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
             user_id: employee.user_id || null,
             employee_id: employee.id,
             total_amount: Math.round(amount),
-            monthly_deduction: Math.round(installment),
+            monthly_deduction: potong.monthly_deduction,
+            // Hanya dikirim kalau terisi: tetap bisa menyimpan selama kolomnya belum ada.
+            ...(potong.potongan_per_gajian ? { potongan_per_gajian: potong.potongan_per_gajian } : {}),
             remaining_amount: Math.round(amount),
             notes: cleanText(body.notes, 500),
             status: 'active',
@@ -916,9 +977,15 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
         const warnings = [];
         const link = await sbFetch(env, `/employee_loans?id=eq.${loan.id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ je_id: jeId }) });
         if (!link.ok) warnings.push('Jurnal pencairan terbentuk tetapi belum tertaut ke kasbon');
+        if (lewati) warnings.push(`Aturan kasbon dilewati Admin: ${lewati.alasan}`);
         await logHrAudit(sbFetch, env, {
           entity: 'loan', entityId: loan.id, employeeId: employee.id, action: 'disburse', actorId: actor,
-          after: { total_amount: Math.round(amount), monthly_deduction: Math.round(installment), tanggal, account_id: body.account_id, je_id: jeId },
+          after: {
+            total_amount: Math.round(amount), monthly_deduction: potong.monthly_deduction,
+            potongan_per_gajian: potong.potongan_per_gajian, tanggal, account_id: body.account_id, je_id: jeId,
+            ...(lewati ? { lewati_aturan: lewati } : {}),
+          },
+          note: lewati ? `Aturan kasbon dilewati: ${lewati.alasan}` : null,
         });
         return respond({ ...loan, je_id: jeId, warnings }, 201, origin);
       }
@@ -942,11 +1009,13 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
         if (bad) return err('Body tidak valid', 400, origin);
         if (loan.status !== 'active') return err('Hanya kasbon aktif yang bisa diubah', 409, origin);
         const patch = {};
-        if (body.monthly_deduction !== undefined) {
-          const v = toAmount(body.monthly_deduction, { allowZero: false });
-          if (v === null) return err('Cicilan per bulan harus lebih dari nol', 400, origin);
-          if (v > Number(loan.total_amount)) return err('Cicilan tidak boleh melebihi total kasbon', 400, origin);
-          patch.monthly_deduction = Math.round(v);
+        // Cara potong: { potongan: 'lunas' | 'cicil', potongan_per_gajian } — atau form lama
+        // { monthly_deduction } (cicilan bulanan; potongan_per_gajian dikosongkan supaya terbaca).
+        if (body.potongan !== undefined || body.monthly_deduction !== undefined) {
+          const potong = caraPotong(body, Number(loan.total_amount) || 0, toAmount);
+          if (potong.error) return err(potong.error, 400, origin);
+          patch.monthly_deduction = potong.monthly_deduction;
+          patch.potongan_per_gajian = potong.potongan_per_gajian;
         }
         if (body.notes !== undefined) patch.notes = cleanText(body.notes, 500);
         if (!Object.keys(patch).length) return err('Tidak ada perubahan', 400, origin);
@@ -957,7 +1026,7 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
         if (!res.ok || !asArray(res.data).length) return err('Gagal mengubah kasbon', 500, origin);
         await logHrAudit(sbFetch, env, {
           entity: 'loan', entityId: id, employeeId: loan.employee_id, action: 'update', actorId: actor,
-          before: { monthly_deduction: loan.monthly_deduction, notes: loan.notes }, after: patch,
+          before: { monthly_deduction: loan.monthly_deduction, potongan_per_gajian: loan.potongan_per_gajian ?? null, notes: loan.notes }, after: patch,
         });
         return ok(asArray(res.data)[0], origin);
       }

@@ -114,7 +114,7 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
 
     const [empRes, loanRes, otRes, leaveRes, logRes, adjRes, calRes, mapRes, overlapRes] = await Promise.all([
       sbFetchAll(sbFetch, env, '/employee_profiles?select=*,app_users!user_id(id,nama)&order=id.asc'),
-      sbFetchAll(sbFetch, env, '/employee_loans?status=eq.active&select=id,user_id,employee_id,monthly_deduction,remaining_amount,created_at,journal_entries!je_id(tanggal)&order=created_at.asc,id.asc'),
+      sbFetchAll(sbFetch, env, '/employee_loans?status=eq.active&select=id,user_id,employee_id,total_amount,monthly_deduction,potongan_per_gajian,remaining_amount,created_at,journal_entries!je_id(tanggal)&order=created_at.asc,id.asc'),
       sbFetchAll(sbFetch, env, `/overtime_requests?status=eq.approved&date=gte.${att.from}&date=lte.${att.to}&select=id,user_id,employee_id,duration_hours,date&order=id.asc`),
       sbFetchAll(sbFetch, env, `/leave_requests?status=eq.approved&start_date=lte.${att.to}&end_date=gte.${att.from}&select=id,user_id,employee_id,leave_type,start_date,end_date,status,reason&order=id.asc`),
       sbFetchAll(sbFetch, env, `/attendance_logs?punch_time=gte.${encodeURIComponent(wibDayStartUtc(att.from))}&punch_time=lt.${encodeURIComponent(wibDayStartUtc(addDays(att.to, 1)))}&select=id,employee_id,app_user_id,punch_time,status&order=punch_time.asc,id.asc`),
@@ -139,7 +139,7 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
     if (previewRestore) {
       const [quotaRes, loanDedRes] = await Promise.all([
         sbFetch(env, `/payroll_attendance_leave_deductions?payroll_id=eq.${previewRestore}&select=employee_id,days`),
-        sbFetch(env, `/employee_loan_deductions?payroll_id=eq.${previewRestore}&select=loan_id,amount,employee_loans(id,user_id,employee_id,monthly_deduction,remaining_amount,status,created_at)`),
+        sbFetch(env, `/employee_loan_deductions?payroll_id=eq.${previewRestore}&select=loan_id,amount,employee_loans(id,user_id,employee_id,total_amount,monthly_deduction,potongan_per_gajian,remaining_amount,status,created_at)`),
       ]);
       // Gagal dibaca ≠ tidak ada potongan: preview akan berbeda dari hasil finalisasi ulang.
       if (!quotaRes.ok || !loanDedRes.ok) throw fail('Gagal membaca potongan run sebelumnya — coba lagi', 503);

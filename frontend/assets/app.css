@@ -8750,6 +8750,9 @@
   color: var(--text2);
 }
 
+/* Form kasbon: alasan Admin melewati aturan plafon / belum lunas, di dalam kotak peringatan */
+.hr-warn .hr-loan-lewati { margin: var(--space-10) 0 0; }
+
 .hr-note {
   font-size: var(--fs-11);
   color: var(--text3);

@@ -880,12 +880,12 @@ const HR_FIELD_LABEL = {
   join_date: 'Tanggal masuk', contract_end_date: 'Akhir kontrak', exit_date: 'Tanggal keluar', exit_reason: 'Alasan keluar',
   basic_salary: 'Gaji pokok', daily_rate: 'Tarif harian', allowance: 'Tunjangan', leave_quota: 'Kuota cuti', user_id: 'Akun login',
   status: 'Status', delta: 'Perubahan', days: 'Hari', hours: 'Jam', leave_type: 'Jenis cuti',
-  monthly_deduction: 'Cicilan/bln', remaining_amount: 'Sisa kasbon', total_amount: 'Total', amount: 'Nominal',
+  monthly_deduction: 'Cicilan/bln', potongan_per_gajian: 'Potongan/gajian', remaining_amount: 'Sisa kasbon', total_amount: 'Total', amount: 'Nominal',
   tanggal: 'Tanggal', notes: 'Catatan', check_in: 'Jam masuk', check_out: 'Jam pulang', note: 'Catatan',
   employee_id: 'Karyawan', backfill: 'Log lama', backfill_from: 'Berlaku sejak', nominal: 'Nominal',
 };
 
-const HR_MONEY_FIELDS = new Set(['basic_salary', 'daily_rate', 'allowance', 'monthly_deduction', 'remaining_amount', 'total_amount', 'amount', 'nominal']);
+const HR_MONEY_FIELDS = new Set(['basic_salary', 'daily_rate', 'allowance', 'monthly_deduction', 'potongan_per_gajian', 'remaining_amount', 'total_amount', 'amount', 'nominal']);
 
 const HR_ENTITY_LABEL = {
   employee: 'Data karyawan', leave_quota: 'Kuota cuti', leave: 'Cuti', overtime: 'SPKL lembur', loan: 'Kasbon',
@@ -1739,11 +1739,16 @@ async function openPayrollSettingsModal(btn) {
             <input type="number" id="hr-set-max-ded" class="inp" min="0" max="100" step="1" value="${Number(s.payroll_max_deduction_pct) || 0}" required>
           </div>
           <div>
-            <label class="lbl">Batas lembur (jam per hari kerja)</label>
-            <input type="number" id="hr-set-ot-max" class="inp" min="0" max="24" step="0.5" value="${Number(s.overtime_max_hours_per_day) || 0}" required>
+            <label class="lbl">Plafon kasbon (% gaji satu periode)</label>
+            <input type="number" id="hr-set-kasbon-pct" class="inp" min="1" max="100" step="1" value="${Number(s.payroll_kasbon_plafon_pct) || 50}" required>
           </div>
         </div>
-        <div class="hr-hint">Potongan telat dan cicilan kasbon dihentikan saat mencapai batas; kelebihan telat dibebaskan dan cicilan ditunda ke periode berikutnya. 0 jam = tanpa batas lembur.</div>
+        <div class="hr-hint">Potongan telat dan kasbon dihentikan saat mencapai batas; kelebihan telat dibebaskan dan kasbon ditunda ke periode berikutnya. Plafon kasbon = kasbon terbesar per karyawan (mingguan: % gaji seminggu, bulanan: % gaji sebulan); kasbon baru juga ditolak selama kasbon lama belum lunas.</div>
+        <div class="hr-form-row">
+          <label class="lbl">Batas lembur (jam per hari kerja)</label>
+          <input type="number" id="hr-set-ot-max" class="inp" min="0" max="24" step="0.5" value="${Number(s.overtime_max_hours_per_day) || 0}" required>
+          <div class="hr-hint">0 jam = tanpa batas lembur.</div>
+        </div>
         <div class="hr-form-row">
           <label class="lbl">Tanggal tutup periode gaji bulanan (1–28)</label>
           <input type="number" id="hr-set-cutoff" class="inp" min="1" max="28" step="1" inputmode="numeric" placeholder="Kosong = bulan kalender" value="${s.payroll_cutoff_day == null ? '' : Number(s.payroll_cutoff_day)}">
@@ -1766,11 +1771,13 @@ async function submitPayrollSettings(ev) {
     const payload = {
       overtime_rate_per_hour: num('hr-set-ot-rate'),
       payroll_max_deduction_pct: num('hr-set-max-ded'),
+      payroll_kasbon_plafon_pct: num('hr-set-kasbon-pct'),
       overtime_max_hours_per_day: num('hr-set-ot-max'),
       payroll_hours_per_day: num('hr-set-hours-day'),
     };
     if (Object.values(payload).some(v => !Number.isFinite(v) || v < 0)) throw hrFail('Isi semua parameter dengan angka ≥ 0');
     if (payload.payroll_hours_per_day < 1 || payload.payroll_hours_per_day > 24) throw hrFail('Jam kerja per hari harus 1–24');
+    if (!Number.isInteger(payload.payroll_kasbon_plafon_pct) || payload.payroll_kasbon_plafon_pct < 1 || payload.payroll_kasbon_plafon_pct > 100) throw hrFail('Plafon kasbon harus 1–100%');
     payload.overtime_start_time = document.getElementById('hr-set-ot-start')?.value || null;
     const cutoffRaw = (document.getElementById('hr-set-cutoff')?.value ?? '').trim();
     const cutoff = cutoffRaw === '' ? null : Number(cutoffRaw);
@@ -1961,13 +1968,27 @@ function renderOvertimeTable(list) {
 
 // ── TAB: KASBON ───────────────────────────────────────────────────────────
 
+/**
+ * Cara potong kasbon untuk tampilan (aturan Worker: payroll-compute potonganKasbonPerGajian).
+ *   potongan_per_gajian terisi → nominal per payroll; cicilan = total → lunas di gajian berikutnya;
+ *   selain itu kasbon lama bercicilan BULANAN (mingguan dipotong proporsional).
+ */
+function hrLoanPotongan(l) {
+  const emp = _hrEmployees.find(e => e.id === l.employee_id);
+  const mingguan = emp?.pay_cycle === 'weekly';
+  const custom = Number(l.potongan_per_gajian) || 0;
+  if (custom > 0) return { teks: `${idr(custom)} / gajian`, sub: mingguan ? 'per minggu' : 'per bulan' };
+  if (Number(l.monthly_deduction) >= Number(l.total_amount)) return { teks: 'Lunas di gajian berikutnya', sub: '' };
+  return { teks: `${idr(l.monthly_deduction)} / bln`, sub: mingguan ? 'dipotong proporsional per minggu' : '' };
+}
+
 function hrLoanActions(l) {
   const c = hrCaps();
   if (!c.loanManage || l.status !== 'active') return '';
   if (hrIsOwnRequest(l) && !c.admin) return '<span class="hr-cell-sub">Milik sendiri — dikelola pengelola lain</span>';
   const id = hrArg(l.id);
   const btns = [
-    `<button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();openLoanEditModal('${id}')">Ubah Cicilan</button>`,
+    `<button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();openLoanEditModal('${id}')">Ubah Potongan</button>`,
     `<button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();openLoanRepayModal('${id}')">Pelunasan</button>`,
   ];
   // Pembatalan hanya untuk kasbon yang belum pernah dipotong/dilunasi (salah input).
@@ -1983,7 +2004,7 @@ function renderLoansTable(list) {
 
   if (!_hrLoans.length) {
     return hrEmpty(list, 'Belum ada kasbon',
-      'Kasbon mencatat uang keluar dari kas sebagai piutang, lalu dipotong otomatis dari gaji tiap periode.',
+      'Kasbon mencatat uang keluar dari kas sebagai piutang, lalu dipotong otomatis dari gaji — bawaannya lunas di gajian berikutnya.',
       c.loanManage ? `<button class="btn btn-acc" onclick="openAddLoanModal()">${hrIcon('plus')} Cairkan Kasbon</button>` : '');
   }
   if (!rows.length) return hrEmpty(list, 'Tidak ada yang cocok', 'Coba ubah kata kunci atau pilih filter "Semua".');
@@ -2004,9 +2025,9 @@ function renderLoansTable(list) {
         <div class="hr-loan-bar-txt"><span>${idr(terbayar)} (${pct}%)</span><span>${pct === 100 ? 'Lunas' : `Sisa ${idr(sisa)}`}</span></div>
       </div>`;
   };
-  const weeklyNote = (l) => {
-    const emp = _hrEmployees.find(e => e.id === l.employee_id);
-    return emp?.pay_cycle === 'weekly' ? '<div class="hr-cell-sub">dipotong proporsional per minggu</div>' : '';
+  const potongan = (l) => {
+    const p = hrLoanPotongan(l);
+    return `${esc(p.teks)}${p.sub ? `<div class="hr-cell-sub">${esc(p.sub)}</div>` : ''}`;
   };
 
   list.innerHTML = `
@@ -2017,7 +2038,7 @@ function renderLoansTable(list) {
             <tr>
               <th>Karyawan</th>
               <th class="tdr">Total Kasbon</th>
-              <th class="tdr">Cicilan / Bln</th>
+              <th class="tdr">Potongan</th>
               <th>Progres Pelunasan</th>
               <th class="tdr">Sisa</th>
               <th>Status</th>
@@ -2035,7 +2056,7 @@ function renderLoansTable(list) {
                   <div class="hr-cell-sub">Dicairkan ${esc(hrLoanDate(l))}</div>
                 </td>
                 <td class="tdr u-fw600">${idr(total)}</td>
-                <td class="tdr">${idr(l.monthly_deduction)}${weeklyNote(l)}</td>
+                <td class="tdr">${potongan(l)}</td>
                 <td>${bar(l)}</td>
                 <td class="tdr u-fw700 ${sisa > 0 && l.status === 'active' ? 'hr-cell-neg' : 'hr-cell-mut'}">${idr(l.status === 'cancelled' ? 0 : sisa)}</td>
                 <td>${hrStatusBadge(l.status)}</td>
@@ -2056,7 +2077,7 @@ function renderLoansTable(list) {
               ${hrStatusBadge(l.status)}
             </div>
             <div class="mcard-kv"><span class="k">Total</span><span class="v num">${idr(total)}</span></div>
-            <div class="mcard-kv"><span class="k">Cicilan / bln</span><span class="v num">${idr(l.monthly_deduction)}</span></div>
+            <div class="mcard-kv"><span class="k">Potongan</span><span class="v num">${esc(hrLoanPotongan(l).teks)}</span></div>
             ${bar(l)}
             ${actions ? `<div class="mcard-foot"><div class="mcard-total">${idr(l.status === 'cancelled' ? 0 : sisa)}<small>Sisa kasbon</small></div></div><div class="hr-mcard-actions">${actions}</div>` : ''}
           </div>`;
@@ -2810,6 +2831,104 @@ async function submitOvertimeForm(ev) {
 
 // ── MODAL: KASBON ─────────────────────────────────────────────────────────
 
+/**
+ * Aturan kasbon (Worker kasbon-aturan.js, pemilik 31 Okt 2026): plafon % gaji satu periode bayar,
+ * kasbon lama wajib lunas dulu, Admin boleh melewati dengan alasan. Status dibaca dari
+ * GET /hr/loans/plafon saat karyawan dipilih; Worker tetap menegakkannya saat menyimpan.
+ */
+let _hrLoanAturan = null;
+
+const HR_LOAN_CARA = [
+  { val: 'lunas', label: 'Lunas di gajian berikutnya' },
+  { val: 'cicil', label: 'Dicicil per gajian — kalau karyawan minta' },
+];
+
+function hrLoanCicilHint(siklus) {
+  if (siklus === 'weekly') return 'Karyawan mingguan: dipotong segini tiap minggu.';
+  if (siklus === 'monthly') return 'Dipotong segini tiap gajian bulanan.';
+  return 'Per minggu untuk karyawan mingguan, per bulan untuk karyawan bulanan.';
+}
+
+function hrLoanPotongFields(prefix, cara = 'lunas', nominal = '', siklus = null, catatan = '') {
+  return `
+      <div class="hr-form-row">
+        <label class="lbl">Dipotong dari gaji</label>
+        ${hrCsel(`${prefix}-cara`, HR_LOAN_CARA, cara, '', 'onHrLoanCaraPick')}
+        <div class="hr-hint">Potongan tetap dibatasi persen gaji per pembayaran; sisa yang tidak muat dipotong di gajian berikutnya.</div>
+      </div>
+      <div class="hr-form-row" id="${prefix}-cicil-row"${cara === 'cicil' ? '' : ' hidden'}>
+        <label class="lbl">Potongan per Gajian (Rp)</label>
+        <input type="number" id="${prefix}-cicil" class="inp" min="1" step="1" inputmode="numeric" placeholder="100000" value="${esc(String(nominal ?? ''))}">
+        <div class="hr-hint" id="${prefix}-cicil-hint">${esc(hrLoanCicilHint(siklus))}</div>
+        ${catatan ? `<div class="hr-hint">${esc(catatan)}</div>` : ''}
+      </div>`;
+}
+
+function onHrLoanCaraPick(el) {
+  const id = el.closest('.csel')?.querySelector('input[type=hidden]')?.id || '';
+  const row = document.getElementById(id.replace(/-cara$/, '-cicil-row'));
+  if (row) row.hidden = el.dataset.val !== 'cicil';
+}
+
+/** Pelanggaran untuk nominal yang sedang diketik (status server + plafon) */
+function hrLoanPelanggaran(atur, total) {
+  if (!atur) return [];
+  const out = (atur.pelanggaran || []).filter(p => p.kode !== 'plafon').map(p => p.pesan);
+  if (atur.plafon > 0 && total > atur.plafon) {
+    out.push(`Melebihi plafon kasbon ${idr(atur.plafon)} (${atur.pct}% gaji ${atur.siklus === 'weekly' ? 'seminggu' : 'sebulan'})`);
+  }
+  return out;
+}
+
+function hrLoanRenderAturan() {
+  const box = document.getElementById('hr-loan-aturan');
+  if (!box) return;
+  const atur = _hrLoanAturan;
+  const empId = document.getElementById('hr-loan-emp')?.value || '';
+  const btn = document.querySelector('#m-hr-loan button[type=submit]');
+  if (!atur || atur.employee_id !== empId) {
+    box.innerHTML = '';
+    if (btn) btn.disabled = false;
+    return;
+  }
+  const total = Number(document.getElementById('hr-loan-total')?.value) || 0;
+  const pel = hrLoanPelanggaran(atur, total);
+  const periode = atur.siklus === 'weekly' ? 'seminggu' : 'sebulan';
+  const alasan = document.getElementById('hr-loan-alasan')?.value || '';
+  box.innerHTML = `
+    <div class="hr-quota">
+      <span>Plafon kasbon (${atur.pct}% gaji ${periode})</span>
+      <span class="hr-quota-num${atur.plafon > 0 ? '' : ' low'}">${atur.plafon > 0 ? idr(atur.plafon) : '—'}</span>
+    </div>
+    ${pel.length ? `
+    <div class="hr-warn">
+      <div class="hr-warn-title">Kasbon tidak bisa dicairkan</div>
+      <ul class="hr-warn-list">${pel.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+      ${atur.bisa_lewati ? `
+      <div class="hr-form-row hr-loan-lewati">
+        <label class="lbl" for="hr-loan-alasan">Alasan melewati aturan (khusus Admin)</label>
+        <input type="text" id="hr-loan-alasan" class="inp" maxlength="300" placeholder="Mis. biaya rumah sakit" value="${esc(alasan)}">
+        <div class="hr-hint">Diisi = kasbon tetap dicairkan; alasannya tercatat di riwayat HR.</div>
+      </div>` : '<div class="hr-hint">Kalau darurat, minta Admin yang mencairkan.</div>'}
+    </div>` : ''}`;
+  if (btn) btn.disabled = pel.length > 0 && !atur.bisa_lewati;
+  const cicilHint = document.getElementById('hr-loan-cicil-hint');
+  if (cicilHint) cicilHint.textContent = hrLoanCicilHint(atur.siklus);
+}
+
+async function onHrLoanEmpPick(el) {
+  const empId = el.dataset.val;
+  _hrLoanAturan = null;
+  const box = document.getElementById('hr-loan-aturan');
+  if (box) box.innerHTML = '<div class="hr-note">Memeriksa plafon & kasbon berjalan…</div>';
+  try {
+    const res = await hrApi('GET', `/hr/loans/plafon?employee_id=${encodeURIComponent(empId)}`);
+    // Pilihan bisa sudah berganti selama menunggu.
+    if (res && document.getElementById('hr-loan-emp')?.value === empId) _hrLoanAturan = res;
+  } catch { /* Worker tetap menegakkan aturannya saat menyimpan */ }
+  hrLoanRenderAturan();
+}
+
 async function openAddLoanModal() {
   const c = hrCaps();
   if (!c.loanManage) return;
@@ -2818,6 +2937,7 @@ async function openAddLoanModal() {
   if (!opts.length) return toast('Belum ada karyawan aktif yang bisa menerima kasbon', 'error');
   const accOpts = await hrCashAccountOptions();
   if (!accOpts.length) return toast('Belum ada akun kas/bank — buat dulu di Keuangan', 'error');
+  _hrLoanAturan = null;
 
   const html = `
     <div class="mhd">
@@ -2827,19 +2947,14 @@ async function openAddLoanModal() {
     <form class="hr-form" data-ref="${hrNewRef()}" onsubmit="submitLoanForm(event)">
       <div class="hr-form-row">
         <label class="lbl">Karyawan Penerima</label>
-        ${hrCsel('hr-loan-emp', opts, '', '— Pilih karyawan —')}
+        ${hrCsel('hr-loan-emp', opts, '', '— Pilih karyawan —', 'onHrLoanEmpPick')}
       </div>
-      <div class="hr-form-grid">
-        <div>
-          <label class="lbl">Total Kasbon (Rp)</label>
-          <input type="number" id="hr-loan-total" class="inp" min="1" step="1" inputmode="numeric" placeholder="500000" required>
-        </div>
-        <div>
-          <label class="lbl">Cicilan per Bulan (Rp)</label>
-          <input type="number" id="hr-loan-deduct" class="inp" min="1" step="1" inputmode="numeric" placeholder="250000" required>
-        </div>
+      <div id="hr-loan-aturan" aria-live="polite"></div>
+      <div class="hr-form-row">
+        <label class="lbl">Total Kasbon (Rp)</label>
+        <input type="number" id="hr-loan-total" class="inp" min="1" step="1" inputmode="numeric" placeholder="250000" required oninput="hrLoanRenderAturan()">
       </div>
-      <div class="hr-hint">Karyawan mingguan dipotong proporsional tiap minggu — totalnya sebulan sama dengan cicilan ini.</div>
+      ${hrLoanPotongFields('hr-loan')}
       <div class="hr-form-grid">
         <div>
           <label class="lbl">Dicairkan dari akun</label>
@@ -2854,7 +2969,7 @@ async function openAddLoanModal() {
         <label class="lbl">Keperluan / Keterangan</label>
         <input type="text" id="hr-loan-notes" class="inp" maxlength="500" placeholder="Pinjaman darurat...">
       </div>
-      <div class="hr-hint">Menyimpan kasbon langsung mencatat jurnal pencairan (Dr 1-1500 Piutang Kasbon / Cr akun yang dipilih). Kalau jurnal gagal, kasbon tidak tersimpan.</div>
+      <div class="hr-hint">Kasbon baru hanya bisa dicairkan kalau kasbon sebelumnya sudah lunas. Menyimpan kasbon langsung mencatat jurnal pencairan (Dr 1-1500 Piutang Kasbon / Cr akun yang dipilih). Kalau jurnal gagal, kasbon tidak tersimpan.</div>
       <div class="hr-foot">
         <button type="button" class="btn btn-ghost" onclick="cModal('m-hr-loan')">Batal</button>
         <button type="submit" class="btn btn-acc">Cairkan Kasbon</button>
@@ -2865,6 +2980,16 @@ async function openAddLoanModal() {
   dpInitFromEl('hr-loan-date', { ph: 'Pilih tanggal' });
 }
 
+/** Cara potong dari form → body Worker ({potongan, potongan_per_gajian}) */
+function hrLoanCaraBody(prefix, total) {
+  const cara = document.getElementById(`${prefix}-cara`)?.value === 'cicil' ? 'cicil' : 'lunas';
+  if (cara === 'lunas') return { potongan: 'lunas' };
+  const nominal = Number(document.getElementById(`${prefix}-cicil`)?.value);
+  if (!(nominal > 0)) throw hrFail('Isi potongan per gajian yang disepakati');
+  if (nominal > total) throw hrFail('Potongan per gajian tidak boleh melebihi total kasbon');
+  return { potongan: 'cicil', potongan_per_gajian: Math.round(nominal) };
+}
+
 async function submitLoanForm(ev) {
   ev.preventDefault();
   await hrRun('loan:new', hrSubmitBtn(ev), async () => {
@@ -2872,22 +2997,30 @@ async function submitLoanForm(ev) {
     const employeeId = g('hr-loan-emp');
     const accountId = g('hr-loan-account');
     const total = Number(g('hr-loan-total'));
-    const installment = Number(g('hr-loan-deduct'));
     const tanggal = g('hr-loan-date') || hrTodayWib();
     if (!employeeId) throw hrFail('Pilih karyawan penerima kasbon');
     if (!(total > 0)) throw hrFail('Nominal kasbon harus lebih dari nol');
-    if (!(installment > 0)) throw hrFail('Cicilan per bulan harus lebih dari nol');
-    if (installment > total) throw hrFail('Cicilan per bulan tidak boleh melebihi total kasbon');
+    const cara = hrLoanCaraBody('hr-loan', total);
     if (!accountId) throw hrFail('Pilih akun kas/bank sumber pencairan');
     if (tanggal > hrTodayWib()) throw hrFail('Tanggal pencairan tidak boleh di masa depan');
+    const atur = _hrLoanAturan?.employee_id === employeeId ? _hrLoanAturan : null;
+    const pel = hrLoanPelanggaran(atur, total);
+    let lewati = {};
+    if (pel.length) {
+      if (!atur.bisa_lewati) throw hrFail(pel[0]);
+      const alasan = g('hr-loan-alasan');
+      if (alasan.length < 5) throw hrFail('Tulis alasan melewati aturan kasbon (minimal 5 huruf)');
+      lewati = { lewati_aturan: true, alasan_lewati: alasan };
+    }
     const res = await hrApi('POST', '/hr/loans', {
       employee_id: employeeId,
       total_amount: Math.round(total),
-      monthly_deduction: Math.round(installment),
+      ...cara,
       account_id: accountId,
       tanggal,
       notes: g('hr-loan-notes'),
       client_ref: ev.target?.dataset?.ref || undefined,
+      ...lewati,
     });
     cModal('m-hr-loan');
     hrToastWarnings(res?.warnings, 'Kasbon dicairkan & terjurnal ke Piutang Kasbon (1-1500)');
@@ -2898,9 +3031,17 @@ async function submitLoanForm(ev) {
 function openLoanEditModal(id) {
   const l = _hrLoans.find(x => x.id === id);
   if (!l) return;
+  const emp = _hrEmployees.find(e => e.id === l.employee_id);
+  const siklus = emp?.pay_cycle === 'weekly' ? 'weekly' : 'monthly';
+  const custom = Number(l.potongan_per_gajian) || 0;
+  const lunas = !custom && Number(l.monthly_deduction) >= Number(l.total_amount);
+  // Kasbon lama bercicilan bulanan: ditampilkan sebagai "dicicil" dengan nominalnya.
+  const catatan = !custom && !lunas
+    ? `Sekarang ${idr(l.monthly_deduction)} per bulan${siklus === 'weekly' ? ' (dibagi per minggu)' : ''} — disimpan ulang = nominal ini per gajian.`
+    : '';
   const html = `
     <div class="mhd">
-      <div class="mtitle">Ubah Cicilan Kasbon</div>
+      <div class="mtitle">Ubah Potongan Kasbon</div>
       ${hrCloseBtn('m-hr-loan-edit')}
     </div>
     <form class="hr-form" onsubmit="submitLoanEdit(event,'${hrArg(id)}')">
@@ -2908,10 +3049,7 @@ function openLoanEditModal(id) {
         <span>${esc(hrRequestName(l))} · sisa</span>
         <span class="hr-quota-num">${idr(l.remaining_amount)}</span>
       </div>
-      <div class="hr-form-row">
-        <label class="lbl">Cicilan per Bulan (Rp)</label>
-        <input type="number" id="hr-loan-edit-ded" class="inp" min="1" step="1" inputmode="numeric" value="${Number(l.monthly_deduction) || 0}" required>
-      </div>
+      ${hrLoanPotongFields('hr-loan-edit', lunas ? 'lunas' : 'cicil', custom || (lunas ? '' : Number(l.monthly_deduction) || ''), siklus, catatan)}
       <div class="hr-form-row">
         <label class="lbl">Keterangan</label>
         <input type="text" id="hr-loan-edit-notes" class="inp" maxlength="500" value="${esc(l.notes || '')}">
@@ -2929,15 +3067,13 @@ async function submitLoanEdit(ev, id) {
   ev.preventDefault();
   await hrRun(`loan:${id}`, hrSubmitBtn(ev), async () => {
     const l = _hrLoans.find(x => x.id === id);
-    const ded = Number(document.getElementById('hr-loan-edit-ded').value);
-    if (!(ded > 0)) throw hrFail('Cicilan per bulan harus lebih dari nol');
-    if (l && ded > Number(l.total_amount)) throw hrFail('Cicilan tidak boleh melebihi total kasbon');
+    const cara = hrLoanCaraBody('hr-loan-edit', Number(l?.total_amount) || Infinity);
     await hrApi('PUT', `/hr/loans/${encodeURIComponent(id)}`, {
-      monthly_deduction: Math.round(ded),
+      ...cara,
       notes: document.getElementById('hr-loan-edit-notes').value.trim(),
     });
     cModal('m-hr-loan-edit');
-    toast('Cicilan kasbon diperbarui', 'success');
+    toast('Potongan kasbon diperbarui', 'success');
     await loadHrData();
   });
 }
@@ -3104,6 +3240,7 @@ Object.assign(window, {
   openAddLeaveModal, submitLeaveForm, onLeaveDateChange, onLeaveTypeChange,
   openAddOvertimeModal, submitOvertimeForm,
   openAddLoanModal, submitLoanForm, openLoanEditModal, submitLoanEdit,
+  onHrLoanEmpPick, onHrLoanCaraPick, hrLoanRenderAturan,
   openLoanRepayModal, submitLoanRepay, cancelLoan,
   openPayrollCalcModal, setPayrollQuickRange, onPayrollCycleChange, submitPayrollCalc,
   recalcPayroll, finalizePayroll, openPayPayrollModal, submitPayPayroll,

@@ -12,7 +12,9 @@
  *   - Karyawan yang sudah ada di payroll lain yang periodenya beririsan
  *     dilewati — mencegah dibayar dua kali saat siklus bayar diganti.
  *   - Cicilan kasbon adalah angka BULANAN; run mingguan memotong proporsinya
- *     (dulu dipotong penuh tiap minggu = 4–5× sebulan).
+ *     (dulu dipotong penuh tiap minggu = 4–5× sebulan). Sejak 31 Okt 2026 kasbon bawaan
+ *     (cicilan = total) lunas di gajian berikutnya dan potongan_per_gajian berlaku per payroll —
+ *     lihat potonganKasbonPerGajian.
  *   - Batas total potongan per pembayaran (default 50% — PP 36/2021 ps. 65,
  *     cek ulang ke Disnaker). Denda telat didahulukan; kelebihannya dibebaskan.
  *     Cicilan kasbon yang tidak muat ditunda ke periode berikutnya.
@@ -56,6 +58,23 @@ const WEEKLY_REWARD_SHARE = 1 / 4;
 export function dailyRateOf(emp) {
   const n = Number(emp?.daily_rate);
   return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+/**
+ * Potongan satu kasbon di satu payroll, sebelum batas potongan % dan sisa kasbon.
+ *   - potongan_per_gajian terisi → nominal itu per payroll (mingguan: per minggu).
+ *   - cicilan = total kasbon (bawaan form) → lunas di gajian berikutnya: seluruh sisa, juga untuk
+ *     karyawan mingguan (pemilik 31 Okt 2026 — dulu dibagi proporsional ±4 minggu, jadi kasbon
+ *     belum lunas waktu karyawan kasbon lagi).
+ *   - cicilan < total (kasbon lama) → cicilan BULANAN; mingguan dipotong proporsional hari kerja.
+ */
+export function potonganKasbonPerGajian(loan, { cycle, from, to, workdayCount, remaining }) {
+  const custom = Number(loan.potongan_per_gajian) || 0;
+  if (custom > 0) return custom;
+  const monthly = Number(loan.monthly_deduction) || 0;
+  const total = Number(loan.total_amount) || 0;
+  if (total > 0 && monthly >= total) return remaining;
+  return cycle === 'weekly' ? prorateMonthly(monthly, from, to, workdayCount) : monthly;
 }
 
 function displayName(emp) {
@@ -290,9 +309,7 @@ export function computePayrollItems({
       // Karyawan keluar: ini gaji terakhirnya — seluruh sisa kasbon ditagih (dalam batas %).
       const perRun = leaving
         ? remaining
-        : cycle === 'weekly'
-          ? prorateMonthly(loan.monthly_deduction, from, to, workdayCount)
-          : Number(loan.monthly_deduction) || 0;
+        : potonganKasbonPerGajian(loan, { cycle, from, to, workdayCount, remaining });
       const due = rupiah(Math.min(perRun, remaining));
       if (due <= 0) continue;
       const take = Math.max(0, Math.min(due, budget));

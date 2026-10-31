@@ -179,6 +179,7 @@ export const PAYROLL_SETTINGS_FALLBACK = Object.freeze({
   punctualReward: 0,
   punctualMinDays: 1,
   maxDeductionPct: 50,
+  kasbonPlafonPct: 50,
   overtimeMaxHoursPerDay: 4,
   cutoffDay: null,
   overtimeStart: null,
@@ -215,6 +216,8 @@ export function mapPayrollSettings(row = {}) {
     punctualReward: Math.max(0, finiteOr(row.attendance_punctual_reward, f.punctualReward)),
     punctualMinDays: Math.max(1, finiteOr(row.attendance_punctual_min_days, f.punctualMinDays)),
     maxDeductionPct: Math.min(100, Math.max(0, finiteOr(row.payroll_max_deduction_pct, f.maxDeductionPct))),
+    // Plafon kasbon: % gaji satu periode bayar (kasbon-aturan.js, pemilik 31 Okt 2026).
+    kasbonPlafonPct: Math.min(100, Math.max(1, Math.round(finiteOr(row.payroll_kasbon_plafon_pct, f.kasbonPlafonPct)))),
     overtimeMaxHoursPerDay: Math.min(24, Math.max(0, finiteOr(row.overtime_max_hours_per_day, f.overtimeMaxHoursPerDay))),
     cutoffDay: cutoffOrNull(row.payroll_cutoff_day),
     // Lembur dari tombol Lembur di mesin, dihitung mulai jam ini (aturan 28 Okt 2026).
@@ -257,6 +260,7 @@ export function payrollSettingsResponse(s) {
     attendance_punctual_reward: s.punctualReward,
     attendance_punctual_min_days: s.punctualMinDays,
     payroll_max_deduction_pct: s.maxDeductionPct,
+    payroll_kasbon_plafon_pct: s.kasbonPlafonPct,
     overtime_max_hours_per_day: s.overtimeMaxHoursPerDay,
     payroll_cutoff_day: s.cutoffDay ?? null,
     overtime_start_time: s.overtimeStart ?? null,
@@ -324,6 +328,11 @@ export function buildPayrollSettingsPatch(body = {}) {
     const v = Number(body.payroll_max_deduction_pct);
     if (!Number.isInteger(v) || v < 0 || v > 100) return { error: 'Batas potongan harus 0–100%' };
     patch.payroll_max_deduction_pct = v;
+  }
+  if (has('payroll_kasbon_plafon_pct')) {
+    const v = Number(body.payroll_kasbon_plafon_pct);
+    if (!Number.isInteger(v) || v < 1 || v > 100) return { error: 'Plafon kasbon harus 1–100%' };
+    patch.payroll_kasbon_plafon_pct = v;
   }
   if (has('overtime_max_hours_per_day')) {
     const v = Number(body.overtime_max_hours_per_day);
