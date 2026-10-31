@@ -975,10 +975,12 @@ async function openEmployeeHistory(empId) {
 
 function hrPayrollLabel(p) {
   const cycle = p.pay_cycle === 'weekly' ? 'Mingguan' : 'Bulanan';
-  const range = p.period_start && p.period_end
-    ? `${hrDate(p.period_start)} – ${hrDate(p.period_end)}`
-    : `Bulan ${p.period_month}/${p.period_year}`;
-  return `Payroll ${cycle} · ${range}`;
+  if (!p.period_start || !p.period_end) return `Payroll ${cycle} · Bulan ${p.period_month}/${p.period_year}`;
+  const range = `${hrDate(p.period_start)} – ${hrDate(p.period_end)}`;
+  if (p.pay_cycle === 'weekly') return `Payroll ${cycle} · ${range}`;
+  // Bulan gaji = bulan akhir periode (26 Sep–25 Okt = Oktober)
+  const [y, m] = String(p.period_end).slice(0, 7).split('-').map(Number);
+  return `Payroll ${cycle} ${HR_BULAN_PANJANG[m - 1]} ${y} · ${range}`;
 }
 
 function renderPayrollCards(list) {
@@ -1287,10 +1289,10 @@ function hrMonthEnd(iso) {
 }
 
 /**
- * Rentang absensi gaji bulanan — cermin attendanceWindow() di worker/modules/payroll-helper.js.
- * Hanya untuk tampilan sebelum menghitung; angka yang dipakai selalu dari server.
+ * Periode gaji bulanan (tanggal tutup+1 bulan lalu s/d tanggal tutup) — cermin monthlyPeriod() di
+ * worker/modules/payroll-helper.js. Hanya untuk tampilan; periodenya ditentukan server.
  */
-function hrAttWindow(monthIso, cutoff) {
+function hrMonthlyPeriod(monthIso, cutoff) {
   const start = hrMonthStart(monthIso);
   const c = Number(cutoff);
   if (cutoff == null || !Number.isInteger(c) || c < 1 || c > 28) return { from: start, to: hrMonthEnd(start) };
@@ -1308,11 +1310,11 @@ function hrPayCutoff() {
   return v == null || v === '' ? null : Number(v);
 }
 
-/** Bulan gaji terakhir yang absensinya sudah lengkap hari ini (tgl tutup sudah lewat) */
+/** Bulan gaji terakhir yang periodenya sudah selesai hari ini (tgl tutup sudah lewat) */
 function hrDefaultPayMonth() {
   const today = hrTodayWib();
   const thisMonth = hrMonthStart(today);
-  return hrAttWindow(thisMonth, hrPayCutoff()).to <= today ? thisMonth : hrMonthStart(hrAddDays(thisMonth, -1));
+  return hrMonthlyPeriod(thisMonth, hrPayCutoff()).to <= today ? thisMonth : hrMonthStart(hrAddDays(thisMonth, -1));
 }
 
 function hrPayMonthOptions() {
@@ -1362,7 +1364,7 @@ async function openPayrollCalcModal() {
 }
 
 /**
- * Bulanan = pilih bulan (gaji selalu satu bulan kalender penuh — server menolak rentang lain);
+ * Bulanan = pilih bulan (periodenya ditentukan server dari tanggal tutup — rentang lain ditolak);
  * mingguan = rentang tanggal. Dulu bulanan juga rentang bebas ("bulan ini s/d hari ini"), yang
  * membayar gaji sebulan penuh untuk 10 hari.
  */
@@ -1401,21 +1403,20 @@ function renderPayrollPeriodInputs(cycle) {
   hrShowPayWindow();
 }
 
-/** Ringkasan "Gaji 1–31 Okt · Absensi 26 Sep–25 Okt" untuk bulan yang dipilih */
+/** Ringkasan "Periode 26 Sep – 25 Okt" untuk bulan yang dipilih */
 function hrShowPayWindow(month = document.getElementById('hr-pay-month')?.value) {
   const el = document.getElementById('hr-pay-window');
   if (!el || !month) return;
   const cutoff = hrPayCutoff();
-  const att = hrAttWindow(month, cutoff);
-  const ready = att.to <= hrTodayWib();
+  const per = hrMonthlyPeriod(month, cutoff);
+  const ready = per.to <= hrTodayWib();
   el.innerHTML = `
-    <div class="hr-pay-window-row"><span>Gaji</span><strong>${esc(hrRangeText(month, hrMonthEnd(month)))}</strong></div>
-    <div class="hr-pay-window-row"><span>Absensi</span><strong>${esc(hrRangeText(att.from, att.to))}</strong></div>
+    <div class="hr-pay-window-row"><span>Periode</span><strong>${esc(hrRangeText(per.from, per.to))}</strong></div>
     <div class="hr-hint">${cutoff
-      ? `Gaji bulanan dibayar di muka tanggal ${cutoff}: potongan, lembur, dan reward diambil dari absensi tanggal ${cutoff + 1} bulan lalu s/d tanggal ${cutoff} bulan gaji. Ubah di Parameter.`
-      : 'Absensi = bulan gaji penuh, jadi payroll baru bisa dihitung sesudah bulannya selesai. Tanggal tutup absensi diatur di Parameter.'}</div>
-    ${ready ? '' : `<div class="hr-note">Absensi bulan ini baru lengkap ${esc(hrDate(att.to))} — hitung mulai tanggal itu.</div>`}`;
-  hrSetCalcReady(ready, ready ? '' : `Bisa dihitung mulai ${hrDate(att.to)}`);
+      ? `Gaji bulanan dihitung dari tanggal ${cutoff + 1} bulan lalu s/d tanggal ${cutoff}: gaji, prorata karyawan masuk/keluar, potongan, lembur, dan reward semuanya dari periode ini. Ubah tanggal tutup di Parameter.`
+      : 'Periode = bulan kalender penuh, jadi payroll baru bisa dihitung sesudah bulannya selesai. Tanggal tutup periode diatur di Parameter.'}</div>
+    ${ready ? '' : `<div class="hr-note">Periode ini baru selesai ${esc(hrDate(per.to))} — hitung mulai tanggal itu.</div>`}`;
+  hrSetCalcReady(ready, ready ? '' : `Bisa dihitung mulai ${hrDate(per.to)}`);
 }
 
 function hrSetCalcReady(ready, why = '') {
@@ -1462,10 +1463,12 @@ async function submitPayrollCalc(ev) {
       period_start: document.getElementById('hr-pay-start')?.value || '',
       period_end: document.getElementById('hr-pay-end')?.value || '',
     }
-    : { pay_cycle: 'monthly', period_start: month, period_end: month ? hrMonthEnd(month) : '' };
+    // Bulanan: kirim bulannya — periode (26 bulan lalu s/d 25) ditentukan server dari tanggal tutup.
+    : { pay_cycle: 'monthly', month: Number(month.slice(5, 7)), year: Number(month.slice(0, 4)) };
   await hrRun('pay:calc', hrSubmitBtn(ev), async () => {
-    if (!period.period_start || !period.period_end) throw hrFail(cycle === 'weekly' ? 'Pilih tanggal mulai dan selesai periode' : 'Pilih bulan gaji');
-    if (period.period_end < period.period_start) throw hrFail('Tanggal selesai tidak boleh sebelum tanggal mulai');
+    if (cycle === 'monthly' && !month) throw hrFail('Pilih bulan gaji');
+    if (cycle === 'weekly' && (!period.period_start || !period.period_end)) throw hrFail('Pilih tanggal mulai dan selesai periode');
+    if (cycle === 'weekly' && period.period_end < period.period_start) throw hrFail('Tanggal selesai tidak boleh sebelum tanggal mulai');
     if (cycle === 'weekly' && period.period_end > hrTodayWib()) throw hrFail('Periode payroll tidak boleh melewati hari ini');
     const res = await hrApi('POST', '/hr/payroll/calculate', period);
     cModal('m-hr-pay-period');
@@ -1742,9 +1745,9 @@ async function openPayrollSettingsModal(btn) {
         </div>
         <div class="hr-hint">Potongan telat dan cicilan kasbon dihentikan saat mencapai batas; kelebihan telat dibebaskan dan cicilan ditunda ke periode berikutnya. 0 jam = tanpa batas lembur.</div>
         <div class="hr-form-row">
-          <label class="lbl">Tanggal tutup absensi gaji bulanan (1–28)</label>
-          <input type="number" id="hr-set-cutoff" class="inp" min="1" max="28" step="1" inputmode="numeric" placeholder="Kosong = akhir bulan" value="${s.payroll_cutoff_day == null ? '' : Number(s.payroll_cutoff_day)}">
-          <div class="hr-hint">Gaji bulanan dibayar di muka tanggal ini. Contoh 25: gaji Oktober difinalisasi 25 Okt memakai absensi 26 Sep–25 Okt; absensi 26–31 Okt masuk gaji November. Payroll yang sudah difinalisasi tetap memakai rentang lamanya.</div>
+          <label class="lbl">Tanggal tutup periode gaji bulanan (1–28)</label>
+          <input type="number" id="hr-set-cutoff" class="inp" min="1" max="28" step="1" inputmode="numeric" placeholder="Kosong = bulan kalender" value="${s.payroll_cutoff_day == null ? '' : Number(s.payroll_cutoff_day)}">
+          <div class="hr-hint">Periode gaji bulanan = tanggal ini +1 bulan lalu s/d tanggal ini. Contoh 25: gaji Oktober = 26 Sep–25 Okt, bisa difinalisasi mulai 25 Okt; 26–31 Okt masuk gaji November. Payroll yang sudah difinalisasi tetap memakai periodenya.</div>
         </div>
         <div class="hr-note">Angka default (50% dan 4 jam) mengacu PP 36/2021 dan PP 35/2021 — cek ulang ke Disnaker sebelum diubah. Jam masuk, toleransi, potongan telat, dan reward kehadiran ada di halaman Absensi → Kebijakan.</div>
         <div class="hr-foot">
@@ -1771,7 +1774,7 @@ async function submitPayrollSettings(ev) {
     payload.overtime_start_time = document.getElementById('hr-set-ot-start')?.value || null;
     const cutoffRaw = (document.getElementById('hr-set-cutoff')?.value ?? '').trim();
     const cutoff = cutoffRaw === '' ? null : Number(cutoffRaw);
-    if (cutoff !== null && (!Number.isInteger(cutoff) || cutoff < 1 || cutoff > 28)) throw hrFail('Tanggal tutup absensi harus 1–28 (kosongkan untuk akhir bulan)');
+    if (cutoff !== null && (!Number.isInteger(cutoff) || cutoff < 1 || cutoff > 28)) throw hrFail('Tanggal tutup periode harus 1–28 (kosongkan untuk bulan kalender)');
     payload.payroll_cutoff_day = cutoff;
     _hrPayrollSettings = await hrApi('PUT', '/hr/payroll/settings', payload);
     cModal('m-hr-pay-settings');

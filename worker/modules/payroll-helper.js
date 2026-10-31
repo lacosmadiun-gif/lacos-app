@@ -64,11 +64,14 @@ export function countWorkdays(from, to, workdaysPerWeek = 6) {
 /**
  * Tentukan rentang periode payroll.
  *
- * Menerima bentuk lama {month, year} maupun bentuk baru
- * {pay_cycle, period_start, period_end} supaya request frontend versi lama
- * tetap dilayani selama masa transisi. Bulan default dihitung dalam WIB.
+ * Menerima {month, year} (bulanan: periode bulan itu menurut tanggal tutup) maupun
+ * {pay_cycle, period_start, period_end}. Bulan default dihitung dalam WIB.
+ *
+ * Bulanan dengan tanggal tutup (`cutoffDay`): periode = tanggal tutup+1 bulan lalu s/d tanggal tutup
+ * bulan itu (monthlyPeriod). Bulan kalender dari klien lama diubah ke periode bulan itu; periode
+ * bertanggal tutup lain tetap diterima (payroll tersimpan sebelum tanggal tutup diubah).
  */
-export function resolvePeriod(body = {}) {
+export function resolvePeriod(body = {}, cutoffDay = null) {
   const cycle = body.pay_cycle === 'weekly' ? 'weekly' : 'monthly';
 
   if (body.period_start || body.period_end) {
@@ -83,10 +86,23 @@ export function resolvePeriod(body = {}) {
     if (daysBetweenInclusive(start, end) > MAX_PERIOD_DAYS) {
       throw new Error(`Periode payroll maksimal ${MAX_PERIOD_DAYS} hari`);
     }
-    // Gaji bulanan = angka BULANAN di profil, jadi periodenya wajib satu bulan kalender penuh.
+    // Gaji bulanan = angka BULANAN di profil, jadi periodenya wajib satu bulan penuh.
     // Dulu rentang apa pun diterima: 1–10 Okt membayar gaji sebulan, 11–31 Okt sebulan lagi.
-    if (cycle === 'monthly' && (start !== monthStart(start) || end !== monthEnd(start))) {
-      throw new Error('Payroll bulanan selalu satu bulan kalender penuh (tanggal 1 s/d akhir bulan) — pilih bulannya');
+    if (cycle === 'monthly') {
+      const own = monthlyPeriod(end, cutoffDay);
+      if (start === own.from && end === own.to) return { pay_cycle: cycle, period_start: start, period_end: end };
+      if (start === monthStart(start) && end === monthEnd(start)) {
+        const p = monthlyPeriod(start, cutoffDay);
+        return { pay_cycle: cycle, period_start: p.from, period_end: p.to };
+      }
+      for (let c = 1; c <= 28; c += 1) {
+        const p = monthlyPeriod(end, c);
+        if (start === p.from && end === p.to) return { pay_cycle: cycle, period_start: start, period_end: end };
+      }
+      const c = cutoffOrNull(cutoffDay);
+      throw new Error(c === null
+        ? 'Payroll bulanan selalu satu bulan kalender penuh (tanggal 1 s/d akhir bulan) — pilih bulannya'
+        : `Payroll bulanan selalu satu periode penuh (tanggal ${c + 1} bulan lalu s/d ${c}) — pilih bulannya`);
     }
     return { pay_cycle: cycle, period_start: start, period_end: end };
   }
@@ -97,8 +113,8 @@ export function resolvePeriod(body = {}) {
   if (!Number.isInteger(month) || month < 1 || month > 12) throw new Error('Bulan tidak valid');
   if (!Number.isInteger(year) || year < 2000 || year > 2100) throw new Error('Tahun tidak valid');
 
-  const start = `${year}-${String(month).padStart(2, '0')}-01`;
-  return { pay_cycle: cycle, period_start: start, period_end: monthEnd(start) };
+  const p = monthlyPeriod(`${year}-${String(month).padStart(2, '0')}-01`, cycle === 'monthly' ? cutoffDay : null);
+  return { pay_cycle: cycle, period_start: p.from, period_end: p.to };
 }
 
 function monthStart(iso) {
@@ -112,26 +128,38 @@ function monthEnd(iso) {
 }
 
 /**
- * Rentang ABSENSI sebuah payroll — dasar potongan mangkir/telat, lembur, reward, dan cuti
- * tak dibayar.
+ * Periode gaji bulanan untuk bulan `monthIso` (YYYY-MM…).
  *
- * Bulanan dengan tanggal tutup c (settings.payroll_cutoff_day): gaji bulan itu dibayar di muka
- * tanggal c, jadi absensinya (c+1) bulan lalu s/d c bulan ini — tanggal (c+1)…akhir bulan
- * diperhitungkan di gaji bulan berikutnya (keputusan pemilik 10 Okt 2026). Tanpa tanggal tutup,
- * dan untuk mingguan, rentang absensi = periode gaji.
+ * Dengan tanggal tutup c (settings.payroll_cutoff_day): (c+1) bulan lalu s/d c bulan itu — gaji
+ * Oktober = 26 Sep–25 Okt, dibayar tgl 25 (keputusan pemilik 31 Okt 2026). Gaji, prorata
+ * masuk/keluar, potongan, lembur, dan reward semuanya dari rentang ini. Dulu (10–31 Okt 2026)
+ * periode gajinya bulan kalender dengan absensi 26–25. Tanpa tanggal tutup: bulan kalender.
  */
-export function attendanceWindow(period, cutoffDay) {
-  const c = Number(cutoffDay);
-  if (period.pay_cycle !== 'monthly' || !Number.isInteger(c) || c < 1 || c > 28) {
-    return { from: period.period_start, to: period.period_end };
-  }
-  const start = String(period.period_start).slice(0, 10);
-  const prevEnd = msToDay(dayToMs(monthStart(start)) - MS_PER_DAY);
+export function monthlyPeriod(monthIso, cutoffDay) {
+  const start = monthStart(monthIso);
+  const c = cutoffOrNull(cutoffDay);
+  if (c === null) return { from: start, to: monthEnd(start) };
+  const prevEnd = msToDay(dayToMs(start) - MS_PER_DAY);
   const prevCutoff = `${prevEnd.slice(0, 7)}-${String(Math.min(c, Number(prevEnd.slice(8)))).padStart(2, '0')}`;
   return {
     from: msToDay(dayToMs(prevCutoff) + MS_PER_DAY),
     to: `${start.slice(0, 7)}-${String(c).padStart(2, '0')}`,
   };
+}
+
+/**
+ * Rentang ABSENSI sebuah payroll — dasar potongan mangkir/telat, lembur, reward, dan cuti
+ * tak dibayar. Sama dengan periode gajinya, kecuali payroll bulanan lama berperiode bulan
+ * kalender saat tanggal tutup terisi: absensinya (c+1) bulan lalu s/d c (aturan 10 Okt 2026).
+ */
+export function attendanceWindow(period, cutoffDay) {
+  const start = String(period.period_start).slice(0, 10);
+  const end = String(period.period_end).slice(0, 10);
+  if (period.pay_cycle === 'monthly' && cutoffOrNull(cutoffDay) !== null
+    && start === monthStart(start) && end === monthEnd(start)) {
+    return monthlyPeriod(start, cutoffDay);
+  }
+  return { from: period.period_start, to: period.period_end };
 }
 
 function finiteOr(value, fallback) {

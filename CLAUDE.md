@@ -165,14 +165,19 @@ pekerja harian (no work no pay, lihat di atas).
 lagi dari saldo yang sudah berkurang. Periode berstatus `paid` tidak bisa
 difinalisasi ulang.
 
-**Gaji bulanan dibayar di muka tgl 25 (keputusan pemilik, 2026-10-10).** Periode GAJI bulanan
-= satu bulan kalender penuh (`resolvePeriod` menolak rentang lain — dulu 1–10 Okt membayar gaji
-sebulan). Rentang ABSENSI (potongan, lembur, reward, cuti tak dibayar) = tgl
-`payroll_cutoff_day`+1 bulan lalu s/d tgl itu di bulan gaji (`attendanceWindow`, mis. Oktober =
-26 Sep–25 Okt; absensi 26–31 Okt masuk gaji November). NULL = absensi = bulan kalender.
-Mingguan tidak berubah (rentang absensi = periode).
+**Periode gaji bulanan 26 bulan lalu – 25 (keputusan pemilik, 2026-10-31).** Periode GAJI bulanan =
+tgl `payroll_cutoff_day`+1 bulan lalu s/d tgl itu (`monthlyPeriod` di `payroll-helper.js`; gaji
+Oktober = 26 Sep–25 Okt, 26–31 Okt masuk November); rentang ABSENSI = periodenya. Gaji, prorata
+karyawan masuk/keluar, potongan, lembur, reward, dan cuti tak dibayar semuanya dari rentang itu.
+NULL = bulan kalender. Bulan gaji (`period_month/year`, label "Payroll Bulanan Oktober 2026") = bulan
+tanggal akhir periode. `resolvePeriod(body, cutoff)` menolak rentang lain (dulu 1–10 Okt membayar gaji
+sebulan); `{month, year}` (dikirim UI) dan bulan kalender dari klien lama → periode bulan itu;
+periode bertanggal tutup lain tetap diterima (payroll tersimpan). Dulu (10–31 Okt) periode gaji =
+bulan kalender dengan absensi 26–25 ("dibayar di muka") — `attendanceWindow` masih menurunkan
+absensi 26–25 untuk payroll lama berbentuk bulan kalender (di produksi tidak ada: per 31 Okt hanya
+satu payroll mingguan). Mingguan tidak berubah (rentang absensi = periode).
 - Hitung/finalisasi baru boleh saat `att_end ≤ hari ini`; jurnal beban bertanggal
-  `min(period_end, hari ini)` dan tutup buku dicek di tanggal itu.
+  `min(period_end, hari ini)` (bulanan: tgl 25) dan tutup buku dicek di tanggal itu.
 - Finalisasi menyimpan `payrolls.att_start/att_end` dan `snapshot` (setelan + gaji/tunjangan/
   siklus per karyawan). Hitung ulang periode lama memakai keduanya — mengubah tanggal tutup
   atau gaji di profil tidak menggeser payroll yang sudah final (koreksi salah input: hapus
@@ -183,7 +188,7 @@ Mingguan tidak berubah (rentang absensi = periode).
   kerja: juga periode gajinya) kena — SEBELUM perubahannya disimpan, gagal menandai = ditolak.
   `POST /:id/pay` → 409 sampai difinalisasi ulang (finalisasi ulang membersihkannya). Payroll
   `paid` tetap menolak perubahan absensi (409); edit tanggal keluar ke periode yang sudah dibayar
-  hanya diperingatkan (gaji dibayar di muka → selisihnya manual).
+  hanya diperingatkan (selisihnya manual).
 - Bayar: total nol → lunas tanpa jurnal; `paid_at` = tanggal bayar yang dipilih (12.00 WIB).
 - Karyawan keluar di periode itu: seluruh sisa kasbon ditagih (sampai batas potongan, sisanya
   diperingatkan "tagih langsung"); kasbon yang dicairkan sesudah periode tidak dipotong.

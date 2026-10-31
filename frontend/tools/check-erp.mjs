@@ -686,30 +686,31 @@ for (const [who, adminSaja] of [['admin', true], ['gaji', false]]) {
   await ctx.close();
 }
 
-// 12b. Payroll bulanan dibayar di muka tgl 25 (audit HR 10 Okt 2026): modal Hitung memilih BULAN
-// dan menampilkan rentang gaji vs absensi; bulan yang absensinya belum lengkap tidak bisa dihitung;
-// payroll basi menolak Bayar. Agent absensi: panduan hanya Python.
+// 12b. Payroll bulanan berperiode 26 bulan lalu – 25 (pemilik 31 Okt 2026; dulu bulan kalender dengan
+// absensi 26–25): modal Hitung memilih BULAN dan menampilkan periodenya; bulan yang periodenya belum
+// selesai tidak bisa dihitung; payroll basi menolak Bayar.
 {
   const { ctx, page, log, bodies } = await open({ label: 'payroll-25' });
   await go(page, 'hr', 1500);
   await page.evaluate(() => switchHrTab('payroll')); await page.waitForTimeout(500);
   const kartu = await text(page, '#hr-body');
   check('payroll basi: lencana "Perlu dihitung ulang" + alasannya', kartu.includes('Perlu dihitung ulang') && kartu.includes('Cuti disetujui'), kartu.slice(0, 200));
-  check('payroll basi: rentang absensi 26 Agu – 25 Sep tampil', kartu.includes('absensi 26 Agu 2026 – 25 Sep 2026'), kartu.slice(0, 200));
+  check('payroll: "Payroll Bulanan September 2026 · 26 Agu – 25 Sep", tanpa rentang absensi terpisah',
+    kartu.includes('Payroll Bulanan September 2026 · 26 Agu 2026 – 25 Sep 2026') && !kartu.includes('absensi 26 Agu'), kartu.slice(0, 200));
   const bayar = page.locator('.hr-pay-actions button', { hasText: 'Bayar' });
   check('payroll basi: tombol Bayar nonaktif', await bayar.count() === 1 && await bayar.isDisabled());
   await page.evaluate(() => openPayrollCalcModal()); await page.waitForTimeout(700);
   check('modal Hitung: memuat tanggal tutup dari /hr/payroll/settings', log.some(l => l === 'GET /hr/payroll/settings'));
   const awal = await text(page, '#hr-pay-window');
-  // Jam harness = 8 Okt: absensi Oktober baru lengkap 25 Okt → default September
-  check('modal Hitung: default September (absensi Oktober belum lengkap)', await page.locator('#hr-pay-month').inputValue() === '2026-09-01', await page.locator('#hr-pay-month').inputValue());
-  check('modal Hitung: "Gaji 1 Sep – 30 Sep · Absensi 26 Agu – 25 Sep"', awal.includes('1 Sep 2026 – 30 Sep 2026') && awal.includes('26 Agu 2026 – 25 Sep 2026'), awal);
+  // Jam harness = 8 Okt: periode Oktober baru selesai 25 Okt → default September
+  check('modal Hitung: default September (periode Oktober belum selesai)', await page.locator('#hr-pay-month').inputValue() === '2026-09-01', await page.locator('#hr-pay-month').inputValue());
+  check('modal Hitung: "Periode 26 Agu – 25 Sep", bukan 1–30 Sep', awal.includes('Periode') && awal.includes('26 Agu 2026 – 25 Sep 2026') && !awal.includes('1 Sep 2026 – 30 Sep 2026'), awal);
   check('modal Hitung: September bisa dihitung', !(await page.locator('#hr-pay-calc-btn').isDisabled()));
   await shot(page, 'payroll-hitung-bulanan.png');
   await page.locator('#hr-pay-period .csel-trigger').click();
   await page.locator('.csel-dd.open .csel-item[data-val="2026-10-01"]').click(); await page.waitForTimeout(300);
   const okt = await text(page, '#hr-pay-window');
-  check('modal Hitung: Oktober → absensi 26 Sep – 25 Okt, baru lengkap 25 Okt', okt.includes('26 Sep 2026 – 25 Okt 2026') && okt.includes('baru lengkap 25 Okt 2026'), okt);
+  check('modal Hitung: Oktober → periode 26 Sep – 25 Okt, baru selesai 25 Okt', okt.includes('26 Sep 2026 – 25 Okt 2026') && okt.includes('baru selesai 25 Okt 2026'), okt);
   check('modal Hitung: Oktober belum bisa dihitung (tombol nonaktif)', await page.locator('#hr-pay-calc-btn').isDisabled());
   await page.locator('#m-hr-pay-period .csel-trigger').first().click();
   await page.locator('.csel-dd.open .csel-item[data-val="weekly"]').click(); await page.waitForTimeout(400);

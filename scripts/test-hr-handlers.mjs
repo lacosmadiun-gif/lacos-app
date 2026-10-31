@@ -392,7 +392,7 @@ const PAY_BODY = { account_id: ACC, tanggal: '2020-02-05' };
   assert.equal(claim.paid_at, '2020-02-05T05:00:00.000Z');
 }
 
-// ── Payroll bulanan dibayar di muka tgl 25 (rentang absensi 26–25) ───────
+// ── Payroll bulanan berperiode 26 bulan lalu – 25 (pemilik 31 Okt 2026) ──
 
 /** Jalankan fn dengan jam dikunci (Date.now) — handler membaca "hari ini" WIB dari situ. */
 async function atTime(iso, fn) {
@@ -424,24 +424,31 @@ const cutoffRoutes = () => [
 }
 
 {
-  // 25 Okt: pratinjau memakai rentang absensi 26 Sep–25 Okt, gaji tetap satu bulan kalender
+  // 25 Okt: gaji Oktober = periode 26 Sep–25 Okt, absensi sama dengan periodenya
   const db = fakeDb(cutoffRoutes());
   const { handlePayroll } = createPayrollHandler(deps(db.sbFetch));
   const res = await atTime('2026-10-25T03:00:00Z', () => handlePayroll(req('POST', OKT_2026), ENV, ORIGIN, 'calculate', PAYROLL_VIEWER));
   assert.equal(res.status, 200, res.message);
-  assert.equal(res.data.period_start, '2026-10-01');
-  assert.equal(res.data.period_end, '2026-10-31');
+  assert.equal(res.data.period_start, '2026-09-26');
+  assert.equal(res.data.period_end, '2026-10-25');
+  assert.equal(res.data.month, 10, 'bulan gaji = bulan akhir periode');
   assert.equal(res.data.att_start, '2026-09-26');
   assert.equal(res.data.att_end, '2026-10-25');
   assert.equal(res.data.cutoff_day, 25);
-  assert.equal(res.data.items[0].basic_salary, 3000000, 'gaji sebulan penuh, bukan prorata 25 hari');
+  assert.equal(res.data.items[0].basic_salary, 3000000, 'gaji sebulan penuh, bukan prorata');
+  // Klien lama yang masih mengirim bulan kalender mendapat periode yang sama
+  const lama = await atTime('2026-10-25T03:00:00Z', () => handlePayroll(
+    req('POST', { pay_cycle: 'monthly', period_start: '2026-10-01', period_end: '2026-10-31' }), ENV, ORIGIN, 'calculate', PAYROLL_VIEWER));
+  assert.equal(lama.status, 200, lama.message);
+  assert.equal(lama.data.period_start, '2026-09-26');
+  assert.equal(lama.data.period_end, '2026-10-25');
   assert.match(db.find('GET', '/overtime_requests')[0].path, /date=gte\.2026-09-26&date=lte\.2026-10-25/, 'SPKL dari rentang absensi');
   assert.match(db.find('GET', '/attendance_logs')[0].path, /punch_time=gte\.2026-09-25T17%3A00%3A00\.000Z/, 'log mulai 26 Sep 00.00 WIB');
 }
 
 {
-  // Masa transisi: karyawan yang sudah dibayar manual (Kas Keluar, per karyawan) di rentang
-  // gaji ∪ absensi → peringatan sebelum finalisasi (tidak memblokir)
+  // Masa transisi: karyawan yang sudah dibayar manual (Kas Keluar, per karyawan) di periode
+  // itu → peringatan sebelum finalisasi (tidak memblokir)
   const db = fakeDb([
     ...cutoffRoutes(),
     ['GET', '/payroll_manual_entries?employee_id=in.', { data: [
@@ -453,8 +460,8 @@ const cutoffRoutes = () => [
   const res = await atTime('2026-10-25T03:00:00Z', () => handlePayroll(req('POST', OKT_2026), ENV, ORIGIN, 'calculate', PAYROLL_VIEWER));
   assert.equal(res.status, 200, res.message);
   const q = db.find('GET', '/payroll_manual_entries')[0].path;
-  assert.match(q, new RegExp(`employee_id=in\\.\\(${EMP}\\)&coa_kode=eq\\.5-4001&tanggal=gte\\.2026-09-26&tanggal=lte\\.2026-10-31`),
-    'rentang = awal absensi (26 Sep) s/d akhir periode gaji (31 Okt)');
+  assert.match(q, new RegExp(`employee_id=in\\.\\(${EMP}\\)&coa_kode=eq\\.5-4001&tanggal=gte\\.2026-09-26&tanggal=lte\\.2026-10-25`),
+    'rentang = periode gaji 26 Sep–25 Okt');
   const w = res.data.warnings.find(x => /sudah dibayar manual/.test(x));
   assert.ok(w, res.data.warnings.join(' | '));
   assert.match(w, /Rp1\.500\.000/);
@@ -462,7 +469,7 @@ const cutoffRoutes = () => [
 }
 
 {
-  // 25 Okt: finalisasi → jurnal beban bertanggal hari ini (bukan 31 Okt), rentang absensi & snapshot disimpan
+  // 25 Okt: finalisasi → jurnal beban bertanggal akhir periode (25 Okt), rentang absensi & snapshot disimpan
   const db = fakeDb([
     ...cutoffRoutes(),
     ['POST', '/payrolls', { data: [{ id: P, status: 'draft' }] }],
@@ -473,6 +480,8 @@ const cutoffRoutes = () => [
   const res = await atTime('2026-10-25T03:00:00Z', () => handlePayroll(req('POST', OKT_2026), ENV, ORIGIN, 'finalize', PAYROLL_MGR));
   assert.equal(res.status, 201, res.message);
   assert.equal(db.find('POST', '/journal_entries')[0].body.tanggal, '2026-10-25');
+  const header = db.find('POST', '/payrolls')[0].body;
+  assert.deepEqual([header.period_start, header.period_end, header.period_month, header.period_year], ['2026-09-26', '2026-10-25', 10, 2026]);
   assert.match(db.find('GET', '/closed_periods')[0].path, /period_start=lte\.2026-10-25&period_end=gte\.2026-10-25/,
     'tutup buku dicek di tanggal jurnalnya');
   const fin = db.find('PATCH', `/payrolls?id=eq.${P}&status=eq.draft`).at(-1).body;

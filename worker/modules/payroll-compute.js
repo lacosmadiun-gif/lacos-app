@@ -18,8 +18,9 @@
  *     Cicilan kasbon yang tidak muat ditunda ke periode berikutnya.
  *
  * Audit 10 Okt 2026:
- *   - Rentang ABSENSI (`attendance`) terpisah dari periode GAJI. Bulanan dibayar di muka tgl
- *     25: gaji = bulan kalender, absensi = 26 bulan lalu s/d 25 bulan ini (attendanceWindow).
+ *   - Rentang ABSENSI (`attendance`) terpisah dari periode GAJI. Sejak 31 Okt 2026 keduanya sama
+ *     untuk payroll baru (bulanan: 26 bulan lalu s/d 25, monthlyPeriod); payroll bulanan lama
+ *     berperiode bulan kalender dengan absensi 26–25 (attendanceWindow).
  *     Potongan, lembur, reward, cuti tak dibayar, dan tarif harian dari rentang absensi.
  *   - Hari tanpa tap dari siapa pun = no_data (mesin/agent mati), bukan mangkir.
  *   - Kasbon yang dicairkan sesudah akhir periode tidak dipotong di periode itu.
