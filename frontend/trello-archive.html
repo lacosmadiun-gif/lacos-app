@@ -185,6 +185,9 @@ body.light .fbox-sticky{background:rgba(242,242,247,.85);}
 .acb{padding:14px 16px 16px}
 .btag{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--accent);background:var(--adim);padding:2px 8px;border-radius:4px;margin-bottom:8px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .acn{font-weight:600;font-size:14px;line-height:1.4;margin-bottom:6px}
+.why{font-size:11px;color:var(--text2);margin:-2px 0 8px;line-height:1.4}
+.why b{color:var(--label);font-weight:600}
+.rh-note{font-size:12px;color:var(--text2);margin:-4px 0 12px;line-height:1.5}
 .acd{font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .lbls{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
 .lp{font-size:10px;padding:2px 8px;border-radius:10px;font-weight:600;color:#fff}
@@ -218,7 +221,7 @@ body.light .fbox-sticky{background:rgba(242,242,247,.85);}
 .ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:200;align-items:flex-start;justify-content:center;padding:16px;overflow:auto;backdrop-filter:blur(8px)}
 .ov.open{display:flex}
 .modal{background:var(--s1);border:1px solid var(--border);border-radius:12px;width:100%;max-width:1080px;min-height:min(760px,calc(100vh - 32px));max-height:calc(100vh - 32px);display:flex;flex-direction:column;overflow:hidden;animation:fi .25s ease;box-shadow:0 24px 80px rgba(0,0,0,.5)}
-.mtop{position:relative;min-height:92px;background:var(--s2);flex-shrink:0}
+.mtop{position:relative;min-height:56px;flex-shrink:0}
 .mcov{height:160px;border-radius:0;overflow:hidden;background:var(--s2);display:none}
 .mcov img{width:100%;height:100%;object-fit:contain;background:#f6f7f9;display:block}
 .micons{position:absolute;right:16px;top:14px;display:flex;align-items:center;gap:8px;z-index:2}
@@ -227,12 +230,15 @@ body.light .fbox-sticky{background:rgba(242,242,247,.85);}
 .mbody{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 430px;overflow:hidden}
 .mmain{padding:26px 36px 34px;overflow-y:auto}
 .mside{padding:22px 30px 30px;border-left:1px solid var(--border);background:rgba(0,0,0,.14);overflow-y:auto}
+body.light .mside{background:var(--bg)}
+body.light .micon{background:rgba(255,255,255,.92);border-color:var(--border2)}
+body.light .micon:hover{background:#fff;color:var(--text);border-color:var(--border2)}
 .mtr{display:flex;align-items:flex-start;gap:14px;margin-bottom:18px}
 .mtico{width:18px;height:18px;margin-top:6px;border:2px solid var(--muted);border-radius:50%;flex-shrink:0}
-.mtitle{font-size:27px;font-weight:800;line-height:1.2;color:var(--label);letter-spacing:0;margin-bottom:7px}
+.mtitle{font-size:27px;font-weight:800;line-height:1.2;color:var(--text);letter-spacing:0;margin-bottom:7px;overflow-wrap:anywhere}
 .mbtag{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}
-.mbtag span{color:var(--label);text-decoration:underline;text-underline-offset:2px}
-.mquick{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 28px 32px}
+.mbtag span{color:var(--label);overflow-wrap:anywhere}
+.mquick{display:block;margin:0}
 .qchip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--border);border-radius:6px;background:var(--s2);color:var(--text2);padding:8px 12px;font-size:13px;font-weight:600}
 .qchip strong{font-size:12px;color:var(--label)}
 .msection{margin:0 0 28px}
@@ -356,6 +362,52 @@ mark{background:var(--accent-dim);color:var(--text);border-radius:2px;padding:0 
 .syntax-hint{font-size:11px;color:var(--muted);padding:6px 12px;font-family:'JetBrains Mono',monospace}
 .syntax-hint b{color:var(--accent)}
 
+/* ─ Pemolesan 31 Okt 2026: kolom cari di atas, filter berlabel, card berjudul pelanggan, panel
+     Order ERP, HP (daftar & statistik tidak terpotong) ─ */
+.hdr-back{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--label);padding:7px 12px;border-radius:8px;border:1px solid var(--border);background:var(--s2);transition:all .15s}
+.hdr-back:hover{color:var(--accent);border-color:var(--accent)}
+.vbtn span{display:none}
+.btn-filter{position:relative}
+.fcount{min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--accent);color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.fcount[hidden],#resetBtn[hidden],.fgroup[hidden]{display:none!important}
+.frow.fgrid{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:flex-start;margin-top:4px}
+.fgroup{display:flex;flex-direction:column;gap:7px;min-width:0}
+.fgroup-l{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.fgroup-r{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rh-load{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.ac-sub{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:var(--text2)}
+.ac-no{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--label)}
+.st{font-size:10.5px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--accent-dim);color:var(--accent);white-space:nowrap}
+.st.done{background:var(--green-dim);color:var(--green)}
+.st.cancelled{background:var(--s3);color:var(--muted)}
+.erp-panel{border:1px solid var(--border);border-radius:10px;background:var(--s2);padding:14px 16px;margin:0 0 28px 32px}
+.erp-h{font-size:13px;font-weight:800;color:var(--label);margin-bottom:12px}
+.erp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px 18px;margin-bottom:12px}
+.erp-k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+.erp-v{font-size:13px;color:var(--text);margin-top:2px;word-break:break-word}
+.erp-catatan{white-space:pre-wrap;line-height:1.6;margin-bottom:12px}
+.sgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:8px}
+.sgrid>.box{margin:0!important}
+.list-view .cov,.list-view .acd{display:none}
+.list-view .ac-body{flex-wrap:wrap;column-gap:12px;row-gap:3px}
+.list-view .act{flex:1 1 200px}
+.list-view .ac-sub{flex:0 1 auto}
+.list-view .why{flex-basis:100%;margin:0}
+@media(min-width:641px){
+  .vbtn span{display:inline}
+  .sgrid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:640px){
+  .hdr-back span{display:none}
+  .fgroup{flex:1 1 100%}
+  .fgroup-r .dp-wrap{flex:1 1 0}
+  .fgroup-r .dp-trigger{min-width:0;width:100%}
+  .chart-label{width:84px}
+  .erp-panel{margin-left:0}
+  .list-view .act{flex-basis:100%;white-space:normal}
+  .toast{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom, 0px));max-width:none}
+}
+
 /* ─ Keyboard shortcut badge ─ */
 .kbd{display:inline-block;background:var(--s3);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--muted);margin:0 2px}
 </style>
@@ -384,6 +436,8 @@ mark{background:var(--accent-dim);color:var(--text);border-radius:2px;padding:0 
   <symbol id="ic-sort" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="15" y2="12"/><line x1="3" y1="18" x2="9" y2="18"/></symbol>
   <symbol id="ic-board" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></symbol>
   <symbol id="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></symbol>
+  <symbol id="ic-bar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="20" x2="4" y2="10"/><line x1="10" y1="20" x2="10" y2="4"/><line x1="16" y1="20" x2="16" y2="13"/><line x1="22" y1="20" x2="2" y2="20"/></symbol>
+  <symbol id="ic-filter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></symbol>
   <symbol id="ic-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></symbol>
 </svg>
 
@@ -396,7 +450,9 @@ mark{background:var(--accent-dim);color:var(--text);border-radius:2px;padding:0 
       <div class="logo-sub" id="lsub">Manajer Arsip Kartu</div>
     </div>
   </div>
-  <div class="hdr-r"></div>
+  <div class="hdr-r">
+    <a class="hdr-back" href="/" title="Kembali ke ERP" aria-label="Kembali ke ERP"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg><span>Kembali ke ERP</span></a>
+  </div>
 </div>
 
 <div id="wrap">
@@ -411,10 +467,13 @@ mark{background:var(--accent-dim);color:var(--text);border-radius:2px;padding:0 
     <p style="font-size:13px;color:var(--muted);margin-bottom:16px;line-height:1.6">
       Halaman ini memakai sesi login webapp untuk membaca kartu Trello yang sudah ditutup dari board Lacos.
     </p>
-    <button class="btn btn-p" id="loadBtn" onclick="load()">
-      <svg width="14" height="14" style="stroke:#fff"><use href="#ic-archive"/></svg>
-      <span id="loadTxt">Muat Arsip</span>
-    </button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-p" id="loadBtn" onclick="load()">
+        <svg width="14" height="14" style="stroke:#fff"><use href="#ic-archive"/></svg>
+        <span id="loadTxt">Muat Arsip</span>
+      </button>
+      <a class="btn btn-g" href="/">Buka ERP untuk login</a>
+    </div>
     <div class="srow" style="margin-top:14px">
       <div class="sdot idle" id="sdot"></div>
       <span id="stxt">Klik "Muat Arsip" untuk memulai.</span>
@@ -424,72 +483,74 @@ mark{background:var(--accent-dim);color:var(--text);border-radius:2px;padding:0 
   <!-- Log -->
   <div class="log" id="logBox"></div>
 
-  <!-- Stats -->
-  <div class="stats" id="statsRow" style="display:none">
-    <div class="stat">
-      <div class="stat-i" style="background:var(--accent-dim)"><svg width="18" height="18" style="color:var(--accent)"><use href="#ic-archive"/></svg></div>
-      <div><div class="stat-n" style="color:var(--accent)" id="stN"><span class="dots-bounce"><span></span><span></span><span></span></span></div><div class="stat-l" id="stL">Total Kartu</div></div>
-    </div>
-    <div class="stat">
-      <div class="stat-i" style="background:rgba(167,139,250,.12)"><svg width="18" height="18" style="color:var(--purple)"><use href="#ic-img"/></svg></div>
-      <div><div class="stat-n" style="color:var(--purple)" id="siN"><span class="dots-bounce"><span></span><span></span><span></span></span></div><div class="stat-l" id="siL">Dengan Gambar</div></div>
-    </div>
-    <div class="stat">
-      <div class="stat-i" style="background:rgba(245,158,11,.12)"><svg width="18" height="18" style="color:var(--yellow)"><use href="#ic-clip"/></svg></div>
-      <div><div class="stat-n" style="color:var(--yellow)" id="saN"><span class="dots-bounce"><span></span><span></span><span></span></span></div><div class="stat-l" id="saL">Dengan Lampiran</div></div>
-    </div>
-  </div>
-
   <!-- Filters -->
   <div class="box collapsed" id="fbox" style="display:none">
     <div class="sbar">
       <div class="sw">
         <svg width="15" height="15"><use href="#ic-search"/></svg>
-        <input type="text" id="qi" oninput="debouncedFilter()" placeholder="Cari... atau board:nama label:warna after:2025-01"/>
+        <input type="text" id="qi" oninput="debouncedFilter()" placeholder="Cari nama, pelanggan, no. order, no. WA, lampiran..."/>
       </div>
-      <div class="vtoggle" title="Ganti tampilan">
-        <button class="vbtn on" id="vGrid" onclick="setView('grid')" title="Grid"><svg width="13" height="13"><use href="#ic-board"/></svg></button>
-        <button class="vbtn" id="vList" onclick="setView('list')" title="List"><svg width="13" height="13"><use href="#ic-sort"/></svg></button>
-        <button class="vbtn" id="vTime" onclick="setView('timeline')" title="Timeline"><svg width="13" height="13"><use href="#ic-cal"/></svg></button>
-        <button class="vbtn" id="vStat" onclick="setView('stats')" title="Statistik"><svg width="13" height="13"><use href="#ic-tag"/></svg></button>
+      <div class="vtoggle" role="group" aria-label="Tampilan">
+        <button class="vbtn on" id="vGrid" onclick="setView('grid')" title="Kartu" aria-label="Kartu"><svg width="13" height="13"><use href="#ic-board"/></svg><span>Kartu</span></button>
+        <button class="vbtn" id="vList" onclick="setView('list')" title="Daftar" aria-label="Daftar"><svg width="13" height="13"><use href="#ic-sort"/></svg><span>Daftar</span></button>
+        <button class="vbtn" id="vTime" onclick="setView('timeline')" title="Timeline per bulan" aria-label="Timeline"><svg width="13" height="13"><use href="#ic-cal"/></svg><span>Timeline</span></button>
+        <button class="vbtn" id="vStat" onclick="setView('stats')" title="Statistik" aria-label="Statistik"><svg width="13" height="13"><use href="#ic-bar"/></svg><span>Statistik</span></button>
       </div>
-      <button class="btn btn-g btn-sm" onclick="load()" title="Refresh"><svg width="14" height="14"><use href="#ic-refresh"/></svg></button>
-      <button class="btn btn-r btn-sm" onclick="resetF()">
-        <svg width="14" height="14"><use href="#ic-x"/></svg><span id="rTxt">Reset</span>
+      <button class="btn btn-g btn-sm" onclick="load()" title="Muat ulang dari Trello" aria-label="Muat ulang dari Trello"><svg width="14" height="14"><use href="#ic-refresh"/></svg></button>
+      <button class="btn btn-g btn-sm btn-filter" id="fbox-collapse-btn" onclick="toggleFboxCollapse()" aria-expanded="false" aria-controls="fpanel">
+        <svg width="14" height="14"><use href="#ic-filter"/></svg><span>Filter</span><span class="fcount" id="fCount" hidden></span>
       </button>
-      <button class="btn btn-g btn-sm" id="fbox-collapse-btn" onclick="toggleFboxCollapse()" title="Sembunyikan / Tampilkan Filter" style="display:flex;align-items:center;justify-content:center;padding:6px 10px;">
-        <svg id="fbox-chev-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="transition:transform .2s"><path d="M18 15l-6-6-6 6"/></svg>
+      <button class="btn btn-g btn-sm" id="resetBtn" onclick="resetF()" hidden>
+        <svg width="13" height="13"><use href="#ic-x"/></svg><span id="rTxt">Reset</span>
       </button>
     </div>
-    <div class="frow">
-      <span class="fl"><svg width="12" height="12"><use href="#ic-board"/></svg><span id="flB">Board</span>:</span>
-      <select id="bfil" onchange="doFilter()"><option value="" id="oAB">Semua Board</option></select>
-      <span class="dv"></span>
-      <span class="fl"><svg width="12" height="12"><use href="#ic-cal"/></svg><span id="flD">Periode</span>:</span>
-      <div class="dp-wrap">
-        <button class="dp-trigger" id="dpFrom-trigger" onclick="dpToggle('dpFrom')">
-          <svg class="dp-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-          <span class="dp-val ph" id="dpFrom-label">Dari</span>
-        </button>
+    <div class="frow fgrid" id="fpanel">
+      <div class="fgroup">
+        <span class="fgroup-l" id="flD">Periode</span>
+        <div class="fgroup-r">
+          <span class="chip" data-periode="semua" onclick="pilihPeriode('semua')">Semua</span>
+          <span class="chip" data-periode="bulan-ini" onclick="pilihPeriode('bulan-ini')">Bulan ini</span>
+          <span class="chip" data-periode="bulan-lalu" onclick="pilihPeriode('bulan-lalu')">Bulan lalu</span>
+          <span class="chip" data-periode="3-bulan" onclick="pilihPeriode('3-bulan')">3 bulan</span>
+        </div>
+        <div class="fgroup-r">
+          <div class="dp-wrap">
+            <button class="dp-trigger" id="dpFrom-trigger" onclick="dpToggle('dpFrom')">
+              <svg class="dp-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <span class="dp-val ph" id="dpFrom-label">Dari</span>
+            </button>
+          </div>
+          <span style="color:var(--muted);font-size:11px">→</span>
+          <div class="dp-wrap">
+            <button class="dp-trigger" id="dpTo-trigger" onclick="dpToggle('dpTo')">
+              <svg class="dp-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <span class="dp-val ph" id="dpTo-label">Sampai</span>
+            </button>
+          </div>
+        </div>
       </div>
-      <span style="color:var(--muted);font-size:11px">→</span>
-      <div class="dp-wrap">
-        <button class="dp-trigger" id="dpTo-trigger" onclick="dpToggle('dpTo')">
-          <svg class="dp-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-          <span class="dp-val ph" id="dpTo-label">Sampai</span>
-        </button>
+      <div class="fgroup" id="fgBoard" hidden>
+        <span class="fgroup-l" id="flB">Board</span>
+        <div class="fgroup-r"><select id="bfil" onchange="doFilter()"><option value="" id="oAB">Semua Board</option></select></div>
       </div>
-      <span class="dv"></span>
-      <span class="fl"><svg width="12" height="12"><use href="#ic-sort"/></svg><span id="flS">Urut</span>:</span>
-      <select id="ss" onchange="doFilter()">
-        <option value="date" id="oNw">Terbaru</option>
-        <option value="date-a" id="oOl">Terlama</option>
-        <option value="name" id="oAZ">Nama A–Z</option>
-        <option value="name-z" id="oZA">Nama Z–A</option>
-      </select>
-      <span class="dv"></span>
-      <span class="chip" id="chI" onclick="togChip('i')"><svg width="12" height="12"><use href="#ic-img"/></svg><span id="chITxt">Dengan Gambar</span></span>
-      <span class="chip" id="chA" onclick="togChip('a')"><svg width="12" height="12"><use href="#ic-clip"/></svg><span id="chATxt">Dengan Lampiran</span></span>
+      <div class="fgroup">
+        <span class="fgroup-l" id="flS">Urutkan</span>
+        <div class="fgroup-r">
+          <select id="ss" onchange="doFilter()">
+            <option value="date" id="oNw">Terbaru</option>
+            <option value="date-a" id="oOl">Terlama</option>
+            <option value="name" id="oAZ">Nama A–Z</option>
+            <option value="name-z" id="oZA">Nama Z–A</option>
+          </select>
+        </div>
+      </div>
+      <div class="fgroup">
+        <span class="fgroup-l">Isi card</span>
+        <div class="fgroup-r">
+          <span class="chip" id="chI" onclick="togChip('i')"><svg width="12" height="12"><use href="#ic-img"/></svg><span id="chITxt">Ada gambar</span></span>
+          <span class="chip" id="chA" onclick="togChip('a')"><svg width="12" height="12"><use href="#ic-clip"/></svg><span id="chATxt">Ada lampiran</span></span>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -505,7 +566,6 @@ mark{background:var(--accent-dim);color:var(--text);border-radius:2px;padding:0 
       <div class="mcov" id="mcov"><img id="mcovI" src="" alt="" onerror="this.parentElement.style.display='none'"></div>
       <div class="micons">
         <a class="micon" id="mOpen" href="#" target="_blank" title="Buka di Trello"><svg width="16" height="16"><use href="#ic-ext"/></svg></a>
-        <button class="micon" type="button" onclick="toast(lang==='id'?'Mode arsip hanya baca':'Archive view is read-only','inf')" title="Mode arsip">...</button>
         <button class="micon" type="button" onclick="closeM()" title="Tutup"><svg width="18" height="18"><use href="#ic-x"/></svg></button>
       </div>
     </div>
@@ -534,8 +594,7 @@ mark{background:var(--accent-dim);color:var(--text);border-radius:2px;padding:0 
         </div>
       </main>
       <aside class="mside">
-        <div class="side-title"><svg width="18" height="18"><use href="#ic-act"/></svg><span id="mActTitle">Comments and activity</span></div>
-        <div class="comment-box" id="mCommentBox">Write a comment...</div>
+        <div class="side-title"><svg width="18" height="18"><use href="#ic-act"/></svg><span id="mActTitle">Komentar & aktivitas</span></div>
         <div id="mActivity"></div>
       </aside>
       </div>
@@ -655,11 +714,11 @@ const L = {
     lsub:'Manajer Arsip Kartu',conn:'Akses Arsip',kph:'Sesi webapp digunakan otomatis',
     tph:'Tidak perlu kredensial Trello',lbtn:'Muat Arsip',ldg:'Memuat arsip...',
     gk:'Buka Webapp',sdef:'Login webapp aktif akan dipakai untuk memuat arsip Trello.',
-    qph:'Cari nama kartu, deskripsi, label...',ab:'Semua Board',
+    qph:'Cari nama, pelanggan, no. order, no. WA, lampiran...',ab:'Semua Board',
     am:'Semua Bulan',ay:'Tahun',rst:'Reset',
-    fb:'Board',fd:'Tanggal',fs:'Urut',
+    fb:'Board',fd:'Periode',fs:'Urutkan',
     nw:'Terbaru',ol:'Terlama',az:'Nama A–Z',za:'Nama Z–A',
-    wi:'Dengan Gambar',wa:'Dengan Lampiran',
+    wi:'Ada gambar',wa:'Ada lampiran',
     stot:'Total Kartu',simg:'Dengan Gambar',satt:'Dengan Lampiran',
     shw:'Menampilkan',of:'dari',cl:'kartu arsip',
     nor:'Tidak Ada Hasil',nord:'Coba ubah kata kunci atau filter pencarian.',
@@ -675,11 +734,11 @@ const L = {
     lsub:'Card Archive Manager',conn:'Archive Access',kph:'Webapp session is used automatically',
     tph:'No Trello credentials required',lbtn:'Load Archives',ldg:'Loading archives...',
     gk:'Open Webapp',sdef:'Your active webapp session is used to load Trello archives.',
-    qph:'Search card name, description, label...',ab:'All Boards',
+    qph:'Search name, customer, order no., WhatsApp, attachment...',ab:'All Boards',
     am:'All Months',ay:'Year',rst:'Reset',
-    fb:'Board',fd:'Date',fs:'Sort',
+    fb:'Board',fd:'Period',fs:'Sort',
     nw:'Newest',ol:'Oldest',az:'Name A–Z',za:'Name Z–A',
-    wi:'With Images',wa:'With Attachments',
+    wi:'Has images',wa:'Has attachments',
     stot:'Total Cards',simg:'With Images',satt:'With Attachments',
     shw:'Showing',of:'of',cl:'archived cards',
     nor:'No Results',nord:'Try different keywords or adjust your filters.',
@@ -703,7 +762,12 @@ const isImg = n => /\.(jpe?g|png|gif|webp|bmp|svg)$/i.test(n||'');
 
 function fmtD(d){if(!d)return'–';const dt=new Date(d),m=T('months');return`${dt.getDate()} ${m[dt.getMonth()]} ${dt.getFullYear()}`;}
 function fmtDT(d){if(!d)return'–';const dt=new Date(d),m=T('months');const hm=dt.toLocaleTimeString(lang==='id'?'id-ID':'en-US',{hour:'2-digit',minute:'2-digit'});return`${dt.getDate()} ${m[dt.getMonth()]} ${dt.getFullYear()}, ${hm}`;}
-function hl(s,q){if(!q||!s)return esc(s);const re=new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')})`, 'gi');return esc(s).replace(re,'<mark>$1</mark>');}
+function hl(s,q){
+  const kata=(Array.isArray(q)?q:[q]).filter(k=>k&&String(k).trim());
+  if(!kata.length||!s)return esc(s);
+  const re=new RegExp(`(${kata.map(k=>esc(k).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')})`,'gi');
+  return esc(s).replace(re,'<mark>$1</mark>');
+}
 
 function tv(id,ei){const i=g(id),e=g(ei),sh=i.type==='password';i.type=sh?'text':'password';e.innerHTML=`<use href="${sh?'#ic-eye-off':'#ic-eye'}"/>`;}
 
@@ -824,6 +888,7 @@ async function load(){
   g('statsRow').style.display='grid';
   g('fbox').style.display='block';
   g('fbox').classList.add('collapsed');
+  g('fbox-collapse-btn').setAttribute?.('aria-expanded','false');
 
   // STEP 1: Instant load from IndexedDB cache (0.01s!)
   const cached = await getCacheCards();
@@ -834,7 +899,6 @@ async function load(){
     g('saN').textContent = cards.filter(c => c.attachments && c.attachments.length > 0).length;
     doFilter();
     setS('ok', `${cards.length} kartu dimuat instan dari cache lokal.`);
-    toast(`${cards.length} kartu dimuat instan dari cache lokal`, 'ok');
   } else {
     cards = [];
     g('res').innerHTML = '';
@@ -859,6 +923,7 @@ async function load(){
   const tickLP=(target,_sub)=>{if(_lpTimer){clearInterval(_lpTimer);_lpTimer=null;}const ceil=_lpCur+(target-_lpCur)*0.85;_lpTimer=setInterval(()=>{_lpCur+=(ceil-_lpCur)*0.1;if(ceil-_lpCur<0.15){_lpCur=ceil;clearInterval(_lpTimer);_lpTimer=null;}},120);};
 
   try {
+    loadErp(); // bersamaan dengan arsip Trello; hasil pencarian diperbarui begitu selesai
     const bl = await workerGet('/trello/boards');
     boards=bl;
     addLog(`${bl.length} board(s)`,'ok');
@@ -869,6 +934,7 @@ async function load(){
     const bf=g('bfil');
     bf.innerHTML=`<option value="">${T('ab')}</option>`;
     bl.forEach(b=>{const o=document.createElement('option');o.value=b.id;o.textContent=b.name;bf.appendChild(o);});
+    g('fgBoard').hidden = bl.length <= 1;
 
 
     for(let i=0;i<bl.length;i++){
@@ -946,7 +1012,7 @@ async function load(){
 
     const msg=lang==='id'?`${cards.length} kartu arsip dimuat dari ${bl.length} board.`:`${cards.length} archived cards from ${bl.length} boards.`;
     snapLP(100,`${cards.length} kartu dari ${bl.length} board`);
-    setS('ok',msg);toast(msg,'ok');
+    setS('ok',msg);
     addLog(`Done. Total: ${cards.length}`,'ok');
     _archiveLoading = false;
     doFilter();
@@ -1015,7 +1081,7 @@ function setupInfiniteScroll(){
   _iObs = new IntersectionObserver(entries => {
     if(entries[0].isIntersecting && window._fc && _page * PAGE_SIZE < window._fc.length){
       _page++;
-      appendCards(window._fc, g('qi').value.toLowerCase().trim());
+      appendCards(window._fc, window._hlKata || []);
     }
   }, { rootMargin: '200px' });
   _iObs.observe(sentinel);
@@ -1044,6 +1110,199 @@ function parseSyntax(raw){
   return tokens;
 }
 
+// ── Pencarian: teks card + data order ERP (pemilik 30 Okt 2026) ─────────────
+// Card order bernama "<nomor order> - <nama pelanggan di order>" — nama yang diketik CS saat order
+// dibuat, bukan nama di daftar Pelanggan. Contoh: card "INV-20261027-007 - KENANGA", sedangkan
+// pemilik mengenal pelanggannya sebagai "Ny. Rina Kenanga"; mencari "rina kenanga" dulu kosong
+// karena pencarian mencocokkan kalimat utuh. Sekarang:
+//   · cocok per kata, urutan bebas, tanpa beda huruf besar/kecil & tanda baca;
+//   · yang dicari: nama, deskripsi, board, label, NAMA FILE LAMPIRAN, dan order ERP yang tertaut
+//     (orders.trello_card_id, atau nomor order di nama card): nomor order, nama pelanggan di order
+//     & di daftar Pelanggan, no. WA (0812… = 62812…), catatan order, status;
+//   · tidak ada card yang memuat semua kata → card yang SEMUA kata nama pelanggannya ada di
+//     pencarian ikut tampil sebagai "pelanggan mirip" ("rina kenanga" → card "… - KENANGA"),
+//     ditandai di card & diberi tahu di atas hasil;
+//   · card menyebut di mana kata yang tidak terlihat itu cocok (lampiran, no. WA, pelanggan ERP).
+// Data ERP dimuat sekali per "Muat Arsip" (GET /customers + GET /orders per 200, uangnya tidak
+// dipakai); gagal → pencarian tetap jalan dengan teks card saja.
+const ERP = { byCard: new Map(), byNomor: new Map(), ver: 0 };
+const ERP_STATUS = {
+  draft:'Draft', negotiation:'Negosiasi', confirmed:'Dikonfirmasi', design_in_progress:'Desain', design_review:'Review desain',
+  revision_requested:'Revisi', design_approved:'Desain disetujui', ready_for_production:'Antri cetak/cutting',
+  ready_for_assembly:'Siap dirakit', in_production:'Dirakit', production_done:'Produksi selesai',
+  handover_pending:'Siap diserahkan', picked_up:'Diambil', installation_scheduled:'Jadwal pasang',
+  installation_done:'Terpasang', done:'Selesai', cancelled:'Batal',
+};
+// Kata sapaan & badan usaha tidak dihitung sebagai bagian nama pelanggan ("Ny. RINA KENANGA" → rina kenanga)
+const SAPAAN = new Set(['ny','nn','tn','bpk','bp','pak','bu','ibu','mas','mbak','mba','kak','sdr','sdri','dr','drg','ir','hj','h','cv','pt','ud','toko']);
+const NOMOR_ORDER_RE = /\b([A-Z]{2,5}-\d{4,8}-\d{2,5})\b/i;
+const IX = new WeakMap();      // card → indeks pencarian (dibangun ulang saat data ERP berganti)
+const MIRIP = new WeakMap();   // card → nama pelanggan yang membuatnya "mirip" (hasil filter terakhir)
+
+const normCari = s => String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+// No. WA: 0812… / +62 812… / 62812… → 812…
+function digitTelp(s){ let d=String(s||'').replace(/\D/g,''); if(d.startsWith('62')) d=d.slice(2); else if(d.startsWith('0')) d=d.slice(1); return d; }
+const intiNama = n => normCari(n).split(' ').filter(w => w && !SAPAAN.has(w));
+const namaDiCard = c => String(c.name||'').split(' - ').slice(1).join(' - ');
+
+async function loadErp(){
+  try{
+    const ambilOrder = async () => {
+      const semua = [];
+      for(let page=1; page<=50; page++){
+        const r = await workerGet(`/orders?tab=all&limit=200&page=${page}&counts=0&sort=created_at&dir=desc`);
+        const rows = Array.isArray(r?.data) ? r.data : [];
+        semua.push(...rows);
+        if(rows.length < 200) break;
+      }
+      return semua;
+    };
+    const [cust, orders] = await Promise.all([workerGet('/customers'), ambilOrder()]);
+    const pelanggan = new Map((Array.isArray(cust)?cust:[]).map(p => [p.id, p]));
+    ERP.byCard.clear(); ERP.byNomor.clear();
+    for(const o of orders){
+      const p = o.customer_id ? pelanggan.get(o.customer_id) : null;
+      const info = {
+        id: o.id || '', nomor: o.nomor_order || '', status: o.status || '',
+        telpTampil: o.customer_telp || p?.telepon || '',
+        pelangganOrder: o.customer_nama || '', pelanggan: p?.nama || '',
+        telp: [o.customer_telp, p?.telepon].map(digitTelp).filter(d => d.length >= 6),
+        catatan: o.catatan || '',
+      };
+      if(o.trello_card_id) ERP.byCard.set(o.trello_card_id, info);
+      if(o.nomor_order) ERP.byNomor.set(o.nomor_order.toUpperCase(), info);
+    }
+    ERP.ver++;
+    addLog(`ERP: ${orders.length} order, ${pelanggan.size} pelanggan`,'ok');
+    doFilter();
+  }catch(e){
+    addLog(`ERP: ${e.message} — pencarian memakai teks card saja`,'err');
+  }
+}
+
+function erpOf(c){
+  const byId = ERP.byCard.get(c.id);
+  if(byId) return byId;
+  const m = NOMOR_ORDER_RE.exec(c.name||'');
+  return m ? ERP.byNomor.get(m[1].toUpperCase()) || null : null;
+}
+
+function indeksCard(c){
+  const ada = IX.get(c);
+  if(ada && ada.ver === ERP.ver) return ada;
+  const e = erpOf(c);
+  const teks = [c.name, c.desc, c.board, ...(c.labels||[]).map(l => l.name||''), ...(c.attachments||[]).map(a => a.name||''),
+    e?.nomor, e?.pelangganOrder, e?.pelanggan, e?.catatan, e && ERP_STATUS[e.status]].filter(Boolean).join(' ');
+  const ix = {
+    ver: ERP.ver, erp: e,
+    teks: ' ' + normCari(teks) + ' ',
+    telp: e ? e.telp : [],
+    // Nama pelanggan card: di order, di daftar Pelanggan, dan di nama card (card tanpa order ERP)
+    pelanggan: [e?.pelangganOrder, e?.pelanggan, namaDiCard(c)].filter(Boolean)
+      .map(n => ({ nama: n, inti: intiNama(n) })).filter(x => x.inti.length),
+  };
+  IX.set(c, ix);
+  return ix;
+}
+
+// "rina kenanga" → [{teks:'rina'}, {teks:'kenanga'}]; "\"rina kenanga\"" → satu frasa; angka ≥ 6 digit juga no. WA
+function kataCari(q){
+  // Seluruh pencarian berupa nomor ("0813 9999 0001", "+62 823-3775-3190") = satu no. WA
+  const satu = String(q||'').trim();
+  if(/^[+\d\s()-]+$/.test(satu) && satu.replace(/\D/g,'').length >= 8) {
+    return [{ asli: satu, teks: normCari(satu), telp: digitTelp(satu) }];
+  }
+  return (String(q||'').match(/"[^"]+"|\S+/g) || []).map(t => {
+    const asli = t.replace(/"/g,'');
+    const d = /^[+\d\s()-]+$/.test(asli) ? digitTelp(asli) : '';
+    return { asli, teks: normCari(asli), telp: d.length >= 6 ? d : '' };
+  }).filter(t => t.teks);
+}
+const cocokKata = (ix, t) => ix.teks.includes(t.teks) || (!!t.telp && ix.telp.some(p => p.includes(t.telp)));
+
+// Kenapa card ini cocok padahal kata itu tidak terlihat di card (lampiran, no. WA, pelanggan ERP…)
+function alasanCocok(c, kata){
+  const ix = indeksCard(c), e = ix.erp;
+  const terlihat = ' ' + normCari([c.name, (c.desc||'').slice(0,120), c.board, ...(c.labels||[]).map(l => l.name||'')].join(' ')) + ' ';
+  const sumber = [
+    ...(c.attachments||[]).map(a => ['lampiran', a.name]),
+    e && ['pelanggan ERP', e.pelanggan], e && ['nama di order', e.pelangganOrder],
+    e && ['catatan order', e.catatan], e && ['order ERP', e.nomor],
+  ].filter(x => x && x[1]);
+  for(const t of kata){
+    if(terlihat.includes(t.teks)) continue;
+    if(t.telp && ix.telp.some(p => p.includes(t.telp))) return ['no. WA pelanggan', null];
+    const s = sumber.find(([, v]) => (' ' + normCari(v) + ' ').includes(t.teks));
+    if(s) return s;
+  }
+  return null;
+}
+
+// Card order: judul = nama pelanggan (daftar Pelanggan → nama di order → nama di card), di bawahnya
+// nomor order & status. Card lain (bukan order) tetap memakai namanya sendiri.
+function infoCard(c){
+  const e = indeksCard(c).erp;
+  const m = NOMOR_ORDER_RE.exec(c.name||'');
+  const nomor = e?.nomor || (m ? m[1] : '');
+  const judul = e?.pelanggan || e?.pelangganOrder || (nomor ? namaDiCard(c) : '') || c.name || '';
+  return { e, nomor, judul, status: e?.status || '' };
+}
+const kelasStatus = st => st === 'done' ? 'done' : st === 'cancelled' ? 'cancelled' : '';
+const telpTampil = raw => { const d = digitTelp(raw); return d ? '0' + d : ''; };
+
+function panelErp(c){
+  const { e } = infoCard(c);
+  if(!e) return '';
+  const telp = telpTampil(e.telpTampil);
+  const baris = [
+    ['Nomor order', e.nomor],
+    ['Status', ERP_STATUS[e.status] || e.status],
+    ['Pelanggan', e.pelanggan || e.pelangganOrder],
+    e.pelanggan && e.pelangganOrder && normCari(e.pelanggan) !== normCari(e.pelangganOrder) ? ['Nama di order', e.pelangganOrder] : null,
+    telp ? ['No. WA', telp] : null,
+  ].filter(x => x && x[1]);
+  return `<div class="erp-panel"><div class="erp-h">Order ERP</div>`
+    + `<div class="erp-grid">${baris.map(([k, v]) => `<div><div class="erp-k">${esc(k)}</div><div class="erp-v">${esc(v)}</div></div>`).join('')}</div>`
+    + (e.catatan ? `<div class="erp-k">Catatan order</div><div class="erp-v erp-catatan">${esc(e.catatan)}</div>` : '')
+    + (/^[0-9a-f-]{36}$/i.test(e.id) ? `<a class="otl" href="/?order=${encodeURIComponent(e.id)}#penjualan" target="_blank" rel="noopener"><svg width="12" height="12"><use href="#ic-ext"/></svg>Buka di ERP</a>` : '')
+    + `</div>`;
+}
+
+// ── Periode cepat & tombol filter ────────────────────────────────────────
+const ymdLokal = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+function rentangPeriode(p){
+  const now = new Date(), y = now.getFullYear(), m = now.getMonth();
+  if(p === 'bulan-ini')  return [ymdLokal(new Date(y, m, 1)), null];
+  if(p === 'bulan-lalu') return [ymdLokal(new Date(y, m-1, 1)), ymdLokal(new Date(y, m, 0))];
+  if(p === '3-bulan')    return [ymdLokal(new Date(y, m-2, 1)), null]; // 3 bulan kalender, termasuk bulan ini
+  return [null, null];
+}
+function setTanggal(id, v){
+  if(!_DP[id]) return;
+  _DP[id].sel = v || null;
+  if(v){ const [yy, mm] = v.split('-').map(Number); _DP[id].vY = yy; _DP[id].vM = mm - 1; }
+  _dpSyncLabel(id, v || null);
+}
+function pilihPeriode(p){
+  const [a, b] = rentangPeriode(p);
+  setTanggal('dpFrom', a); setTanggal('dpTo', b);
+  doFilter();
+}
+function periodeAktif(){
+  const a = dpVal('dpFrom') || null, b = dpVal('dpTo') || null;
+  return ['semua', 'bulan-ini', 'bulan-lalu', '3-bulan'].find(p => { const [x, y] = rentangPeriode(p); return x === a && y === b; }) || '';
+}
+// Jumlah filter aktif di tombol Filter; Reset hanya muncul kalau ada yang bisa direset
+function perbaruiKontrolFilter(){
+  const n = (g('bfil').value ? 1 : 0) + (dpVal('dpFrom') || dpVal('dpTo') ? 1 : 0) + (fI ? 1 : 0) + (fA ? 1 : 0) + (g('ss').value !== 'date' ? 1 : 0);
+  const fc = document.getElementById('fCount');
+  if(fc){ fc.textContent = n ? String(n) : ''; fc.hidden = !n; }
+  const rb = document.getElementById('resetBtn');
+  if(rb) rb.hidden = !(n || g('qi').value.trim());
+  const aktif = periodeAktif();
+  document.querySelectorAll('[data-periode]').forEach(el => el.classList.toggle('on', el.dataset.periode === aktif));
+}
+
 // ── doFilter ─────────────────────────────────────────────────────────────
 function doFilter(){
   const raw = g('qi').value.toLowerCase().trim();
@@ -1051,11 +1310,15 @@ function doFilter(){
   const bF    = g('bfil').value;
   const from  = dpVal('dpFrom');
   const to    = dpVal('dpTo');
-  const dtFrom = from ? new Date(from) : null;
+  // Keduanya jam lokal: new Date('YYYY-MM-DD') = tengah malam UTC (07.00 WIB) — card yang diarsip
+  // 00.00–06.59 WIB di tanggal awal dulu ikut terbuang.
+  const dtFrom = from ? new Date(from + 'T00:00:00') : null;
   const dtTo   = to   ? new Date(to + 'T23:59:59') : null;
   const sort  = g('ss').value;
+  const kata  = kataCari(syn.q);
+  const kataSet = new Set(kata.flatMap(t => t.teks.split(' ')));
 
-  let r = cards.filter(c => {
+  const lolosFilter = c => {
     if(bF && c.boardId !== bF) return false;
     if(fI && !c.imageAttachments.length) return false;
     if(fA && !c.attachments.length) return false;
@@ -1070,27 +1333,48 @@ function doFilter(){
     if(syn.label  && !(c.labels||[]).some(l=>(l.name||'').toLowerCase().includes(syn.label)||(l.color||'').toLowerCase().includes(syn.label))) return false;
     if(syn.has.includes('image')      && !c.imageAttachments.length) return false;
     if(syn.has.includes('attachment') && !c.attachments.length)      return false;
-    if(syn.q){
-      const h = [c.name, c.desc, c.board, ...(c.labels||[]).map(l=>l.name||'')].join(' ').toLowerCase();
-      if(!h.includes(syn.q)) return false;
-    }
     return true;
-  });
+  };
 
-  r.sort((a,b) => {
+  const penuh = [], mirip = [];
+  for(const c of cards){
+    if(!lolosFilter(c)) continue;
+    MIRIP.delete(c);
+    if(!kata.length){ penuh.push(c); continue; }
+    const ix = indeksCard(c);
+    if(kata.every(t => cocokKata(ix, t))){ penuh.push(c); continue; }
+    // Pencarian lebih lengkap dari nama pelanggan card: semua kata inti namanya ada di pencarian,
+    // dan kata yang tidak cocok berupa huruf (nama orang, "rina") — bukan nomor order/tanggal/WA
+    if(kata.length >= 2 && kata.filter(t => !cocokKata(ix, t)).every(t => /^[a-z ]+$/.test(t.teks))){
+      const p = ix.pelanggan.find(x => x.inti.every(w => kataSet.has(w)));
+      if(p){ MIRIP.set(c, p.nama); mirip.push(c); }
+    }
+  }
+
+  const urut = (a,b) => {
     if(sort==='name')   return a.name.localeCompare(b.name);
     if(sort==='name-z') return b.name.localeCompare(a.name);
     if(sort==='date')   return new Date(b.dateLastActivity||0) - new Date(a.dateLastActivity||0);
     if(sort==='date-a') return new Date(a.dateLastActivity||0) - new Date(b.dateLastActivity||0);
     return 0;
-  });
+  };
+  penuh.sort(urut); mirip.sort(urut);
+  const r = penuh.concat(mirip);
 
   window._fc = r;
+  window._hlKata = kata.map(t => t.asli);
+  const namaMirip = [...new Set(mirip.map(c => MIRIP.get(c)))];
+  window._catatanHasil = mirip.length
+    ? (penuh.length
+      ? `${penuh.length} card memuat semua kata, ditambah ${mirip.length} card dari pelanggan bernama mirip (${namaMirip.slice(0,3).map(esc).join(', ')}${namaMirip.length > 3 ? ', …' : ''}).`
+      : `Tidak ada card yang memuat semua kata. Menampilkan ${mirip.length} card dari pelanggan bernama mirip: ${namaMirip.slice(0,3).map(esc).join(', ')}${namaMirip.length > 3 ? ', …' : ''}.`)
+    : '';
   _page = 1;
+  perbaruiKontrolFilter();
 
   if(curView === 'stats')    renderStats(r);
-  else if(curView === 'timeline') renderTimeline(r, syn.q);
-  else renderCards(r, syn.q);
+  else if(curView === 'timeline') renderTimeline(r, window._hlKata);
+  else renderCards(r, window._hlKata);
 }
 
 // ── Render single card ───────────────────────────────────────────────────
@@ -1116,12 +1400,33 @@ function renderCard(c,i,q){
     }
   }
   const lbls=(c.labels||[]).map(l=>'<span class="lp" style="background:'+lc(l.color)+'">'+esc(l.name||l.color)+'</span>').join('');
-  const dsc=c.desc?'<div class="acd">'+hl(c.desc.slice(0,120),q)+'</div>':'';
-  const mt='<div class="mr">'+(c.attachments.length?'<span class="mi"><svg width="12" height="12"><use href="#ic-clip"/></svg>'+c.attachments.length+'</span>':'')+(c.imageAttachments.length?'<span class="mi"><svg width="12" height="12"><use href="#ic-img"/></svg>'+c.imageAttachments.length+'</span>':'')+'<span class="mi"><svg width="12" height="12"><use href="#ic-cal"/></svg>'+fmtDT(c.dateLastActivity)+'</span></div>';
-  return '<div class="ac" onclick="openCard('+i+')">'
+  const info = infoCard(c);
+  // Board hanya disebut kalau arsipnya dari lebih dari satu board
+  const bpill = (boards||[]).length > 1 ? '<div class="bpill">'+esc(c.board)+'</div>' : '';
+  const sub = info.nomor
+    ? '<div class="ac-sub"><span class="ac-no">'+hl(info.nomor,q)+'</span>'+(info.status ? '<span class="st '+kelasStatus(info.status)+'">'+esc(ERP_STATUS[info.status]||info.status)+'</span>' : '')+'</div>'
+    : '';
+  // Card order: deskripsinya hanya mengulang nomor & pelanggan → tampilkan catatan order ERP
+  const teksDesc = info.e ? info.e.catatan : (info.nomor ? '' : c.desc);
+  const dsc = teksDesc ? '<div class="acd">'+hl(String(teksDesc).slice(0,160),q)+'</div>' : '';
+  const mt='<div class="mr">'+(c.attachments.length?'<span class="mi"><svg width="12" height="12"><use href="#ic-clip"/></svg>'+c.attachments.length+'</span>':'')+(c.imageAttachments.length?'<span class="mi"><svg width="12" height="12"><use href="#ic-img"/></svg>'+c.imageAttachments.length+'</span>':'')+'<span class="mi" title="Aktivitas terakhir"><svg width="12" height="12"><use href="#ic-cal"/></svg>'+fmtDT(c.dateLastActivity)+'</span></div>';
+  // Kenapa card ini muncul kalau kata yang dicari tidak terlihat di card-nya
+  const kata = kataCari((Array.isArray(q) ? q : [q]).filter(Boolean).map(k => /\s/.test(k) ? `"${k}"` : k).join(' '));
+  let why = '';
+  if(MIRIP.has(c)){
+    const nm = MIRIP.get(c);
+    why = '<div class="why">Pelanggan mirip'+(normCari(nm) === normCari(info.judul) ? '' : ': <b>'+esc(nm)+'</b>')+' — tidak memuat semua kata</div>';
+  } else if(kata.length){
+    const a = alasanCocok(c, kata);
+    if(a) why = '<div class="why">Cocok di '+esc(a[0])+(a[1] ? ': <b>'+hl(a[1], q)+'</b>' : '')+'</div>';
+  }
+  return '<div class="ac" data-id="'+esc(c.id)+'" onclick="openCard('+i+')">'
     +cov
-    +'<div class="ac-body"><div class="bpill">'+esc(c.board)+'</div>'+(lbls?'<div class="lrow">'+lbls+'</div>':'')+'<div class="act">'+hl(c.name,q)+'</div>'+dsc+mt+'</div></div>';
+    +'<div class="ac-body">'+bpill+(lbls?'<div class="lrow">'+lbls+'</div>':'')+'<div class="act">'+hl(info.judul,q)+'</div>'+sub+why+dsc+mt+'</div></div>';
 }
+
+// Sedang menarik arsip terbaru dari Trello (isi cache sudah tampil lebih dulu)
+const hdrMuat = () => _archiveLoading ? '<span class="rh-load"><span class="spin"><span class="sp"></span><span class="sp"></span><span class="sp"></span></span>memperbarui dari Trello…</span>' : '';
 
 // ── renderCards (grid/list + infinite scroll) ─────────────────────────────
 function renderCards(items, q=''){
@@ -1145,7 +1450,8 @@ function renderCards(items, q=''){
     return;
   }
   const slice = items.slice(0, PAGE_SIZE);
-  const hdr = `<div class="rh"><span class="rc">${T('shw')} <b>${items.length}</b> ${T('of')} ${cards.length} ${T('cl')}</span></div>`;
+  const hdr = `<div class="rh"><span class="rc">${T('shw')} <b>${items.length}</b> ${T('of')} ${cards.length} ${T('cl')}</span>${hdrMuat()}</div>`
+    + (window._catatanHasil ? `<div class="rh-note">${window._catatanHasil}</div>` : '');
   area.innerHTML = hdr + `<div class="grid">${slice.map((c,i)=>renderCard(c,i,q)).join('')}</div>`;
   setupInfiniteScroll();
 }
@@ -1187,7 +1493,8 @@ function renderTimeline(items, q=''){
   });
   const monthNames = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
   const sorted = Object.keys(groups).sort().reverse();
-  const hdr = `<div class="rh"><span class="rc">${T('shw')} <b>${items.length}</b> ${T('of')} ${cards.length} ${T('cl')}</span></div>`;
+  const hdr = `<div class="rh"><span class="rc">${T('shw')} <b>${items.length}</b> ${T('of')} ${cards.length} ${T('cl')}</span>${hdrMuat()}</div>`
+    + (window._catatanHasil ? `<div class="rh-note">${window._catatanHasil}</div>` : '');
   const html = sorted.map(key => {
     const [yr, mo] = key.split('-');
     const label = key === 'unknown' ? '?' : `${monthNames[parseInt(mo)-1]} ${yr}`;
@@ -1227,8 +1534,8 @@ function renderStats(items){
 
   area.innerHTML = `
     <div class="rh"><span class="rc">${T('shw')} <b>${items.length}</b> ${T('of')} ${cards.length} ${T('cl')}</span></div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px">
-      <div class="box" style="margin:0">
+    <div class="sgrid">
+      <div class="box">
         <div class="sec-lbl" style="margin-bottom:12px"><svg width="12" height="12"><use href="#ic-board"/></svg> Kartu per Board</div>
         <div class="chart-wrap">
           ${boardSorted.slice(0,15).map(([name,cnt])=>`
@@ -1239,7 +1546,7 @@ function renderStats(items){
             </div>`).join('')}
         </div>
       </div>
-      <div class="box" style="margin:0">
+      <div class="box">
         <div class="sec-lbl" style="margin-bottom:12px"><svg width="12" height="12"><use href="#ic-cal"/></svg> Kartu per Bulan</div>
         <div class="chart-wrap">
           ${monthSorted.slice(-18).map(([key,cnt])=>{
@@ -1261,8 +1568,13 @@ async function openCard(i){
   curCard=(window._fc||cards)[i];
   if(!curCard)return;
   _acts=null;
-  g('mBoard').textContent=curCard.board;
-  g('mTitle').textContent=curCard.name;
+  // Judul = nama pelanggan (card order); nama card Trello & board di bawahnya
+  const infoBuka = infoCard(curCard);
+  g('mTitle').textContent=infoBuka.judul;
+  const subJudul = [];
+  if(infoBuka.judul !== curCard.name) subJudul.push(curCard.name);
+  if((boards||[]).length > 1 || !subJudul.length) subJudul.push(curCard.board);
+  g('mBoard').textContent=subJudul.join(' · ');
   [g('mOpen'), g('mOpenFoot')].forEach(function(a){
     if(!a) return;
     a.href = curCard.url || '#';
@@ -1376,11 +1688,11 @@ function renderDet(){
     labelSec.style.display='none';
     labelSec.innerHTML='';
   }
-  g('mQuick').innerHTML=[
-    `<span class="qchip"><svg width="13" height="13"><use href="#ic-tag"/></svg>${T('llbl')} <strong>${(c.labels||[]).length}</strong></span>`,
-    `<span class="qchip"><svg width="13" height="13"><use href="#ic-clip"/></svg>${T('ta')} <strong>${c.attachments.length}</strong></span>`,
-    `<span class="qchip"><svg width="13" height="13"><use href="#ic-img"/></svg>${T('wi')} <strong>${c.imageAttachments.length}</strong></span>`
-  ].join('');
+  // Panel Order ERP (nomor, status, pelanggan, no. WA, catatan, Buka di ERP) — dulu chip Label 0 ·
+  // Lampiran 1 · Dengan Gambar 0 yang mengulang isi bagian di bawahnya
+  const panel = panelErp(c);
+  g('mQuick').innerHTML = panel;
+  g('mQuick').style.display = panel ? 'block' : 'none';
 }
 
 function renderAtt(){
@@ -1466,7 +1778,9 @@ window.addEventListener('scroll', function(){
 
 function toggleFboxCollapse() {
   var fb = g('fbox');
-  if (fb) fb.classList.toggle('collapsed');
+  if (!fb) return;
+  fb.classList.toggle('collapsed');
+  document.getElementById('fbox-collapse-btn')?.setAttribute('aria-expanded', String(!fb.classList.contains('collapsed')));
 }
 
 // ── Keyboard shortcuts ───────────────────────────────────────────────────
@@ -1699,19 +2013,10 @@ function _dpMyNavY(dir) {
 dpInit('dpFrom', { ph: 'Dari', onChange: () => doFilter() });
 dpInit('dpTo',   { ph: 'Sampai', onChange: () => doFilter() });
 
-// Auto-boot from IndexedDB cache on page load / Ctrl+R refresh
-(async function autoBootFromCache() {
-  try {
-    const cached = await getCacheCards();
-    if (cached && cached.length > 0) {
-      load();
-    } else {
-      g('authBox').style.display = 'block';
-    }
-  } catch (e) {
-    g('authBox').style.display = 'block';
-  }
-})();
+// Langsung muat saat halaman dibuka: cache tampil seketika, arsip terbaru menyusul. Sesi ERP dipakai
+// otomatis; gagal (belum login/sesi habis) → load() menampilkan kotak "Muat Arsip" + tautan login.
+// Dulu tanpa cache pengguna harus menekan "Muat Arsip" dulu.
+load();
 </script>
 </body>
 </html>

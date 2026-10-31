@@ -1183,6 +1183,26 @@ respons Worker berubah, jalankan ulang generator itu, lalu `check-erp.mjs`.
 `open({ touch: true })` = layar sentuh (hasTouch + isMobile → `pointer: coarse`): aturan input
 16px dan target sentuh 40px hanya berlaku di sana, jadi uji HP memakainya (§16).
 
+## Trello Archive — pencarian (2026-10-30)
+
+`frontend/trello-archive.html` (tombol "Trello Archive" di ERP; repo terpisah `trello-archive` = versi
+lama, tidak dipakai). Card order bernama `<nomor> - <customer_nama order>` — nama ketikan CS, bukan
+daftar Pelanggan (card "… - KENANGA", pelanggan dikenal "Ny. Rina Kenanga" → "rina kenanga" dulu kosong).
+Sekarang: cocok per kata (urutan bebas), + nama file lampiran, + order ERP tertaut (`trello_card_id`
+atau nomor di nama card; GET `/customers` + `/orders?tab=all` per 200 sekali per muat): nomor, nama di
+order & daftar Pelanggan, no. WA (0812… = 62812…), catatan, status. Tak ada yang cocok semua kata →
+card yang SEMUA kata inti nama pelanggannya (tanpa Ny./Bpk./CV/…) ada di pencarian tampil sebagai
+"Pelanggan mirip" (hanya kalau kata yang tak cocok berupa huruf). Card menyebut di mana kata itu
+cocok. Filter tanggal awal = jam lokal (dulu UTC, 7 jam pertama terbuang). Hanya frontend.
+**Tampilan (31 Okt 2026):** arsip dimuat sendiri saat dibuka (tanpa kartu statistik/tombol "Muat
+Arsip"); card order berjudul nama pelanggan + nomor & status ERP (catatan order menggantikan deskripsi
+Trello yang mengulang nomor), board tidak ditulis kalau hanya satu; Filter = panel berlabel (Periode
+cepat Semua/Bulan ini/Bulan lalu/3 bulan + tanggal, Board, Urutkan, Isi card), jumlah filter di tombol,
+Reset hanya kalau ada filter; detail = panel Order ERP + "Buka di ERP" (`/?order=<uuid>#penjualan`),
+tanpa tombol "..." dan kotak komentar (arsip baca-saja); "Kembali ke ERP" di header; HP 390 tanpa
+scroll samping.
+Tes: `PW=$(npm root -g)/playwright node frontend/tools/check-trello-archive.mjs`.
+
 **Bukti "desktop tidak berubah" untuk markup JS** — `erp-style-dump.mjs`:
 
 ```bash
