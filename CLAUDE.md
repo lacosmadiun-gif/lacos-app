@@ -115,6 +115,27 @@ pay      → Dr 2-1004 Hutang Gaji
 Pencairan kasbon = `Dr 1-1500 / Cr Kas` — kasbon itu **piutang**, bukan beban.
 Bebannya baru muncul saat gaji diakui.
 
+**Aturan kasbon (keputusan pemilik 31 Okt 2026)** — karyawan mingguan dulu mencicil lalu kasbon lagi
+tiap minggu, sisanya menumpuk. `worker/modules/kasbon-aturan.js`:
+- **Plafon** = `settings.payroll_kasbon_plafon_pct` (bawaan 50, Parameter Payroll) % gaji SATU periode
+  bayar: mingguan = gaji seminggu (harian: tarif × hari kerja seminggu; bulanan ÷ 52/12), bulanan = gaji
+  sebulan (pokok + tunjangan tetap; harian × 26) — tanpa lembur/tunjangan absensi/potongan. Sama dengan
+  batas potongan per gajian, jadi kasbon setinggi plafon lunas di gajian berikutnya kalau periodenya penuh.
+- **Kasbon lama wajib lunas** — kasbon aktif bersisa > 0 (termasuk baris lama tanpa `employee_id`, lewat
+  akunnya) → kasbon baru 422. Setelan/kasbon aktif gagal dibaca → 503.
+- **Admin** (`all`) boleh melewati keduanya dengan `lewati_aturan: true` + `alasan_lewati` (≥ 5 huruf) →
+  `hr_audit_log` `after.lewati_aturan` + peringatan; pengelola lain 403.
+- **Potongan bawaan = lunas di gajian berikutnya** (`potongan: 'lunas'` → `monthly_deduction` = total);
+  karyawan keberatan → `potongan: 'cicil'` + `employee_loans.potongan_per_gajian` (per payroll: mingguan
+  per minggu). `potonganKasbonPerGajian` (`payroll-compute.js`): per gajian → nominal itu; cicilan = total →
+  seluruh sisa (mingguan juga — dulu dibagi proporsional ±4 minggu); cicilan < total (kasbon lama) →
+  cicilan bulanan, mingguan proporsional. Batas potongan % tetap; sisanya ke gajian berikutnya.
+- `GET /hr/loans/plafon?employee_id=` (`hr:loan_manage`) → plafon, sisa kasbon aktif, pelanggaran,
+  `bisa_lewati` — untuk form; angka gaji tidak dikirim (plafon sendiri tetap = % gaji). Form lama yang
+  mengirim `monthly_deduction` tetap jalan (cicilan bulanan).
+- Migrasi `20261031083229_kasbon_plafon` (expand, sudah diterapkan). Tes: `test-payroll-compute.mjs` (blok
+  kasbon), `test-hr-handlers.mjs` (aturan kasbon), `test:hr`, check-erp §6a2.
+
 **Periode fleksibel:** `payrolls.pay_cycle` = `monthly` | `weekly`, dengan
 `period_start`/`period_end`. `UNIQUE(pay_cycle, period_start, period_end)` —
 constraint lama `UNIQUE(period_month, period_year)` sengaja dibuang karena
@@ -571,6 +592,7 @@ mana pun bisa membacanya.
 | `GET /hr/leaves` | `hr:leave_manage` / `hr:view` — `hr:view` saja: alasan & lampiran cuti orang lain dikosongkan (2026-10-10) |
 | `PUT /hr/leaves/:id`, `/hr/overtime/:id` | `hr:leave_manage` / `hr:overtime_manage` — non-admin wajib punya profil tertaut (403) |
 | `GET/POST /hr/loans` | `hr:loan_manage` — pencairan uang bukan self-service; tanpa izin GET = kasbon sendiri (`hr:view` saja TIDAK cukup, 2026-10-09); non-admin wajib punya profil tertaut |
+| `GET /hr/loans/plafon` | `hr:loan_manage` — status aturan kasbon untuk form (plafon, kasbon belum lunas) |
 | `/hr/payroll/calculate`, `/settings` (GET), `GET /hr/payroll/manual` | `hr:payroll_view` |
 | `/hr/payroll/finalize`, `/:id/pay`, `/settings` (PUT) | `hr:payroll_process` |
 | `POST /attendance/import-xls` | `absensi:import` (CS) atau `absensi:manage_all` — PIN milik pengimpor dilewati (kecuali admin) |

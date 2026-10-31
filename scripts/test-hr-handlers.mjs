@@ -725,7 +725,9 @@ const leaveRow = (owner) => ({
 
 // ── HR: kasbon ───────────────────────────────────────────────────────────
 
-const loanEmployee = (owner) => ({ id: EMP, user_id: owner, nama: 'Penerima', join_date: '2019-01-01', exit_date: null, pay_cycle: 'monthly', leave_quota: 0 });
+// Gaji Rp3jt → plafon kasbon 50% = Rp1,5jt (kasbon-aturan.js)
+const loanEmployee = (owner, over = {}) => ({ id: EMP, user_id: owner, nama: 'Penerima', join_date: '2019-01-01', exit_date: null, pay_cycle: 'monthly', leave_quota: 0, basic_salary: 3000000, allowance: 0, daily_rate: null, ...over });
+const LOAN_SETTINGS = ['GET', '/settings?id=eq.1', { data: [SETTINGS_ROW] }];
 
 {
   // Pengelola kasbon tidak boleh mencairkan kasbon untuk dirinya sendiri
@@ -738,7 +740,7 @@ const loanEmployee = (owner) => ({ id: EMP, user_id: owner, nama: 'Penerima', jo
 
 {
   // Tanpa akun sumber dana → ditolak sebelum kasbon dibuat
-  const db = fakeDb([mgr(LOAN_MGR), ['GET', `/employee_profiles?id=eq.${EMP}`, { data: [loanEmployee(STAFF.userId)] }]]);
+  const db = fakeDb([mgr(LOAN_MGR), LOAN_SETTINGS, ['GET', `/employee_profiles?id=eq.${EMP}`, { data: [loanEmployee(STAFF.userId)] }]]);
   const { handleHr } = createHrHandler(deps(db.sbFetch));
   const res = await handleHr(req('POST', { employee_id: EMP, total_amount: 500000, tanggal: '2020-01-10' }), ENV, ORIGIN, 'loans', LOAN_MGR);
   assert.equal(res.status, 400);
@@ -749,6 +751,7 @@ const loanEmployee = (owner) => ({ id: EMP, user_id: owner, nama: 'Penerima', jo
   // Jurnal pencairan gagal dan kasbon gagal dihapus → dinonaktifkan supaya tidak dipotong payroll
   const db = fakeDb([
     mgr(LOAN_MGR),
+    LOAN_SETTINGS,
     ['GET', `/employee_profiles?id=eq.${EMP}`, { data: [loanEmployee(STAFF.userId)] }],
     ['GET', `/chart_of_accounts?linked_account_id=eq.${ACC}`, { data: [{ id: COA['1-1002'], kode: '1-1002' }] }],
     ['GET', '/chart_of_accounts?kode=in.', coaByKode],
@@ -768,6 +771,7 @@ const loanEmployee = (owner) => ({ id: EMP, user_id: owner, nama: 'Penerima', jo
   // Memo jurnal kasbon TANPA nama karyawan — memo jurnal terbaca semua akun di Keuangan
   const db = fakeDb([
     mgr(LOAN_MGR),
+    LOAN_SETTINGS,
     ['GET', `/employee_profiles?id=eq.${EMP}`, { data: [loanEmployee(STAFF.userId)] }],
     ['GET', `/chart_of_accounts?linked_account_id=eq.${ACC}`, { data: [{ id: COA['1-1002'], kode: '1-1002' }] }],
     ['GET', '/chart_of_accounts?kode=in.', coaByKode],
@@ -1093,6 +1097,7 @@ const EMP_MGR = { userId: uid(16), permissions: ['hr:employee_manage'] };
   const db = fakeDb([
     mgr(LOAN_MGR),
     ['GET', `/employee_loans?client_ref=eq.${REF}`, () => ({ data: lookups++ ? [{ id: uid(703), status: 'active' }] : [] })],
+    LOAN_SETTINGS,
     ['GET', `/employee_profiles?id=eq.${EMP}`, { data: [loanEmployee(STAFF.userId)] }],
     ['GET', `/chart_of_accounts?linked_account_id=eq.${ACC}`, { data: [{ id: COA['1-1002'], kode: '1-1002' }] }],
     ['POST', '/employee_loans', { ok: false, status: 409, data: { code: '23505', message: 'duplicate key value violates unique constraint "employee_loans_client_ref_key"' } }],
@@ -1111,6 +1116,150 @@ const LOAN_ROW = {
   je_id: uid(711), created_at: '2020-01-09T20:00:00.000Z', employee_profiles: { id: EMP, user_id: STAFF.userId, nama: 'Penerima' },
   journal_entries: { tanggal: '2020-01-10' },
 };
+
+// ── HR: aturan kasbon (pemilik 31 Okt 2026) ──────────────────────────────
+
+{
+  // Kasbon lama belum lunas → kasbon baru ditolak sebelum apa pun ditulis
+  const db = fakeDb([
+    mgr(LOAN_MGR), LOAN_SETTINGS,
+    ['GET', `/employee_profiles?id=eq.${EMP}`, { data: [loanEmployee(STAFF.userId)] }],
+    ['GET', '/employee_loans?status=eq.active', { data: [{ id: uid(720), remaining_amount: 100000 }] }],
+  ]);
+  const { handleHr } = createHrHandler(deps(db.sbFetch));
+  const res = await handleHr(req('POST', { employee_id: EMP, total_amount: 200000, account_id: ACC, tanggal: '2020-01-10' }), ENV, ORIGIN, 'loans', LOAN_MGR);
+  assert.equal(res.status, 422);
+  assert.match(res.message, /belum lunas \(sisa Rp100\.000\)/);
+  const q = db.find('GET', '/employee_loans?status=eq.active')[0].path;
+  assert.match(q, /remaining_amount=gt\.0/);
+  assert.match(q, new RegExp(`or=\\(employee_id\\.eq\\.${EMP},and\\(employee_id\\.is\\.null,user_id\\.eq\\.${STAFF.userId}\\)\\)`), 'baris lama tanpa employee_id ikut');
+  assert.equal(db.calls.filter(c => c.method !== 'GET').length, 0);
+}
+
+{
+  // Melebihi plafon: mingguan harian Rp85rb × 6 = 510rb → maks 255rb
+  const db = fakeDb([
+    mgr(LOAN_MGR), LOAN_SETTINGS,
+    ['GET', `/employee_profiles?id=eq.${EMP}`, { data: [loanEmployee(STAFF.userId, { pay_cycle: 'weekly', basic_salary: 0, daily_rate: 85000 })] }],
+  ]);
+  const { handleHr } = createHrHandler(deps(db.sbFetch));
+  const res = await handleHr(req('POST', { employee_id: EMP, total_amount: 300000, account_id: ACC, tanggal: '2020-01-10' }), ENV, ORIGIN, 'loans', LOAN_MGR);
+  assert.equal(res.status, 422);
+  assert.equal(res.message, 'Melebihi plafon kasbon Rp255.000 (50% gaji seminggu)');
+  // Pengelola non-admin tidak bisa melewati
+  const bypass = await handleHr(req('POST', { employee_id: EMP, total_amount: 300000, account_id: ACC, tanggal: '2020-01-10', lewati_aturan: true, alasan_lewati: 'darurat keluarga' }), ENV, ORIGIN, 'loans', LOAN_MGR);
+  assert.equal(bypass.status, 403);
+  assert.equal(db.calls.filter(c => c.method !== 'GET').length, 0);
+}
+
+{
+  // Setelan gagal dibaca → 503, bukan "tidak ada aturan"
+  const db = fakeDb([
+    mgr(LOAN_MGR), ['GET', '/settings?id=eq.1', fail()],
+    ['GET', `/employee_profiles?id=eq.${EMP}`, { data: [loanEmployee(STAFF.userId)] }],
+  ]);
+  const { handleHr } = createHrHandler(deps(db.sbFetch));
+  const res = await handleHr(req('POST', { employee_id: EMP, total_amount: 100000, account_id: ACC, tanggal: '2020-01-10' }), ENV, ORIGIN, 'loans', LOAN_MGR);
+  assert.equal(res.status, 503);
+  assert.equal(db.calls.filter(c => c.method !== 'GET').length, 0);
+}
+
+{
+  // Admin melewati aturan: alasan wajib; dengan alasan → tercatat di audit + peringatan
+  const routes = () => [
+    LOAN_SETTINGS,
+    ['GET', `/employee_profiles?id=eq.${EMP}`, { data: [loanEmployee(STAFF.userId)] }],
+    ['GET', '/employee_loans?status=eq.active', { data: [{ id: uid(720), remaining_amount: 100000 }] }],
+    ['GET', `/chart_of_accounts?linked_account_id=eq.${ACC}`, { data: [{ id: COA['1-1002'], kode: '1-1002' }] }],
+    ['GET', '/chart_of_accounts?kode=in.', coaByKode],
+    ['POST', '/employee_loans', { data: [{ id: uid(721), status: 'active' }] }],
+    ['POST', '/journal_entries', { data: [{ id: uid(722) }] }],
+  ];
+  const body = { employee_id: EMP, total_amount: 200000, account_id: ACC, tanggal: '2020-01-10', lewati_aturan: true };
+  const tanpa = fakeDb(routes());
+  const r1 = await createHrHandler(deps(tanpa.sbFetch)).handleHr(req('POST', body), ENV, ORIGIN, 'loans', ADMIN);
+  assert.equal(r1.status, 422);
+  assert.match(r1.message, /alasan/);
+  assert.equal(tanpa.calls.filter(c => c.method !== 'GET').length, 0);
+
+  const db = fakeDb(routes());
+  const r2 = await createHrHandler(deps(db.sbFetch)).handleHr(req('POST', { ...body, alasan_lewati: 'biaya rumah sakit anak' }), ENV, ORIGIN, 'loans', ADMIN);
+  assert.equal(r2.status, 201, r2.message);
+  assert.ok(r2.data.warnings.some(w => /dilewati Admin: biaya rumah sakit anak/.test(w)));
+  const audit = db.find('POST', '/hr_audit_log')[0].body;
+  assert.deepEqual(audit.after.lewati_aturan, { alasan: 'biaya rumah sakit anak', pelanggaran: ['belum_lunas'], plafon: 1500000, sisa_aktif: 100000 });
+  assert.match(audit.note, /dilewati/);
+}
+
+{
+  // Cara potong: bawaan lunas (cicilan = total, tanpa potongan_per_gajian); cicil → nominal per gajian
+  const routes = () => [
+    mgr(LOAN_MGR), LOAN_SETTINGS,
+    ['GET', `/employee_profiles?id=eq.${EMP}`, { data: [loanEmployee(STAFF.userId)] }],
+    ['GET', `/chart_of_accounts?linked_account_id=eq.${ACC}`, { data: [{ id: COA['1-1002'], kode: '1-1002' }] }],
+    ['GET', '/chart_of_accounts?kode=in.', coaByKode],
+    ['POST', '/employee_loans', { data: [{ id: uid(723), status: 'active' }] }],
+    ['POST', '/journal_entries', { data: [{ id: uid(724) }] }],
+  ];
+  const base = { employee_id: EMP, total_amount: 400000, account_id: ACC, tanggal: '2020-01-10' };
+  const lunas = fakeDb(routes());
+  assert.equal((await createHrHandler(deps(lunas.sbFetch)).handleHr(req('POST', { ...base, potongan: 'lunas' }), ENV, ORIGIN, 'loans', LOAN_MGR)).status, 201);
+  const b1 = lunas.find('POST', '/employee_loans')[0].body;
+  assert.equal(b1.monthly_deduction, 400000);
+  assert.equal('potongan_per_gajian' in b1, false, 'kolom baru hanya dikirim kalau terisi');
+
+  const cicil = fakeDb(routes());
+  assert.equal((await createHrHandler(deps(cicil.sbFetch)).handleHr(req('POST', { ...base, potongan: 'cicil', potongan_per_gajian: 100000 }), ENV, ORIGIN, 'loans', LOAN_MGR)).status, 201);
+  const b2 = cicil.find('POST', '/employee_loans')[0].body;
+  assert.equal(b2.potongan_per_gajian, 100000);
+  assert.equal(b2.monthly_deduction, 100000);
+
+  const salah = fakeDb(routes());
+  const r = await createHrHandler(deps(salah.sbFetch)).handleHr(req('POST', { ...base, potongan: 'cicil', potongan_per_gajian: 500000 }), ENV, ORIGIN, 'loans', LOAN_MGR);
+  assert.equal(r.status, 400);
+  assert.equal(salah.find('POST', '/employee_loans').length, 0);
+}
+
+{
+  // GET /hr/loans/plafon: status aturan untuk form — tanpa angka gaji di respons
+  const db = fakeDb([
+    mgr(LOAN_MGR), LOAN_SETTINGS,
+    ['GET', `/employee_profiles?id=eq.${EMP}`, { data: [loanEmployee(STAFF.userId, { pay_cycle: 'weekly', basic_salary: 0, daily_rate: 85000 })] }],
+    ['GET', '/employee_loans?status=eq.active', { data: [{ id: uid(720), remaining_amount: 100000 }, { id: uid(725), remaining_amount: 200000 }] }],
+  ]);
+  const { handleHr } = createHrHandler(deps(db.sbFetch));
+  const res = await handleHr(req('GET', undefined, { path: `/hr/loans/plafon?employee_id=${EMP}` }), ENV, ORIGIN, 'loans/plafon', LOAN_MGR);
+  assert.equal(res.status, 200, res.message);
+  assert.equal(res.data.plafon, 255000);
+  assert.equal(res.data.siklus, 'weekly');
+  assert.equal(res.data.sisa_aktif, 300000);
+  assert.equal(res.data.kasbon_aktif, 2);
+  assert.deepEqual(res.data.pelanggaran.map(p => p.kode), ['belum_lunas']);
+  assert.equal(res.data.bisa_lewati, false);
+  assert.doesNotMatch(JSON.stringify(res.data), /85000|510000|daily_rate|basic_salary/);
+  // Tanpa izin kasbon → ditolak
+  const staff = await handleHr(req('GET', undefined, { path: `/hr/loans/plafon?employee_id=${EMP}` }), ENV, ORIGIN, 'loans/plafon', STAFF);
+  assert.equal(staff.status, 403);
+}
+
+{
+  // Ubah cara potong: lunas ↔ cicil; form lama (monthly_deduction) mengosongkan potongan_per_gajian
+  const routes = () => [mgr(LOAN_MGR), ['GET', `/employee_loans?id=eq.${LOAN_ID}`, { data: [LOAN_ROW] }], ['PATCH', `/employee_loans?id=eq.${LOAN_ID}`, { data: [{ id: LOAN_ID }] }]];
+  const cicil = fakeDb(routes());
+  assert.equal((await createHrHandler(deps(cicil.sbFetch)).handleHr(req('PUT', { potongan: 'cicil', potongan_per_gajian: 150000 }), ENV, ORIGIN, `loans/${LOAN_ID}`, LOAN_MGR)).status, 200);
+  assert.deepEqual(
+    (({ monthly_deduction, potongan_per_gajian }) => ({ monthly_deduction, potongan_per_gajian }))(cicil.find('PATCH', '/employee_loans')[0].body),
+    { monthly_deduction: 150000, potongan_per_gajian: 150000 },
+  );
+  const lunas = fakeDb(routes());
+  await createHrHandler(deps(lunas.sbFetch)).handleHr(req('PUT', { potongan: 'lunas' }), ENV, ORIGIN, `loans/${LOAN_ID}`, LOAN_MGR);
+  const pl = lunas.find('PATCH', '/employee_loans')[0].body;
+  assert.equal(pl.monthly_deduction, 1000000, 'lunas = cicilan seluruh kasbon');
+  assert.equal(pl.potongan_per_gajian, null);
+  const lama = fakeDb(routes());
+  await createHrHandler(deps(lama.sbFetch)).handleHr(req('PUT', { monthly_deduction: 250000 }), ENV, ORIGIN, `loans/${LOAN_ID}`, LOAN_MGR);
+  assert.equal(lama.find('PATCH', '/employee_loans')[0].body.potongan_per_gajian, null);
+}
 
 {
   // Pelunasan bertanggal sebelum pencairan → ditolak sebelum jurnal

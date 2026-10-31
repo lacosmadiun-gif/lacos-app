@@ -1,7 +1,9 @@
 // Uji perhitungan payroll murni (tanpa DB).
 //   node scripts/test-payroll-compute.mjs
 import assert from 'node:assert/strict';
-import { computePayrollItems, payrollAccrualLines } from '../worker/modules/payroll-compute.js';
+import { computePayrollItems, payrollAccrualLines, potonganKasbonPerGajian } from '../worker/modules/payroll-compute.js';
+import { caraPotong, cekKasbonBaru, gajiSatuPeriode, plafonKasbon } from '../worker/modules/kasbon-aturan.js';
+import { toAmount } from '../worker/modules/hr-common.js';
 import {
   attendanceWindow,
   buildPayrollSettingsPatch,
@@ -607,6 +609,78 @@ assert.throws(
   }), 'b');
   assert.equal(bulanan.basic_salary, 2025000);
   assert.equal(bulanan.absence_deduction, 75000);
+}
+
+// ── Kasbon (keputusan pemilik 31 Okt 2026): lunas di gajian berikutnya, plafon 50% gaji periode ──
+{
+  const R = mapPayrollSettings({
+    overtime_rate_per_hour: 0, payroll_workdays_per_week: 6, attendance_start_time: '08:15',
+    attendance_grace_minutes: 0, attendance_late_deduction_per_minute: 0, attendance_absence_consumes_leave: true,
+    attendance_punctual_reward: 0, attendance_punctual_min_days: 1, payroll_max_deduction_pct: 50,
+    overtime_max_hours_per_day: 4,
+  });
+  assert.equal(R.kasbonPlafonPct, 50, 'bawaan plafon 50%');
+  assert.equal(mapPayrollSettings({ payroll_kasbon_plafon_pct: 40 }).kasbonPlafonPct, 40);
+  assert.equal(buildPayrollSettingsPatch({ payroll_kasbon_plafon_pct: 40 }).patch.payroll_kasbon_plafon_pct, 40);
+  assert.match(buildPayrollSettingsPatch({ payroll_kasbon_plafon_pct: 0 }).error, /Plafon kasbon/);
+
+  // Pekerja harian mingguan Rp85rb × 6 = Rp510rb seminggu → plafon Rp255rb
+  const harian = { id: 'h', nama: 'Harian', pay_cycle: 'weekly', basic_salary: 0, daily_rate: 85000, allowance: 0, leave_quota: 0 };
+  assert.equal(gajiSatuPeriode(harian, R), 510000);
+  assert.deepEqual(plafonKasbon(harian, R), { plafon: 255000, pct: 50, siklus: 'weekly' });
+  // Bulanan: gaji sebulan (pokok + tunjangan tetap); harian bersiklus bulanan = tarif × 26 hari
+  assert.equal(plafonKasbon({ pay_cycle: 'monthly', basic_salary: 1000000, allowance: 0 }, R).plafon, 500000);
+  assert.equal(plafonKasbon({ pay_cycle: 'monthly', basic_salary: 1800000, allowance: 200000 }, R).plafon, 1000000);
+  assert.equal(gajiSatuPeriode({ pay_cycle: 'monthly', basic_salary: 0, daily_rate: 85000 }, R), 2210000);
+  // Mingguan bergaji bulanan: gaji sebulan ÷ 52/12 minggu
+  assert.equal(gajiSatuPeriode({ pay_cycle: 'weekly', basic_salary: 2600000 }, R), 600000);
+  assert.equal(plafonKasbon(harian, { ...R, kasbonPlafonPct: 40 }).plafon, 204000);
+
+  // Aturan pencairan: kasbon lama belum lunas → ditolak; melebihi plafon → ditolak
+  const bebas = cekKasbonBaru({ emp: harian, settings: R, amount: 255000, aktif: [] });
+  assert.deepEqual(bebas.pelanggaran, [], 'tepat di plafon boleh');
+  const lebih = cekKasbonBaru({ emp: harian, settings: R, amount: 300000, aktif: [] });
+  assert.deepEqual(lebih.pelanggaran.map(p => p.kode), ['plafon']);
+  assert.equal(lebih.pelanggaran[0].pesan, 'Melebihi plafon kasbon Rp255.000 (50% gaji seminggu)');
+  const nunggak = cekKasbonBaru({ emp: harian, settings: R, amount: 50000, aktif: [{ remaining_amount: 100000 }, { remaining_amount: 200000 }, { remaining_amount: 0 }] });
+  assert.deepEqual(nunggak.pelanggaran.map(p => p.kode), ['belum_lunas']);
+  assert.equal(nunggak.sisa_aktif, 300000);
+  assert.equal(nunggak.kasbon_aktif, 2, 'kasbon aktif bersisa 0 tidak dihitung');
+  assert.match(nunggak.pelanggaran[0].pesan, /belum lunas \(sisa Rp300\.000\)/);
+  assert.deepEqual(cekKasbonBaru({ emp: { pay_cycle: 'monthly', basic_salary: 0 }, settings: R, amount: 1, aktif: [] }).pelanggaran.map(p => p.kode), ['gaji_kosong']);
+  assert.deepEqual(cekKasbonBaru({ emp: harian, settings: R, amount: null, aktif: [] }).pelanggaran, [], 'status form tanpa nominal');
+
+  // Cara potong dari form
+  assert.deepEqual(caraPotong({}, 200000, toAmount), { monthly_deduction: 200000, potongan_per_gajian: null }, 'bawaan = lunas');
+  assert.deepEqual(caraPotong({ potongan: 'lunas' }, 200000, toAmount), { monthly_deduction: 200000, potongan_per_gajian: null });
+  assert.deepEqual(caraPotong({ potongan: 'cicil', potongan_per_gajian: 50000 }, 200000, toAmount), { monthly_deduction: 50000, potongan_per_gajian: 50000 });
+  assert.match(caraPotong({ potongan: 'cicil', potongan_per_gajian: 250000 }, 200000, toAmount).error, /melebihi total/);
+  assert.match(caraPotong({ potongan: 'cicil' }, 200000, toAmount).error, /lebih dari nol/);
+  assert.match(caraPotong({ potongan: 'semau' }, 200000, toAmount).error, /tidak dikenal/);
+  assert.deepEqual(caraPotong({ monthly_deduction: 50000 }, 200000, toAmount), { monthly_deduction: 50000, potongan_per_gajian: null }, 'form lama = cicilan bulanan');
+
+  // Potongan per payroll
+  const okt = { cycle: 'weekly', from: '2026-10-25', to: '2026-10-31', workdayCount: (a, b) => countWorkdays(a, b, 6) };
+  assert.equal(potonganKasbonPerGajian({ total_amount: 400000, monthly_deduction: 400000 }, { ...okt, remaining: 100000 }), 100000, 'cicilan = total → seluruh sisa');
+  assert.equal(potonganKasbonPerGajian({ total_amount: 1000000, monthly_deduction: 270000 }, { ...okt, remaining: 1000000 }), 60000, 'kasbon lama bercicilan bulanan tetap proporsional (6/27)');
+  assert.equal(potonganKasbonPerGajian({ total_amount: 400000, monthly_deduction: 400000, potongan_per_gajian: 50000 }, { ...okt, remaining: 400000 }), 50000, 'nominal per gajian yang disepakati');
+
+  // Seminggu penuh 26–31 Okt: sisa 100rb + kasbon 200rb = 300rb, batas 50% × 510rb = 255rb
+  const WEEK = { pay_cycle: 'weekly', period_start: '2026-10-25', period_end: '2026-10-31' };
+  const res = run({
+    s: R, period: WEEK, employees: [harian], tracked: ['h'], today: '2026-11-02',
+    logs: attend('h', '2026-10-25', '2026-10-31', { inTime: '08:00', s: R }),
+    loans: [
+      { id: 'L-lama', employee_id: 'h', total_amount: 400000, monthly_deduction: 400000, remaining_amount: 100000, created_at: '2026-10-24T09:00:00Z', disbursed_on: '2026-10-24' },
+      { id: 'L-baru', employee_id: 'h', total_amount: 200000, monthly_deduction: 200000, remaining_amount: 200000, created_at: '2026-10-31T07:25:00Z', disbursed_on: '2026-10-28' },
+    ],
+  });
+  const h = item(res, 'h');
+  assert.equal(h.basic_salary, 510000);
+  assert.deepEqual(h._loan_plan, [{ loan_id: 'L-lama', amount: 100000 }, { loan_id: 'L-baru', amount: 155000 }], 'yang lama dulu, sisanya sampai batas 50%');
+  assert.equal(h.loan_deduction, 255000);
+  assert.equal(h.net_salary, 255000);
+  assert.ok(res.warnings.some(w => w.includes('Rp45.000') && w.includes('ditunda')), res.warnings);
 }
 
 console.log('Payroll compute tests passed.');

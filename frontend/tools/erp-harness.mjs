@@ -28,6 +28,9 @@ import {
 // Uang order per pengguna — penyensor yang SAMA dengan Worker (router-compose.js).
 import { bolehLihatUangOrder, petakan, saringItem, saringOrder } from '../../worker/modules/order-money.js';
 import { liburNasional, TAHUN_LIBUR_NASIONAL } from '../../worker/modules/libur-nasional.js';
+// Aturan kasbon (plafon & wajib lunas) — modul yang SAMA dengan Worker.
+import { cekKasbonBaru } from '../../worker/modules/kasbon-aturan.js';
+import { mapPayrollSettings } from '../../worker/modules/payroll-helper.js';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 const ORIGIN = 'https://erp.test';
@@ -355,6 +358,28 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs, closing = {}
     // ── HR ──
     if (p === '/hr/employees') return json(user.permissions.includes('all') || user.permissions.includes('hr:view') ? db.employees : db.employees.filter(e => e.user_id === user.userId));
     if (p === '/hr/loans' && m === 'GET') return json(user.permissions.includes('all') || user.permissions.includes('hr:loan_manage') ? db.loans : db.loans.filter(l => l.user_id === user.userId));
+    // Status aturan kasbon untuk form pencairan (hr-handler GET /hr/loans/plafon)
+    if (p === '/hr/loans/plafon' && m === 'GET') {
+      if (!['all', 'hr:loan_manage'].some(k => user.permissions.includes(k))) return json({ error: 'Forbidden — butuh izin hr:loan_manage' }, 403);
+      const emp = db.employees.find(e => e.id === q.get('employee_id'));
+      if (!emp) return json({ error: 'Karyawan tidak ditemukan' }, 404);
+      const settings = mapPayrollSettings(PAYROLL_SETTINGS);
+      const a = cekKasbonBaru({ emp, settings, amount: null, aktif: db.loans.filter(l => l.employee_id === emp.id && l.status === 'active') });
+      return json({
+        employee_id: emp.id, siklus: a.siklus, pct: a.pct, plafon: a.plafon, sisa_aktif: a.sisa_aktif, kasbon_aktif: a.kasbon_aktif,
+        pelanggaran: a.pelanggaran, batas_potong_pct: settings.maxDeductionPct, bisa_lewati: user.permissions.includes('all'),
+      });
+    }
+    if (p === '/hr/loans' && m === 'POST') {
+      let b = {}; try { b = JSON.parse(req.postData() || '{}'); } catch { }
+      const emp = db.employees.find(e => e.id === b.employee_id);
+      const a = emp && cekKasbonBaru({ emp, settings: mapPayrollSettings(PAYROLL_SETTINGS), amount: Number(b.total_amount) || 0, aktif: db.loans.filter(l => l.employee_id === emp.id && l.status === 'active') });
+      if (!a) return json({ error: 'Pilih karyawan penerima kasbon' }, 400);
+      if (a.pelanggaran.length && !(b.lewati_aturan === true && user.permissions.includes('all'))) return json({ error: a.pelanggaran.map(x => x.pesan).join('. ') }, 422);
+      const row = { id: `loan-${db.loans.length + 1}`, employee_id: emp.id, user_id: emp.user_id, total_amount: b.total_amount, remaining_amount: b.total_amount, monthly_deduction: b.potongan === 'cicil' ? b.potongan_per_gajian : b.total_amount, potongan_per_gajian: b.potongan === 'cicil' ? b.potongan_per_gajian : null, status: 'active', notes: b.notes || null, created_at: new Date().toISOString(), journal_entries: { tanggal: b.tanggal }, employee_profiles: { id: emp.id, nama: emp.nama, nik: emp.nik, user_id: emp.user_id } };
+      db.loans.unshift(row);
+      return json({ ...row, warnings: a.pelanggaran.length ? [`Aturan kasbon dilewati Admin: ${b.alasan_lewati}`] : [] }, 201);
+    }
     // Rincian gaji manual (izin payroll) — nama & nominal sintetis
     if (p === '/hr/payroll/manual' && m === 'GET') {
       const boleh = ['all', 'hr', 'hr:payroll_view', 'hr:payroll_process'].some(k => user.permissions.includes(k));
