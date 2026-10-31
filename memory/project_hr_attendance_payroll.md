@@ -76,6 +76,8 @@ Status produksi saat audit: 0 profil karyawan, 0 payroll, 0 log; gaji masih dica
 (Keuangan → Kas Keluar, rinciannya di HR → Gaji Manual: 31 baris dari 14 jurnal, Agt–3 Okt).
 Pemilik memutuskan: perbaiki semua temuan; gaji bulanan = bulan kalender, **dibayar di muka tgl 25**
 (absensi 26 bulan lalu – 25 bulan ini, `settings.payroll_cutoff_day`); mingguan tetap.
+**Diganti 31 Okt 2026:** "1 bulan awal–akhir tidak valid untuk sistem perusahaan" — periode GAJI
+bulanan kini juga 26 bulan lalu – 25 (`monthlyPeriod`), absensi = periodenya (lihat CLAUDE.md).
 - Payroll menyimpan `att_start/att_end` + `snapshot` gaji/setelan; jurnal beban bertanggal hari
   finalisasi (≤ akhir periode). Payroll basi (`stale_since`) → bayar 409 sampai dihitung ulang.
 - Ledger: `no_data` (hari tanpa tap dari siapa pun), hari ini berjalan, dua tap sore = incomplete,

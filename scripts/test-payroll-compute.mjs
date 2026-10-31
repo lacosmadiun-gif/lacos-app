@@ -8,6 +8,7 @@ import {
   countWorkdays,
   isRoutineWorkday,
   mapPayrollSettings,
+  monthlyPeriod,
   prorateMonthly,
   resolvePeriod,
 } from '../worker/modules/payroll-helper.js';
@@ -321,14 +322,15 @@ assert.throws(
 
 // ── Audit 10 Okt 2026 ────────────────────────────────────────────────────
 
-// Bulanan wajib sebulan kalender penuh (dulu 1–10 Okt membayar gaji sebulan)
+// Bulanan wajib sebulan penuh (dulu 1–10 Okt membayar gaji sebulan)
 {
   assert.throws(() => resolvePeriod({ pay_cycle: 'monthly', period_start: '2026-10-01', period_end: '2026-10-10' }), /satu bulan kalender/);
-  assert.throws(() => resolvePeriod({ pay_cycle: 'monthly', period_start: '2026-09-26', period_end: '2026-10-25' }), /satu bulan kalender/);
+  assert.throws(() => resolvePeriod({ pay_cycle: 'monthly', period_start: '2026-10-01', period_end: '2026-10-10' }, 25), /tanggal 26 bulan lalu s\/d 25/);
+  assert.throws(() => resolvePeriod({ pay_cycle: 'monthly', period_start: '2026-09-20', period_end: '2026-10-25' }, 25), /periode penuh/);
   assert.deepEqual(resolvePeriod({ pay_cycle: 'monthly', period_start: '2026-10-01', period_end: '2026-10-31' }),
     { pay_cycle: 'monthly', period_start: '2026-10-01', period_end: '2026-10-31' });
   const OKT = { pay_cycle: 'monthly', period_start: '2026-10-01', period_end: '2026-10-31' };
-  assert.deepEqual(attendanceWindow(OKT, 25), { from: '2026-09-26', to: '2026-10-25' });
+  assert.deepEqual(attendanceWindow(OKT, 25), { from: '2026-09-26', to: '2026-10-25' }, 'payroll lama berperiode bulan kalender');
   assert.deepEqual(attendanceWindow({ ...OKT, period_start: '2026-01-01', period_end: '2026-01-31' }, 25), { from: '2025-12-26', to: '2026-01-25' });
   assert.deepEqual(attendanceWindow(OKT, null), { from: '2026-10-01', to: '2026-10-31' });
   assert.deepEqual(attendanceWindow({ pay_cycle: 'weekly', period_start: '2026-10-04', period_end: '2026-10-10' }, 25), { from: '2026-10-04', to: '2026-10-10' });
@@ -340,7 +342,35 @@ assert.throws(
   assert.ok(buildPayrollSettingsPatch({ payroll_cutoff_day: 29 }).error);
 }
 
-// Gaji September dibayar di muka tgl 25 (Jumat): gaji = sebulan penuh, absensi 26 Agt – 25 Sep
+// Periode gaji bulanan 26 bulan lalu – 25 (pemilik 31 Okt 2026): gaji Oktober = 26 Sep–25 Okt
+{
+  assert.deepEqual(monthlyPeriod('2026-10-01', 25), { from: '2026-09-26', to: '2026-10-25' });
+  assert.deepEqual(monthlyPeriod('2026-01', 25), { from: '2025-12-26', to: '2026-01-25' });
+  assert.deepEqual(monthlyPeriod('2026-03-01', 28), { from: '2026-03-01', to: '2026-03-28' }, 'Feb 28 hari: tidak bolong/tumpang tindih');
+  assert.deepEqual(monthlyPeriod('2026-10-01', null), { from: '2026-10-01', to: '2026-10-31' });
+  const P = { pay_cycle: 'monthly', period_start: '2026-09-26', period_end: '2026-10-25' };
+  assert.deepEqual(resolvePeriod({ pay_cycle: 'monthly', month: 10, year: 2026 }, 25), P);
+  assert.deepEqual(resolvePeriod({ pay_cycle: 'monthly', period_start: '2026-09-26', period_end: '2026-10-25' }, 25), P);
+  assert.deepEqual(resolvePeriod({ pay_cycle: 'monthly', period_start: '2026-10-01', period_end: '2026-10-31' }, 25), P, 'klien lama mengirim bulan kalender');
+  assert.deepEqual(resolvePeriod({ pay_cycle: 'monthly', period_start: '2026-09-26', period_end: '2026-10-25' }), P, 'payroll tersimpan tetap dikenali walau tanggal tutup dikosongkan');
+  assert.deepEqual(resolvePeriod({ pay_cycle: 'weekly', period_start: '2026-10-25', period_end: '2026-10-31' }, 25),
+    { pay_cycle: 'weekly', period_start: '2026-10-25', period_end: '2026-10-31' }, 'mingguan tidak berubah');
+  assert.deepEqual(attendanceWindow(P, 25), { from: '2026-09-26', to: '2026-10-25' }, 'absensi = periode gaji');
+
+  // Masuk 23 Okt: gaji Oktober prorata 23–25 Okt (3 hari kerja), bukan 23–31 Okt
+  const res = run({
+    period: P, today: '2026-10-25', employees: [staff('j', { join_date: '2026-10-23' })],
+    logs: attend('j', '2026-10-23', '2026-10-24'), tracked: ['j'],
+  });
+  const j = item(res, 'j');
+  const periodWorkdays = workDates(P.period_start, P.period_end, settings).length;
+  assert.equal(res.workdays, periodWorkdays);
+  assert.equal(j.expected_workdays, 2, '23 & 24 Okt (25 Okt = Minggu)');
+  assert.equal(j.basic_salary, Math.round(2600000 * 2 / periodWorkdays));
+  assert.equal(j.absent_days, 0);
+}
+
+// Payroll lama (10–31 Okt 2026): gaji = bulan kalender, absensi 26 Agt – 25 Sep
 {
   const attendance = { from: '2026-08-26', to: '2026-09-25' };
   const today = '2026-09-25';
