@@ -16,6 +16,7 @@
  */
 import { createJournalEntry } from './journal-helper.js';
 import { sbFetchAll, todayWib } from './hr-common.js';
+import { getHppMethod, coaPembelianBahan } from './hpp-method.js';
 
 /**
  * Tanggal jurnal (WIB) dari timestamptz/date. `slice(0, 10)` pada timestamptz
@@ -88,8 +89,8 @@ export async function postOrderPaymentJournal(sbFetch, env, { payment, order, ac
 }
 
 /**
- * Jurnal pembelian (perpetual inventory): material masuk sebagai ASET (1-1300),
- * bukan beban — beban baru diakui lewat HPP saat order selesai.
+ * Jurnal pembelian. Bahan baku: perpetual/periodik → ASET (1-1300), beban baru diakui lewat
+ * HPP/opname; metode beban (buku baru 1 Nov 2026) → langsung 5-1002 Biaya Material.
  * - cash   : Cr kas/bank
  * - credit : Cr Hutang Usaha (2-1002)
  */
@@ -100,7 +101,7 @@ export async function postPurchaseJournal(sbFetch, env, { purchase, totalAmount,
     : await resolveAccountCoa(sbFetch, env, accountId);
 
   const kategori = purchase.kategori || 'bahan_baku';
-  let debitCoa = '1-1300';
+  let debitCoa = coaPembelianBahan(await getHppMethod(sbFetch, env), tgl);
   let kategoriLabel = 'Bahan Baku';
 
   if (kategori === 'bahan_penolong') {
@@ -191,13 +192,23 @@ async function fetchList(sbFetch, env, path, label) {
  * memang tidak pernah dibuatkan jurnal sejak awal.
  */
 export async function findMissingJournals(sbFetch, env) {
-  const [payRes, purRes, trfRes, ordRes, jeRes] = await Promise.all([
+  const [payRes, purRes, trfRes, ordRes, jeRes, cpRes, doneRes] = await Promise.all([
     fetchList(sbFetch, env, '/order_payments?select=id,order_id,tanggal,created_at,nominal,tipe,nomor_seq&order=id.asc', 'order_payments'),
     fetchList(sbFetch, env, '/purchases?status=neq.draft&select=id,tipe,status,total_amount,supplier_id,created_at,nomor_purchase&order=id.asc', 'purchases'),
     fetchList(sbFetch, env, '/account_transfers?select=id,from_account_id,to_account_id,nominal,tanggal,keterangan&order=id.asc', 'account_transfers'),
     fetchList(sbFetch, env, '/orders?status=eq.done&select=id,nomor_order,order_type,status,updated_at&order=id.asc', 'orders'),
     fetchList(sbFetch, env, '/journal_entries?select=id,source_type,source_id,journal_lines(id)&order=id.asc', 'journal_entries'),
+    fetchList(sbFetch, env, '/closed_periods?select=period_start,period_end&order=period_start.asc', 'closed_periods'),
+    fetchList(sbFetch, env, '/order_timeline?status_to=eq.done&select=order_id,created_at&order=created_at.asc,id.asc', 'order_timeline'),
   ]).then(r => r.map(data => ({ data })));
+
+  // Transaksi bertanggal di periode tertutup tidak dicari: jurnalnya sudah dikunci — atau sudah
+  // DIARSIP (buku baru 1 Nov 2026: jurnal sebelum itu dipindah ke *_arsip_20261101). Tanpa
+  // penjaga ini, seluruh transaksi lama terlihat "belum dijurnal" dan repost menjurnalnya lagi.
+  const tutup = asArr(cpRes.data);
+  const diTutup = (tgl) => !!tgl && tutup.some(c => tgl >= String(c.period_start) && tgl <= String(c.period_end));
+  const tglSelesai = new Map();
+  for (const t of asArr(doneRes.data)) tglSelesai.set(t.order_id, tanggalWib(t.created_at)); // terakhir menang
 
   // Jurnal HANYA dianggap ada kalau punya baris. Header tanpa baris tidak
   // memindahkan apa pun di buku besar, tapi cukup untuk membuat pengecekan
@@ -212,6 +223,7 @@ export async function findMissingJournals(sbFetch, env) {
       .map(j => `${j.source_type}:${j.source_id}`),
   );
   const belum = (tipe, id) => !posted.has(`${tipe}:${id}`);
+  const tglBayar = (p) => String(p.tanggal || '').slice(0, 10) || tanggalWib(p.created_at);
 
   // Header tanpa baris dilaporkan terpisah supaya bisa dibersihkan.
   const jurnalHantu = jeRows
@@ -219,7 +231,8 @@ export async function findMissingJournals(sbFetch, env) {
     .map(j => ({ id: j.id, source_type: j.source_type, source_id: j.source_id }));
 
   // Order bernilai 0 tidak dijurnal — cek nilainya dari item.
-  const doneOrders = asArr(ordRes.data).filter(o => belum('order_done', o.id));
+  const doneOrders = asArr(ordRes.data)
+    .filter(o => belum('order_done', o.id) && !diTutup(tglSelesai.get(o.id) || tanggalWib(o.updated_at)));
   let orderDone = [];
   if (doneOrders.length) {
     const ids = doneOrders.map(o => o.id).join(',');
@@ -235,9 +248,9 @@ export async function findMissingJournals(sbFetch, env) {
 
   return {
     jurnal_hantu: jurnalHantu,
-    order_payment: asArr(payRes.data).filter(p => belum('order_payment', p.id)),
-    purchase:      asArr(purRes.data).filter(p => belum('purchase', p.id)),
-    transfer:      asArr(trfRes.data).filter(t => belum('transfer', t.id)),
+    order_payment: asArr(payRes.data).filter(p => belum('order_payment', p.id) && !diTutup(tglBayar(p))),
+    purchase:      asArr(purRes.data).filter(p => belum('purchase', p.id) && !diTutup(tanggalWib(p.created_at))),
+    transfer:      asArr(trfRes.data).filter(t => belum('transfer', t.id) && !diTutup(String(t.tanggal || '').slice(0, 10))),
     order_done:    orderDone,
   };
 }

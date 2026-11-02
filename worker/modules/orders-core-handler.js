@@ -1,13 +1,14 @@
 import { validateDeps } from './contracts.js';
 import { createJournalEntry } from './journal-helper.js';
 import { todayWib } from './hr-common.js';
+import { tanggalWib } from './journal-repost.js';
 import { notifyOrderStatus } from './order-notifications.js';
 import { getPpnRate } from './tax-settings-helper.js';
 import { normalizeWhatsapp } from './whatsapp-phone.js';
 import {
   convertQtyToBase, isJasaUnit, isJasaMaterial, resolveBomRow, bomMaterialCostPerUnit,
 } from './bom-cost.js';
-import { getHppMethod, isPeriodicOn } from './hpp-method.js';
+import { getHppMethod, isPeriodicOn, tanpaJurnalBahanOrder } from './hpp-method.js';
 import {
   aksiStatus, caraSerahBawaan, caraSerahSah, FINALISASI_STATUSES, ORDER_TABS, VALID_TRANSITIONS,
 } from './workflow.js';
@@ -311,6 +312,22 @@ export function createOrdersCoreHandler({
         // 2026-10-22). Pemeriksaannya menghitung lampiran apa saja — file desain ikut — jadi
         // tidak pernah menahan: hanya 18 dari 279 order selesai produksi (Agt–Okt) yang
         // punya foto dari akun produksi. Foto tetap bisa diunggah lewat Lampiran.
+      }
+
+      // Repost jurnal order yang selesai di periode tertutup ditolak: jurnalnya dikunci — atau
+      // sudah DIARSIP (buku baru 1 Nov 2026). Tanpa ini, pendapatan order lama dijurnal ulang
+      // bertanggal hari ini karena jurnal aslinya tidak lagi ada di journal_entries.
+      if (repostJournals && oldStatus === 'done' && (!newStatus || newStatus === 'done')) {
+        const { data: tlD, ok: tlOk } = await sbFetch(env, `/order_timeline?order_id=eq.${id}&status_to=eq.done&select=created_at&order=created_at.desc&limit=1`);
+        if (!tlOk) return err('Gagal membaca riwayat order — coba lagi', 503, origin);
+        const selesai = Array.isArray(tlD) && tlD[0] ? tanggalWib(tlD[0].created_at) : null;
+        if (selesai) {
+          const { data: cpD, ok: cpOk } = await sbFetch(env, `/closed_periods?period_start=lte.${selesai}&period_end=gte.${selesai}&select=period_start,period_end&limit=1`);
+          if (!cpOk) return err('Gagal memeriksa periode tutup buku — coba lagi', 503, origin);
+          if (Array.isArray(cpD) && cpD[0]) {
+            return err(`Order ini selesai ${selesai}, di periode ${cpD[0].period_start} s/d ${cpD[0].period_end} yang sudah ditutup — jurnalnya tidak dibentuk ulang (jurnal sebelum 1 Nov 2026 ada di arsip database).`, 422, origin);
+          }
+        }
       }
 
       // 1.1 Status transition guard
@@ -617,6 +634,8 @@ export function createOrdersCoreHandler({
         ]);
         // Metode periodik: HPP bahan dijurnal dari opname akhir bulan, bukan per order.
         const hppPeriodik = isPeriodicOn(hppMethod, todayDone);
+        // Periodik atau bahan = beban saat dibeli: tidak ada jurnal HPP per order.
+        const tanpaHppOrder = tanpaJurnalBahanOrder(hppMethod, todayDone);
         const itemsDone = Array.isArray(itemsRes.data) ? itemsRes.data : [];
         const paysDone  = Array.isArray(paysRes.data)  ? paysRes.data  : [];
         const matById   = new Map((Array.isArray(matsRes.data) ? matsRes.data : []).map(m => [m.id, m]));
@@ -753,7 +772,7 @@ export function createOrdersCoreHandler({
 
           // Di mode periodik peringatan akurasi HPP per order tidak relevan lagi —
           // biaya aktual datang dari opname.
-          if (!hppPeriodik) cogsWarnings.forEach(w => warnings.push(w));
+          if (!tanpaHppOrder) cogsWarnings.forEach(w => warnings.push(w));
           hppRounded        = Math.round(materialHppTotal);
           vendorJasaRounded = Math.round(vendorJasaTotal);
         }
@@ -925,8 +944,9 @@ export function createOrdersCoreHandler({
           // hppRounded = material items only (re-snapshot + fallback logic above).
           // In-house jasa items are excluded (their cost lives in monthly payroll 5-2001).
           const { data: existingCogs } = await sbFetch(env, `/journal_entries?source_type=eq.order_done&source_id=eq.${id}&memo=like.HPP*&select=id&limit=1`);
-          // Mode periodik: tidak ada jurnal HPP per order — lihat post_stock_count.
-          if (!hppPeriodik && (!Array.isArray(existingCogs) || existingCogs.length === 0) && hppRounded > 0) {
+          // Mode periodik: tidak ada jurnal HPP per order — lihat post_stock_count. Mode beban:
+          // bahannya sudah jadi beban (5-1002) saat dibeli.
+          if (!tanpaHppOrder && (!Array.isArray(existingCogs) || existingCogs.length === 0) && hppRounded > 0) {
             await createJournalEntry(sbFetch, env, {
               tanggal: todayDone,
               memo: `HPP Penjualan — ${nomorDone}`,

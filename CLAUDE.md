@@ -7,6 +7,30 @@
 
 **Status:** Phase 1-4 complete & deployed. Investor-ready financial reporting.
 
+### Buku baru per 1 Nov 2026 (keputusan pemilik 2 Nov 2026)
+
+Saldo kas/bank aplikasi tidak lagi sama dengan uang riil dan 1-1300 minus ±Rp51 jt (HPP resep per
+order). Migrasi `20261102050441_buku_baru_arsip` (**SQL Editor pemilik**, SESUDAH Worker ini online):
+- **Arsip**: jurnal < 1 Nov 2026 + `account_transfers`/`closing_harian` < 1 Nov + rincian gaji manualnya →
+  `journal_entries_arsip_20261101`, `journal_lines_arsip_20261101`, `account_transfers_arsip_20261101`,
+  `closing_harian_arsip_20261101`, `payroll_manual_entries_arsip_20261101` (RLS, tanpa rute aplikasi —
+  **dibaca lewat SQL Editor**). FK `je_id` (payroll, kasbon, langganan) jadi NULL; jejaknya di arsip
+  (`source_type`/`source_id`). Order, pelanggan, pembayaran order, HR, stok tidak diarsip.
+- **Saldo awal 1 Nov** (`source_type='opening_balance'`, tanggal 2026-11-01): Kas Kecil & BCA = saldo riil
+  31 Okt (`accounts.saldo_awal` + jurnal per akun, konvensi edit akun); piutang & uang muka dihitung ulang
+  dari order/pembayaran (rumus pengakuan pendapatan), kasbon/hutang/hutang gaji/PPN/PPh = buku besar 31 Okt
+  yang wajib cocok dengan datanya (meleset → SQL batal); persediaan 0; selisih → 3-3001.
+- **Agt–Okt ditutup** (`closed_periods`, catatan "Buku lama"). `findMissingJournals` (repost) melewati
+  transaksi di periode tertutup, dan `PUT /orders/:id {repost_journals}` untuk order yang selesai di
+  periode tertutup → 422 — tanpa itu seluruh transaksi lama terlihat "belum dijurnal" lalu dijurnal ulang.
+- **`settings.hpp_method = 'beban'`** (sejak `hpp_periodic_since` = 2026-11-01; `hpp-method.js`): pembelian
+  bahan baku → **Dr 5-1002** (`coaPembelianBahan`), tanpa jurnal HPP per order dan tanpa koreksi 1-1300
+  audit bahan (`tanpaJurnalBahanOrder`); potong stok bahan (jumlah) tetap jalan; `hpp_anggaran` tetap
+  disimpan. Opname tidak bisa diposting (422) dan saklar metode di aplikasi ditolak (422) — mengubahnya
+  butuh saldo awal persediaan, lewat database. Jurnal November yang terlanjur memakai 1-1300 direklas/diarsip.
+- Angka saldo riil TIDAK disimpan di repo (file memakai `NULL` + guard); blok berisi angka dikirim lewat
+  chat. Tes: `buku-baru-beban.test.mjs`, `buku-baru-migration.test.mjs` (PGlite, data sintetis) di `test:hpp`.
+
 ### Architecture Overview
 - **Journal-only system** — `journal_entries` + `journal_lines` adalah single source of truth
 - **Perpetual inventory** — material cost: purchase → asset (1-1300), order done → COGS (5-1001)
@@ -75,7 +99,7 @@ Angka ditulis sebagai angka, subtotal dijumlah dari barisnya sendiri, persen seb
 - **Auto-warning** — jika material cost berubah sejak item add, warning emitted on order done
 - **Resep → bahan: satu implementasi** di `worker/modules/bom-cost.js` (potong stok, jurnal HPP, laporan per order). Kalkulator menyimpan bahan resep di field `mat_id` — bukan `material_id`/`ref_id`; lookup yang salah field membuat jasa ikut jadi HPP (Agt–Okt 2026)
 
-### Metode HPP Bahan — perpetual / periodik (dibangun 2026-10-08, belum aktif)
+### Metode HPP Bahan — perpetual / periodik / beban (periodik dibangun 2026-10-08, belum aktif; beban berlaku 1 Nov 2026 — lihat Buku baru di atas)
 
 `settings.hpp_method` = `perpetual` (default, perilaku lama: HPP per order dari resep) |
 `periodic` (HPP bahan sebulan sekali dari opname: saldo 1-1300 − nilai fisik − barang
