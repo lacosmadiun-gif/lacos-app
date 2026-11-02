@@ -36,6 +36,13 @@ export async function simpanPengaturanHpp(
   if (body?.method !== 'periodic' && body?.method !== 'perpetual') {
     return { ok: false, status: 400, error: 'Metode harus "periodic" atau "perpetual"' };
   }
+  // Metode beban (bahan dibebankan saat dibeli, buku baru 1 Nov 2026) dipasang lewat database
+  // bersama saldo awal tanpa persediaan. Beralih dari sini tanpa saldo awal persediaan membuat
+  // HPP berikutnya mengkredit 1-1300 yang 0 — jadi tidak dari aplikasi.
+  const sekarang = await getHppMethod(sbFetch, env);
+  if (sekarang.method === 'beban') {
+    return { ok: false, status: 422, error: `Metode bahan = dibebankan saat dibeli (sejak ${sekarang.since}). Mengubahnya butuh saldo awal persediaan — dilakukan lewat database, bukan dari aplikasi.` };
+  }
   let patch: Record<string, unknown> = { hpp_method: 'perpetual' };
   if (body.method === 'periodic') {
     const since = String(body.since || '');

@@ -1,6 +1,6 @@
 import { validateDeps } from './contracts.js';
 import { sbRpc, sbFetchAll } from './hr-common.js';
-import { getHppMethod } from './hpp-method.js';
+import { getHppMethod, isBebanOn } from './hpp-method.js';
 import { isJasaMaterial } from './bom-cost.js';
 
 /**
@@ -340,6 +340,17 @@ export function createStockCountHandler({ sbFetch, ok, err, respond, hasPermissi
     // ── POST /stock-counts/:id/post ──────────────────────────────────────────
     if (sub === 'post' && method === 'POST') {
       if (!hasPermission(user, 'keuangan:journal_post')) return err('Posting opname butuh izin posting jurnal', 403, origin);
+      // Metode beban (buku baru 1 Nov 2026): bahan sudah jadi beban saat dibeli, persediaan di buku 0.
+      // post_stock_count menjurnal selisih ke 1-1300 — itu menghidupkan lagi persediaan yang sengaja
+      // dinolkan. Jumlah stok dikoreksi lewat koreksi stok di menu Bahan.
+      const [{ data: scD }, metode] = await Promise.all([
+        sbFetch(env, `/stock_counts?id=eq.${id}&select=period_end&limit=1`),
+        getHppMethod(sbFetch, env),
+      ]);
+      const periodEnd = Array.isArray(scD) && scD[0] ? scD[0].period_end : null;
+      if (periodEnd && isBebanOn(metode, periodEnd)) {
+        return err(`Metode bahan sejak ${metode.since}: dibebankan saat dibeli, persediaan tidak dijurnal — opname ini tidak bisa diposting. Koreksi jumlah stok lewat menu Bahan.`, 422, origin);
+      }
       try {
         const hasil = await sbRpc(sbFetch, env, 'post_stock_count', { p_id: id, p_actor: user?.userId || null });
         return ok(hasil, origin);

@@ -83,6 +83,8 @@
   // terposting sebagai saldo awal persediaan) ada di halaman ini.
   function rSaklar() {
     if (!bisa('settings:manage')) return '';
+    // Metode beban dipasang lewat database bersama saldo awal tanpa persediaan (Worker menolak PUT).
+    if (st.metode?.method === 'beban') return '';
     if (st.metode?.method === 'periodic') {
       return '<button class="btn btn-ghost btn-sm" onclick="opnSetMetode(\'perpetual\')">Kembali ke perpetual</button>';
     }
@@ -94,6 +96,10 @@
 
   function rMetode() {
     const m = st.metode;
+    if (m?.method === 'beban') {
+      return `<div class="opn-metode is-periodik"><span class="opn-metode-label">Metode HPP bahan</span>
+        <b>Bahan dibebankan saat dibeli sejak ${tgl(m.since)}</b><span>Pembelian bahan langsung jadi beban (5-1002); HPP tidak dijurnal per order dan persediaan tidak dicatat di buku. Opname hanya untuk mencocokkan jumlah stok — tidak diposting.</span></div>`;
+    }
     if (m?.method === 'periodic') {
       return `<div class="opn-metode is-periodik"><span class="opn-metode-label">Metode HPP bahan</span>
         <b>Periodik sejak ${tgl(m.since)}</b><span>HPP bahan dijurnal dari opname ini, bukan per order.</span>${rSaklar()}</div>`;
