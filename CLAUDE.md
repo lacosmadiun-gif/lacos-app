@@ -85,6 +85,11 @@ Angka ditulis sebagai angka, subtotal dijumlah dari barisnya sendiri, persen seb
 
 ### COA Kode Penting
 - `1-1101` Kas Kecil, `1-1102` Bank, `1-1300` Persediaan, `1-1400` PPh Dibayar Dimuka
+- `1-1600` **Dana ke Project** (pemilik 5 Nov 2026): uang yang diminta tim project — ERP ini untuk
+  retail, jadi dicatat sebagai ASET lewat Kas Keluar (`Dr 1-1600 / Cr kas`), bukan beban; laba rugi
+  retail tidak terpotong, saldonya = uang project yang belum kembali. Uang kembali lewat Kas Masuk.
+  Ditawarkan di form Kas Keluar/Masuk (`COA_DANA_PROJECT`, `finance-transactions.js`); migrasi
+  `20261105093041_akun_dana_ke_project` (sudah diterapkan). Tes: check-erp §13.
 - `1-2001` Kendaraan, `1-2091` Akumulasi Penyusutan Kendaraan (aset bersaldo normal kredit)
 - `2-1001` Uang Muka Customer, `2-1002` Hutang Usaha, `2-1003` PPN Keluaran, `2-2003` Hutang Leasing
 - `3-3001` Laba Ditahan

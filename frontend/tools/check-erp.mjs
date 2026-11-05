@@ -964,8 +964,12 @@ for (const [who, adminSaja] of [['admin', true], ['gaji', false]]) {
     await page.evaluate(() => openAddOutflow()); await page.waitForTimeout(600);
     const keluar = await opsiKas(page, 'of-coa');
     check('Kas Keluar tanpa izin payroll: 5-4001 tidak ditawarkan, upah harian 5-2001 tetap', keluar.length > 5 && !keluar.some(o => o.val === '5-4001') && keluar.some(o => o.val === '5-2001'), keluar.map(o => o.val).join(','));
+    // Dana ke Project (pemilik 5 Nov 2026): akun aset, ditawarkan di Kas Keluar & Kas Masuk, bukan beban
+    const danaKeluar = keluar.find(o => o.val === '1-1600');
+    check('Kas Keluar: 1-1600 Dana ke Project ditawarkan, berlabel bukan beban retail', /bukan beban retail/.test(danaKeluar?.label || ''), JSON.stringify(danaKeluar));
     await page.evaluate(() => { cModal('mo-outflow'); openAddInflow(); }); await page.waitForTimeout(600);
     check('Kas Masuk tanpa izin payroll: 5-4001 tidak ditawarkan', !(await opsiKas(page, 'if-coa')).some(o => o.val === '5-4001'));
+    check('Kas Masuk: 1-1600 untuk uang kembali dari tim project', /kembali dari tim project/.test((await opsiKas(page, 'if-coa')).find(o => o.val === '1-1600')?.label || ''));
     await page.evaluate(() => { cModal('mo-inflow'); openManualJournal(); }); await page.waitForTimeout(600);
     const akunJurnal = await page.locator('#jm-lines tr >> nth=0').locator('.csel-item').allTextContents();
     check('Jurnal Manual tanpa izin payroll: akun gaji/kasbon/hutang gaji tidak ditawarkan',
