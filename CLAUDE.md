@@ -20,6 +20,9 @@ order). Migrasi `20261102050441_buku_baru_arsip` (**SQL Editor pemilik**, SESUDA
   31 Okt (`accounts.saldo_awal` + jurnal per akun, konvensi edit akun); piutang & uang muka dihitung ulang
   dari order/pembayaran (rumus pengakuan pendapatan), kasbon/hutang/hutang gaji/PPN/PPh = buku besar 31 Okt
   yang wajib cocok dengan datanya (meleset → SQL batal); persediaan 0; selisih → 3-3001.
+- **Semua Closing Harian yang sudah ada** (juga yang bertanggal November) + jurnal `selisih_kas`-nya ikut
+  diarsip: closing 5 Nov 2026 membukukan selisih Rp7,7 jt dari saldo kas lama — dibiarkan, saldo kas
+  terkoreksi dua kali (saldo awal + selisih). Closing hari itu diulang sesudah buku baru jalan.
 - **Agt–Okt ditutup** (`closed_periods`, catatan "Buku lama"). `findMissingJournals` (repost) melewati
   transaksi di periode tertutup, dan `PUT /orders/:id {repost_journals}` untuk order yang selesai di
   periode tertutup → 422 — tanpa itu seluruh transaksi lama terlihat "belum dijurnal" lalu dijurnal ulang.

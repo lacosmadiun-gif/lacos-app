@@ -14,6 +14,10 @@
 --   4. settings.hpp_method = 'beban' sejak 1 Nov 2026: pembelian bahan baku langsung 5-1002, tanpa
 --      HPP per order (worker/modules/hpp-method.js). Jurnal November yang terlanjur menyentuh 1-1300
 --      direklas (pembelian → 5-1002) atau diarsip (HPP / koreksi audit bahan).
+--   5. SEMUA Closing Harian yang sudah ada (termasuk yang bertanggal November) + jurnal selisih kasnya
+--      ikut diarsip: closing itu dihitung dari saldo buku lama (5 Nov 2026: selisih Rp7,7 jt dari saldo
+--      kas lama yang tidak valid). Dibiarkan = saldo kas terkoreksi dua kali (saldo awal + selisih).
+--      Sesudah ini, closing hari itu diulang di atas buku baru.
 --
 -- DIJALANKAN PEMILIK DI SQL EDITOR — memuat DROP CONSTRAINT & DELETE (apply_migration menggantung).
 -- Isi dua angka saldo riil di bawah; kosong → dibatalkan. Gagal di langkah mana pun → seluruh blok
@@ -165,7 +169,7 @@ SELECT (SELECT count(*) FROM journal_entries WHERE tanggal < (SELECT cutoff FROM
        (SELECT count(*) FROM journal_lines l JOIN journal_entries e ON e.id = l.journal_entry_id
          WHERE e.tanggal < (SELECT cutoff FROM _bb_param)) AS jl,
        (SELECT count(*) FROM account_transfers WHERE tanggal < (SELECT cutoff FROM _bb_param)) AS trf,
-       (SELECT count(*) FROM closing_harian WHERE tanggal < (SELECT cutoff FROM _bb_param)) AS closing;
+       (SELECT count(*) FROM closing_harian) AS closing;
 
 CREATE TABLE public.journal_entries_arsip_20261101 AS
   SELECT * FROM journal_entries WHERE tanggal < (SELECT cutoff FROM _bb_param);
@@ -175,7 +179,7 @@ CREATE TABLE public.journal_lines_arsip_20261101 AS
 CREATE TABLE public.account_transfers_arsip_20261101 AS
   SELECT * FROM account_transfers WHERE tanggal < (SELECT cutoff FROM _bb_param);
 CREATE TABLE public.closing_harian_arsip_20261101 AS
-  SELECT * FROM closing_harian WHERE tanggal < (SELECT cutoff FROM _bb_param);
+  SELECT * FROM closing_harian;   -- semua: closing November yang sudah ada dihitung dari buku lama
 CREATE TABLE public.payroll_manual_entries_arsip_20261101 AS
   SELECT p.* FROM payroll_manual_entries p JOIN journal_entries e ON e.id = p.je_id
   WHERE e.tanggal < (SELECT cutoff FROM _bb_param);
@@ -187,7 +191,10 @@ SELECT DISTINCT e.id FROM journal_entries e
 JOIN journal_lines l ON l.journal_entry_id = e.id
 JOIN chart_of_accounts c ON c.id = l.coa_id
 WHERE e.tanggal >= (SELECT cutoff FROM _bb_param) AND c.kode = '1-1300'
-  AND (e.source_type = 'order_material_audit' OR (e.source_type = 'order_done' AND e.memo LIKE 'HPP%'));
+  AND (e.source_type = 'order_material_audit' OR (e.source_type = 'order_done' AND e.memo LIKE 'HPP%'))
+UNION
+SELECT e.id FROM journal_entries e
+WHERE e.tanggal >= (SELECT cutoff FROM _bb_param) AND e.source_type = 'selisih_kas';
 INSERT INTO public.journal_entries_arsip_20261101 SELECT e.* FROM journal_entries e WHERE e.id IN (SELECT id FROM _bb_nov_hapus);
 INSERT INTO public.journal_lines_arsip_20261101 SELECT l.* FROM journal_lines l WHERE l.journal_entry_id IN (SELECT id FROM _bb_nov_hapus);
 INSERT INTO public.journal_lines_arsip_20261101
@@ -220,7 +227,7 @@ UPDATE journal_lines l SET coa_id = (SELECT id FROM chart_of_accounts WHERE kode
   WHERE e.id = l.journal_entry_id AND c.id = l.coa_id
     AND e.tanggal >= (SELECT cutoff FROM _bb_param) AND e.source_type = 'purchase' AND c.kode = '1-1300';
 DELETE FROM account_transfers WHERE tanggal < (SELECT cutoff FROM _bb_param);
-DELETE FROM closing_harian WHERE tanggal < (SELECT cutoff FROM _bb_param);
+DELETE FROM closing_harian;
 
 -- ── 5. Saldo awal 1 Nov 2026 ─────────────────────────────────────────────────
 DO $$
@@ -292,6 +299,9 @@ BEGIN
   END IF;
   SELECT coalesce(sum(debit), 0), coalesce(sum(kredit), 0) INTO d, k FROM journal_lines;
   IF d <> k THEN RAISE EXCEPTION 'Buku besar baru tidak seimbang: debit % ≠ kredit %', d, k; END IF;
+  IF EXISTS (SELECT 1 FROM journal_entries WHERE source_type = 'selisih_kas') OR EXISTS (SELECT 1 FROM closing_harian) THEN
+    RAISE EXCEPTION 'Closing Harian / jurnal selisih kas buku lama masih ada di buku baru';
+  END IF;
   IF EXISTS (SELECT 1 FROM journal_lines l JOIN chart_of_accounts c ON c.id = l.coa_id WHERE c.kode = '1-1300') THEN
     RAISE EXCEPTION 'Masih ada jurnal persediaan (1-1300) di buku baru';
   END IF;

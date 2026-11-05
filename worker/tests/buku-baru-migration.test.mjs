@@ -46,7 +46,8 @@ async function siapkan() {
       ('1-1101','Kas Kecil','asset','${AKUN_KAS}'), ('1-1102','Bank BCA','asset','${AKUN_BCA}'),
       ('1-1200','Piutang','asset',NULL), ('1-1300','Persediaan','asset',NULL), ('1-1400','PPh','asset',NULL), ('1-1500','Kasbon','asset',NULL),
       ('2-1001','Uang Muka','liability',NULL), ('2-1002','Hutang Usaha','liability',NULL), ('2-1003','PPN','liability',NULL), ('2-1004','Hutang Gaji','liability',NULL),
-      ('3-3001','Laba Ditahan','equity',NULL), ('4-1003','Penjualan','revenue',NULL), ('5-1001','HPP','expense',NULL), ('5-1002','Biaya Material','expense',NULL), ('5-4001','Gaji','expense',NULL);
+      ('3-3001','Laba Ditahan','equity',NULL), ('4-1003','Penjualan','revenue',NULL), ('5-1001','HPP','expense',NULL), ('5-1002','Biaya Material','expense',NULL), ('5-4001','Gaji','expense',NULL),
+      ('5-3014','Selisih Kas','expense',NULL);
 
     -- Order A selesai 20 Okt: DPP 1,5 jt, DP 1 jt (Okt), pelunasan 500 rb (Nov). Order B belum selesai: DP 200 rb.
     INSERT INTO orders (id, status) VALUES ('${ORD_A}','done'), ('${ORD_B}','confirmed'), ('${ORD_C}','done');
@@ -56,6 +57,8 @@ async function siapkan() {
     INSERT INTO employee_loans (status, remaining_amount) VALUES ('active', 100000);
     INSERT INTO account_transfers (tanggal, nominal) VALUES ('2026-10-10', 50000), ('2026-11-02', 10000);
     INSERT INTO closing_harian (tanggal, revisi) VALUES ('2026-10-31', 1);
+    -- Closing November yang dibuat SEBELUM buku baru: selisihnya dihitung dari saldo kas lama
+    INSERT INTO closing_harian (id, tanggal, revisi) VALUES ('${U(30)}', '2026-11-02', 1);
     INSERT INTO closed_periods (period_start, period_end) VALUES ('2026-07-01', '2026-07-31');
   `);
   const je = async (tanggal, memo, source_type, lines, source_id = null) => {
@@ -77,6 +80,7 @@ async function siapkan() {
   await je('2026-11-02', 'Lunas A', 'order_payment', [['1-1102', 500000, 0], ['1-1200', 0, 500000]]);
   await je('2026-11-02', 'HPP Penjualan — C', 'order_done', [['5-1001', 40000, 0], ['1-1300', 0, 40000]], ORD_C);
   await je('2026-11-02', 'Pembelian Bahan Baku – Toko', 'purchase', [['1-1300', 80000, 0], ['1-1102', 0, 80000]], U(20));
+  await je('2026-11-02', 'Selisih kas Kas Kecil — closing 2026-11-02', 'selisih_kas', [['5-3014', 7000000, 0], ['1-1101', 0, 7000000]], U(30));
   return d;
 }
 
@@ -90,8 +94,12 @@ test('buku baru: arsip, saldo awal riil + operasional, reklas November, kunci Ag
 
     assert.equal(Number((await d.query("SELECT count(*) n FROM journal_entries WHERE tanggal < '2026-11-01'")).rows[0].n), 0);
     assert.equal(Number((await d.query("SELECT count(*) n FROM journal_entries_arsip_20261101 WHERE tanggal < '2026-11-01'")).rows[0].n), 7);
-    // 15 baris jurnal lama + 2 baris HPP November + salinan asli baris pembelian 1-1300 yang direklas
-    assert.equal(Number((await d.query('SELECT count(*) n FROM journal_lines_arsip_20261101')).rows[0].n), 18);
+    // 15 baris jurnal lama + 2 baris HPP November + 2 baris selisih kas closing November
+    // + salinan asli baris pembelian 1-1300 yang direklas
+    assert.equal(Number((await d.query('SELECT count(*) n FROM journal_lines_arsip_20261101')).rows[0].n), 20);
+    assert.equal(Number((await d.query("SELECT count(*) n FROM journal_entries WHERE source_type = 'selisih_kas'")).rows[0].n), 0,
+      'selisih closing November dari saldo lama tidak ikut ke buku baru (kas terkoreksi dua kali)');
+    assert.equal(Number((await d.query('SELECT count(*) n FROM closing_harian_arsip_20261101')).rows[0].n), 2, 'closing Oktober + November diarsip');
     assert.equal(Number((await d.query('SELECT count(*) n FROM payroll_manual_entries_arsip_20261101')).rows[0].n), 1, 'rincian gaji manual ikut diarsip, bukan hilang lewat CASCADE');
     assert.equal(Number((await d.query('SELECT count(*) n FROM payroll_manual_entries')).rows[0].n), 0);
     assert.deepEqual((await d.query('SELECT tanggal::text FROM account_transfers')).rows.map(r => r.tanggal), ['2026-11-02']);
@@ -116,6 +124,8 @@ test('buku baru: arsip, saldo awal riil + operasional, reklas November, kunci Ag
     assert.equal(await saldo(d, '5-1002'), 80000);
     assert.equal(await saldo(d, '5-1001'), 0);
     assert.equal(await saldo(d, '1-1102'), 7000000 + 500000 - 80000);
+    assert.equal(await saldo(d, '1-1101'), 300000, 'Kas Kecil = saldo awal, tanpa selisih closing buku lama');
+    assert.equal(await saldo(d, '5-3014'), 0);
     const tb = (await d.query('SELECT sum(debit) d, sum(kredit) k FROM journal_lines')).rows[0];
     assert.equal(Number(tb.d), Number(tb.k));
 
