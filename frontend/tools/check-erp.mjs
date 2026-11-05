@@ -910,6 +910,20 @@ for (const [who, adminSaja] of [['admin', true], ['gaji', false]]) {
   await page.evaluate(() => openAttendancePolicyModal()); await page.waitForTimeout(400);
   check('Kebijakan: tautan Kalender Libur, form kalender lama tidak ada',
     await page.locator('#m-att-policy button:has-text("Kalender Libur")').isVisible() && !(await page.locator('#att-policy-date').count()));
+  // Dasar potongan telat (pemilik 5 Nov 2026): gaji pokok per menit → tarif tetap nonaktif
+  const telatPokok = await page.evaluate(() => ({
+    basis: document.getElementById('att-policy-late-basis').value, rate: document.getElementById('att-policy-late-rate').disabled,
+    hint: document.getElementById('att-policy-late-hint').textContent,
+  }));
+  check('Kebijakan: potongan telat "dari gaji pokok per menit", tarif tetap nonaktif, rumusnya disebut',
+    telatPokok.basis === 'gaji_pokok' && telatPokok.rate && telatPokok.hint.includes('hari kerja bulan itu × 8 jam × 60') && telatPokok.hint.includes('tarif ÷ 480'), JSON.stringify(telatPokok));
+  await page.selectOption('#att-policy-late-basis', 'per_menit');
+  check('Kebijakan: pilih tarif tetap → isian tarif aktif', !(await page.locator('#att-policy-late-rate').isDisabled()));
+  bodies.length = 0;
+  await page.locator('#m-att-policy button[type="submit"]').click(); await page.waitForTimeout(500);
+  const kebijakan = bodies.find(b => b.m === 'PUT' && b.p === '/hr/payroll/settings')?.body || {};
+  check('Kebijakan: simpan mengirim dasar potongan telat + tarifnya',
+    kebijakan.attendance_late_deduction_basis === 'per_menit' && kebijakan.attendance_late_deduction_per_minute === 300, JSON.stringify(kebijakan));
   await ctx.close();
 }
 {
