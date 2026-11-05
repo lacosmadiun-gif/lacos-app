@@ -99,6 +99,8 @@ bulanan kini juga 26 bulan lalu – 25 (`monthlyPeriod`), absensi = periodenya (
 ## Aturan pemilik 28 Okt 2026 (telat 08.15, tunjangan, lembur mesin)
 
 - Ringkasan aturan & parameter: CLAUDE.md "Aturan telat, tunjangan absensi & lembur mesin".
+- 5 Nov 2026: potongan telat diganti dari Rp300/menit ke porsi gaji pokok per menit
+  (`attendance_late_deduction_basis = 'gaji_pokok'`); tunjangan absensi −25rb/hari telat tetap.
 - Status produksi 28 Okt: 0 log absensi, 0 PIN dimapping, agent terakhir terlihat 13 Agu; semua profil
   bergaji pokok 0 kecuali dua profil baru yang dibuat hari itu atas permintaan pemilik (satu bergaji
   dibagi dua dengan usaha project — ERP mencatat bagian retail saja; satu masa training s/d akhir Nov

@@ -475,7 +475,7 @@ export function summarizeAttendance(ledger, employees = [], settings = {}, optio
  * tanggungan langsung dipotong tanpa menyentuh kuota. Telat dipotong per menit.
  */
 export function calculateAttendanceCompensation({
-  summary = {}, settings = {}, grossSalary = 0, workdays = 0, leaveQuota = 0,
+  summary = {}, settings = {}, grossSalary = 0, workdays = 0, leaveQuota = 0, lateDeduction: lateGiven = null,
 }) {
   const policy = attendancePolicyDefaults(settings);
   const absentDays = Math.max(0, Number(summary.absent_days) || 0);
@@ -487,7 +487,8 @@ export function calculateAttendanceCompensation({
   const unpaidAbsentDays = Math.max(0, absentDays - leaveQuotaUsed);
   const dailyRate = workdays > 0 ? Math.max(0, Number(grossSalary) || 0) / workdays : 0;
   const absenceDeduction = dailyRate * (unpaidAbsentDays + unpaidLeaveDays);
-  const lateDeduction = lateMinutes * policy.lateRate;
+  // `lateGiven`: potongan telat yang sudah dihitung pemanggil (dasar gaji pokok, per hari — payroll-compute).
+  const lateDeduction = lateGiven == null ? lateMinutes * policy.lateRate : Math.max(0, Number(lateGiven) || 0);
   return {
     absentDays,
     unpaidLeaveDays,

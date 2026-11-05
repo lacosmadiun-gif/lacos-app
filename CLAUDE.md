@@ -85,6 +85,11 @@ Angka ditulis sebagai angka, subtotal dijumlah dari barisnya sendiri, persen seb
 
 ### COA Kode Penting
 - `1-1101` Kas Kecil, `1-1102` Bank, `1-1300` Persediaan, `1-1400` PPh Dibayar Dimuka
+- `1-1600` **Dana ke Project** (pemilik 5 Nov 2026): uang yang diminta tim project — ERP ini untuk
+  retail, jadi dicatat sebagai ASET lewat Kas Keluar (`Dr 1-1600 / Cr kas`), bukan beban; laba rugi
+  retail tidak terpotong, saldonya = uang project yang belum kembali. Uang kembali lewat Kas Masuk.
+  Ditawarkan di form Kas Keluar/Masuk (`COA_DANA_PROJECT`, `finance-transactions.js`); migrasi
+  `20261105093041_akun_dana_ke_project` (sudah diterapkan). Tes: check-erp §13.
 - `1-2001` Kendaraan, `1-2091` Akumulasi Penyusutan Kendaraan (aset bersaldo normal kredit)
 - `2-1001` Uang Muka Customer, `2-1002` Hutang Usaha, `2-1003` PPN Keluaran, `2-2003` Hutang Leasing
 - `3-3001` Laba Ditahan
@@ -245,7 +250,16 @@ satu payroll mingguan). Mingguan tidak berubah (rentang absensi = periode).
 
 Semuanya parameter `settings` (diubah lewat Absensi → Kebijakan dan HR → Parameter Payroll), nilai
 produksi per 28 Okt: hari kerja Senin–Sabtu, **masuk maks 08.15** (`attendance_start_time` 08:15,
-toleransi 0) — 08.16 = telat 1 menit × **Rp300** (`attendance_late_deduction_per_minute`).
+toleransi 0) — 08.16 = telat 1 menit.
+- **Potongan telat = porsi gaji pokok per menit** (keputusan pemilik 5 Nov 2026,
+  `settings.attendance_late_deduction_basis = 'gaji_pokok'`): bulanan = gaji pokok ÷ (hari kerja
+  bulan tanggal telat × `payroll_hours_per_day` × 60) — pembagi yang sama dengan tarif lembur mesin;
+  harian = tarif ÷ (jam kerja × 60), mis. Rp85.000 telat 240 menit = Rp42.500. Tunjangan di profil
+  (`allowance`) tidak ikut. Dihitung per hari di `payroll-compute.js` (`lateFromBasic`). `'per_menit'`
+  (bawaan kolom = cara lama) = menit × `attendance_late_deduction_per_minute` (dulu Rp300 untuk
+  semua orang). Diubah di Absensi → Kebijakan ("Potongan Telat"). Snapshot payroll sebelum 5 Nov
+  tanpa `lateBasis` dihitung ulang dengan `per_menit`. Migrasi `20261105011809_potongan_telat_gaji_pokok`
+  (expand, sudah diterapkan). Tes: `test-payroll-compute.mjs` (blok potongan telat), `test:hr`, check-erp §12c.
 - **Tunjangan absensi** = `attendance_punctual_reward` 100rb − `attendance_punctual_late_cut` 25rb per
   HARI telat (4× telat = 0, tidak minus). Hilang seluruhnya kalau mangkir, tap tidak lengkap (lupa
   tap — kalau tidak, telat bisa disiasati dengan tidak tap masuk), atau pulang cepat; cuti/sakit/

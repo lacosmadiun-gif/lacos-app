@@ -49,6 +49,7 @@ const COA_DEF = [
   ['1-1300', 'Persediaan Bahan Baku', 'asset', 'debit', 130, true, false, '1-1000'],
   ['1-1400', 'Kredit Pajak PPh 23', 'asset', 'debit', 140, true, false, '1-1000', '2026-06-14T10:00:00.000+00:00'],
   ['1-1500', 'Piutang Kasbon Karyawan', 'asset', 'debit', 150, false, false, '1-1000', '2026-08-25T13:00:00.000+00:00'],
+  ['1-1600', 'Dana ke Project', 'asset', 'debit', 160, false, false, '1-1000', '2026-11-05T02:00:00.000+00:00'],
   ['2-0000', 'Liabilitas', 'liability', 'kredit', 200, true, true, null],
   ['2-1000', 'Liabilitas Lancar', 'liability', 'kredit', 210, false, true, '2-0000'],
   ['2-1001', 'Uang Muka Customer', 'liability', 'kredit', 211, true, false, '2-1000'],

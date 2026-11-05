@@ -436,6 +436,15 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs, closing = {}
       }
       return json({ saved, skipped: days.length - saved.length, warnings: [] });
     }
+    // Kebijakan absensi (attendance-handler.js rute policy): payrollSettingsResponse + can_edit
+    if (p === '/attendance/policy' && m === 'GET') {
+      return json({
+        ...PAYROLL_SETTINGS, attendance_start_time: '08:15', attendance_end_time: null, attendance_grace_minutes: 0,
+        attendance_late_deduction_per_minute: 300, attendance_late_deduction_basis: 'gaji_pokok',
+        attendance_punctual_reward: 100000, attendance_punctual_min_days: 1, attendance_absence_consumes_leave: true,
+        can_edit: ['all', 'hr:payroll_process'].some(k => user.permissions.includes(k)),
+      });
+    }
     if (p === '/attendance/report/daily' && m === 'GET') {
       const t = q.get('date');
       const libur = kalender.find(r => r.calendar_date === t && r.day_type === 'holiday');

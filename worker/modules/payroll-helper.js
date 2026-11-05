@@ -175,6 +175,7 @@ export const PAYROLL_SETTINGS_FALLBACK = Object.freeze({
   endTime: null,
   graceMinutes: 0,
   lateRate: 0,
+  lateBasis: 'per_menit',
   absenceConsumesLeave: true,
   punctualReward: 0,
   punctualMinDays: 1,
@@ -212,6 +213,9 @@ export function mapPayrollSettings(row = {}) {
     endTime: row.attendance_end_time ? String(row.attendance_end_time).slice(0, 5) : f.endTime,
     graceMinutes: Math.max(0, finiteOr(row.attendance_grace_minutes, f.graceMinutes)),
     lateRate: Math.max(0, finiteOr(row.attendance_late_deduction_per_minute, f.lateRate)),
+    // Dasar potongan telat (pemilik 5 Nov 2026): 'gaji_pokok' = porsi gaji pokok per menit (pembagi
+    // sama dengan tarif lembur mesin); 'per_menit' = cara lama, menit × lateRate.
+    lateBasis: row.attendance_late_deduction_basis === 'gaji_pokok' ? 'gaji_pokok' : f.lateBasis,
     absenceConsumesLeave: row.attendance_absence_consumes_leave !== false,
     punctualReward: Math.max(0, finiteOr(row.attendance_punctual_reward, f.punctualReward)),
     punctualMinDays: Math.max(1, finiteOr(row.attendance_punctual_min_days, f.punctualMinDays)),
@@ -256,6 +260,7 @@ export function payrollSettingsResponse(s) {
     attendance_end_time: s.endTime,
     attendance_grace_minutes: s.graceMinutes,
     attendance_late_deduction_per_minute: s.lateRate,
+    attendance_late_deduction_basis: s.lateBasis,
     attendance_absence_consumes_leave: s.absenceConsumesLeave,
     attendance_punctual_reward: s.punctualReward,
     attendance_punctual_min_days: s.punctualMinDays,
@@ -309,6 +314,11 @@ export function buildPayrollSettingsPatch(body = {}) {
     const v = Number(body.attendance_late_deduction_per_minute);
     if (!Number.isFinite(v) || v < 0) return { error: 'Potongan telat tidak valid' };
     patch.attendance_late_deduction_per_minute = Math.round(v);
+  }
+  if (has('attendance_late_deduction_basis')) {
+    const v = body.attendance_late_deduction_basis;
+    if (v !== 'per_menit' && v !== 'gaji_pokok') return { error: 'Dasar potongan telat harus per_menit atau gaji_pokok' };
+    patch.attendance_late_deduction_basis = v;
   }
   if (has('attendance_absence_consumes_leave')) {
     if (typeof body.attendance_absence_consumes_leave !== 'boolean') return { error: 'Pilihan kuota untuk mangkir harus ya/tidak' };

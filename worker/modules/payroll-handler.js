@@ -155,7 +155,8 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
     // Snapshot finalisasi pertama: hitung ulang periode lama memakai gaji & setelan saat itu,
     // bukan gaji/tarif yang berlaku hari ini.
     const snapWarnings = [];
-    const settings = snapshot?.settings ? { ...base, ...snapshot.settings } : base;
+    // Snapshot sebelum 5 Nov 2026 tidak memuat lateBasis: saat itu telat selalu menit × tarif tetap.
+    const settings = snapshot?.settings ? { ...base, lateBasis: 'per_menit', ...snapshot.settings } : base;
     const employees = empRes.data.map(e => {
       const snap = snapshot?.employees?.[e.id];
       if (!snap) return e;
