@@ -20,6 +20,9 @@ order). Migrasi `20261102050441_buku_baru_arsip` (**SQL Editor pemilik**, SESUDA
   31 Okt (`accounts.saldo_awal` + jurnal per akun, konvensi edit akun); piutang & uang muka dihitung ulang
   dari order/pembayaran (rumus pengakuan pendapatan), kasbon/hutang/hutang gaji/PPN/PPh = buku besar 31 Okt
   yang wajib cocok dengan datanya (meleset → SQL batal); persediaan 0; selisih → 3-3001.
+- **Semua Closing Harian yang sudah ada** (juga yang bertanggal November) + jurnal `selisih_kas`-nya ikut
+  diarsip: closing 5 Nov 2026 membukukan selisih Rp7,7 jt dari saldo kas lama — dibiarkan, saldo kas
+  terkoreksi dua kali (saldo awal + selisih). Closing hari itu diulang sesudah buku baru jalan.
 - **Agt–Okt ditutup** (`closed_periods`, catatan "Buku lama"). `findMissingJournals` (repost) melewati
   transaksi di periode tertutup, dan `PUT /orders/:id {repost_journals}` untuk order yang selesai di
   periode tertutup → 422 — tanpa itu seluruh transaksi lama terlihat "belum dijurnal" lalu dijurnal ulang.
@@ -30,6 +33,21 @@ order). Migrasi `20261102050441_buku_baru_arsip` (**SQL Editor pemilik**, SESUDA
   butuh saldo awal persediaan, lewat database. Jurnal November yang terlanjur memakai 1-1300 direklas/diarsip.
 - Angka saldo riil TIDAK disimpan di repo (file memakai `NULL` + guard); blok berisi angka dikirim lewat
   chat. Tes: `buku-baru-beban.test.mjs`, `buku-baru-migration.test.mjs` (PGlite, data sintetis) di `test:hpp`.
+- **Diterapkan 6 Nov 2026.** Saldo awal kas/bank = saldo riil di AWAL 1 Nov, sebelum transaksi November
+  yang tercatat di aplikasi — bukan saldo sesudah pemilik mengambil uang lama (3 Nov) atau hasil hitung
+  2 Nov: angka itu sudah memuat transaksi November yang juga dijurnal, jadi terhitung dua kali. BCA =
+  sisa sesudah pengambilan pemilik (rekening koran) − mutasi bank November sebelum pengambilan itu.
+- **Koreksi dari rekening koran BCA 2–5 Nov** (satu blok dengan migrasi, lewat chat; data asal di
+  `koreksi_nov_arsip_20261101` + jurnalnya di `journal_*_arsip_20261101`): satu order project dikeluarkan
+  dari ERP (ERP khusus retail; kartu Trello-nya dibiarkan), satu pembayaran yang tercatat dua kali
+  dihapus, dan pembayaran yang masuk ke rekening pribadi pemilik (QRIS/transfer) dipindah dari 1-1102 ke
+  akun baru **1-1104** (`accounts` tipe `bank`, penampung QRIS). Saldo 1-1104 = uang perusahaan yang masih
+  di rekening pemilik; diteruskan ke BCA → **Transfer 1-1104 → BCA**. Sesudah QRIS pindah ke rekening
+  perusahaan dan saldonya 0, akun ini tidak dipakai lagi. Pengeluaran bank yang belum tercatat (bahan
+  project → 1-1600, admin bank → 5-7001) dijurnal manual; sesudahnya BCA aplikasi = rekening koran.
+- Ekuitas pembuka (3-3001) bersaldo DEBIT ±Rp2,9 jt: uang yang diambil pemilik ikut memuat uang muka
+  pelanggan untuk order yang belum selesai (2-1001 ±Rp5,3 jt) — saat order itu selesai, pendapatan diakui
+  tanpa uang masuk. Bukan salah hitung.
 
 ### Architecture Overview
 - **Journal-only system** — `journal_entries` + `journal_lines` adalah single source of truth
