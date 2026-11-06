@@ -15,7 +15,14 @@ self.addEventListener('push', function (event) {
     data:      { url: data.url || '/' },
   };
 
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil(Promise.all([
+    self.registration.showNotification(title, options),
+    // Tab aplikasi yang sedang terbuka langsung mengambil notifikasi baru, supaya kartu
+    // melayang di dekat lonceng muncul sekarang — bukan di polling berikutnya (≤ 60 detik).
+    clients.matchAll({ type: 'window', includeUncontrolled: true })
+      .then(list => list.forEach(c => c.postMessage({ type: 'PUSH_RECEIVED' })))
+      .catch(() => {}),
+  ]));
 });
 
 self.addEventListener('notificationclick', function (event) {

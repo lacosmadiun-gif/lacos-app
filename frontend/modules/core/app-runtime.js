@@ -401,6 +401,105 @@
             // Panel yang sedang terbuka ikut diperbarui — dulu hanya badge, jadi notifikasi
             // baru baru terlihat setelah panel ditutup lalu dibuka lagi.
             if (isNotifPanelOpen()) renderNotificationList();
+            popNotifikasiBaru(_notifications);
+          }
+
+          // ── Notifikasi baru: kartu melayang di dekat lonceng (pemilik 6 Nov 2026) ──
+          // Hanya notifikasi yang BARU masuk sesudah pengambilan pertama — yang sudah ada saat
+          // aplikasi dibuka tidak dimunculkan. Hilang sendiri sesudah NOTIF_POP_MS; garis tipis di
+          // bawah kartu mundur menandai sisa waktunya (animasi CSS — kartu ditutup saat animasinya
+          // selesai). Lebih dari satu = tumpukan kartu: hanya kartu depan yang menghitung mundur,
+          // yang di belakang menunggu giliran. Hitungan berhenti selama kursor di atas tumpukan
+          // (tumpukan terbuka jadi daftar, tombol silang muncul) dan selama tab ERP tidak sedang
+          // difokus. Tab tersembunyi: tidak dimunculkan dan belum dianggap terlihat, jadi muncul
+          // begitu tab dibuka lagi. Panel lonceng terbuka: tidak perlu.
+          const NOTIF_POP_MS = 6000;
+          const NOTIF_POP_MAX = 3;
+          const _notifTerlihat = new Set();
+          let _notifSiap = false;
+          function popNotifikasiBaru(items) {
+            if (!_notifSiap) {
+              items.forEach(n => { if (n?.id) _notifTerlihat.add(n.id); });
+              _notifSiap = true;
+              return;
+            }
+            const baru = items.filter(n => n?.id && !n.read && !_notifTerlihat.has(n.id));
+            if (!baru.length || document.visibilityState !== 'visible') return;
+            baru.forEach(n => _notifTerlihat.add(n.id));
+            if (isNotifPanelOpen()) return;
+            // Terlama dulu, supaya yang terbaru berakhir paling atas; kelebihan diringkas.
+            const urut = [...baru].sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')));
+            const tampil = urut.slice(-NOTIF_POP_MAX);
+            const lain = urut.length - tampil.length;
+            tampil.forEach((n, i) => tampilkanNotifPop(n, i === tampil.length - 1 ? lain : 0));
+          }
+          function tampilkanNotifPop(n, lain = 0) {
+            let wrap = document.getElementById('notif-pop-wrap');
+            if (!wrap) {
+              wrap = document.createElement('div');
+              wrap.id = 'notif-pop-wrap';
+              wrap.className = 'notif-pop-wrap';
+              wrap.setAttribute('role', 'status');
+              wrap.setAttribute('aria-live', 'polite');
+              document.body.appendChild(wrap);
+            }
+            const { icon, color } = getNotifIcon(n);
+            const el = document.createElement('div');
+            el.className = 'notif-pop';
+            el.dataset.id = n.id;
+            el.style.setProperty('--ic', color);
+            el.style.setProperty('--notif-pop-ms', `${NOTIF_POP_MS}ms`);
+            el.innerHTML = `
+              <button type="button" class="notif-pop-main">
+                <span class="tb-notif-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg></span>
+                <span class="notif-pop-teks">
+                  <span class="notif-pop-judul">${escapeHtml(n.title || 'Notifikasi')}</span>
+                  ${n.body ? `<span class="notif-pop-isi">${escapeHtml(n.body)}</span>` : ''}
+                  ${lain > 0 ? `<span class="notif-pop-lain">+${lain} notifikasi lain di lonceng</span>` : ''}
+                </span>
+              </button>
+              <button type="button" class="notif-pop-tutup" aria-label="Tutup notifikasi"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+              <span class="notif-pop-sisa" aria-hidden="true"></span>`;
+            const tutup = () => {
+              if (el.classList.contains('is-keluar')) return;
+              el.classList.add('is-keluar');
+              delete el.dataset.urut;
+              aturTumpukanNotifPop();
+              setTimeout(() => { el.remove(); aturTumpukanNotifPop(); }, 180);
+            };
+            el.querySelector('.notif-pop-main').addEventListener('click', () => {
+              tutup();
+              markNotificationRead(n.id);
+              Promise.resolve(openNotificationTarget(n)).catch(() => {});
+            });
+            el.querySelector('.notif-pop-tutup').addEventListener('click', tutup);
+            el.querySelector('.notif-pop-sisa').addEventListener('animationend', tutup);
+            wrap.prepend(el);
+            while (wrap.children.length > NOTIF_POP_MAX) wrap.lastElementChild.remove();
+            aturTumpukanNotifPop();
+            notifPopFokus();
+          }
+          // Kartu di belakang setinggi kartu depan selama tumpukan tertutup — tanpa ini kartu
+          // belakang yang lebih tinggi menyembul jauh di bawah kartu depan.
+          // data-urut: 0 = kartu depan (satu-satunya yang menghitung mundur), 1–2 = di belakangnya.
+          function aturTumpukanNotifPop() {
+            const wrap = document.getElementById('notif-pop-wrap');
+            if (!wrap) return;
+            const kartu = [...wrap.querySelectorAll('.notif-pop:not(.is-keluar)')];
+            kartu.forEach((k, i) => { k.dataset.urut = String(i); });
+            wrap.dataset.jumlah = String(kartu.length);
+            if (kartu[0]) wrap.style.setProperty('--notif-depan-h', `${kartu[0].offsetHeight}px`);
+          }
+          // Hitungan mundur hanya berjalan selama tab ERP terlihat DAN difokus.
+          function notifPopFokus() {
+            const wrap = document.getElementById('notif-pop-wrap');
+            if (wrap) wrap.classList.toggle('is-jeda', !(document.visibilityState === 'visible' && document.hasFocus()));
+          }
+          window.addEventListener('focus', notifPopFokus);
+          window.addEventListener('blur', notifPopFokus);
+          document.addEventListener('visibilitychange', notifPopFokus);
+          function tutupSemuaNotifPop() {
+            document.getElementById('notif-pop-wrap')?.replaceChildren();
           }
           function isNotifPanelOpen() {
             const dd = document.getElementById('tb-dd-notif');
@@ -628,6 +727,9 @@
             stopNotificationPolling();
             _notifSeq++;
             _notifications = [];
+            _notifTerlihat.clear();
+            _notifSiap = false;
+            tutupSemuaNotifPop();
             renderNotificationBadge();
             const list = document.getElementById('tb-notif-list');
             if (list) list.innerHTML = '<div class="empty-sm">Tidak ada notifikasi baru</div>';
@@ -1199,6 +1301,7 @@
               dd.style.display = '';
               btn.classList.add('on');
               btn.setAttribute('aria-expanded', 'true');
+              tutupSemuaNotifPop();
               renderNotificationList();
               renderPushPrompt();
               refreshNotifications().catch(() => {});

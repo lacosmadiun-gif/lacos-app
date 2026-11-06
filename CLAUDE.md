@@ -353,6 +353,10 @@ skema `supabase/migrations/20261008140852_langganan.sql`.
   `pending`. Pembentuknya fungsi DB `subscription_generate_due(hari_ini)` — dipanggil
   cron worker tiap 5 menit DAN saat `GET /subscriptions`; idempoten lewat
   `UNIQUE(subscription_id, jatuh_tempo)`.
+- **Mata uang** `IDR` | `USD` | `EUR` (EUR sejak 6 Nov 2026, langganan Dualhook — CHECK
+  `subscriptions_mata_uang_check`, migrasi `20261106081429_langganan_euro`, SQL Editor pemilik).
+  Selain IDR, `harga_valas` = harga di mata uang itu (catatan saja; label & pengingat
+  "EUR 14"); jurnal tetap rupiah yang terpotong saat bayar. Cicilan wajib IDR.
 - **Tagihan tidak dijurnal otomatis.** Langganan berdolar (ChatGPT/Claude) beda rupiahnya
   tiap bulan (kurs + biaya kartu), jadi jurnal baru dibentuk saat tagihan dibayar dengan
   nominal yang benar-benar terpotong: `Dr 5-3013 (atau coa_kode langganan) / Cr kas-bank`,
@@ -490,6 +494,18 @@ kas/bank. Worker `worker/modules/closing-harian-handler.js`, UI
   tujuan → baris NULL → aplikasi lain (push tidak hilang; `app` ikut di payload supaya SW
   aplikasi lain membuka URL yang benar). Tanpa ini user yang memasang ERP+CRM menerima
   tiap push dua kali. Rute push di `worker/modules/push-handler.js`.
+- **Kartu melayang di dekat lonceng (pemilik 6 Nov 2026)** — `popNotifikasiBaru` di `app-runtime.js`
+  (dipanggil `setNotifications`), CSS `.notif-pop*` di `_core.css`. Hanya notifikasi yang masuk
+  SESUDAH pengambilan pertama (yang sudah ada saat aplikasi dibuka tidak dimunculkan); klik = buka
+  tujuan + tandai dibaca. Hilang sendiri sesudah `NOTIF_POP_MS` (6 dtk) — garis tipis di bawah kartu
+  mundur (animasi CSS, durasi `--notif-pop-ms`, bukan token `--dur-*` yang dinolkan reduced-motion;
+  kartu ditutup di `animationend`). Lebih dari satu = tumpukan (maks 3, `data-urut`, kartu belakang
+  setinggi kartu depan): hanya kartu depan yang menghitung mundur. Hitungan berhenti saat kursor di
+  atas tumpukan (terbuka jadi daftar, silang muncul di kartu yang ditunjuk; HP: silang selalu tampil)
+  dan saat tab ERP tidak difokus (`.is-jeda`). Tab tersembunyi: belum dimunculkan sampai tab dibuka
+  lagi; panel lonceng terbuka: tidak dimunculkan dan kartu yang ada ditutup. Push yang tiba saat tab
+  terbuka → SW `postMessage({type:'PUSH_RECEIVED'})` → `refreshNotifications()` (tanpa menunggu
+  polling 60 dtk). Tes: check-erp "kartu melayang".
 - Panel bell: iPhone di tab Safari (tanpa `PushManager`) → petunjuk *Tambah ke Layar
   Utama*; izin aktif → tombol **Kirim notifikasi uji** (`POST /push/test {endpoint, app}`,
   hanya ke perangkat itu; 404 belum terdaftar, 410 kedaluwarsa, 502 + sebab kalau VAPID /

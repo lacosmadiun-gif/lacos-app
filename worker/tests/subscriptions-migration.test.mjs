@@ -5,6 +5,7 @@ import { PGlite } from '@electric-sql/pglite';
 
 const SKEMA = await readFile(new URL('../../supabase/migrations/20261008140852_langganan.sql', import.meta.url), 'utf8');
 const REKLAS = await readFile(new URL('../../supabase/migrations/20261008143134_langganan_reklasifikasi_jurnal_lama.sql', import.meta.url), 'utf8');
+const EURO = await readFile(new URL('../../supabase/migrations/20261106081429_langganan_euro.sql', import.meta.url), 'utf8');
 
 const LINE_CAPCUT = '357b94de-e1f8-46c3-a7b8-d4a812733d77';
 const LINE_GDRIVE = '19ae3f86-0f01-4f49-abf7-76d76891a891';
@@ -132,5 +133,23 @@ test('reklasifikasi: batal kalau baris sudah berubah atau periodenya ditutup', a
     } finally {
       await db.close();
     }
+  }
+});
+
+test('langganan Euro: CHECK mata_uang menerima EUR sesudah migrasi, nilai lain tetap ditolak', async () => {
+  const db = await dbDasar({ jurnalLama: false });
+  try {
+    await db.exec(SKEMA);
+    const tambah = (mu) => db.query(
+      `INSERT INTO public.subscriptions(nama, tanggal_tagih, next_due, nominal, mata_uang, harga_valas) VALUES ('Dualhook', 6, '2026-12-06', 250000, $1, 14)`, [mu]);
+    await assert.rejects(tambah('EUR'), /subscriptions_mata_uang_check/);
+    await db.exec(`BEGIN; ${EURO} COMMIT;`);
+    await tambah('EUR');
+    await tambah('USD');
+    await assert.rejects(tambah('SGD'), /subscriptions_mata_uang_check/);
+    const { rows } = await db.query(`SELECT mata_uang, harga_valas FROM public.subscriptions WHERE nama = 'Dualhook' ORDER BY mata_uang`);
+    assert.deepEqual(rows.map((r) => [r.mata_uang, Number(r.harga_valas)]), [['EUR', 14], ['USD', 14]]);
+  } finally {
+    await db.close();
   }
 });
