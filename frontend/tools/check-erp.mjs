@@ -352,6 +352,84 @@ for (const [who, expect, tanpa] of [
   check('bell: gagal ambil di latar → tanpa toast', (await page.locator('#toast .toast-item.error').count()) === 0);
   await ctx.close();
 }
+// Notifikasi baru melayang di dekat lonceng (pemilik 6 Nov 2026): hanya yang masuk sesudah
+// aplikasi dibuka, hilang sendiri sesudah garis mundurnya habis (6 detik); klik = buka + dibaca
+{
+  const lama = { id: 'notif-lama', title: 'Order lama', body: 'Sudah ada saat aplikasi dibuka', type: 'order', ref_id: id(901), read: false, created_at: '2026-10-08T02:00:00Z' };
+  const notifs = { rows: [lama] };
+  const { ctx, page, log } = await open({ user: USERS.admin, notifs, label: 'notif-melayang' });
+  await page.evaluate(() => refreshNotifications()); await page.waitForTimeout(400);
+  check('kartu melayang: notifikasi yang sudah ada saat aplikasi dibuka tidak dimunculkan', (await page.locator('.notif-pop').count()) === 0);
+  notifs.rows = [{ id: 'notif-baru-1', title: 'Tagihan langganan jatuh tempo', body: 'Google One 400 GB · ± Rp83.250 · Des 2026', type: 'subscription_due', read: false, created_at: '2026-10-08T03:01:00Z' }, lama];
+  await page.evaluate(() => refreshNotifications()); await page.waitForTimeout(400);
+  const anim = await page.locator('.notif-pop .notif-pop-sisa').evaluate(e => { const s = getComputedStyle(e); return `${s.animationName} ${s.animationDuration}`; }).catch(() => '');
+  const kartu = await page.locator('#notif-pop-wrap').boundingBox();
+  const bell = await page.locator('#tb-notif-btn').boundingBox();
+  check('kartu melayang: notifikasi baru muncul di bawah lonceng dengan garis mundur 6 detik',
+    (await page.locator('.notif-pop').count()) === 1 && (await text(page, '.notif-pop-judul')) === 'Tagihan langganan jatuh tempo'
+    && anim === 'notifPopSisa 6s' && kartu && bell && kartu.y >= bell.y + bell.height && kartu.x < bell.x + bell.width && kartu.x + kartu.width > bell.x,
+    `${anim} ${JSON.stringify(kartu)} ${JSON.stringify(bell)}`);
+  await shot(page, 'notif-melayang-1440.png');
+  await page.waitForTimeout(6500);
+  check('kartu melayang: hilang sendiri sesudah garisnya habis', (await page.locator('.notif-pop').count()) === 0);
+  // Dua sekaligus → tumpukan: yang terbaru di depan dan satu-satunya yang menghitung mundur
+  notifs.rows = [
+    { id: 'notif-baru-2', title: 'Order baru', body: 'Order masuk', type: 'order', ref_id: id(901), read: false, created_at: '2026-10-08T03:05:00Z' },
+    { id: 'notif-baru-4', title: 'Selisih kas', body: 'Kas kurang Rp5.000', type: 'closing_selisih', ref_id: '2026-10-08', read: false, created_at: '2026-10-08T03:06:00Z' },
+    ...notifs.rows,
+  ];
+  await page.evaluate(() => refreshNotifications()); await page.waitForTimeout(400);
+  const tumpuk = await page.evaluate(() => [...document.querySelectorAll('.notif-pop')].map(c => ({
+    urut: c.dataset.urut, judul: c.querySelector('.notif-pop-judul').textContent,
+    jalan: getComputedStyle(c.querySelector('.notif-pop-sisa')).animationPlayState, isi: getComputedStyle(c.querySelector('.notif-pop-main')).opacity,
+  })));
+  check('kartu melayang: dua sekaligus → tumpukan, terbaru di depan menghitung mundur, yang di belakang menunggu',
+    tumpuk.length === 2 && tumpuk[0].urut === '0' && tumpuk[0].judul === 'Selisih kas' && tumpuk[0].jalan === 'running'
+    && tumpuk[1].urut === '1' && tumpuk[1].jalan === 'paused' && tumpuk[1].isi === '0', JSON.stringify(tumpuk));
+  // Tab ERP tidak difokus → hitungan berhenti; difokus lagi → jalan lagi
+  const putar = () => page.locator('.notif-pop[data-urut="0"] .notif-pop-sisa').evaluate(e => getComputedStyle(e).animationPlayState);
+  await page.evaluate(() => { document.hasFocus = () => false; window.dispatchEvent(new Event('blur')); });
+  const saatBlur = await putar();
+  await page.evaluate(() => { delete document.hasFocus; window.dispatchEvent(new Event('focus')); });
+  const saatFokus = await putar();
+  check('kartu melayang: tab ERP tidak difokus → hitungan berhenti, difokus lagi → jalan', saatBlur === 'paused' && saatFokus === 'running', `${saatBlur} → ${saatFokus}`);
+  // Kursor di atas tumpukan → terbuka jadi daftar, semua berhenti, silang hanya di kartu yang ditunjuk
+  await page.hover('.notif-pop[data-urut="0"] .notif-pop-main'); await page.waitForTimeout(400);
+  const terbuka = await page.evaluate(() => [...document.querySelectorAll('.notif-pop')].map(c => ({
+    jalan: getComputedStyle(c.querySelector('.notif-pop-sisa')).animationPlayState, silang: getComputedStyle(c.querySelector('.notif-pop-tutup')).opacity,
+    isi: getComputedStyle(c.querySelector('.notif-pop-main')).opacity, top: Math.round(c.getBoundingClientRect().top), h: Math.round(c.getBoundingClientRect().height),
+  })));
+  check('kartu melayang: hover → tumpukan terbuka, hitungan berhenti, silang hanya di kartu yang ditunjuk',
+    terbuka.length === 2 && terbuka.every(k => k.jalan === 'paused' && k.isi === '1') && terbuka[0].silang === '1' && terbuka[1].silang === '0'
+    && terbuka[1].top >= terbuka[0].top + terbuka[0].h, JSON.stringify(terbuka));
+  await shot(page, 'notif-melayang-tumpuk-1440.png');
+  await page.locator('.notif-pop', { hasText: 'Order baru' }).locator('.notif-pop-main').click(); await page.waitForTimeout(1200);
+  check('kartu melayang: diklik → notifikasi dibaca + order terbuka, kartu tertutup',
+    log.includes('POST /notifications/notif-baru-2/read') && await page.locator('#mo-ord.on').count() === 1
+    && (await page.locator('.notif-pop', { hasText: 'Order baru' }).count()) === 0);
+  await page.evaluate(() => cModal('mo-ord')); await page.waitForTimeout(300);
+  // Panel lonceng dibuka → kartu yang tersisa ditutup; notifikasi baru tidak perlu kartu melayang
+  await page.click('#tb-notif-btn'); await page.waitForTimeout(300);
+  check('kartu melayang: panel lonceng dibuka → kartu yang tersisa ditutup', (await page.locator('.notif-pop').count()) === 0);
+  notifs.rows = [{ id: 'notif-baru-3', title: 'Selisih kas', body: 'Kas kurang', type: 'closing_selisih', ref_id: '2026-10-08', read: false, created_at: '2026-10-08T03:06:00Z' }, ...notifs.rows];
+  await page.evaluate(() => refreshNotifications()); await page.waitForTimeout(400);
+  check('kartu melayang: panel lonceng terbuka → tidak dimunculkan', (await page.locator('.notif-pop').count()) === 0);
+  await ctx.close();
+}
+{
+  const notifs = { rows: [] };
+  const { ctx, page } = await open({ width: 390, touch: true, user: USERS.admin, notifs, label: 'notif-melayang-hp' });
+  await page.evaluate(() => refreshNotifications()); await page.waitForTimeout(400);
+  notifs.rows = [{ id: 'notif-hp-1', title: 'Tagihan langganan jatuh tempo', body: 'Dualhook · EUR 14 · Des 2026', type: 'subscription_due', read: false, created_at: '2026-10-08T03:01:00Z' }];
+  await page.evaluate(() => refreshNotifications()); await page.waitForTimeout(400);
+  const kartu = await page.locator('.notif-pop').boundingBox();
+  const topbar = await page.locator('.topbar').boundingBox();
+  check('[390] kartu melayang: di bawah topbar, selebar layar (10px tepi), tanpa scroll samping',
+    kartu && topbar && kartu.y >= topbar.y + topbar.height && Math.round(kartu.x) === 10 && Math.round(kartu.width) === 370 && (await overflowX(page)) <= 0,
+    JSON.stringify(kartu));
+  await shot(page, 'notif-melayang-390.png');
+  await ctx.close();
+}
 
 // 8. Tombol status dikunci selama request berjalan: klik ganda = satu PUT
 //    (Agu–Sep 2026: 2–3 PUT kembar → riwayat, notifikasi, mutasi stok dobel)

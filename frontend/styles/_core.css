@@ -898,6 +898,131 @@
     .tb-notif-item.read .tb-notif-ic { background: var(--card2); color: var(--text3); }
     .tb-notif-clear:disabled { opacity: .5; cursor: default; }
     #tb-notif-list { overscroll-behavior: contain; }
+
+    /* ── Notifikasi baru melayang di dekat lonceng (pemilik 6 Nov 2026) ──
+       Kartu hilang sendiri; garis tipis di bawahnya mundur = sisa waktu. Durasinya
+       --notif-pop-ms dari JS (NOTIF_POP_MS), BUKAN token --dur-*: token itu dinolkan
+       saat prefers-reduced-motion, padahal garis ini penanda waktu — kartu ditutup
+       saat animasinya selesai.
+       Lebih dari satu = TUMPUKAN: semua kartu di satu sel grid, kartu depan
+       (data-urut 0, diisi JS) utuh, dua di belakangnya menyembul 10/20px di bawahnya
+       setinggi kartu depan (--notif-depan-h). Hanya kartu depan yang menghitung mundur.
+       Kursor di atas tumpukan (atau fokus di dalamnya) = tumpukan terbuka jadi daftar,
+       semua hitungan berhenti, tombol silang muncul di kartu yang ditunjuk. .is-jeda
+       (JS) = tab ERP tidak difokus → hitungan berhenti juga.
+       Mobile-first: HP selebar layar di bawah topbar; dari tablet 344px di kanan,
+       tepat di bawah lonceng (lebar sama dengan panel notifikasi). */
+    .notif-pop-wrap {
+      position: fixed;
+      top: calc(52px + env(safe-area-inset-top) + 8px);
+      left: 10px;
+      right: 10px;
+      z-index: var(--z-float);
+      display: grid;
+      pointer-events: none;
+    }
+    .notif-pop-wrap:empty { display: none; }
+    .notif-pop {
+      grid-area: 1 / 1;
+      align-self: start;
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      background: var(--card);
+      border: 1px solid var(--border2);
+      border-radius: var(--r2);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, .45);
+      overflow: hidden;
+      pointer-events: auto;
+      transform-origin: bottom center;
+      transition: transform var(--dur-200) var(--ease-standard), opacity var(--dur-150);
+      animation: notifPopMasuk var(--dur-200) var(--ease-pop);
+    }
+    .notif-pop[data-urut="0"] { z-index: 3; }
+    .notif-pop[data-urut="1"] { z-index: 2; transform: translateY(10px) scale(.95); }
+    .notif-pop[data-urut="2"] { z-index: 1; transform: translateY(20px) scale(.9); }
+    .notif-pop[data-urut="1"],
+    .notif-pop[data-urut="2"] { height: var(--notif-depan-h, auto); }
+    .notif-pop[data-urut="1"] > :not(.notif-pop-tutup),
+    .notif-pop[data-urut="2"] > :not(.notif-pop-tutup) { opacity: 0; }
+    .notif-pop.is-keluar { z-index: 4; opacity: 0; transform: translateY(-6px); }
+    /* Tumpukan terbuka: daftar biasa. pointer-events ikut aktif supaya celah antarkartu
+       tidak menutup tumpukan saat kursor lewat. */
+    .notif-pop-wrap:hover,
+    .notif-pop-wrap:focus-within {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-8);
+      pointer-events: auto;
+    }
+    .notif-pop-wrap:hover .notif-pop:not(.is-keluar),
+    .notif-pop-wrap:focus-within .notif-pop:not(.is-keluar) { transform: none; height: auto; }
+    .notif-pop-wrap:hover .notif-pop > :not(.notif-pop-tutup),
+    .notif-pop-wrap:focus-within .notif-pop > :not(.notif-pop-tutup) { opacity: 1; }
+    .notif-pop-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-11);
+      padding: var(--space-11) 36px var(--space-12) var(--space-14);
+      background: none;
+      border: 0;
+      color: inherit;
+      font-family: var(--font);
+      text-align: left;
+      cursor: pointer;
+    }
+    .notif-pop-teks { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+    .notif-pop-judul { font-size: var(--fs-12-5); font-weight: 700; line-height: 1.35; color: var(--text); word-break: break-word; }
+    .notif-pop-isi {
+      font-size: var(--fs-11-5); font-weight: 500; line-height: 1.45; color: var(--text2); word-break: break-word;
+      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .notif-pop-lain { font-size: var(--fs-10-5); font-weight: 600; color: var(--text3); margin-top: var(--space-2); }
+    /* Silang hanya muncul saat kartu ditunjuk; layar tanpa hover (HP) selalu tampil, 40px. */
+    .notif-pop-tutup {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--card2);
+      border: 1px solid var(--border2);
+      border-radius: 50%;
+      color: var(--text2);
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity var(--dur-150);
+    }
+    .notif-pop:hover .notif-pop-tutup,
+    .notif-pop-tutup:focus-visible { opacity: 1; }
+    .notif-pop-tutup:hover { color: var(--text); }
+    @media (hover: none) {
+      .notif-pop-tutup { top: 0; right: 0; width: 40px; height: 40px; background: none; border: 0; opacity: 1; }
+    }
+    .notif-pop-sisa {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2px;
+      background: var(--ic, var(--accent));
+      transform-origin: left center;
+      animation: notifPopSisa var(--notif-pop-ms, 6s) linear forwards;
+    }
+    .notif-pop:not([data-urut="0"]) .notif-pop-sisa,
+    .notif-pop-wrap:hover .notif-pop-sisa,
+    .notif-pop-wrap:focus-within .notif-pop-sisa,
+    .notif-pop-wrap.is-jeda .notif-pop-sisa { animation-play-state: paused; }
+    @keyframes notifPopMasuk { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+    @keyframes notifPopSisa { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+    @media (--dari-tablet) {
+      .notif-pop-wrap { top: 56px; left: auto; right: 16px; width: 344px; }
+    }
     /* Izin push hanya diminta dari klik di sini, bukan otomatis saat boot. */
     .tb-notif-push { border-top: 1px solid var(--border); padding: var(--space-10) var(--space-14); }
     .tb-notif-push[hidden] { display: none; }

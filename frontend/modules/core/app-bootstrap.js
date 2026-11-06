@@ -343,6 +343,7 @@
           // Terima PUSH_CLICK dari service worker (klik notif saat tab sudah buka)
           if ('serviceWorker' in navigator) {
             navigator.serviceWorker.addEventListener('message', ev => {
+              if (ev.data?.type === 'PUSH_RECEIVED') { refreshNotifications().catch(() => {}); return; }
               if (ev.data?.type === 'PUSH_CLICK' && ev.data?.url) {
                 const params = new URLSearchParams(ev.data.url.split('?')[1] || '');
                 const orderId = params.get('order');
