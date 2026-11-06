@@ -25,6 +25,7 @@
     seqRiwayat: 0,
     jam: null,           // jam pengingat
     ubahJam: false,
+    rekapBuka: null,     // null = bawaan (terbuka dari tablet, terlipat di HP); true/false = pilihan pengguna
   };
 
   const root = () => document.getElementById('clo-root');
@@ -162,15 +163,16 @@
         ? `<div class="clo-kosong">${esc(st.galat)} <button class="btn btn-ghost btn-sm" onclick="cloMuatUlang()">Coba lagi</button></div>`
         : '<div class="clo-kosong">Memuat closing…</div>';
     } else {
+      // Urutan mengikuti kerja closing (pemilik 6 Nov 2026): yang perlu dicek → hitung uang →
+      // catatan; rekap hari itu sesudahnya (terlipat di HP). Tombol simpan di bilah bawah yang
+      // menempel, jadi tidak perlu menggulir melewati rekap.
       isi = `${rHasil(lap)}
-        ${rUang(lap)}
-        ${rPenjualan(lap.penjualan)}
-        ${rPengadaan(lap.pengadaan)}
-        ${rLainnya(lap.lainnya)}
         ${rPerluDicek(lap)}
-        ${isiForm(lap) ? rSimpan(lap) : ''}`;
+        ${rUang(lap)}
+        ${isiForm(lap) ? rCatatan(lap) : ''}
+        ${rRekap(lap)}`;
     }
-    el.innerHTML = `${rKepala(lap)}${isi}${rRiwayat()}`;
+    el.innerHTML = `${rKepala(lap)}${isi}${rRiwayat()}${lap && isiForm(lap) ? rBar(lap) : ''}`;
     if (typeof dpInitFromEl === 'function') dpInitFromEl('clo-tgl', { ph: 'Pilih tanggal', onChange: (v) => cloGanti(v) });
   }
 
@@ -203,6 +205,7 @@
     const tgl = st.tanggal;
     const diHariIni = tgl >= hariIni();
     return `<div class="clo-head">
+      <div class="clo-head-baris">
       <div class="clo-tgl">
         <button class="btn btn-ghost btn-sm clo-geser" onclick="cloGeser(-1)" aria-label="Hari sebelumnya">‹</button>
         <div class="dp-wrap clo-dp" id="clo-tgl-wrap">
@@ -216,8 +219,9 @@
         ${diHariIni ? '' : `<button class="btn btn-ghost btn-sm clo-hari-ini" onclick="cloGanti('${hariIni()}')">Hari ini</button>`}
       </div>
       <div class="clo-status">${rStatus(lap)}</div>
-      ${lap && !lap.bisa_closing ? '<div class="clo-info">Tanggal lalu hanya bisa dilihat — closing dilakukan untuk hari ini, saldonya sudah mencakup hari-hari sebelumnya.</div>' : ''}
       ${rPengingat()}
+      </div>
+      ${lap && !lap.bisa_closing ? '<div class="clo-info">Tanggal lalu hanya bisa dilihat — closing dilakukan untuk hari ini, saldonya sudah mencakup hari-hari sebelumnya.</div>' : ''}
     </div>`;
   }
 
@@ -286,9 +290,9 @@
   // ── Uang per akun ─────────────────────────────────────────────────────────
   function selisihLive(a) {
     const f = fisikAkun(a);
-    if (f === null) {
-      return { cls: '', teks: a.tipe === 'kas' ? 'Isi uang yang dihitung' : 'Opsional — kosongkan kalau saldo m-banking tidak dicek' };
-    }
+    // Belum diisi: tanpa teks — labelnya sudah menyebut wajib/opsional (dulu teks tebal di bawah
+    // kolom mengulangnya dan terbaca seperti judul).
+    if (f === null) return { cls: '', teks: '' };
     if (Number.isNaN(f)) return { cls: 'clo-kurang', teks: 'Angka tidak valid' };
     const s = f - a.saldo_sistem;
     if (s === 0) return { cls: 'clo-cocok', teks: 'Cocok' };
@@ -473,8 +477,13 @@
       <span class="clo-baris-isi">${esc(x.supplier || '')}${x.tipe ? ` · ${x.tipe === 'credit' ? 'Kredit' : 'Tunai'}` : ''}${ket}</span>
       <span class="clo-baris-nom">${rupiah(x.nilai)}</span></li>`;
 
-  function rPengadaan(p) {
+  // Kas/bank yang keluar-masuk lewat PO dan bayar hutang sudah tampil di Pengadaan — dulu
+  // "Pengeluaran & lainnya → Lainnya" mengulangnya ("Pembelian (PO)", "Bayar hutang").
+  const SUMBER_PENGADAAN = ['purchase', 'hutang_payment'];
+
+  function rPengadaan(p, lainnya) {
     if (!p) return '';
+    const kasPo = (lainnya?.per_sumber || []).find((x) => x.sumber === 'purchase');
     const kelompok = [
       ['PO dikonfirmasi', (p.po_dikonfirmasi || []).map((x) => barisPo(x))],
       ['PO dibatalkan', (p.po_dibatalkan || []).map((x) => barisPo(x))],
@@ -484,10 +493,14 @@
         <span class="clo-baris-isi">${esc(x.keterangan || 'Bayar hutang')} · ${esc(x.akun || '')}</span>
         <span class="clo-baris-nom clo-kurang">−${rupiah(x.nominal)}</span></li>`)],
     ].filter(([, isi]) => isi.length);
+    const kasPoBaris = kasPo && (kasPo.masuk || kasPo.keluar)
+      ? `<div class="clo-per-akun"><span>Kas/bank untuk PO ${kasPo.keluar ? `<b class="clo-kurang">−${rupiah(kasPo.keluar)}</b>` : ''}${kasPo.masuk ? ` <b class="clo-masuk">+${rupiah(kasPo.masuk)}</b>` : ''}</span></div>`
+      : '';
     return `<section class="clo-sec">
       <div class="clo-sec-judul">Pengadaan</div>
       ${kelompok.map(([judul, isi]) => `<div class="clo-sub-judul">${judul} (${isi.length})</div><ul class="clo-baris-list">${isi.join('')}</ul>`).join('')
         || '<div class="clo-sepi">Tidak ada pembelian, penerimaan barang, atau bayar hutang.</div>'}
+      ${kasPoBaris}
     </section>`;
   }
 
@@ -504,7 +517,7 @@
         <span class="clo-baris-jam">${esc(x.jam || '')}</span>
         <span class="clo-baris-isi">${esc(x.dari || '?')} → ${esc(x.ke || '?')}</span>
         <span class="clo-baris-nom">${rupiah(x.nominal)}</span></li>`);
-    const sumber = (l.per_sumber || []).map((x) => `<li class="clo-baris">
+    const sumber = (l.per_sumber || []).filter((x) => !SUMBER_PENGADAAN.includes(x.sumber)).map((x) => `<li class="clo-baris">
         <span class="clo-baris-isi">${esc(x.label || x.sumber)}</span>
         <span class="clo-baris-nom">${x.masuk ? `<span class="clo-masuk">+${rupiah(x.masuk)}</span> ` : ''}${x.keluar ? `<span class="clo-kurang">−${rupiah(x.keluar)}</span>` : ''}</span></li>`);
     const kelompok = [['Kas masuk/keluar', manual], ['Transfer & setoran', transfer], ['Lainnya', sumber]]
@@ -526,6 +539,26 @@
     </section>`;
   }
 
+  // Rekap hari itu dalam satu lipatan: terbuka dari tablet, terlipat di HP (yang utama di HP:
+  // hitung uang lalu simpan). Pilihan buka/tutup pengguna diingat selama halaman terbuka.
+  function rRekap(lap) {
+    const buka = st.rekapBuka ?? (typeof matchMedia === 'function' && matchMedia('(min-width: 768px)').matches);
+    const p = lap.penjualan;
+    const ringkas = p
+      ? [`${p.order_baru.jumlah} order baru`, `${(p.pembayaran || []).length} pembayaran`, `${(lap.lainnya?.kas_manual || []).length} kas masuk/keluar`].join(' · ')
+      : '';
+    return `<details class="clo-rekap" id="clo-rekap"${buka ? ' open' : ''} ontoggle="cloRekap(this)">
+      <summary class="clo-rekap-head"><span class="clo-sec-judul">Rekap hari ini</span><span class="clo-rekap-ring">${esc(ringkas)}</span></summary>
+      ${rPenjualan(p)}
+      ${rPengadaan(lap.pengadaan, lap.lainnya)}
+      ${rLainnya(lap.lainnya)}
+    </details>`;
+  }
+
+  function cloRekap(el) {
+    st.rekapBuka = !!el.open;
+  }
+
   // ── Simpan ────────────────────────────────────────────────────────────────
   const adaSelisih = (lap) => (lap.akun || []).some((a) => {
     const f = fisikAkun(a);
@@ -533,17 +566,44 @@
   });
   const labelCatatan = (lap) => (adaSelisih(lap) ? 'Catatan (wajib — ada selisih)' : 'Catatan (opsional)');
 
-  function rSimpan(lap) {
+  function rCatatan(lap) {
     return `<section class="clo-sec clo-simpan">
       <label class="clo-field"><span id="clo-catatan-label">${labelCatatan(lap)}</span>
-        <textarea class="inp clo-catatan" id="clo-catatan" rows="3" maxlength="1000"
+        <textarea class="inp clo-catatan" id="clo-catatan" rows="2" maxlength="1000"
           placeholder="Mis. kurang Rp20.000 untuk parkir yang belum dicatat — boleh &quot;belum diketahui&quot;"
           oninput="cloCatatan(this)">${esc(st.catatan)}</textarea></label>
+    </section>`;
+  }
+
+  /** Ringkasan bilah simpan: hasil hitungan tiap akun (kas wajib, bank kalau diisi). */
+  function ringkasBar(lap) {
+    const bagian = [];
+    for (const a of lap.akun || []) {
+      const f = fisikAkun(a);
+      const nama = esc(a.nama);
+      if (f === null) {
+        if (a.tipe === 'kas') bagian.push(`<span>${nama} <b class="clo-bar-belum">belum dihitung</b></span>`);
+        continue;
+      }
+      if (Number.isNaN(f)) { bagian.push(`<span>${nama} <b class="clo-kurang">angka tidak valid</b></span>`); continue; }
+      const s = f - a.saldo_sistem;
+      bagian.push(s === 0
+        ? `<span>${nama} <b class="clo-cocok">cocok</b></span>`
+        : `<span>${nama} <b class="${s < 0 ? 'clo-kurang' : 'clo-lebih'}">${s < 0 ? 'kurang' : 'lebih'} ${rupiah(s)}</b></span>`);
+    }
+    return bagian.join('');
+  }
+
+  // Bilah simpan menempel di bawah layar selama form terbuka — dulu tombolnya di dasar halaman,
+  // di bawah seluruh rekap (HP: ±2.700px dari atas).
+  function rBar(lap) {
+    return `<div class="clo-bar" id="clo-bar">
+      <div class="clo-bar-ring" id="clo-bar-ring">${ringkasBar(lap)}</div>
       <div class="clo-aksi">
         ${st.ulang ? '<button class="btn btn-ghost" onclick="cloBatalUlang()">Batal</button>' : ''}
         <button class="btn btn-acc" id="clo-simpan" onclick="cloSimpan()">${st.ulang ? 'Simpan closing ulang' : 'Simpan closing'}</button>
       </div>
-    </section>`;
+    </div>`;
   }
 
   /** Selisih, label catatan, dan blok modal laci satu akun mengikuti uang yang diisi. */
@@ -558,6 +618,8 @@
     }
     const lbl = document.getElementById('clo-catatan-label');
     if (lbl) lbl.textContent = labelCatatan(st.lap);
+    const ring = document.getElementById('clo-bar-ring');
+    if (ring) ring.innerHTML = ringkasBar(st.lap);
     const modal = document.getElementById(`clo-modal-${accountId}`);
     if (modal && st.ubahModal !== accountId && a.tipe === 'kas' && st.lap?.bisa_closing) modal.outerHTML = rModal(a);
   }
@@ -817,6 +879,7 @@
   globalScope.cloBatalUlang = cloBatalUlang;
   globalScope.cloSimpan = cloSimpan;
   globalScope.cloBukaOrder = cloBukaOrder;
+  globalScope.cloRekap = cloRekap;
   globalScope.cloUbahJam = cloUbahJam;
   globalScope.cloSimpanJam = cloSimpanJam;
 })(window);

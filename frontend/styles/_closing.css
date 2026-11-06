@@ -12,6 +12,30 @@
   margin-bottom: var(--space-12);
 }
 
+/* Tanggal, status, dan pengingat satu baris (pemilik 6 Nov 2026 — dulu empat baris bertumpuk).
+   HP: tanggal selebar baris, status & pengingat di baris kedua; dari tablet semuanya sebaris,
+   pengingat rata kanan. */
+.clo-head-baris {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-12);
+}
+
+.clo-head-baris > .clo-tgl {
+  flex: 1 1 100%;
+}
+
+@media (--dari-tablet) {
+  .clo-head-baris > .clo-tgl {
+    flex: 0 0 auto;
+  }
+
+  .clo-head-baris > .clo-pengingat {
+    margin-left: auto;
+  }
+}
+
 /* Satu baris di HP: ‹ [tanggal] › [Hari ini]. Aturan HP global membuat .dp-wrap
    selebar layar — di sini ia mengisi sisa baris saja. */
 .clo-tgl {
@@ -332,11 +356,44 @@
   color: var(--text3);
 }
 
+.clo-selisih:empty {
+  display: none;
+}
+
 /* ── Hitung per lembar & modal laci (pemilik 29 Okt 2026) ─────────
    Gambar uang dari pemilik (assets/uang/*.webp, lihat closing-pecahan.js). Kartu kas yang sedang dihitung selebar daftar akun supaya petaknya
    muat satu-dua baris. */
 .clo-akun.is-hitung {
   grid-column: 1 / -1;
+}
+
+/* Layar lebar: gambar uang di kiri, angka-angka di kanan (dulu petak uang hanya mengisi ±60%
+   kiri dan kolom "Uang dihitung" membentang 1.270px). Baris terakhir 1fr menampung sisa
+   tinggi petak supaya kolom kanan tetap rapat di atas. */
+@media (--dari-900) {
+  .clo-akun.is-hitung {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+    grid-template-rows: auto auto auto auto auto 1fr auto;
+    grid-template-areas:
+      "top top"
+      "hitung angka"
+      "hitung uang"
+      "hitung sel"
+      "hitung modal"
+      "hitung ."
+      "rincian rincian";
+    column-gap: var(--space-24);
+  }
+
+  .clo-akun.is-hitung > .clo-akun-top { grid-area: top; }
+  .clo-akun.is-hitung > .clo-angka { grid-area: angka; }
+  .clo-akun.is-hitung > .clo-hitung { grid-area: hitung; }
+  .clo-akun.is-hitung > .clo-field { grid-area: uang; }
+  .clo-akun.is-hitung > .clo-selisih { grid-area: sel; }
+  .clo-akun.is-hitung > [id^="clo-modal-"] { grid-area: modal; }
+  .clo-akun.is-hitung > .clo-rincian,
+  .clo-akun.is-hitung > .clo-sepi { grid-area: rincian; }
 }
 
 .clo-uang.is-otomatis {
@@ -385,11 +442,13 @@
   min-width: 0;
 }
 
+/* HP: gambar uang lebih pendek (56px) supaya 11 petak tidak makan ±1.000px; dari tablet petak
+   mengikuti rasio uang kertas 2:1 seperti sebelumnya. */
 .clo-pc-uang {
   display: flex;
   align-items: center;
   justify-content: center;
-  aspect-ratio: 2 / 1;
+  height: 56px;
   padding: var(--space-2);
   background: none;
   border: 0;
@@ -399,8 +458,19 @@
 }
 
 .clo-pc.is-koin .clo-pc-uang {
-  aspect-ratio: auto;
-  height: 60px;
+  height: 48px;
+}
+
+@media (--dari-tablet) {
+  .clo-pc-uang {
+    height: auto;
+    aspect-ratio: 2 / 1;
+  }
+
+  .clo-pc.is-koin .clo-pc-uang {
+    aspect-ratio: auto;
+    height: 60px;
+  }
 }
 
 .clo-pc-uang:active {
@@ -412,15 +482,24 @@
   outline-offset: 2px;
 }
 
-/* Gambar uang kertas: selebar petak, tinggi mengikuti gambarnya (sedikit lebih pipih dari 2:1) */
+/* Gambar uang kertas: HP setinggi petak (lebar mengikuti rasionya); dari tablet selebar petak,
+   tinggi mengikuti gambarnya (sedikit lebih pipih dari 2:1) */
 .clo-pc-img {
   display: block;
-  width: 100%;
-  height: auto;
-  max-height: 100%;
+  width: auto;
+  max-width: 100%;
+  height: 100%;
   border-radius: 3px;
   user-select: none;
   -webkit-user-drag: none;
+}
+
+@media (--dari-tablet) {
+  .clo-pc-img {
+    width: 100%;
+    height: auto;
+    max-height: 100%;
+  }
 }
 
 /* Koin: tinggi mengikuti diameter aslinya (--koin) */
@@ -803,4 +882,97 @@
   margin-top: var(--space-2);
   font-size: var(--fs-10-5);
   color: var(--text3);
+}
+
+/* ── Rekap hari ini (lipatan) & bilah simpan (pemilik 6 Nov 2026) ─────────── */
+.clo-rekap {
+  margin-bottom: var(--space-12);
+}
+
+.clo-rekap-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-4) var(--space-10);
+  padding: var(--space-12) var(--space-14);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  cursor: pointer;
+  list-style: none;
+}
+
+.clo-rekap-head::-webkit-details-marker {
+  display: none;
+}
+
+.clo-rekap-head::before {
+  content: '▸';
+  color: var(--text3);
+  transition: transform var(--dur-150);
+}
+
+.clo-rekap[open] > .clo-rekap-head {
+  margin-bottom: var(--space-12);
+}
+
+.clo-rekap[open] > .clo-rekap-head::before {
+  transform: rotate(90deg);
+}
+
+.clo-rekap-ring {
+  font-size: var(--fs-11-5);
+  color: var(--text3);
+}
+
+/* Menempel di dasar wadah gulir selama form closing terbuka; di ujung halaman kembali ke
+   tempatnya sesudah Riwayat. */
+.clo-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-12);
+  padding: var(--space-10) var(--space-12);
+  background: var(--card);
+  border: 1px solid var(--border2);
+  border-radius: var(--r);
+  box-shadow: 0 -8px 20px -12px rgba(0, 0, 0, .55);
+}
+
+.clo-bar-ring {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-12);
+  min-width: 0;
+  font-size: var(--fs-12);
+  color: var(--text2);
+}
+
+.clo-bar-ring b {
+  font-variant-numeric: tabular-nums;
+}
+
+.clo-bar-belum {
+  color: var(--text3);
+}
+
+.clo-bar .clo-aksi {
+  flex-wrap: nowrap;
+  margin-left: auto;
+}
+
+/* Panel DEV MODE (Admin) melayang di kanan bawah dan menutupi tombol Simpan — selama bilah
+   simpan tampil, panelnya dinaikkan ke atas bilah. */
+body:has(#page-closing.on #clo-bar) .dev-panel {
+  bottom: 96px;
+}
+
+@media (--sampai-hp) {
+  body:has(#page-closing.on #clo-bar) .dev-panel {
+    bottom: calc(150px + env(safe-area-inset-bottom));
+  }
 }
