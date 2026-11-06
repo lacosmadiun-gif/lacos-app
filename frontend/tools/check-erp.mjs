@@ -1354,13 +1354,30 @@ const adaBaris = (sheet, ...isi) => sheet?.baris.some(b => isi.every(x => b.some
   check('Closing: rekap order baru, bayar tunai, PO, perlu dicek',
     isi.includes('LCS-2610-0049') && isi.includes('Pembayaran tunai') && isi.includes('PO-2610-0009') && isi.includes('Perlu dicek'));
   check('Closing: pengingat 16.30 untuk Admin bisa diubah', (await text(page, '#clo-pengingat')).includes('16.30 WIB') && await page.locator('#clo-pengingat .clo-link').isVisible());
+  // Tata letak 6 Nov 2026: kepala satu baris, perlu dicek sebelum uang, kas dua kolom, rekap terbuka
+  // di desktop tanpa PO/bayar hutang dobel, tombol simpan di bilah bawah yang menempel
+  const kotak = sel => page.locator(sel).first().evaluate(e => { const b = e.getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y), r: Math.round(b.right), b: Math.round(b.bottom) }; });
+  const [tgl, status, pengingat] = await Promise.all(['.clo-tgl', '.clo-status', '#clo-pengingat'].map(kotak));
+  const kartuKas = `[data-akun-kartu="${kas.account_id}"]`;
+  const [hitung, angka, cek, uangSec] = await Promise.all([`${kartuKas} .clo-hitung`, `${kartuKas} .clo-angka`, '.clo-cek', '.clo-akun-list'].map(kotak));
+  const rekapBuka = await page.locator('#clo-rekap').evaluate(e => e.open);
+  const lainnya = await text(page, '#clo-rekap .clo-sec:last-child');
+  check('Closing tata letak: tanggal/status/pengingat satu baris, perlu dicek di atas uang, kas dua kolom (angka di kanan petak uang)',
+    Math.abs((tgl.y + tgl.b) - (status.y + status.b)) < 6 && Math.abs((tgl.y + tgl.b) - (pengingat.y + pengingat.b)) < 6 && cek.b < uangSec.y && angka.x >= hitung.r && angka.y < hitung.b,
+    JSON.stringify({ tgl, status, pengingat, hitung, angka }));
+  check('Closing rekap: terbuka di desktop, PO hanya di Pengadaan (tidak diulang di "Lainnya") + kas untuk PO',
+    rekapBuka && !lainnya.includes('Pembelian (PO)') && (await text(page, '#clo-rekap')).includes('Kas/bank untuk PO'), lainnya);
+  const bar = await page.locator('#clo-bar').evaluate(e => { const b = e.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, pos: getComputedStyle(e).position, vh: innerHeight }; });
+  check('Closing bilah simpan: menempel di bawah layar sejak awal, menyebut kas belum dihitung',
+    bar.pos === 'sticky' && bar.bottom <= bar.vh && bar.top > bar.vh / 2 && (await text(page, '#clo-bar-ring')).includes('Kas Kecil belum dihitung'), JSON.stringify(bar));
   const posts = () => bodies.filter(b => b.m === 'POST' && b.p === '/closing-harian');
   await page.click('#clo-simpan'); await page.waitForTimeout(300);
   check('Closing: kas belum dihitung → ditolak di form, tanpa POST', (await text(page, '#toast')).includes('Isi uang yang dihitung untuk Kas Kecil') && !posts().length);
   const input = page.locator(`.clo-uang[data-akun="${kas.account_id}"]`);
   await input.fill(String(kas.saldo_sistem - 15000));
   check('Closing: selisih langsung terlihat + catatan jadi wajib',
-    (await text(page, `#clo-sel-${kas.account_id}`)).startsWith('Kurang Rp 15.000') && (await text(page, '#clo-catatan-label')).includes('wajib'));
+    (await text(page, `#clo-sel-${kas.account_id}`)).startsWith('Kurang Rp 15.000') && (await text(page, '#clo-catatan-label')).includes('wajib')
+    && (await text(page, '#clo-bar-ring')).includes('Kas Kecil kurang Rp 15.000'));
   await page.click('#clo-simpan'); await page.waitForTimeout(300);
   check('Closing: ada selisih tanpa catatan → ditolak di form', (await text(page, '#toast')).includes('tulis catatan') && !posts().length);
   check('Closing: angka kas dirapikan saat kolom ditinggalkan', (await input.inputValue()) === (kas.saldo_sistem - 15000).toLocaleString('id-ID'), await input.inputValue());
@@ -1495,6 +1512,13 @@ const adaBaris = (sheet, ...isi) => sheet?.baris.some(b => isi.every(x => b.some
     lebarAngka.length === 11 && lebarAngka.every(w => w >= 28) && await koin500.evaluate(e => e.scrollWidth <= e.clientWidth), JSON.stringify(lebarAngka));
   check('[390] Modal laci: tampil tanpa tombol ubah untuk non-Admin', (await text(page, `#clo-modal-${kas.account_id}`)).includes('Rp 300.000')
     && !(await page.locator(`#clo-modal-${kas.account_id} .clo-link`).count()));
+  // HP: rekap terlipat, bilah simpan di atas bottom-nav, petak uang lebih pendek (gambar 56px)
+  const hp = await page.evaluate(() => {
+    const r = s => document.querySelector(s)?.getBoundingClientRect();
+    return { rekap: document.getElementById('clo-rekap')?.open, bar: r('#clo-bar')?.bottom, nav: r('.bottom-nav')?.top, petak: Math.round(r('.clo-pc:not(.is-koin) .clo-pc-uang')?.height || 0) };
+  });
+  check('[390] Closing: rekap terlipat, bilah simpan di atas bottom-nav, gambar uang 56px',
+    hp.rekap === false && hp.bar <= hp.nav && hp.petak === 56, JSON.stringify(hp));
   await shot(page, 'closing-pecahan-390.png');
   await ctx.close();
 }

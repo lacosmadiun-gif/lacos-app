@@ -461,6 +461,16 @@ kas/bank. Worker `worker/modules/closing-harian-handler.js`, UI
   modal + saran lembar yang diambil (pecahan terbesar dulu, `saranSetor`; tidak pas → disebut sisanya).
   **Tidak ada jurnal setoran otomatis** — dicatat sebagai Transfer saat uangnya disetor. Modal saat itu
   ikut tersimpan di `akun[].modal_laci`. Tes: `closing-harian.test.mjs`, check-erp §15b.
+- **Tata letak (pemilik 6 Nov 2026)** — urutan = kerja closing: kepala satu baris (tanggal · status ·
+  pengingat) → Perlu dicek → Uang → Catatan → **Rekap hari ini** (`<details id="clo-rekap">`: terbuka dari
+  tablet, terlipat di HP; isinya Penjualan, Pengadaan, Pengeluaran & lainnya) → Riwayat. Tombol simpan di
+  **bilah bawah yang menempel** (`#clo-bar`, `position: sticky` di akhir `#clo-root`; di HP berhenti di atas
+  bottom-nav karena padding `.content`) beserta ringkasan per akun (belum dihitung / cocok / kurang-lebih);
+  dulu tombolnya di dasar halaman, di bawah seluruh rekap. Kartu kas ≥ 900px: petak uang di kiri, angka &
+  "Uang dihitung" di kanan (grid area). HP: gambar uang 56px (dulu rasio 2:1 ±75px). "Lainnya" tidak lagi
+  mengulang `purchase`/`hutang_payment` (sudah di Pengadaan; kas untuk PO ditulis di Pengadaan). Teks
+  bawaan di bawah kolom uang dihapus (label sudah menyebut wajib/opsional). Panel DEV MODE (Admin) naik di
+  atas bilah selama bilah tampil. Tes: check-erp "Closing tata letak/rekap/bilah", "[390] Closing".
 
 | Rute | Fungsi |
 |---|---|
