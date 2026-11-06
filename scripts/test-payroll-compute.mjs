@@ -11,6 +11,7 @@ import {
   isRoutineWorkday,
   mapPayrollSettings,
   monthlyPeriod,
+  payrollSettingsResponse,
   prorateMonthly,
   resolvePeriod,
 } from '../worker/modules/payroll-helper.js';
@@ -681,6 +682,51 @@ assert.throws(
   assert.equal(h.loan_deduction, 255000);
   assert.equal(h.net_salary, 255000);
   assert.ok(res.warnings.some(w => w.includes('Rp45.000') && w.includes('ditunda')), res.warnings);
+}
+
+// ── Potongan telat dari gaji pokok (pemilik 5 Nov 2026): menit × porsi gaji pokok per menit ──
+{
+  const base = {
+    overtime_rate_per_hour: 20000, payroll_workdays_per_week: 6, attendance_start_time: '08:15',
+    attendance_grace_minutes: 0, attendance_late_deduction_per_minute: 300, attendance_absence_consumes_leave: true,
+    attendance_punctual_reward: 0, attendance_punctual_min_days: 1, payroll_max_deduction_pct: 50,
+    overtime_max_hours_per_day: 4, payroll_hours_per_day: 8,
+  };
+  const FLAT = mapPayrollSettings(base);
+  const POKOK = mapPayrollSettings({ ...base, attendance_late_deduction_basis: 'gaji_pokok' });
+  assert.equal(FLAT.lateBasis, 'per_menit', 'kolom belum ada / per_menit = cara lama');
+  assert.equal(POKOK.lateBasis, 'gaji_pokok');
+  assert.equal(mapPayrollSettings({ attendance_late_deduction_basis: 'lain' }).lateBasis, 'per_menit');
+  assert.equal(payrollSettingsResponse(POKOK).attendance_late_deduction_basis, 'gaji_pokok');
+  assert.deepEqual(buildPayrollSettingsPatch({ attendance_late_deduction_basis: 'gaji_pokok' }).patch, { attendance_late_deduction_basis: 'gaji_pokok' });
+  assert.ok(buildPayrollSettingsPatch({ attendance_late_deduction_basis: 'gaji' }).error);
+
+  // Bulanan Rp2,7 jt, periode 26 Sep–25 Okt: telat 30 mnt 30 Sep (Sep 26 hari kerja) + 60 mnt 5 Okt
+  // (Okt 27 hari kerja) — tarif per menit ikut bulan tanggal telatnya, sama dengan lembur mesin.
+  const P = { pay_cycle: 'monthly', period_start: '2026-09-26', period_end: '2026-10-25' };
+  const telat = { '2026-09-30': '08:45', '2026-10-05': '09:15' };
+  const logs = attend('b', P.period_start, P.period_end, { inTime: '08:10', s: POKOK, skip: Object.keys(telat) })
+    .concat(Object.entries(telat).flatMap(([d, t]) => [{ employee_id: 'b', punch_time: wib(d, t) }, { employee_id: 'b', punch_time: wib(d, '17:00') }]));
+  const emp = staff('b', { basic_salary: 2700000, allowance: 500000 });
+  const bulan = (s) => item(run({ s, period: P, employees: [emp], tracked: ['b'], today: '2026-10-26', logs }), 'b');
+  const pokok = bulan(POKOK);
+  assert.equal(countWorkdays('2026-10-01', '2026-10-31', 6), 27);
+  assert.equal(pokok.late_minutes, 90);
+  assert.equal(pokok.late_deduction, Math.round(30 * 2700000 / (26 * 480) + 60 * 2700000 / (27 * 480)), 'tunjangan profil tidak ikut');
+  assert.match(String(pokok.notes), /Potongan telat 90 menit dari gaji pokok/);
+  assert.equal(bulan(FLAT).late_deduction, 90 * 300, 'per_menit: menit × tarif tetap');
+
+  // Harian Rp85.000, masuk 12.15 (telat 240 menit): 240 × 85.000 ÷ 480 = 42.500 — dulu 240 × 300 = 72.000
+  const W = { pay_cycle: 'weekly', period_start: '2026-11-01', period_end: '2026-11-07' };
+  const hLogs = attend('h', W.period_start, W.period_end, { inTime: '08:10', s: POKOK, skip: ['2026-11-02'] })
+    .concat([{ employee_id: 'h', punch_time: wib('2026-11-02', '12:15') }, { employee_id: 'h', punch_time: wib('2026-11-02', '17:00') }]);
+  const harian = staff('h', { basic_salary: 0, daily_rate: 85000, pay_cycle: 'weekly' });
+  const minggu = (s) => item(run({ s, period: W, employees: [harian], tracked: ['h'], today: '2026-11-09', logs: hLogs }), 'h');
+  const hp = minggu(POKOK);
+  assert.equal(hp.late_minutes, 240);
+  assert.equal(hp.late_deduction, 42500);
+  assert.match(String(hp.notes), /Potongan telat 240 menit dari upah/);
+  assert.equal(minggu(FLAT).late_deduction, 72000);
 }
 
 console.log('Payroll compute tests passed.');

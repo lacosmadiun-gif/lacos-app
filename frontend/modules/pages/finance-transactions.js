@@ -350,6 +350,7 @@
             csSetVal('of-coa', '');
             csSetOptions('of-coa', [
               ..._akunBebanBoleh().map(c => ({ val: c.kode, label: `${c.kode} — ${c.nama}${isAkunGaji(c.kode) ? ' (rincian ke HR)' : ''}` })),
+              ...COA_DANA_PROJECT.map(c => ({ val: c.kode, label: `${c.kode} — ${c.nama} (uang ke tim project, bukan beban retail)` })),
               ...COA_REVENUE.map(c => ({ val: c.kode, label: `${c.kode} — ${c.nama} (koreksi/retur pendapatan)` })),
               ...COA_PRIVE.map(c => ({ val: c.kode, label: `${c.kode} — ${c.nama} (pengambilan pemilik, bukan beban)` })),
             ], '');
@@ -426,6 +427,7 @@
             csSetVal('if-coa', '');
             csSetOptions('if-coa', [
               ...COA_REVENUE.map(c => ({ val: c.kode, label: `${c.kode} — ${c.nama}` })),
+              ...COA_DANA_PROJECT.map(c => ({ val: c.kode, label: `${c.kode} — ${c.nama} (uang kembali dari tim project)` })),
               ..._akunBebanBoleh().map(c => ({ val: c.kode, label: `${c.kode} — ${c.nama} (koreksi/kembalian beban${isAkunGaji(c.kode) ? ', rincian ke HR' : ''})` })),
             ], '');
             _petunjukGaji('if');
@@ -541,6 +543,8 @@
           let COA_EXPENSE = [];
           let COA_REVENUE = [];
           let COA_PRIVE = [];
+          // Dana ke Project (pemilik 5 Nov 2026): uang yang diminta tim project — aset, bukan beban retail
+          let COA_DANA_PROJECT = [];
           let COA_HUTANG_PANJANG = [];
           let _coaTreeLoaded = false;
           async function loadCoaTree() {
@@ -550,6 +554,7 @@
             COA_EXPENSE = list.filter(c => c.tipe === 'expense' && !c.is_header);
             COA_REVENUE = list.filter(c => c.tipe === 'revenue' && !c.is_header);
             COA_PRIVE = list.filter(c => c.kode === '3-2001' && c.tipe === 'equity' && !c.is_header);
+            COA_DANA_PROJECT = list.filter(c => c.kode === '1-1600' && c.tipe === 'asset' && !c.is_header);
             // Akun hutang cicilan (Langganan jenis cicilan): hutang jangka panjang 2-2xxx
             COA_HUTANG_PANJANG = list.filter(c => c.tipe === 'liability' && !c.is_header && String(c.kode).startsWith('2-2'));
             _coaTreeLoaded = true;

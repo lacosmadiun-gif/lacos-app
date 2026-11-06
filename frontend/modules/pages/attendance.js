@@ -83,6 +83,8 @@ let _attCalendarRows = [];
 /** Tahun yang sedang dibuka di Kalender Libur & daftar libur nasionalnya (GET /attendance/calendar/nasional) */
 let _attCalYear = null;
 let _attCalNasional = null;
+/** Kebijakan yang sedang dibuka di modal (jam kerja untuk teks dasar potongan telat) */
+let _attPolicy = null;
 /** Batas baris tab Log di server (attendance-handler.js, rute logs maxRows) */
 const ATT_LOG_LIMIT = 5000;
 
@@ -1202,6 +1204,8 @@ async function openAttendancePolicyModal() {
     // butuh izin payroll — sama dengan Parameter Payroll di modul HR.
     const editable = policy.can_edit === true;
     const dis = editable ? '' : 'disabled';
+    const gajiPokok = policy.attendance_late_deduction_basis === 'gaji_pokok';
+    _attPolicy = policy;
     _attendanceModal('m-att-policy', `
       <div class="mhd"><div class="mtitle">Kebijakan Kehadiran &amp; Payroll</div>${attCloseBtn('m-att-policy')}</div>
       <form class="att-modal-body" onsubmit="saveAttendancePolicy(event)">
@@ -1215,7 +1219,14 @@ async function openAttendancePolicyModal() {
         </div>
         <div class="hr-form-grid">
           <div><label class="lbl">Hari Kerja / Minggu</label><input class="inp u-w100" id="att-policy-workdays" type="number" min="1" max="7" ${dis} value="${Number(policy.payroll_workdays_per_week) || 6}"><div class="u-t11 u-text3">Dihitung dari Senin: 5 = Senin–Jumat, 6 = Senin–Sabtu.</div></div>
-          <div><label class="lbl">Potongan / Menit Telat</label><input class="inp u-w100" id="att-policy-late-rate" type="number" min="0" ${dis} value="${Number(policy.attendance_late_deduction_per_minute) || 0}"></div>
+          <div><label class="lbl">Potongan Telat</label><select class="inp u-w100" id="att-policy-late-basis" ${dis} onchange="attLateBasisChange()">
+            <option value="gaji_pokok" ${gajiPokok ? 'selected' : ''}>Dari gaji pokok per menit</option>
+            <option value="per_menit" ${gajiPokok ? '' : 'selected'}>Tarif tetap per menit</option>
+          </select></div>
+        </div>
+        <div class="hr-form-grid">
+          <div><label class="lbl">Tarif / Menit Telat</label><input class="inp u-w100" id="att-policy-late-rate" type="number" min="0" ${editable && !gajiPokok ? '' : 'disabled'} value="${Number(policy.attendance_late_deduction_per_minute) || 0}"></div>
+          <div class="u-t11 u-text3" id="att-policy-late-hint">${attLateBasisHint(gajiPokok, policy)}</div>
         </div>
         <div class="hr-form-grid">
           <div><label class="lbl">Tunjangan Absensi Bulanan</label><input class="inp u-w100" id="att-policy-reward" type="number" min="0" ${dis} value="${Number(policy.attendance_punctual_reward) || 0}"></div>
@@ -1237,6 +1248,22 @@ async function openAttendancePolicyModal() {
   });
 }
 
+/** Penjelasan dasar potongan telat — rumusnya sama dengan payroll-compute.js (pemilik 5 Nov 2026) */
+function attLateBasisHint(gajiPokok, policy = _attPolicy || {}) {
+  const jam = Number(policy.payroll_hours_per_day) || 8;
+  return gajiPokok
+    ? `Per menit telat = gaji pokok ÷ (hari kerja bulan itu × ${jam} jam × 60); pekerja harian: tarif ÷ ${jam * 60}. Tarif tetap tidak dipakai.`
+    : 'Menit telat × tarif ini, sama untuk semua karyawan.';
+}
+
+function attLateBasisChange() {
+  const gajiPokok = document.getElementById('att-policy-late-basis')?.value === 'gaji_pokok';
+  const rate = document.getElementById('att-policy-late-rate');
+  if (rate) rate.disabled = gajiPokok || _attPolicy?.can_edit !== true;
+  const hint = document.getElementById('att-policy-late-hint');
+  if (hint) hint.textContent = attLateBasisHint(gajiPokok);
+}
+
 async function saveAttendancePolicy(event) {
   event.preventDefault();
   await attRun('policy:save', event.submitter, async () => {
@@ -1246,6 +1273,7 @@ async function saveAttendancePolicy(event) {
       attendance_end_time: document.getElementById('att-policy-end').value || null,
       attendance_grace_minutes: num('att-policy-grace'),
       payroll_workdays_per_week: num('att-policy-workdays'),
+      attendance_late_deduction_basis: document.getElementById('att-policy-late-basis').value,
       attendance_late_deduction_per_minute: num('att-policy-late-rate'),
       attendance_punctual_reward: num('att-policy-reward'),
       attendance_punctual_late_cut: num('att-policy-late-cut'),

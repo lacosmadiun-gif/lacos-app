@@ -245,13 +245,38 @@ export function computePayrollItems({
     // cuti/sakit/izin yang disetujui dipotong seperti cuti di luar tanggungan.
     const cutiDisetujui = daily > 0 ? Number(summary.leave_days) || 0 : 0;
     const quota = daily > 0 ? 0 : Math.max(0, Number(emp.leave_quota) || 0) + (restoredQuota.get(emp.id) || 0);
+    // Potongan telat dari gaji pokok (pemilik 5 Nov 2026): tiap menit = porsi gaji pokok per menit —
+    // harian: tarif ÷ (jam kerja × 60); bulanan: gaji pokok ÷ (hari kerja bulan tanggal itu × jam
+    // kerja × 60), pembagi yang sama dengan tarif lembur mesin. Tunjangan profil tidak ikut.
+    // Dulu (dan `lateBasis` 'per_menit'): menit × tarif tetap, Rp300 untuk semua orang.
+    let lateFromBasic = null;
+    if (settings.lateBasis === 'gaji_pokok') {
+      lateFromBasic = 0;
+      const monthly = Number(emp.basic_salary) || 0;
+      for (const d of summary.details || []) {
+        const m = Number(d.late_minutes) || 0;
+        if (m <= 0 || d.excluded) continue;
+        if (daily > 0) {
+          lateFromBasic += m * daily / (hoursPerDay * 60);
+          continue;
+        }
+        const days = workdaysOfMonth(d.date);
+        lateFromBasic += days > 0 ? m * monthly / (days * hoursPerDay * 60) : 0;
+      }
+    }
     // Tarif harian dari gaji PENUH periode ÷ hari kerja RENTANG ABSENSI — sama untuk
     // karyawan penuh maupun proporsional, jadi potongan per hari konsisten. Pekerja harian:
     // potongan per hari = tarifnya sendiri, juga saat rentang absensi ≠ periode gaji (bulanan).
     const comp = calculateAttendanceCompensation({
       summary: cutiDisetujui ? { ...summary, unpaid_leave_days: (Number(summary.unpaid_leave_days) || 0) + cutiDisetujui } : summary,
       settings, grossSalary: (daily > 0 ? daily * attWorkdays : fullBasic) + fullAllow, workdays: attWorkdays, leaveQuota: quota,
+      lateDeduction: lateFromBasic,
     });
+    if (lateFromBasic > 0) {
+      notes.push(daily > 0
+        ? `Potongan telat ${comp.lateMinutes} menit dari upah — tarif harian ÷ ${hoursPerDay} jam ÷ 60 per menit`
+        : `Potongan telat ${comp.lateMinutes} menit dari gaji pokok — gaji pokok ÷ (hari kerja bulan itu × ${hoursPerDay} jam × 60) per menit`);
+    }
     if (cutiDisetujui) notes.push(`No work no pay: ${cutiDisetujui} hari cuti/sakit/izin tidak dibayar`);
     // Mangkir sudah menggugurkan tunjangan untuk semua orang; pekerja harian juga karena cuti apa pun.
     const tidakMasuk = daily > 0 && comp.unpaidLeaveDays > 0;
