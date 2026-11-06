@@ -34,7 +34,7 @@
             return (ACCOUNTS || []).find(a => a.id === id)?.nama || null;
           }
           function _lgHarga(s) {
-            if (s?.mata_uang === 'USD' && s.harga_valas) return `USD ${Number(s.harga_valas).toLocaleString('id-ID')}`;
+            if (s?.mata_uang && s.mata_uang !== 'IDR' && s.harga_valas) return `${s.mata_uang} ${Number(s.harga_valas).toLocaleString('id-ID')}`;
             return null;
           }
           // Pembayaran terakhir — dipakai sebagai nominal awal di modal bayar karena
@@ -217,9 +217,11 @@
           }
 
           function _lgToggleValas() {
-            const usd = csVal('lg-mata-uang') === 'USD';
-            document.getElementById('lg-valas-fld').hidden = !usd;
-            document.getElementById('lg-nominal-help').textContent = usd
+            const mu = csVal('lg-mata-uang') || 'IDR';
+            const valas = mu !== 'IDR';
+            document.getElementById('lg-valas-fld').hidden = !valas;
+            document.getElementById('lg-valas-lbl').textContent = `Harga (${mu})`;
+            document.getElementById('lg-nominal-help').textContent = valas
               ? 'Perkiraan dalam rupiah. Rupiah sebenarnya (ikut kurs + biaya kartu) diisi saat tagihan dibayar.'
               : 'Nominal sebenarnya diisi saat tagihan dibayar.';
           }
@@ -241,7 +243,7 @@
             const hutang = COA_HUTANG_PANJANG.length ? COA_HUTANG_PANJANG : [{ kode: LG_HUTANG_DEFAULT, nama: 'Hutang Leasing' }];
             _lgSetOptions('lg-hutang', hutang.map(c => ({ val: c.kode, label: esc(`${c.kode} — ${c.nama}`) })), s?.hutang_coa_kode || LG_HUTANG_DEFAULT);
             csSetOptions('lg-siklus', [{ val: 'monthly', label: 'Bulanan' }, { val: 'yearly', label: 'Tahunan' }], s?.siklus || 'monthly');
-            csSetOptions('lg-mata-uang', [{ val: 'IDR', label: 'Rupiah' }, { val: 'USD', label: 'Dolar AS (USD)' }], s?.mata_uang || 'IDR');
+            csSetOptions('lg-mata-uang', [{ val: 'IDR', label: 'Rupiah' }, { val: 'USD', label: 'Dolar AS (USD)' }, { val: 'EUR', label: 'Euro (EUR)' }], s?.mata_uang || 'IDR');
             CSEL_ONCHANGE['lg-mata-uang'] = () => _lgToggleValas();
             _lgSetOptions('lg-account', [
               { val: '', label: '— Pilih saat bayar —' },
@@ -277,7 +279,7 @@
               next_due: nextDue,
               nominal,
               mata_uang: mataUang,
-              harga_valas: mataUang === 'USD' ? (parseFloat(document.getElementById('lg-harga-valas').value) || null) : null,
+              harga_valas: mataUang !== 'IDR' ? (parseFloat(document.getElementById('lg-harga-valas').value) || null) : null,
               account_id: csVal('lg-account') || null,
               coa_kode: csVal('lg-coa') || (cicilan ? LG_BUNGA_DEFAULT : LG_COA_DEFAULT),
               catatan: document.getElementById('lg-catatan').value.trim() || null,

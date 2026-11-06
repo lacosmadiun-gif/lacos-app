@@ -353,6 +353,10 @@ skema `supabase/migrations/20261008140852_langganan.sql`.
   `pending`. Pembentuknya fungsi DB `subscription_generate_due(hari_ini)` — dipanggil
   cron worker tiap 5 menit DAN saat `GET /subscriptions`; idempoten lewat
   `UNIQUE(subscription_id, jatuh_tempo)`.
+- **Mata uang** `IDR` | `USD` | `EUR` (EUR sejak 6 Nov 2026, langganan Dualhook — CHECK
+  `subscriptions_mata_uang_check`, migrasi `20261106081429_langganan_euro`, SQL Editor pemilik).
+  Selain IDR, `harga_valas` = harga di mata uang itu (catatan saja; label & pengingat
+  "EUR 14"); jurnal tetap rupiah yang terpotong saat bayar. Cicilan wajib IDR.
 - **Tagihan tidak dijurnal otomatis.** Langganan berdolar (ChatGPT/Claude) beda rupiahnya
   tiap bulan (kurs + biaya kartu), jadi jurnal baru dibentuk saat tagihan dibayar dengan
   nominal yang benar-benar terpotong: `Dr 5-3013 (atau coa_kode langganan) / Cr kas-bank`,

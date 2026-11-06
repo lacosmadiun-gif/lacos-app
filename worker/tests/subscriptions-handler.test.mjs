@@ -57,6 +57,11 @@ test('validasi body langganan', () => {
   assert.equal(sah.row.coa_kode, '5-3013');
   assert.equal(sah.row.harga_valas, 20);
   assert.equal(parseSubscriptionBody({ nama: 'GDrive', next_due: '2026-10-05', nominal: 45000, harga_valas: 3 }).row.harga_valas, null);
+  const euro = parseSubscriptionBody({ nama: 'Dualhook', next_due: '2026-12-06', nominal: 250000, mata_uang: 'EUR', harga_valas: 14 });
+  assert.equal(euro.error, undefined);
+  assert.deepEqual([euro.row.mata_uang, euro.row.harga_valas], ['EUR', 14]);
+  assert.match(parseSubscriptionBody({ nama: 'x', next_due: '2026-12-06', nominal: 1, mata_uang: 'SGD' }).error, /IDR, USD, atau EUR/);
+  assert.match(parseSubscriptionBody({ nama: 'x', jenis: 'cicilan', mata_uang: 'EUR', next_due: '2026-12-10', nominal: 1, pokok_awal: 1 }).error, /rupiah/);
   assert.match(parseSubscriptionBody({ next_due: '2026-10-05', nominal: 1 }).error, /Nama/);
   assert.match(parseSubscriptionBody({ nama: 'x', next_due: '2026-02-31', nominal: 1 }).error, /Tanggal/);
   assert.match(parseSubscriptionBody({ nama: 'x', next_due: '2026-02-01', nominal: 0 }).error, /nominal/);

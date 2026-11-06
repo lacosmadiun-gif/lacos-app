@@ -1550,6 +1550,22 @@ for (const who of ['desain', 'kasir']) {
     && tambah.berakhir === '2027-10-05' && tambah.hutang_coa_kode === '2-2003' && tambah.coa_kode === '5-7004' && tambah.nominal === 2000000,
     JSON.stringify(tambah));
   await shot(page, 'langganan-cicilan-1440.png');
+
+  // Biaya rutin ditagih Euro (pemilik 6 Nov 2026): harga valas berlabel EUR, ikut terkirim
+  await page.evaluate(() => openLanggananForm()); await page.waitForTimeout(400);
+  await page.locator('#mo-langganan .csel:has(#lg-mata-uang) .csel-trigger').click();
+  await page.locator('.csel-dd.open .csel-item[data-val="EUR"]').click(); await page.waitForTimeout(200);
+  const labelEur = await text(page, '#lg-valas-lbl');
+  const valasTampil = await page.locator('#lg-valas-fld').isVisible();
+  await page.fill('#lg-nama', 'Dualhook');
+  await page.fill('#lg-harga-valas', '14');
+  await page.fill('#lg-nominal', '250000');
+  const sebelumEur = bodies.length;
+  await page.locator('#mo-langganan .mft .btn-acc').click(); await page.waitForTimeout(500);
+  const eur = bodies.slice(sebelumEur).find(b => b.m === 'POST' && b.p === '/subscriptions')?.body || {};
+  check('Form langganan: pilihan Euro → field "Harga (EUR)", simpan mengirim mata_uang EUR + harga_valas',
+    valasTampil && labelEur === 'Harga (EUR)' && eur.mata_uang === 'EUR' && eur.harga_valas === 14 && eur.jenis === 'biaya',
+    `${labelEur} ${JSON.stringify(eur)}`);
   await ctx.close();
 }
 {

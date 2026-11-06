@@ -37,7 +37,8 @@ export const SUBSCRIPTION_COA_DEFAULT = '5-3013';
 export const CICILAN_HUTANG_DEFAULT = '2-2003';
 export const CICILAN_BUNGA_DEFAULT = '5-7004';
 const SIKLUS = ['monthly', 'yearly'];
-const MATA_UANG = ['IDR', 'USD'];
+// Selain IDR = valas: harga_valas hanya catatan, jurnal tetap rupiah yang terpotong saat bayar.
+const MATA_UANG = ['IDR', 'USD', 'EUR'];
 const JENIS = ['biaya', 'cicilan'];
 const NAMA_BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
@@ -194,14 +195,15 @@ export function parseSubscriptionBody(body, { partial = false } = {}) {
   }
   if (!partial || has('mata_uang')) {
     const mu = b.mata_uang || 'IDR';
-    if (!MATA_UANG.includes(mu)) return { error: 'Mata uang harus IDR atau USD' };
+    if (!MATA_UANG.includes(mu)) return { error: 'Mata uang harus IDR, USD, atau EUR' };
     if (cicilan && mu !== 'IDR') return { error: 'Cicilan harus dalam rupiah' };
     row.mata_uang = mu;
   }
   if (!partial || has('harga_valas') || has('mata_uang')) {
     const valas = toAmount(b.harga_valas, { min: 0, allowZero: false });
-    if (b.harga_valas != null && b.harga_valas !== '' && valas == null) return { error: 'Harga dalam dolar tidak valid' };
-    row.harga_valas = (row.mata_uang || b.mata_uang) === 'USD' ? valas : null;
+    if (b.harga_valas != null && b.harga_valas !== '' && valas == null) return { error: 'Harga dalam mata uang asing tidak valid' };
+    const mu = row.mata_uang || b.mata_uang || 'IDR';
+    row.harga_valas = mu !== 'IDR' ? valas : null;
   }
   if (!partial || has('account_id')) {
     if (b.account_id && !isUuid(b.account_id)) return { error: 'Akun pembayaran tidak valid' };
@@ -282,8 +284,8 @@ export async function runSubscriptionReminders({ sbFetch, env, now = new Date(),
 
     for (const c of baru) {
       const s = c.subscriptions || {};
-      const harga = s.mata_uang === 'USD' && s.harga_valas
-        ? `USD ${Number(s.harga_valas)}`
+      const harga = s.mata_uang && s.mata_uang !== 'IDR' && s.harga_valas
+        ? `${s.mata_uang} ${Number(s.harga_valas)}`
         : `± Rp${Math.round(Number(s.nominal) || 0).toLocaleString('id-ID')}`;
       const title = 'Tagihan langganan jatuh tempo';
       const body = `${s.nama || 'Langganan'} · ${harga} · ${periodeLabel(c.jatuh_tempo)}`;
