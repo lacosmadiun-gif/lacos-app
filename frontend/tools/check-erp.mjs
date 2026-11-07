@@ -882,6 +882,15 @@ for (const [who, adminSaja] of [['admin', true], ['gaji', false]]) {
   await page.locator('#m-hr-emp button[type="submit"]').click(); await page.waitForTimeout(600);
   const simpan = bodies.find(b => b.m === 'PUT' && b.p.startsWith('/hr/employees/'))?.body || {};
   check('Form karyawan harian: simpan → daily_rate 90000, basic_salary 0', simpan.daily_rate === 90000 && simpan.basic_salary === 0, JSON.stringify(simpan));
+  // Tunjangan absensi per karyawan (pemilik 7 Nov 2026): bawaan Dapat → "Tidak dapat" ikut terkirim false
+  check('Form karyawan: simpan tanpa mengubah Tunjangan Absensi → tunjangan_absensi true', simpan.tunjangan_absensi === true, JSON.stringify(simpan));
+  await page.evaluate(() => openEmployeeModal('00000000-0000-4000-8000-000000000303')); await page.waitForTimeout(500);
+  await page.locator('#m-hr-emp .csel:has(#hr-emp-tunj-abs) .csel-trigger').click();
+  await page.locator('.csel-dd.open .csel-item[data-val="tidak"]').click(); await page.waitForTimeout(150);
+  bodies.length = 0;
+  await page.locator('#m-hr-emp button[type="submit"]').click(); await page.waitForTimeout(600);
+  const tanpaTunj = bodies.find(b => b.m === 'PUT' && b.p.startsWith('/hr/employees/'))?.body || {};
+  check('Form karyawan: Tunjangan Absensi "Tidak dapat" → tunjangan_absensi false', tanpaTunj.tunjangan_absensi === false, JSON.stringify(tanpaTunj));
   // Ganti ke gaji bulanan: label ikut, tarif dikosongkan
   await page.evaluate(() => openEmployeeModal('00000000-0000-4000-8000-000000000302')); await page.waitForTimeout(500);
   check('Form karyawan bulanan: Dasar Gaji "Gaji bulanan", label Rp/bln',

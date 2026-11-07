@@ -186,6 +186,7 @@ export const PAYROLL_SETTINGS_FALLBACK = Object.freeze({
   overtimeStart: null,
   hoursPerDay: 8,
   punctualLateCut: 0,
+  spklMesin: true,
 });
 
 const RE_CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -229,6 +230,10 @@ export function mapPayrollSettings(row = {}) {
     overtimeStart: clockOrNull(row.overtime_start_time),
     // Pembagi tarif lembur mesin: gaji pokok ÷ (hari kerja bulan itu × jam ini).
     hoursPerDay: Math.min(24, Math.max(1, finiteOr(row.payroll_hours_per_day, f.hoursPerDay))),
+    // SPKL yang disetujui ikut dibayar di mode lembur mesin, dengan tarif yang sama (pemilik
+    // 7 Nov 2026: lembur di lokasi pemasangan tidak bisa tap mesin). Bukan kolom settings —
+    // penanda aturan supaya snapshot payroll sebelum aturan ini (tanpa kunci) tetap seperti dulu.
+    spklMesin: true,
     // Potongan reward kehadiran per hari telat. 0 = cara lama: telat sekali, reward hangus.
     punctualLateCut: Math.max(0, finiteOr(row.attendance_punctual_late_cut, f.punctualLateCut)),
   };

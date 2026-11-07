@@ -189,18 +189,32 @@ export function computePayrollItems({
     }
     return monthWorkdays.get(ym);
   };
-  if (machineOvertime && overtimes.length) {
+  // SPKL di mode lembur mesin (pemilik 7 Nov 2026): ikut dibayar dengan tarif lembur mesin —
+  // lembur di lokasi pemasangan tidak bisa tap mesin. Snapshot payroll sebelum aturan ini
+  // (`spklMesin` tidak ada) tetap seperti dulu: SPKL tidak dibayar.
+  const spklMesin = machineOvertime && settings.spklMesin === true;
+  if (machineOvertime && !spklMesin && overtimes.length) {
     warnings.push(`${overtimes.length} SPKL disetujui di rentang absensi ini tidak dibayar — lembur dihitung dari tombol Lembur di mesin`);
   }
   const otHoursByEmployee = new Map();
-  for (const ot of machineOvertime ? [] : overtimes) {
+  /** karyawan → (tanggal → jam SPKL), hanya mode lembur mesin */
+  const spklPerHari = new Map();
+  for (const ot of machineOvertime && !spklMesin ? [] : overtimes) {
     const emp = employeeIdOf(ot);
     if (!emp) continue;
     // SPKL di luar masa kerja (mis. sesudah tanggal keluar) tidak dibayar.
     const worked = employmentRange(employeeById.get(emp), att.from, att.to);
     const date = String(ot.date || '').slice(0, 10);
     if (date && (!worked || date < worked.start || date > worked.end)) continue;
-    otHoursByEmployee.set(emp, (otHoursByEmployee.get(emp) || 0) + (Number(ot.duration_hours) || 0));
+    const jam = Number(ot.duration_hours) || 0;
+    if (!machineOvertime) {
+      otHoursByEmployee.set(emp, (otHoursByEmployee.get(emp) || 0) + jam);
+      continue;
+    }
+    const tgl = date || att.to;
+    if (!spklPerHari.has(emp)) spklPerHari.set(emp, new Map());
+    const m = spklPerHari.get(emp);
+    m.set(tgl, (m.get(tgl) || 0) + jam);
   }
 
   const items = scoped.map(({ emp, range }) => {
@@ -288,30 +302,55 @@ export function computePayrollItems({
     let otPay = otHours * (Number(settings.overtimeRate) || 0);
     if (machineOvertime) {
       // Per hari: tarif ikut bulan tanggal lembur (rentang absensi bisa melintasi dua bulan).
+      // Hari yang punya tap Lembur DAN SPKL dihitung yang terbesar — satu lembur, dua bukti.
       otHours = 0;
       otPay = 0;
       const monthly = Number(emp.basic_salary) || 0;
+      const perHari = new Map();
       for (const d of summary.details || []) {
         const h = Number(d.overtime_hours) || 0;
         if (h <= 0 || d.excluded) continue;
+        perHari.set(d.date, { mesin: h, spkl: 0 });
+      }
+      for (const [tgl, jam] of spklPerHari.get(emp.id) || []) {
+        const row = perHari.get(tgl) || { mesin: 0, spkl: 0 };
+        row.spkl += jam;
+        perHari.set(tgl, row);
+      }
+      let jamMesin = 0;
+      let jamSpkl = 0;
+      let bertumpuk = 0;
+      for (const [tgl, { mesin, spkl }] of perHari) {
+        const h = Math.max(mesin, spkl);
+        if (h <= 0) continue;
+        if (mesin > 0 && spkl > 0) bertumpuk++;
+        if (spkl > mesin) jamSpkl += spkl;
+        else jamMesin += mesin;
         otHours += h;
         if (daily > 0) {
           otPay += h * daily / hoursPerDay;
           continue;
         }
-        const days = workdaysOfMonth(d.date);
+        const days = workdaysOfMonth(tgl);
         otPay += days > 0 ? h * monthly / (days * hoursPerDay) : 0;
       }
       if (otHours > 0) {
+        const sumber = jamSpkl > 0
+          ? `Lembur ${otHours} jam (${[jamMesin ? `mesin ${jamMesin} jam` : null, `SPKL ${jamSpkl} jam`].filter(Boolean).join(' + ')})`
+          : `Lembur dari mesin ${otHours} jam`;
         notes.push(daily > 0
-          ? `Lembur dari mesin ${otHours} jam — tarif harian ÷ ${hoursPerDay} jam`
-          : `Lembur dari mesin ${otHours} jam — tarif gaji pokok ÷ (hari kerja bulan itu × ${hoursPerDay} jam)`);
+          ? `${sumber} — tarif harian ÷ ${hoursPerDay} jam`
+          : `${sumber} — tarif gaji pokok ÷ (hari kerja bulan itu × ${hoursPerDay} jam)`);
       }
+      if (bertumpuk) notes.push(`${bertumpuk} hari ada tap Lembur dan SPKL sekaligus — dihitung yang terbesar, tidak dijumlah`);
     }
     const rBasic = rupiah(basic);
     const rAllow = rupiah(allow);
     const rOt = rupiah(otPay);
-    const rReward = tidakMasuk ? 0 : rupiah(comp.attendanceReward);
+    // Saklar per profil (pemilik 7 Nov 2026, mis. masa training). Snapshot lama tanpa kolom = dapat.
+    const tanpaTunjangan = emp.tunjangan_absensi === false;
+    if (tanpaTunjangan && comp.attendanceReward > 0 && !tidakMasuk) notes.push('Tanpa tunjangan absensi — diatur di profil karyawan');
+    const rReward = tidakMasuk || tanpaTunjangan ? 0 : rupiah(comp.attendanceReward);
     // Potongan mangkir tidak boleh melebihi upah pokok periode itu sendiri.
     const rAbsence = Math.min(rupiah(comp.absenceDeduction), rBasic + rAllow);
     const wage = Math.max(0, rBasic + rAllow + rOt + rReward - rAbsence);

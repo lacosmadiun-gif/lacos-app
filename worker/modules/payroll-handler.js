@@ -156,15 +156,18 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
     // bukan gaji/tarif yang berlaku hari ini.
     const snapWarnings = [];
     // Snapshot sebelum 5 Nov 2026 tidak memuat lateBasis: saat itu telat selalu menit × tarif tetap.
-    const settings = snapshot?.settings ? { ...base, lateBasis: 'per_menit', ...snapshot.settings } : base;
+    // Snapshot sebelum 7 Nov 2026 tidak memuat spklMesin: saat itu SPKL tidak dibayar di mode mesin.
+    const settings = snapshot?.settings ? { ...base, lateBasis: 'per_menit', spklMesin: false, ...snapshot.settings } : base;
     const employees = empRes.data.map(e => {
       const snap = snapshot?.employees?.[e.id];
       if (!snap) return e;
       // Snapshot sebelum 28 Okt 2026 tidak memuat daily_rate: saat itu semua karyawan bergaji bulanan.
-      const fixed = { daily_rate: null, ...snap };
+      // Sebelum 7 Nov 2026 tidak memuat tunjangan_absensi: saat itu semua karyawan mendapatnya.
+      const fixed = { daily_rate: null, tunjangan_absensi: true, ...snap };
       const num = (v) => Number(v) || 0;
       const changed = num(e.basic_salary) !== num(fixed.basic_salary) || num(e.allowance) !== num(fixed.allowance)
-        || num(e.daily_rate) !== num(fixed.daily_rate) || (e.pay_cycle || 'monthly') !== (fixed.pay_cycle || 'monthly');
+        || num(e.daily_rate) !== num(fixed.daily_rate) || (e.pay_cycle || 'monthly') !== (fixed.pay_cycle || 'monthly')
+        || (e.tunjangan_absensi !== false) !== (fixed.tunjangan_absensi !== false);
       if (changed) snapWarnings.push(`${e.nama || 'Karyawan'}: gaji/siklus di profil sudah berubah sejak finalisasi pertama — periode ini tetap memakai nilai saat itu. Kalau perubahannya koreksi salah input untuk periode ini, hapus payroll periode ini lalu finalisasi lagi.`);
       return { ...e, ...fixed };
     });
@@ -247,6 +250,7 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
         snap.employees[e.id] = {
           basic_salary: Number(e.basic_salary) || 0, allowance: Number(e.allowance) || 0,
           daily_rate: Number(e.daily_rate) > 0 ? Number(e.daily_rate) : null, pay_cycle: e.pay_cycle || 'monthly',
+          tunjangan_absensi: e.tunjangan_absensi !== false,
         };
       }
     }
@@ -488,6 +492,9 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
           total_amount: total,
           expected_workdays: workdays,
           overtime_rate: settings.overtimeRate,
+          // Mode lembur mesin: tarif per jam dari gaji pokok, bukan overtime_rate (keterangan di UI)
+          overtime_mesin: Boolean(settings.overtimeStart),
+          hours_per_day: settings.hoursPerDay,
           max_deduction_pct: settings.maxDeductionPct,
           items: items.map(({ _loan_plan, _leave_quota_days, _tracked, ...rest }) => rest),
           warnings,

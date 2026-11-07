@@ -50,13 +50,13 @@ const MEMO_KASBON = {
 };
 
 /** Kolom sensitif yang hanya dilihat pengelola data karyawan (dan pemiliknya) */
-const SENSITIVE_FIELDS = ['ktp_no', 'address', 'emergency_contact', 'bank_name', 'bank_account', 'basic_salary', 'allowance', 'daily_rate', 'exit_reason'];
+const SENSITIVE_FIELDS = ['ktp_no', 'address', 'emergency_contact', 'bank_name', 'bank_account', 'basic_salary', 'allowance', 'daily_rate', 'tunjangan_absensi', 'exit_reason'];
 /**
  * Kolom yang tidak boleh diubah pengelola pada profilnya sendiri. Masa kerja
  * ikut dikunci karena menentukan proporsi gaji di periode masuk/keluar.
  */
 const SELF_LOCKED_FIELDS = [
-  'basic_salary', 'allowance', 'daily_rate', 'bank_name', 'bank_account', 'leave_quota', 'pay_cycle',
+  'basic_salary', 'allowance', 'daily_rate', 'tunjangan_absensi', 'bank_name', 'bank_account', 'leave_quota', 'pay_cycle',
   'employment_status', 'join_date', 'contract_end_date', 'exit_date', 'user_id',
 ];
 
@@ -135,6 +135,11 @@ function buildEmployeePatch(body, { partial }) {
       : Number(body.leave_quota);
     if (!Number.isInteger(q) || q < 0 || q > 365) return { error: 'Kuota cuti harus bilangan bulat 0–365' };
     patch.leave_quota = q;
+  }
+  // Tunjangan absensi per karyawan (pemilik 7 Nov 2026). Tidak dikirim = tidak diubah (bawaan DB true).
+  if (has('tunjangan_absensi')) {
+    if (typeof body.tunjangan_absensi !== 'boolean') return { error: 'tunjangan_absensi harus true atau false' };
+    patch.tunjangan_absensi = body.tunjangan_absensi;
   }
   if (has('pay_cycle') || !partial) {
     const c = body.pay_cycle || 'monthly';

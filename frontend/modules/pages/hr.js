@@ -878,7 +878,7 @@ const HR_FIELD_LABEL = {
   nama: 'Nama', nik: 'NIK', ktp_no: 'No. KTP', address: 'Alamat', emergency_contact: 'Kontak darurat',
   bank_name: 'Bank', bank_account: 'No. rekening', employment_status: 'Status kerja', pay_cycle: 'Siklus bayar',
   join_date: 'Tanggal masuk', contract_end_date: 'Akhir kontrak', exit_date: 'Tanggal keluar', exit_reason: 'Alasan keluar',
-  basic_salary: 'Gaji pokok', daily_rate: 'Tarif harian', allowance: 'Tunjangan', leave_quota: 'Kuota cuti', user_id: 'Akun login',
+  basic_salary: 'Gaji pokok', daily_rate: 'Tarif harian', allowance: 'Tunjangan', tunjangan_absensi: 'Tunjangan absensi', leave_quota: 'Kuota cuti', user_id: 'Akun login',
   status: 'Status', delta: 'Perubahan', days: 'Hari', hours: 'Jam', leave_type: 'Jenis cuti',
   monthly_deduction: 'Cicilan/bln', potongan_per_gajian: 'Potongan/gajian', remaining_amount: 'Sisa kasbon', total_amount: 'Total', amount: 'Nominal',
   tanggal: 'Tanggal', notes: 'Catatan', check_in: 'Jam masuk', check_out: 'Jam pulang', note: 'Catatan',
@@ -1536,7 +1536,9 @@ function showPayrollCalcResult(res) {
       ${warnHtml}
       <div class="hr-calc-sum">Total gaji bersih: <strong class="u-accent">${idr(res.total_amount)}</strong> untuk ${items.length} karyawan</div>
       ${attDiffers ? `<div class="hr-calc-sub">Absensi ${esc(hrRangeText(res.att_start, res.att_end))} · ${Number(res.att_workdays) || 0} hari kerja — dasar potongan, lembur, dan reward</div>` : ''}
-      <div class="hr-calc-sub">${Number(res.expected_workdays) || 0} hari kerja periode gaji · lembur ${idr(res.overtime_rate)}/jam · batas potongan ${Number(res.max_deduction_pct) || 0}% per pembayaran</div>
+      <div class="hr-calc-sub">${Number(res.expected_workdays) || 0} hari kerja periode gaji · ${res.overtime_mesin
+        ? `lembur (tombol Lembur di mesin + SPKL) per jam = gaji pokok ÷ (hari kerja bulan itu × ${Number(res.hours_per_day) || 8} jam), tarif harian ÷ ${Number(res.hours_per_day) || 8} jam`
+        : `lembur ${idr(res.overtime_rate)}/jam`} · batas potongan ${Number(res.max_deduction_pct) || 0}% per pembayaran</div>
       ${items.length ? `
       <div class="tw hr-scroll">
         <table>
@@ -1728,9 +1730,9 @@ async function openPayrollSettingsModal(btn) {
             <input type="number" id="hr-set-hours-day" class="inp" min="1" max="24" step="0.5" value="${Number(s.payroll_hours_per_day) || 8}" required>
           </div>
         </div>
-        <div class="hr-hint">Diisi: lembur = tap tombol Lembur sesudah jam ini (tap Pulang tidak dihitung), dibulatkan ke jam terdekat (17.30 → 1 jam, 18.45 → 2 jam); tarif per jam = gaji pokok ÷ (hari kerja bulan itu × jam kerja per hari), SPKL tidak dibayar. Kosong: lembur dari SPKL yang disetujui × tarif di bawah.</div>
+        <div class="hr-hint">Diisi: lembur = tap tombol Lembur sesudah jam ini (tap Pulang tidak dihitung), dibulatkan ke jam terdekat (17.30 → 1 jam, 18.45 → 2 jam); tarif per jam = gaji pokok ÷ (hari kerja bulan itu × jam kerja per hari). SPKL yang disetujui (mis. lembur di lokasi pemasangan) ikut dibayar dengan tarif yang sama; hari yang punya tap Lembur dan SPKL dihitung yang terbesar. Kosong: lembur dari SPKL yang disetujui × tarif di bawah.</div>
         <div class="hr-form-row">
-          <label class="lbl">Tarif lembur SPKL (Rp/jam)</label>
+          <label class="lbl">Tarif lembur SPKL (Rp/jam) — hanya kalau jam mulai lembur dikosongkan</label>
           <input type="number" id="hr-set-ot-rate" class="inp" min="0" step="1" inputmode="numeric" value="${Number(s.overtime_rate_per_hour) || 0}" required>
         </div>
         <div class="hr-form-grid">
@@ -2462,6 +2464,12 @@ async function openEmployeeModal(empId = null) {
             ${hrCsel('hr-emp-cycle', cycleOpts, emp?.pay_cycle || 'monthly')}
             <div class="hr-hint">Gaji pokok &amp; tunjangan diisi angka BULANAN — siklus mingguan membaginya sesuai hari kerja. Tarif harian dibayar per hari kerja periode itu (libur di kalender tidak dibayar).</div>
           </div>`}
+          ${own ? locked('Tunjangan Absensi', emp.tunjangan_absensi === false ? 'Tidak dapat' : 'Dapat') : `
+          <div class="hr-form-row">
+            <label class="lbl">Tunjangan Absensi</label>
+            ${hrCsel('hr-emp-tunj-abs', [{ val: 'ya', label: 'Dapat' }, { val: 'tidak', label: 'Tidak dapat (mis. masa training)' }], emp?.tunjangan_absensi === false ? 'tidak' : 'ya')}
+            <div class="hr-hint">Reward kehadiran dari aturan Absensi → Kebijakan — terpisah dari Tunjangan di atas. "Tidak dapat" = payroll memberi Rp0.</div>
+          </div>`}
           ${own ? `<div class="hr-form-grid">${locked('Nama Bank', emp.bank_name || '—')}${locked('No. Rekening', hrMask(emp.bank_account) || '—')}</div>` : `
           <div class="hr-form-grid">
             <div>
@@ -2538,6 +2546,7 @@ async function submitEmployeeForm(ev, empId) {
       }
     }
     if (el('hr-emp-cycle')) payload.pay_cycle = g('hr-emp-cycle');
+    if (el('hr-emp-tunj-abs')) payload.tunjangan_absensi = g('hr-emp-tunj-abs') !== 'tidak';
     if (el('hr-emp-bank-name')) payload.bank_name = g('hr-emp-bank-name');
     if (el('hr-emp-bank-acc')) payload.bank_account = g('hr-emp-bank-acc');
 
