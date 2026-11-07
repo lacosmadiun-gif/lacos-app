@@ -284,13 +284,26 @@ toleransi 0) — 08.16 = telat 1 menit.
   izin disetujui tidak menghilangkan (pekerja harian: menghilangkan — no work no pay). **Karyawan mingguan: ¼ per payroll mingguan** (25rb/minggu,
   `WEEKLY_REWARD_SHARE` di `payroll-compute.js`; potongan per telat tidak diskala → telat sekali
   dalam seminggu = 0). `late_cut` 0 = cara lama.
+  **Per karyawan (pemilik 7 Nov 2026):** `employee_profiles.tunjangan_absensi` (bawaan true; form HR
+  "Tunjangan Absensi" → Dapat / Tidak dapat) — false = Rp0 + catatan (karyawan training). Terpisah dari
+  `allowance` (tunjangan tetap di profil): menghapus tunjangan di profil tidak menghapus tunjangan absensi.
+  Snapshot finalisasi menyimpannya; snapshot lama tanpa kolom = true. Migrasi
+  `20261107111933_tunjangan_absensi_per_karyawan` (expand, sudah diterapkan).
 - **Lembur dari tombol Lembur di mesin** (`overtime_start_time` 17:00; NULL = cara lama: SPKL ×
   `overtime_rate_per_hour`). Tap Lembur (kode ZKTeco **4/5** di `attendance_logs.status`) TERAKHIR
   sesudah jam itu; tap Pulang (1) tidak dihitung. Menit dibulatkan ke jam terdekat (17.29 → 0, 17.30
   → 1, 18.10 → 1, 18.45 → 2), dibatasi `overtime_max_hours_per_day`. Tarif = gaji pokok BULANAN ÷
-  (hari kerja bulan tanggal lembur × `payroll_hours_per_day` 8), semua jam sama (`overtimeFromPunches`
-  di `attendance-policy.js`, uangnya di `payroll-compute.js`). SPKL tidak dibayar di mode ini
-  (peringatan). Hanya hari kerja di ledger; lembur Minggu/libur belum dihitung.
+  (hari kerja bulan tanggal lembur × `payroll_hours_per_day` 8), harian = tarif ÷ jam kerja, semua jam
+  sama (`overtimeFromPunches` di `attendance-policy.js`, uangnya di `payroll-compute.js`). Hanya hari
+  kerja di ledger; lembur Minggu/libur belum dihitung. `overtime_rate_per_hour` (Rp25.000) TIDAK dipakai
+  di mode ini — kepala hasil Hitung payroll dulu tetap menulis "lembur Rp 25.000/jam" (menyesatkan),
+  kini menyebut rumus gaji pokok (`overtime_mesin`, `hours_per_day` di respons calculate).
+- **SPKL disetujui = lembur asli (pemilik 7 Nov 2026)** — dulu tidak dibayar di mode mesin (hanya
+  peringatan). Kini jamnya dibayar dengan tarif gaji pokok yang sama (tanggal SPKL; tanpa tanggal =
+  akhir rentang absensi). Hari yang punya tap Lembur DAN SPKL = yang TERBESAR, tidak dijumlah (pekerjaan
+  yang sama dicatat dua kali), batas per hari tetap. Catatan per karyawan: "Lembur N jam (mesin A jam +
+  SPKL B jam)". Setelan `spklMesin` (`payroll-helper.js`) = true; snapshot payroll lama tanpa
+  `spklMesin` = false (perilaku lama, tidak bergeser saat dihitung ulang).
 - Sumber kode tombol: ADMS (kolom ke-3 ATTLOG) dan agent (byte "status tombol" record mesin, dikirim
   sebagai `status`; cara verifikasi terpisah di `verify_type` — dulu agent mengirim verifikasi di `status`). **Impor XLS "Lap. Log Absen" tidak membawa tombol** (status
   '0') → tidak pernah lembur; perlu parser laporan mesin yang memuat kolom tombol.

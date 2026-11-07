@@ -489,7 +489,7 @@ const cutoffRoutes = () => [
   assert.equal(fin.att_start, '2026-09-26');
   assert.equal(fin.att_end, '2026-10-25');
   assert.equal(fin.stale_since, null);
-  assert.deepEqual(fin.snapshot.employees[EMP], { basic_salary: 3000000, allowance: 0, daily_rate: null, pay_cycle: 'monthly' });
+  assert.deepEqual(fin.snapshot.employees[EMP], { basic_salary: 3000000, allowance: 0, daily_rate: null, pay_cycle: 'monthly', tunjangan_absensi: true });
   assert.equal(fin.snapshot.settings.overtimeRate, 20000);
 }
 
@@ -1012,6 +1012,27 @@ const EMP_MGR = { userId: uid(16), permissions: ['hr:employee_manage'] };
   const negatif = await put(EMP_ROW, { daily_rate: -1 });
   assert.equal(negatif.res.status, 400);
   assert.match(negatif.res.message, /Tarif harian/);
+}
+
+{
+  // Tunjangan absensi per karyawan (pemilik 7 Nov 2026): boolean, tidak dikirim = tidak diubah
+  const put = async (row, body) => {
+    const db = fakeDb([
+      ['GET', `/employee_profiles?id=eq.${EMP}&select=*`, { data: [row] }],
+      ['PATCH', `/employee_profiles?id=eq.${EMP}`, ({ body: b }) => ({ data: [{ ...row, ...b }] })],
+    ]);
+    const { handleHr } = createHrHandler(deps(db.sbFetch));
+    const res = await handleHr(req('PUT', body), ENV, ORIGIN, `employees/${EMP}`, EMP_MGR);
+    return { res, patch: db.find('PATCH', '/employee_profiles')[0]?.body };
+  };
+  const mati = await put({ ...EMP_ROW, tunjangan_absensi: true }, { tunjangan_absensi: false });
+  assert.equal(mati.res.status, 200, mati.res.message);
+  assert.equal(mati.patch.tunjangan_absensi, false);
+  const salah = await put({ ...EMP_ROW, tunjangan_absensi: true }, { tunjangan_absensi: 'tidak' });
+  assert.equal(salah.res.status, 400);
+  assert.match(salah.res.message, /tunjangan_absensi/);
+  const tetap = await put({ ...EMP_ROW, tunjangan_absensi: false }, { allowance: 50000 });
+  assert.equal(tetap.patch.tunjangan_absensi, undefined, 'form tanpa field ini tidak menyalakan lagi');
 }
 
 {

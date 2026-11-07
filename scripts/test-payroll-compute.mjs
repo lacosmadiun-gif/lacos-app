@@ -476,13 +476,40 @@ assert.throws(
     overtimes: [{ id: 'spkl-1', employee_id: 'm', duration_hours: 3, date: '2026-09-10' }],
   });
   const m = item(res, 'm');
-  assert.equal(m.overtime_hours, 3, '18.45 = 2 jam + 17.30 = 1 jam; Pulang 19.00 bukan lembur; SPKL tidak dihitung');
-  assert.equal(m.overtime_pay, 37500, '2.600.000 ÷ (26 hari × 8 jam) = 12.500/jam');
+  // Pemilik 7 Nov 2026: SPKL yang disetujui ikut dibayar dengan tarif lembur mesin (lembur di
+  // lokasi pemasangan tidak bisa tap mesin). 18.45 = 2 jam + 17.30 = 1 jam; Pulang 19.00 bukan
+  // lembur; SPKL 10 Sep 3 jam.
+  assert.equal(m.overtime_hours, 6, 'mesin 3 jam + SPKL 3 jam');
+  assert.equal(m.overtime_pay, 75000, '2.600.000 ÷ (26 hari × 8 jam) = 12.500/jam × 6');
+  assert.ok(m.notes.includes('Lembur 6 jam (mesin 3 jam + SPKL 3 jam)'), m.notes);
   assert.equal(m.late_minutes, 1);
   assert.equal(m.late_deduction, 300);
   assert.equal(m.attendance_reward, 75000);
-  assert.equal(m.net_salary, 2600000 + 37500 + 75000 - 300);
-  assert.ok(res.warnings.some(w => w.includes('SPKL disetujui') && w.includes('tidak dibayar')));
+  assert.equal(m.net_salary, 2600000 + 75000 + 75000 - 300);
+  assert.ok(!res.warnings.some(w => w.includes('SPKL disetujui')), 'SPKL dibayar → tanpa peringatan "tidak dibayar"');
+
+  // Hari yang punya tap Lembur DAN SPKL: dihitung yang terbesar, tidak dijumlah
+  const tumpuk = item(run({
+    s: R, employees: [staff('m')], logs, tracked: ['m'],
+    overtimes: [{ id: 'spkl-2', employee_id: 'm', duration_hours: 3, date: '2026-09-07' }, { id: 'spkl-3', employee_id: 'm', duration_hours: 1, date: '2026-09-08' }],
+  }), 'm');
+  assert.equal(tumpuk.overtime_hours, 4, '7 Sep: mesin 2 vs SPKL 3 → 3; 8 Sep: mesin 1 vs SPKL 1 → 1');
+  assert.ok(tumpuk.notes.includes('2 hari ada tap Lembur dan SPKL sekaligus'), tumpuk.notes);
+
+  // Snapshot payroll sebelum aturan ini (tanpa spklMesin): SPKL tetap tidak dibayar
+  const lama = run({
+    s: { ...R, spklMesin: false }, employees: [staff('m')], logs, tracked: ['m'],
+    overtimes: [{ id: 'spkl-1', employee_id: 'm', duration_hours: 3, date: '2026-09-10' }],
+  });
+  assert.equal(item(lama, 'm').overtime_hours, 3);
+  assert.equal(item(lama, 'm').overtime_pay, 37500);
+  assert.ok(lama.warnings.some(w => w.includes('SPKL disetujui') && w.includes('tidak dibayar')));
+
+  // Tunjangan absensi dimatikan di profil (mis. masa training): reward 0 + catatan
+  const training = item(run({ s: R, employees: [staff('m', { tunjangan_absensi: false })], logs, tracked: ['m'] }), 'm');
+  assert.equal(training.attendance_reward, 0);
+  assert.ok(training.notes.includes('Tanpa tunjangan absensi'), training.notes);
+  assert.equal(item(run({ s: R, employees: [staff('m', { tunjangan_absensi: true })], logs, tracked: ['m'] }), 'm').attendance_reward, 75000);
 
   // Rentang absensi melintasi dua bulan: tarif ikut bulan tanggal lembur
   assert.equal(countWorkdays('2026-10-01', '2026-10-31', 6), 27);
