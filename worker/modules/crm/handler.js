@@ -11,7 +11,9 @@ import { normalizeWhatsapp } from '../whatsapp-phone.js';
 import { crmPolicy, policyPatch, slaFor, calendarRange, workMinutesBetween, triageState } from './sla.js';
 import { canInbox, waitingSince } from './inbound.js';
 import { avatarKey, runCrmAvatars, AVATAR_MIME } from './avatars.js';
-import { dualhookReady, dualhookInboundReady, sendDualhookReply, dualhookProviderId } from './dualhook.js';
+import { dualhookReady, dualhookInboundReady, sendDualhookReply, sendDualhookTemplate, dualhookProviderId } from './dualhook.js';
+import { templateMode, templateAllowedFor, templateTestNumbers, templateSpec, buildTemplateMessage, listWaTemplates, syncWaTemplates,
+  TemplateSyncError, TEMPLATE_COST } from './wa-templates.js';
 import { replayStored, channelStatus } from './dualhook-webhook.js';
 import { sendPushToMany } from '../web-push.js';
 import { AI_TASKS, AI_PROMPT_VERSION, AI_MAX_CHARS, AI_MIN_PASTE, AI_USER_HOURLY, chatTranscript, userMessage, catalogReference,
@@ -66,6 +68,9 @@ const OPPORTUNITY_SELECT = '*,customer:customers(nama),lead:leads(nama),erp_orde
 // Linimasa chat = pesan + catatan digabung, dibuka dari yang terbaru. Kursor
 // `before` = created_at item tertua di halaman (string apa adanya dari PostgREST).
 export const THREAD_PAGE = 200;
+// Daftar template WhatsApp dibaca ulang dari WABA paling sering sekali per 10 menit (saat
+// pemilih template dibuka); status di antaranya datang lewat webhook.
+const TEMPLATE_SYNC_MS = 10 * 60e3;
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}(?::?\d{2})?)$/;
 // Kunci urut berpresisi mikrodetik; Date.parse memotong ke milidetik. Supabase
 // selalu mengirim UTC, jadi offset boleh diabaikan.
@@ -88,7 +93,7 @@ class CrmConflict extends Error {}
 
 // ai: klien Claude dari ai.js (createCrmAi), diinjeksi seperti erp — tes handler
 // memakai AI palsu dan tidak memuat SDK. null = asisten AI tidak tersedia.
-export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconnectedCrmProvider, erp = null, push = sendPushToMany, ai = null, kirimi = sendKirimiMessage, waba = sendWabaReply, dualhook = sendDualhookReply, avatars = runCrmAvatars }) {
+export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconnectedCrmProvider, erp = null, push = sendPushToMany, ai = null, kirimi = sendKirimiMessage, waba = sendWabaReply, dualhook = sendDualhookReply, dualhookTemplate = sendDualhookTemplate, waTemplateList = listWaTemplates, avatars = runCrmAvatars }) {
   const can = (user, permission) => Array.isArray(user?.permissions) &&
     (user.permissions.includes('all') || user.permissions.includes(permission));
   const api = async (env, path, options) => {
@@ -126,7 +131,7 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
   const probe = async (env, path) => { try { await api(env, path); return true; } catch { return false; } };
   const features = async (env) => {
     const ai_key = Boolean(ai?.keyOf(env));
-    const [inbox_reads, quick_replies, opportunity_details, triage_cols, triage_table, inbox_collab, inbox_search, ai_table, ai_policy] = await Promise.all([
+    const [inbox_reads, quick_replies, opportunity_details, triage_cols, triage_table, inbox_collab, inbox_search, ai_table, ai_policy, wa_templates] = await Promise.all([
       probe(env,'/crm_conversation_reads?select=user_id&limit=1'),
       probe(env,'/crm_quick_replies?select=id&limit=1'),
       probe(env,'/crm_opportunities?select=expected_close_date,source,lost_reason&limit=1'),
@@ -136,11 +141,14 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
       searchReady(env),
       ai_key ? aiReady(env) : false,
       ai_key ? loadCrmPolicy(env).catch(() => null) : null,
+      waTemplatesReady(env),
     ]);
     return { inbox_reads, quick_replies, opportunity_details, inbox_triage:triage_cols && triage_table, inbox_collab, inbox_search,
-      ai:ai_key && ai_table && Boolean(ai_policy?.ai_enabled), ai_key };
+      ai:ai_key && ai_table && Boolean(ai_policy?.ai_enabled), ai_key, wa_templates };
   };
   const collabReady = (env) => probe(env,'/crm_notes?select=mentions&limit=1');
+  // Migrasi 20261113093012_crm_template_whatsapp (kolom template WhatsApp di crm_templates).
+  const waTemplatesReady = (env) => probe(env,'/crm_templates?select=wa_name,category,components,provider_synced_at&limit=1');
   const aiReady = (env) => probe(env,'/crm_ai_runs?select=id&limit=1');
   // Pemakaian AI bulan ini (WIB) untuk Pengaturan Inbox. null = tabel belum ada.
   const aiUsage = async (env, now = new Date()) => {
@@ -475,8 +483,9 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
   // Jendela 24 jam Meta milik nomor kantor, bukan milik provider: pesan masuk lewat
   // Kirimi WABA maupun Dualhook sama-sama membukanya.
   const OFFICIAL_INBOUND = ['kirimi_waba','dualhook'];
-  const replyFor = async (env, conv, nowMs = Date.now()) => {
-    const official = officialVia(env), wabaOn = Boolean(official), qrTest = isKirimiTestNumber(env, conv.phone_norm);
+  // qr:false = jendela kanal resmi saja (kirim template selalu lewat nomor kantor, juga ke nomor uji).
+  const replyFor = async (env, conv, nowMs = Date.now(), { qr = true } = {}) => {
+    const official = officialVia(env), wabaOn = Boolean(official), qrTest = qr && isKirimiTestNumber(env, conv.phone_norm);
     if (!wabaOn && !qrTest) return replyRoute({ wabaOn, qrTest });
     const inbound = `/crm_messages?conversation_id=eq.${conv.id}&direction=eq.inbound&select=created_at,provider:provider_payload->>provider&order=created_at.desc&limit=1`;
     const [latestInbound] = await api(env, inbound);
@@ -500,6 +509,7 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
       uncertain:(reason) => `Hasil kirim belum pasti${reason}. Cek chat ini di WA Business HP kantor sebelum mengirim ulang.`,
     },    dualhook: {
       call:(env, phone, message, rowId, media) => dualhook(env, phone, { text:message, media:media ? { url:media.url, type:media.type, filename:media.filename } : null }),
+      template:(env, phone, message) => dualhookTemplate(env, phone, message),
       providerId:(env, result) => dualhookProviderId(result.wamid),
       audit:'dualhook_message',
       rejected:(reason) => `WhatsApp kantor menolak pesan${reason}, tidak ada yang terkirim.`,
@@ -514,23 +524,26 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
   // jawaban API: semua perubahan di sini bersyarat status masih 'queued', supaya tidak
   // menimpa status yang sudah dimajukan webhook.
   // media: { id, type, file:{bytes,mime,filename} } (QR) atau { id, type, url, filename } (WABA).
-  const sendRecorded = async (env, user, conversationId, phone, message, origin, media = null, via = 'kirimi_qr') => {
+  // template: { row, message, values } (wa-templates.js) — message = teks yang dilihat pelanggan.
+  const sendRecorded = async (env, user, conversationId, phone, message, origin, media = null, via = 'kirimi_qr', template = null) => {
     const ch = CHANNELS[via];
-    const payload = { provider:via, sent_by:user.userId, ...(media ? { attachment_id:media.id, media_type:media.type } : {}) };
-    const [row] = await insert(env,'crm_messages',{ conversation_id:conversationId, direction:'outbound', kind:media ? 'media' : 'text', body:message || null, status:'queued',
-      provider_payload:payload });
+    const payload = { provider:via, sent_by:user.userId, ...(media ? { attachment_id:media.id, media_type:media.type } : {}),
+      ...(template ? { template:{ id:template.row.id, name:template.row.wa_name, language:template.row.language, category:template.row.category,
+        values:template.values } } : {}) };
+    const [row] = await insert(env,'crm_messages',{ conversation_id:conversationId, direction:'outbound', kind:template ? 'template' : media ? 'media' : 'text',
+      body:message || null, status:'queued', provider_payload:payload });
     const touch = () => api(env,`/crm_conversations?id=eq.${conversationId}`,{ method:'PATCH', body:JSON.stringify({ last_message_at:row.created_at, updated_at:nowIso() }) });
     let result;
     // Link unduhan: yang dikirim pesan teks berisi link; di CRM tetap tercatat sebagai lampiran.
     const link = media?.type === 'link';
-    try { result = await ch.call(env, phone, link ? media.text : message, row.id, link ? null : media); }
+    try { result = template ? await ch.template(env, phone, template.message) : await ch.call(env, phone, link ? media.text : message, row.id, link ? null : media); }
     catch (e) {
       // KirimiSendError membawa alasan Kirimi; Error biasa = ditolak validasi klien sebelum dikirim.
       const why = e?.reason || (e?.uncertain === undefined ? String(e?.message || '').slice(0,160) : '');
       const reason = why ? ` (${why})` : '';
       if (!e?.uncertain) {
         await api(env,`/crm_messages?id=eq.${row.id}&status=eq.queued`,{ method:'DELETE' }).catch(() => {});
-        await audit(env,user,`${ch.audit}_rejected`,'conversation',conversationId,{ reason:why || null }).catch(() => {});
+        await audit(env,user,`${ch.audit}_rejected`,'conversation',conversationId,{ reason:why || null, ...(template ? { template:template.row.wa_name } : {}) }).catch(() => {});
         return err(ch.rejected(reason),502,origin);
       }
       await patchStatus(env,'crm_messages',row.id,'queued',{ status:'failed', provider_payload:{ ...payload, error:'uncertain' } }).catch(() => {});
@@ -549,7 +562,8 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
     await touch().catch(() => {});
     // WABA: bentuk jawaban Kirimi belum terdokumentasi — catat apakah wamid ketemu.
     await audit(env,user,`${ch.audit}_sent`,'conversation',conversationId,{ message_id:row.id,
-      ...(via === 'kirimi_waba' ? { wamid_found:Boolean(providerId), data_keys:result.data_keys || [] } : {}) }).catch(() => {});
+      ...(via === 'kirimi_waba' ? { wamid_found:Boolean(providerId), data_keys:result.data_keys || [] } : {}),
+      ...(template ? { template:template.row.wa_name, category:template.row.category } : {}) }).catch(() => {});
     return respond({ id:row.id, direction:'outbound', kind:row.kind, body:row.body, status:saved.status, created_at:row.created_at,
       attachment_id:media?.id || null, media_type:media?.type || null, conversation_id:conversationId },201,origin);
   };
@@ -575,6 +589,10 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         const health = { ...(wabaOn ? { channel:'connected', provider:official, can_send:true, estimated_cost_available:false } : await provider.health()),
           campaigns:false, features:await features(env) };
         if (wabaOn) health.reply = { max_text:WABA_MAX_TEXT, max_caption:WABA_MAX_CAPTION, window_hours:24 };
+        // Template di luar jendela 24 jam: mode 'on' (semua chat) / 'test' (nomor uji tim saja) / null.
+        const tMode = health.features.wa_templates ? templateMode(env) : null;
+        health.templates = { mode:tMode, cost:TEMPLATE_COST,
+          ...(tMode === 'test' && can(user,'crm:inbox_manage') ? { numbers:templateTestNumbers(env) } : {}) };
         const pilotReady = kirimiPilotReady(env);
         if (user.role === 'admin' && can(user,'crm:campaign_approve'))
           health.pilot = { provider:'kirimi_qr', ready:pilotReady, recipients:pilotReady ? kirimiTestNumbers(env) : [],
@@ -854,7 +872,7 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         const rows = await api(env, '/crm_conversations?select=*&order=updated_at.desc&limit=200');
         return ok(rows,origin);
       }
-      const convMatch = path.match(/^\/crm\/conversations\/([0-9a-f-]+)(?:\/(notes|attachments|send|read|claim))?$/i);
+      const convMatch = path.match(/^\/crm\/conversations\/([0-9a-f-]+)(?:\/(notes|attachments|send|read|claim|templates|template))?$/i);
       if (convMatch) {
         const [, id, sub] = convMatch;
         if (!uuid(id)) return err('ID tidak valid',422,origin);
@@ -903,6 +921,61 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
           if ((!message && !media) || message.length > max)
             return err(media ? `Keterangan lampiran maksimal ${max} karakter` : `Pesan wajib 1–${max} karakter`,422,origin);
           return sendRecorded(env,user,id,found[0].phone_norm,message,origin,media,route.via);
+        }
+        // Template WhatsApp yang disetujui Meta — untuk chat di luar jendela 24 jam (wa-templates.js).
+        // GET …/templates = daftar yang bisa dipakai di chat ini (+ sinkron dari WABA kalau basi);
+        // POST …/template {template_id, params} = kirim. Berbayar per pesan terkirim (tarif Meta).
+        if ((sub === 'templates' && method === 'GET') || (sub === 'template' && method === 'POST')) {
+          if (!can(user,'crm:inbox_manage')) return err('Akses ditolak',403,origin);
+          if (!(await waTemplatesReady(env))) return err('Template WhatsApp belum tersedia: migrasi database belum diterapkan',503,origin);
+          const mode = templateMode(env), phone = found[0].phone_norm;
+          if (!mode) return err('Kirim template WhatsApp belum diaktifkan',503,origin);
+          if (!templateAllowedFor(env, phone)) return err('Mode uji: template hanya boleh dikirim ke nomor uji tim',403,origin);
+          const route = await replyFor(env, found[0], Date.now(), { qr:false });
+          // Di dalam jendela 24 jam balasan biasa gratis; template di sana hanya menambah biaya.
+          // Mode uji tetap boleh, supaya bisa dicoba tanpa menunggu 24 jam.
+          const windowBlocks = route.open && mode === 'on';
+          const [consent, inbound] = await Promise.all([
+            api(env,`/crm_marketing_consents?phone_norm=eq.${phone}&status=eq.opted_in&select=phone_norm&limit=1`),
+            api(env,`/crm_messages?conversation_id=eq.${id}&direction=eq.inbound&select=id&limit=1`),
+          ]);
+          // Marketing = promosi: hanya kontak ber-opt-in. Utilitas = lanjutan percakapan/pesanan:
+          // pelanggan pernah menulis ke nomor kantor (termasuk riwayat HP).
+          const allow = { marketing:consent.length > 0, utility:inbound.length > 0 };
+          const blocked = { marketing:'Template marketing hanya untuk kontak yang setuju menerima promosi (opt-in).',
+            utility:'Template utilitas hanya untuk melanjutkan percakapan/pesanan pelanggan yang pernah menghubungi nomor kantor.' };
+          const TEMPLATE_FIELDS = 'id,name,wa_name,language,category,body,components,provider_status,provider_template_id,provider_synced_at';
+          if (sub === 'templates') {
+            let syncError = null;
+            const [last] = await api(env,'/crm_templates?provider_synced_at=not.is.null&select=provider_synced_at&order=provider_synced_at.desc&limit=1');
+            if (url.searchParams.get('refresh') === '1' || !last || Date.parse(last.provider_synced_at) < Date.now() - TEMPLATE_SYNC_MS) {
+              try { await syncWaTemplates(env, api, { list:waTemplateList }); }
+              catch (e) {
+                syncError = e instanceof TemplateSyncError ? e.message : 'Sinkron template gagal';
+                if (!(e instanceof TemplateSyncError)) console.warn('[crm] sinkron template gagal', String(e?.message || e).slice(0,200));
+              }
+            }
+            const rows = await api(env,`/crm_templates?provider_template_id=not.is.null&provider_status=eq.approved&select=${TEMPLATE_FIELDS}&order=name.asc&limit=200`);
+            const syncedAt = rows.map(r => r.provider_synced_at).filter(Boolean).sort().at(-1) || last?.provider_synced_at || null;
+            return ok({ mode, cost:TEMPLATE_COST, synced_at:syncedAt, sync_error:syncError, allow,
+              window:{ open:route.open, until:route.until, blocks:windowBlocks },
+              templates:rows.map(r => {
+                const spec = templateSpec(r);
+                const why = !spec.sendable ? spec.why : allow[r.category] === false ? blocked[r.category] : null;
+                return { id:r.id, name:r.name, wa_name:r.wa_name, language:r.language, category:r.category, sendable:!why, why,
+                  header:spec.header, body:spec.body, footer:spec.footer, buttons:spec.buttons, params:spec.params };
+              }) },origin);
+          }
+          if (windowBlocks) return err('Jendela balas 24 jam masih terbuka — balas biasa saja (gratis). Template hanya untuk chat yang sudah lewat 24 jam.',409,origin);
+          const body = await read(request);
+          if (!uuid(body?.template_id)) return err('Template tidak valid',422,origin);
+          const [row] = await api(env,`/crm_templates?id=eq.${body.template_id}&select=${TEMPLATE_FIELDS}&limit=1`);
+          if (!row?.provider_template_id) return err('Template tidak ditemukan',404,origin);
+          if (row.provider_status !== 'approved') return err('Template belum (atau tidak lagi) disetujui Meta',409,origin);
+          if (allow[row.category] === false) return err(blocked[row.category],422,origin);
+          const built = buildTemplateMessage(row, body?.params);
+          if (built.error) return err(built.error,422,origin);
+          return sendRecorded(env,user,id,phone,built.text,origin,null,'dualhook',{ row, message:built.message, values:built.values });
         }
         if (sub === 'read' && method === 'POST') {
           // Personal marker, so viewing is enough; no audit row for every chat opened.
@@ -1228,6 +1301,20 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         }
       }
       if (path === '/crm/templates' && method === 'GET') return ok(await api(env,'/crm_templates?select=*&order=created_at.desc'),origin);
+      if (path === '/crm/templates/sync' && method === 'POST') {
+        // Baca template dari WABA nomor kantor (hanya-baca di sisi Meta; tidak mengirim apa pun).
+        if (!can(user,'crm:inbox_manage') && !can(user,'crm:campaign_manage')) return err('Akses ditolak',403,origin);
+        if (!(await waTemplatesReady(env))) return err('Template WhatsApp belum tersedia: migrasi database belum diterapkan',503,origin);
+        if (!dualhookReady(env)) return err('Kanal WhatsApp kantor (Dualhook) belum siap',503,origin);
+        try {
+          const result = await syncWaTemplates(env, api, { list:waTemplateList });
+          await audit(env,user,'wa_templates_synced','template',null,result).catch(() => {});
+          return ok(result,origin);
+        } catch (e) {
+          if (e instanceof TemplateSyncError) return err(e.message,502,origin);
+          throw e;
+        }
+      }
       if (path === '/crm/templates' && method === 'POST') {
         if (!can(user,'crm:campaign_manage')) return err('Akses ditolak',403,origin);
         const body = await read(request); const name = text(body?.name,120); const content = text(body?.body,4096);

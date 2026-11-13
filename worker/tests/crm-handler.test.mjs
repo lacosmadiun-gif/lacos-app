@@ -399,8 +399,9 @@ test('health reports which optional migrations are live',async()=>{
     ? {ok:true,data:[{id:USER_ID,active:true,role:'cs',roles:{kind:'cs',permissions:['crm:view']}}]}
     : path.startsWith('/crm_quick_replies') ? {ok:false,data:{message:"Could not find the table 'public.crm_quick_replies' in the schema cache"}} : {ok:true,data:[]};
   const result=await createCrmHandler({sbFetch,...helpers})(request('/crm/health'),{},'',user());
-  assert.deepEqual(result.body.features,{inbox_reads:true,quick_replies:false,opportunity_details:true,inbox_triage:true,inbox_collab:true,inbox_search:true,ai:false,ai_key:false});
+  assert.deepEqual(result.body.features,{inbox_reads:true,quick_replies:false,opportunity_details:true,inbox_triage:true,inbox_collab:true,inbox_search:true,ai:false,ai_key:false,wa_templates:true});
   assert.equal(result.body.channel,'disconnected');
+  assert.deepEqual(result.body.templates?.mode,null,'no template sending without the Dualhook channel');
 });
 
 test('follow-up list only reads CRM entity types and attaches contact info',async()=>{

@@ -160,7 +160,7 @@ function setPhone(customerId,phone) {
   const oldKey=c.contact_key; c.phone_norm=phone; c.contact_key=phone; c.customers[0].telepon=phone; if(valueOf[oldKey]) valueOf[phone]=valueOf[oldKey];
   return c;
 }
-export async function mockApi(page,{permissions,log,quick=quickReplies,features={inbox_reads:true,quick_replies:true,opportunity_details:true,quotes:true},bodies=[],role='cs',triage=null,search=null,ai=null,testChannel=null,pilot=null,send=null,health=null,reply=null,money=true,avatars={},channel=null}) {
+export async function mockApi(page,{permissions,log,quick=quickReplies,features={inbox_reads:true,quick_replies:true,opportunity_details:true,quotes:true},bodies=[],role='cs',triage=null,search=null,ai=null,testChannel=null,pilot=null,send=null,health=null,reply=null,money=true,avatars={},channel=null,tpl=null}) {
   await page.route(`${API}/**`, async route=>{
     const req=route.request(), u=new URL(req.url()), p=u.pathname, m=req.method();
     log.push(`${m} ${p}`);
@@ -174,6 +174,10 @@ export async function mockApi(page,{permissions,log,quick=quickReplies,features=
     const sendM=p.match(/^\/crm\/conversations\/([0-9a-f-]+)\/send$/);
     if(send && sendM && m==='POST') { const b=JSON.parse(req.postData()); bodies.push({path:p,method:m,body:b}); const r=send(sendM[1],b.body,b); return json(r.body,r.status); }
     if(send && p==='/crm/pilot/send' && m==='POST') { const b=JSON.parse(req.postData()); bodies.push({path:p,method:m,body:b}); const r=send(null,b.message,b); return json(r.body,r.status); }
+    // Template WhatsApp (di luar 24 jam): tpl.list(conv, refresh) → daftar; tpl.send(conv, body) → {status, body}.
+    const tplM=p.match(/^\/crm\/conversations\/([0-9a-f-]+)\/(templates|template)$/);
+    if(tpl && tplM && tplM[2]==='templates' && m==='GET') { log.push(`TPL LIST${u.searchParams.get('refresh')?' refresh':''}`); return json(tpl.list(tplM[1],Boolean(u.searchParams.get('refresh')))); }
+    if(tpl && tplM && tplM[2]==='template' && m==='POST') { const b=JSON.parse(req.postData()); bodies.push({path:p,method:m,body:b}); const r=tpl.send(tplM[1],b); return json(r.body,r.status); }
     // Lampiran privat: unduh sebagai blob (gelembung media) dan unggah multipart.
     const attGet=p.match(/^\/crm\/attachments\/([0-9a-f-]+)$/);
     if(attGet && m==='GET') { log.push(`ATTGET ${attGet[1]}`); const a=ATTACH[attGet[1]]; if(!a) return json({error:'Lampiran tidak ditemukan'},404);
@@ -1913,6 +1917,84 @@ for (const width of [1280,1440,1920]) {
   await shot(page,'dualhook-admin-settings-1280-dark.png');
   await body.getByRole('button',{name:'Proses yang tersimpan'}).click(); await page.waitForTimeout(700);
   check('[dualhook admin] "Proses yang tersimpan" repeats until done and reports the total', log.filter(l=>l==='REPLAY').length===2 && (await body.locator('.channel-store').textContent())==='Selesai: 7 diproses, 1 dilewati.');
+  await ctx.close();
+}
+// ── Template WhatsApp untuk chat di luar jendela 24 jam (bentuk respons = Worker wa-templates.js) ──
+{
+  const TPL_COST={currency:'IDR',marketing:586,utility:357,as_of:'2026-07',note:'Perkiraan tarif Meta per pesan terkirim, belum PPN. Tagihan resmi di Meta Business Suite.'};
+  const LANJUT={id:id(1901),name:'lanjut_pesanan',wa_name:'lanjut_pesanan',language:'id',category:'utility',sendable:true,why:null,
+    header:'Pesanan {{1}}',body:'Halo {{1}}, pesanan {{2}} sudah siap diambil di toko.',footer:'Lacos Indonesia',buttons:['Lihat order','Terima kasih'],
+    params:[{key:'header.1',label:'Judul {{1}}',example:'INV-20261113-001',max:60},{key:'body.1',label:'Isi {{1}}',example:'Budi',max:1024},
+      {key:'body.2',label:'Isi {{2}}',example:'INV-20261113-001',max:1024},{key:'button.0',label:'Akhiran link tombol “Lihat order”',example:'abc123',max:2000,prefix:'https://lacosindonesia.com/o/'}]};
+  const PROMO={id:id(1902),name:'promo_akhir_tahun',wa_name:'promo_akhir_tahun',language:'id',category:'marketing',sendable:false,
+    why:'Template marketing hanya untuk kontak yang setuju menerima promosi (opt-in).',header:'',body:'Diskon akhir tahun 10% untuk neon box.',footer:'',buttons:[],params:[]};
+  const SAPA={id:id(1903),name:'sapa_kembali',wa_name:'sapa_kembali',language:'id',category:'utility',sendable:true,why:null,header:'',
+    body:'Halo {{nama}}, kami lanjutkan pertanyaan Anda soal {{produk}} ya.',footer:'',buttons:[],
+    params:[{key:'body.nama',label:'nama',example:'Budi',max:1024},{key:'body.produk',label:'produk',example:'neon box',max:1024}]};
+  const list=(templates,mode='on')=>({mode,cost:TPL_COST,synced_at:ago(0.1),sync_error:null,allow:{marketing:false,utility:true},window:{open:false,until:ago(96),blocks:false},templates});
+  const closed={via:'dualhook',open:false,until:ago(96),reason:'Sudah lewat 24 jam sejak pesan terakhir pelanggan. WhatsApp hanya mengizinkan template dari CRM; balas dari WA Business di HP.'};
+  const health=(mode,numbers)=>({channel:'connected',provider:'dualhook',can_send:true,campaigns:false,reply:{max_text:4096,max_caption:1024,window_hours:24},
+    templates:{mode,cost:TPL_COST,...(numbers?{numbers}:{})}});
+  const bodies=[], log=[];
+  const send=(conv,b)=>{ const row={id:id(1950),direction:'outbound',kind:'template',body:'Pesanan INV-7\n\nHalo Sari, pesanan INV-7 sudah siap diambil di toko.\n\nLacos Indonesia',status:'sent',created_at:new Date().toISOString()};
+    details[conv].messages.push(row); return {status:201,body:{...row,conversation_id:conv}}; };
+  const {ctx,page}=await newContext({width:1280,label:'template'});
+  await mockApi(page,{permissions:['crm:view','crm:inbox_manage'],log,bodies,features:{inbox_reads:true,quick_replies:true,opportunity_details:true,quotes:true,wa_templates:true},
+    health:health('on'),reply:()=>closed,tpl:{list:()=>list([LANJUT,PROMO,SAPA]),send}});
+  await page.goto(`${BASE}#inbox?c=${id(603)}`); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(700);
+  const cta=page.locator('#wa-template-btn');
+  check('[template] outside 24h: "Kirim template" replaces the dead end', await cta.isVisible() && (await cta.textContent()).trim()==='Kirim template');
+  check('[template] the free alternative (WA Business on the office phone) is still offered', (await page.locator('.wa-template-cta').textContent()).includes('Atau balas dari WA Business di HP kantor'));
+  check('[template] free-form reply stays disabled', await page.locator('.wa-mode',{hasText:'Balas'}).isDisabled());
+  await shot(page,'template-cta-1280.png');
+  await cta.click(); await page.waitForTimeout(400);
+  const items=page.locator('#dialog-body .tpl-item');
+  check('[template] picker lists the approved templates with their category', await items.count()===3 && (await items.first().textContent()).includes('Utilitas'));
+  const promo=items.filter({hasText:'promo akhir tahun'});
+  check('[template] marketing without opt-in is shown but disabled, with the reason', await promo.isDisabled() && (await promo.textContent()).includes('opt-in'));
+  await items.filter({hasText:'lanjut pesanan'}).click(); await page.waitForTimeout(200);
+  const inputs=page.locator('#dialog-body input[data-param]');
+  check('[template] one field per variable (header, body ×2, URL button)', await inputs.count()===4);
+  check('[template] send disabled until every variable is filled', await page.locator('#tpl-send').isDisabled());
+  const cost=await page.locator('#dialog-body .tpl-cost').textContent();
+  check(`[template] cost warning with the per-message estimate (${cost.slice(0,60)}…)`, /Berbayar: template utilitas ± Rp\s?357 per pesan terkirim/.test(cost));
+  for (const [k,v] of [['header.1','INV-7'],['body.1','Sari'],['body.2','INV-7'],['button.0','x9']]) await page.fill(`#dialog-body input[data-param="${k}"]`,v);
+  const preview=page.locator('#dialog-body .tpl-preview');
+  check('[template] live preview shows exactly what the customer gets', (await preview.locator('.tpl-preview-head').textContent())==='Pesanan INV-7'
+    && (await preview.locator('.tpl-preview-body').textContent())==='Halo Sari, pesanan INV-7 sudah siap diambil di toko.'
+    && (await preview.textContent()).includes('Lihat order'));
+  await shot(page,'template-dialog-1280.png');
+  await page.click('#tpl-send'); await page.waitForTimeout(600);
+  const sent=bodies.find(b=>b.path===`/crm/conversations/${id(603)}/template`);
+  check('[template] POSTs the template id and the variables', JSON.stringify(sent?.body)===JSON.stringify({template_id:id(1901),params:{'header.1':'INV-7','body.1':'Sari','body.2':'INV-7','button.0':'x9'}}));
+  check('[template] dialog closes and the message appears labelled "Template"', !(await page.locator('#dialog').evaluate(d=>d.open))
+    && await page.locator('#wa-thread .wa-msg.out',{hasText:'Halo Sari'}).locator('.wa-via').textContent()==='Template');
+  await shot(page,'template-sent-1280.png');
+  await ctx.close();
+}
+// ── Template mode uji (nomor tim saja) di HP + daftar kosong ──
+{
+  const log=[];
+  const {ctx,page}=await newContext({width:375,label:'template-uji'});
+  await mockApi(page,{permissions:['crm:view','crm:inbox_manage'],log,features:{inbox_reads:true,quick_replies:true,opportunity_details:true,quotes:true,wa_templates:true},
+    health:{channel:'connected',provider:'dualhook',can_send:true,campaigns:false,reply:{max_text:4096,max_caption:1024,window_hours:24},
+      templates:{mode:'test',numbers:['6281234567005'],cost:{currency:'IDR',marketing:586,utility:357}}},
+    reply:()=>({via:'dualhook',open:false,until:ago(96),reason:'Sudah lewat 24 jam sejak pesan terakhir pelanggan.'}),
+    tpl:{list:()=>({mode:'test',cost:{},synced_at:null,sync_error:null,allow:{marketing:false,utility:true},window:{open:false,until:null,blocks:false},templates:[]}),send:()=>({status:500,body:{}})}});
+  await page.goto(`${BASE}#inbox?c=${id(603)}`); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(700);
+  check('[template uji] the team test number gets "Kirim template (uji)"', await page.locator('#wa-template-btn').count()===1
+    && (await page.locator('#wa-template-btn').textContent()).trim()==='Kirim template (uji)');
+  await page.click('#wa-template-btn'); await page.waitForTimeout(400);
+  check('[template uji] no approved template yet: says where to submit one', (await page.locator('#dialog-body').textContent()).includes('Belum ada template yang disetujui Meta')
+    && (await page.locator('#dialog-body').textContent()).includes('Dualhook'));
+  await page.locator('#dialog-body button',{hasText:'Muat ulang dari WhatsApp'}).click(); await page.waitForTimeout(400);
+  check('[template uji] "Muat ulang dari WhatsApp" asks the Worker to re-sync', log.includes('TPL LIST refresh'));
+  const sw=await page.evaluate(()=>document.documentElement.scrollWidth);
+  check(`[template uji] no horizontal scroll at 375 with the dialog open (${sw})`, sw<=375);
+  await shot(page,'template-uji-375.png');
+  await page.goto('about:blank'); await page.goto(`${BASE}#inbox?c=${id(601)}`); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(700);
+  check('[template uji] a customer chat gets no template button in test mode', await page.locator('#wa-template-btn').count()===0
+    && (await page.locator('.wa-composer-note').textContent()).includes('Sudah lewat 24 jam'));
   await ctx.close();
 }
 await browser.close();
