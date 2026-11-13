@@ -329,9 +329,12 @@ export async function processMetaPayload(env, sbFetch, payload, { later = () => 
         const names = contactNames(v);
         if (Object.keys(names).length) await importWaHistory(env, sbFetch, [], names);
       } else if (change.field === 'message_template_status_update' || change.field === 'template_category_update') {
+        // Gagal (mis. migrasi template belum diterapkan) → disimpan di pending/, BUKAN dilempar:
+        // envelope gagal tetap di karantina dan dicoba ulang tiap webhook, menyumbat antrean.
+        // Statusnya tetap terbaca lewat sinkron template berikutnya.
         const ev = templateEvent(change.field, v);
-        if (ev) await applyTemplateEvent(env, sbFetch, ev, isoAt(entry.time) || new Date().toISOString().slice(0, 16), later);
-        else pending.add(change.field);
+        try { if (ev) await applyTemplateEvent(env, sbFetch, ev, isoAt(entry.time) || new Date().toISOString().slice(0, 16), later); else pending.add(change.field); }
+        catch { pending.add(change.field); }
       } else {
         pending.add(change.field);
       }

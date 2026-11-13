@@ -158,6 +158,10 @@ test('template status & category webhooks update crm_templates; approval/rejecti
   assert.deepEqual(await run(envelope('message_template_quality_update',{ message_template_id:1200000000000001, new_quality_score:'RED' })),
     { pending:['message_template_quality_update'] },'fields not handled yet stay in R2 pending/');
   assert.equal(templateEvent('message_template_status_update',{ event:'APPROVED', message_template_id:'abc' }),null);
+  // Migrasi belum diterapkan / DB gagal: tidak dilempar (karantina akan mengulangnya tiap webhook), tapi ke pending/.
+  const down=async(e,path,o)=>path.startsWith('/crm_templates?')?{ ok:false, status:400, data:{ message:'column provider_reason does not exist' } }:sbFetch(e,path,o);
+  assert.deepEqual(await processMetaPayload(env,down,envelope('message_template_status_update',{ event:'REJECTED', message_template_id:1200000000000001 }),{ later:()=>{} }),
+    { pending:['message_template_status_update'] });
 });
 
 // ── Handler: rute Inbox, lewat emulator PostgREST ──
