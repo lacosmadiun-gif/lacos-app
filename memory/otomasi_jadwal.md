@@ -23,7 +23,9 @@ bertindak, dan tulis temuan baru di sana (bukan di file ini) kecuali itu menguba
 | Apa | Kapan (WIB) | Jalan di | Kalau gagal |
 |---|---|---|---|
 | Artikel otomatis | tiap hari 09.00, coba ulang tiap 5 menit sampai 6× (±09.30) | cron Cloudflare Worker (`scheduled()` → `runAutoPost`), status di KV `autopost:YYYY-MM-DD` (`galat`) | lonceng ERP `type='auto_post'` ke Admin + `marketing`; agent penjaga 10.30 mengirim notifikasi |
-| Laporan SEO | Sabtu 08.17, cadangan 11.17 | GitHub Actions `seo-mingguan.yml` → issue label `laporan-seo` | skrip menolak laporan ganda; agent penjaga Sabtu 13.00 menjalankan ulang sekali |
+| Laporan SEO | Sabtu 08.17, cadangan 11.17 | GitHub Actions `seo-mingguan.yml` → issue label `laporan-seo` + **PDF** di Google Drive "Laporan SEO Lacos" (komentar di issue) | skrip menolak laporan ganda; agent penjaga Sabtu 13.00 menjalankan ulang sekali |
+| IndexNow (Bing, Yandex, dll.) | tiap hari mulai 09.40 | cron Cloudflare Worker `runIndexNow` (`worker/modules/indexnow.js`), status KV `indexnow:YYYY-MM-DD` | coba lagi ≤3× hari itu; kunci publik di `landing/<kunci>.txt` |
+| Crawl SEO | tiap hari 10.30 (bersama penjaga artikel) | `node scripts/seo/crawl.mjs --json` oleh agent penjaga harian | masalah baru → komentar #89 (+ notifikasi kalau 4xx/5xx) |
 | Penjaga laporan | Sabtu 13.00 | Claude routine `trig_013AivkkdHDGkbBzKexMdoEe`, lingkungan Lacos | notifikasi push + komentar #89 |
 | Penjaga artikel | tiap hari 10.30 | Claude routine `trig_01XXW53tau6CCpLKjHnx7XvZ`, lingkungan Lacos | notifikasi push + komentar #89 |
 
@@ -44,6 +46,11 @@ itu penjaga ada. Cron Cloudflare (artikel) tidak bergantung pada GitHub.
   berturut-turut artikel tidak terbit), atau ringkasan mingguan Sabtu. Run yang normal di hari biasa tidak
   perlu komentar.
 - Jangan pernah menulis token, kunci, email, atau data pribadi (lihat batas isi di `memory/MEMORY.md`).
+- Di cloud, menulis ke GitHub (komentar issue) lewat alat GitHub MCP (`mcp__github__*`) kalau `gh` ditolak;
+  memicu workflow lewat `gh workflow run` (terbukti jalan 25 Nov 2026).
+- Crawl: laporkan hanya masalah **baru** dibanding komentar crawl terakhir di #89 (format
+  `[penjaga-crawl] YYYY-MM-DD — …`). Temuan yang sama tidak diulang tiap hari. `/cdn-cgi/` (penyamaran
+  email Cloudflare) bukan tautan rusak.
 
 ## Penyebab gagal yang sudah diketahui
 - **Artikel:** kunci AI produksi kosong/habis (Anthropic & Groq), foto CMS tidak cocok, atau AI menolak →

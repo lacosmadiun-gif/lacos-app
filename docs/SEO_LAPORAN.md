@@ -6,6 +6,16 @@ Pemilik repo di-mention di issue, jadi GitHub mengirim email. Laporan minggu seb
 otomatis (tetap bisa dibaca di tab Issues → Closed). Jalankan kapan saja: tab **Actions → Laporan
 SEO → Run workflow** (kalau laporan minggu itu sudah ada, skrip berhenti tanpa membuat dobel).
 
+**Versi PDF (sejak 25 Nov 2026):** sesudah issue dibuat, `scripts/seo/laporan-pdf.mjs` mencetak laporan
+yang sama ke PDF A4 (Chrome bawaan runner) → Google Drive folder **Laporan SEO Lacos** (secret
+`RCLONE_DRIVE_TOKEN` yang sama dengan backup) + artefak run 90 hari, lalu issue diberi komentar
+tautannya. Run uji (`uji` = true) menaruh PDF di `Laporan SEO Lacos/uji/` dan tidak membuat issue.
+
+**Crawl:** bagian kesehatan teknis memakai `scripts/seo/crawl.mjs` — semua URL sitemap diambil sebagai
+Googlebot + setiap tautan internal di halaman-halaman itu diperiksa (tautan rusak 4xx/5xx beserta
+halaman asalnya). Agent cloud penjaga harian menjalankan crawl yang sama setiap pagi
+(`memory/otomasi_jadwal.md`). Lokal: `node scripts/seo/crawl.mjs` (atau `--json`).
+
 ## Isi laporan
 
 | Bagian | Sumber | Status |
@@ -13,7 +23,7 @@ SEO → Run workflow** (kalau laporan minggu itu sudah ada, skrip berhenti tanpa
 | Postingan minggu itu, hari yang tidak terbit | API publik `/public/articles` | jalan |
 | Konversi: petunjuk arah, WhatsApp/telepon, form — total & dari Google | Google Analytics 4 Data API | tersambung 25 Nov 2026 (properti 404215952) |
 | Klik, tayangan, CTR, posisi vs minggu lalu; kueri & halaman teratas; kueri posisi 8–20; posisi kata kunci target (`worker/modules/seo-keywords.js`); status indeks artikel baru | Google Search Console API | tersambung 25 Nov 2026 |
-| Kesehatan teknis semua URL sitemap (status, noindex, canonical, title, description, H1, JSON-LD) | diambil sebagai Googlebot | jalan |
+| Kesehatan teknis semua URL sitemap (status, noindex, canonical, title, description, H1, JSON-LD) + tautan internal rusak | `scripts/seo/crawl.mjs`, diambil sebagai Googlebot | jalan |
 | Kecepatan HP (PageSpeed Insights) beranda, `/layanan/neon-box`, artikel terbaru | PageSpeed Insights API | tersambung 25 Nov 2026 |
 | Daftar yang perlu dilakukan | aturan dari temuan di atas | jalan |
 
