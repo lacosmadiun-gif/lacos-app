@@ -30,6 +30,15 @@ ditulis ulang:
 - Beranda HP tidak memuat video seksi bawah (versi desktop ±33 MB). Unggahan media baru
   `Cache-Control: public, max-age=31536000, immutable` (berkas lama masih 4 jam → Cache Rule Cloudflare).
 
+**Konversi (pemilik: datang ke lokasi / kontak):** alamat di menu & footer (partials) bertaut ke profil
+Google Maps `https://maps.google.com/?cid=16327824644185725095`; akhir tiap artikel diberi kotak
+`.art-visit` (server & skrip — `paragrafLayanan`) berisi alamat, jam buka, petunjuk arah, WhatsApp; tombol
+"Petunjuk arah ke workshop" di cta-band artikel; /kontak memakai CID yang sama. `site.js` (v=2) mengirim
+GA4 `get_directions` untuk klik Google Maps dan `contact` (`telepon_*`) untuk `tel:`, di samping
+`contact` WhatsApp dan `generate_lead` yang sudah ada. Laporan Sabtu membacanya lewat GA4 Data API
+(`GA4_PROPERTY_ID`, `docs/SEO_LAPORAN.md`). `apply-partials.mjs` hanya mengenali LF — salinan kerja
+Windows (CRLF) harus diubah ke LF dulu.
+
 Masih terbuka (butuh CMS/pemilik): slug cacat & judul/meta artikel lama (daftar di laporan audit,
 lihat juga laporan SEO mingguan), artikel tipis < 250 kata, sampul hotlink 404
 (`harga-bahan-baku-naik-semua-per-mei-2026`), kanibalisasi neon box/huruf timbul, kolom `updated_at`

@@ -46,6 +46,18 @@
     LACOS.track('contact', { method });
   });
 
+  /* ── konversi kunjungan (2026-11-25): klik petunjuk arah Google Maps → event GA4 "get_directions",
+     klik telepon → "contact" (method telepon_*). Tandai keduanya sebagai Key event di GA4 bersama
+     "contact" dan "generate_lead"; laporan SEO Sabtu membacanya (scripts/seo/laporan-mingguan.mjs). */
+  const posisi = a => a.dataset.track || (a.closest('footer') ? 'footer' : a.closest('.nav, .menu') ? 'nav' : pageKind);
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (!a) return;
+    const href = a.getAttribute('href') || '';
+    if (/^https?:\/\/(www\.)?(maps\.google\.|google\.[a-z.]+\/maps|maps\.app\.goo\.gl)/i.test(href)) LACOS.track('get_directions', { method: posisi(a) });
+    else if (/^tel:/i.test(href)) LACOS.track('contact', { method: 'telepon_' + posisi(a) });
+  });
+
   /* ── form lead bersama: simpan ke /public/leads (CRM), lalu lanjut ke WhatsApp ──
      Field, teks persetujuan, payload & event sama dengan modal "Mulai Project" situs lama.
      Pakai: <a href="https://wa.me/..." data-lead data-lead-brief="Neon box">…</a>

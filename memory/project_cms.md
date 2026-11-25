@@ -85,7 +85,13 @@ editable lewat tabel generik `site_sections`.
    kunci / menyapa "kamu" / terlalu pendek; tautan ke `/layanan/*` dipastikan ada;
 4. simpan ke `articles` langsung terbit, slug = kata kunci.
 Status harian di KV `SESSIONS` kunci `autopost:YYYY-MM-DD` (percobaan, `rencana` slug, `galat`,
-`keyword`, `penulis`); maks 6 percobaan/hari; penjaga `rencana` mencegah dobel. Folder app tidak punya
+`keyword`, `penulis`); maks 6 percobaan/hari; penjaga `rencana` mencegah dobel. Gagal di percobaan
+terakhir / tanpa kunci AI → lonceng ERP `type='auto_post'`, `ref_id` = tanggal, sekali per hari, ke
+Admin + pemegang `marketing`.
+**Tujuan konversi (pemilik 25 Nov 2026): pembaca datang ke workshop atau menghubungi.** Pemilihan kata
+kunci menimbang maksud pencarian (`BOBOT_INTENT`: komersial-info/lokal di atas informasional, "X adalah"
+diturunkan); prompt mengarahkan ke Madiun & sekitarnya, menyebut sekali manfaat melihat bahan langsung,
+dan CTA penutup wajib memuat tautan petunjuk arah Google Maps (CID profil bisnis) + WhatsApp. Folder app tidak punya
 foto pekerjaan, jadi sumbernya hanya CMS. Kata kunci "jasa/harga/toko/cetak X madiun" milik halaman
 layanan — jangan dimasukkan ke rencana (kanibalisasi). Tes: `node --test worker/tests/auto-post.test.mjs`
 (belum masuk workflow CI). Tidak ada perubahan di `cms/` — artikel otomatis tampil di daftar Artikel

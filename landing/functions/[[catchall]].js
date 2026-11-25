@@ -256,11 +256,14 @@ function layananArtikel(a) {
     || LAYANAN.find((l) => l.pola.test(String(a.konten || '').slice(0, 800)))
     || null;
 }
-// Paragraf "Layanan terkait" di akhir isi — kecuali isi artikel sudah menautkan halaman itu.
+// Akhir isi artikel: "Layanan terkait" (kecuali isi sudah menautkan halaman itu) + ajakan datang ke
+// workshop / WhatsApp — tujuan konversi pemilik (2026-11-25: datang ke lokasi atau kontak).
+const PETA = 'https://maps.google.com/?cid=16327824644185725095';
 function paragrafLayanan(a) {
   const l = layananArtikel(a);
-  if (!l || String(a.konten || '').includes(`](/layanan/${l.slug})`)) return '';
-  return `<p class="art-svc">Layanan terkait: <a href="/layanan/${l.slug}">${esc(l.nama)} LACOS Madiun</a> · <a href="/estimasi">Hitung estimasi harga</a></p>`;
+  const svc = !l || String(a.konten || '').includes(`](/layanan/${l.slug})`) ? ''
+    : `<p class="art-svc">Layanan terkait: <a href="/layanan/${l.slug}">${esc(l.nama)} LACOS Madiun</a> · <a href="/estimasi">Hitung estimasi harga</a></p>`;
+  return svc + `<p class="art-visit"><strong>Mau lihat contoh bahan dan hasil jadinya langsung?</strong> Datang ke workshop LACOS di Jl. Panti Karya No.11, Mojorejo, Kota Madiun (Senin–Sabtu 08.00–16.00) — <a href="${PETA}" target="_blank" rel="noopener" data-track="arah_artikel">petunjuk arah Google Maps</a> · <a href="https://wa.me/6281803390888" target="_blank" rel="noopener" data-track="whatsapp_artikel">chat WhatsApp</a>.</p>`;
 }
 
 const tanggalId = (iso, bulan = 'long') => (iso ? new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: bulan, year: 'numeric', timeZone: 'Asia/Jakarta' }) : '');

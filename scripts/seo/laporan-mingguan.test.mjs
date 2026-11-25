@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { generateKeyPairSync, createVerify } from 'node:crypto';
 import {
   periode, periksaHtml, masalahHalaman, urlDariSitemap, susunLaporan, dataDariIssue, rekomendasi,
-  jwtServiceAccount, labelTanggal, SITUS,
+  jwtServiceAccount, labelTanggal, SITUS, jumlahPerEvent,
 } from './laporan-mingguan.mjs';
 
 // Laporan SEO mingguan (25 Nov 2026). Data sintetis; tidak ada request jaringan.
@@ -96,6 +96,27 @@ test('rekomendasi: hari bolong, halaman bermasalah, performa rendah, GSC: belum 
   const body = susunLaporan(dataContoh({ gsc }));
   assert.match(body, /\*\*3 klik\*\* \(▲ 2\)/);
   assert.match(body, /posisi rata-rata 18,2 \(▲ 3,8\)/, 'posisi turun angka = membaik');
+});
+
+test('konversi GA4: jumlah per event, ringkasan, tabel, rekomendasi', () => {
+  assert.deepEqual(jumlahPerEvent([
+    { dimensionValues: [{ value: 'contact' }], metricValues: [{ value: '5' }] },
+    { dimensionValues: [{ value: 'get_directions' }], metricValues: [{ value: '3' }] },
+    { dimensionValues: [{ value: 'page_view' }], metricValues: [{ value: '900' }] },
+  ]), { get_directions: 3, contact: 5, generate_lead: 0 });
+  const ga = {
+    semua: { kini: { get_directions: 3, contact: 5, generate_lead: 1 }, lalu: { get_directions: 1, contact: 4, generate_lead: 0 } },
+    organik: { kini: { get_directions: 2, contact: 1, generate_lead: 0 }, lalu: { get_directions: 0, contact: 1, generate_lead: 0 } },
+    sesiOrganik: 140,
+    halaman: [{ halaman: '/media/harga-neon-box-per-meter', konversi: 2 }],
+  };
+  const body = susunLaporan(dataContoh({ ga }));
+  assert.match(body, /Konversi \(datang ke lokasi \/ kontak\): \*\*9\*\* \(▲ 4\), dari Google: \*\*3\*\* \(▲ 2\)/);
+  assert.match(body, /\| Petunjuk arah ke workshop \| 3 \| 1 \| 2 \| 0 \|/);
+  assert.match(body, /\| \/media\/harga-neon-box-per-meter \| 2 \|/);
+  assert.match(susunLaporan(dataContoh()), /Google Analytics belum tersambung/);
+  const nol = rekomendasi(dataContoh({ ga: { ...ga, organik: { kini: { get_directions: 0, contact: 0, generate_lead: 0 }, lalu: ga.organik.lalu } } }));
+  assert.ok(nol.some((x) => x.includes('140 sesi dari Google') && x.includes('belum ada yang minta petunjuk arah')));
 });
 
 test('jwtServiceAccount: RS256 yang bisa diverifikasi dengan kunci publik', () => {
