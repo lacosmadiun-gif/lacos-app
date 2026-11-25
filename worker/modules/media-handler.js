@@ -37,9 +37,13 @@ export function createMediaHandler({ ok, err }) {
     const key = `${folder}/${baseName}-${hash}.${ext}`;
     const buffer = await file.arrayBuffer();
     const contentType = file.type || mimeMap[ext] || 'application/octet-stream';
+    // Nama berkas selalu unik (hash acak) → aman di-cache setahun. Dulu tanpa Cache-Control, sehingga
+    // media.lacosindonesia.com menyajikan max-age 4 jam dan video beranda (±19–33 MB) diunduh ulang
+    // (audit SEO/PageSpeed 25 Nov 2026). Berkas lama tetap 4 jam sampai diunggah ulang / Cache Rule.
+    const cacheControl = 'public, max-age=31536000, immutable';
 
     await env.MEDIA_BUCKET.put(key, buffer, {
-      httpMetadata: { contentType },
+      httpMetadata: { contentType, cacheControl },
     });
 
     // Background OCR extraction via Cloudflare Workers AI if AI binding is active
@@ -52,7 +56,7 @@ export function createMediaHandler({ ok, err }) {
           const ocrText = lines.join(' ').trim();
           if (ocrText) {
             await env.MEDIA_BUCKET.put(key, buffer, {
-              httpMetadata: { contentType },
+              httpMetadata: { contentType, cacheControl },
               customMetadata: { ocr: ocrText.slice(0, 1024) },
             });
           }
