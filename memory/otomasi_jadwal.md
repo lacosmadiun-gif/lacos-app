@@ -27,6 +27,10 @@ bertindak, dan tulis temuan baru di sana (bukan di file ini) kecuali itu menguba
 | Penjaga laporan | Sabtu 13.00 | Claude routine `trig_013AivkkdHDGkbBzKexMdoEe`, lingkungan Lacos | notifikasi push + komentar #89 |
 | Penjaga artikel | tiap hari 10.30 | Claude routine `trig_01XXW53tau6CCpLKjHnx7XvZ`, lingkungan Lacos | notifikasi push + komentar #89 |
 
+Artikel otomatis **mulai 25 Nov 2026** (hari itu pukul 11.45 WIB, sesudahnya tiap 09.00). Hari sebelum
+tanggal itu tidak dihitung "kosong". Laporan Sabtu pertama: 28 Nov 2026 (sebelumnya belum ada issue
+`laporan-seo` — wajar).
+
 Cron GitHub pernah telat berjam-jam atau tidak jalan sama sekali (pengalaman pemilik di proyek lain) — karena
 itu penjaga ada. Cron Cloudflare (artikel) tidak bergantung pada GitHub.
 
