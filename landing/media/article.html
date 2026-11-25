@@ -130,6 +130,7 @@
   .rel-grid .media-feat-card img { background: #e9e9e9; }
   .rel-grid .media-feat-info p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .cta-band .t-display-s { margin-top: 24px; }
+  .art-body .art-visit { margin-top: 32px; padding: 20px 22px; border-radius: 10px; background: var(--bg-grey); }
   .m-date { margin-left: 10px; font-family: var(--mono); font-size: 12px; line-height: 12px; text-transform: uppercase; letter-spacing: .02em; color: var(--ink-2); }
 
   /* tidak ditemukan + kerangka muat */
@@ -202,7 +203,7 @@
   </ul>
   <div class="menu-foot">
     <a class="btn btn--block" href="https://wa.me/6281803390888" target="_blank" rel="noopener">Konsultasi via WhatsApp</a>
-    <p class="t-small">Jl. Panti Karya No.11, Madiun · Senin–Sabtu 08.00–16.00</p>
+    <p class="t-small"><a href="https://maps.google.com/?cid=16327824644185725095" target="_blank" rel="noopener" data-track="arah_menu">Jl. Panti Karya No.11, Madiun</a> · Senin–Sabtu 08.00–16.00</p>
   </div>
 </div>
 <!-- /v2:menu -->
@@ -236,10 +237,11 @@
   <section class="cta-band" aria-labelledby="cta-title">
     <div class="wrap">
       <span class="t-mono pill pill--dark" fade-block>Konsultasi gratis</span>
-      <h2 class="t-display-s" id="cta-title" split-text>Butuh signage untuk usaha Anda?</h2>
-      <p class="t-body lead" fade-text fade-delay="0.4">Ceritakan kebutuhan Anda — desain, produksi, sampai pemasangan dikerjakan tim kami sendiri di Madiun.</p>
+      <h2 class="t-display-s" id="cta-title" split-text>Lihat contoh bahannya langsung di workshop kami.</h2>
+      <p class="t-body lead" fade-text fade-delay="0.4">Datang ke Jl. Panti Karya No.11, Mojorejo, Kota Madiun (Senin–Sabtu 08.00–16.00) atau ceritakan kebutuhan Anda lewat WhatsApp — desain, produksi, sampai pemasangan dikerjakan tim kami sendiri.</p>
       <div class="btns" fade-block fade-delay="0.6">
         <a class="btn" href="https://wa.me/6281803390888" target="_blank" rel="noopener" data-lead data-lead-title="Konsultasi gratis">Konsultasi via WhatsApp</a>
+        <a class="btn btn--ink" href="https://maps.google.com/?cid=16327824644185725095" target="_blank" rel="noopener" data-track="arah_artikel_cta">Petunjuk arah ke workshop</a>
         <a class="btn btn--ink" href="/estimasi">Hitung estimasi harga</a>
       </div>
     </div>
@@ -267,7 +269,7 @@
       </div>
       <div>
         <h4>Hubungi</h4>
-        <ul><li><a href="https://wa.me/6281803390888" target="_blank" rel="noopener">WhatsApp</a></li><li><a href="mailto:admin@lacosindonesia.com">Email</a></li><li>Jl. Panti Karya No.11, Madiun</li><li>Senin–Sabtu 08.00–16.00</li></ul>
+        <ul><li><a href="https://wa.me/6281803390888" target="_blank" rel="noopener">WhatsApp</a></li><li><a href="mailto:admin@lacosindonesia.com">Email</a></li><li><a href="https://maps.google.com/?cid=16327824644185725095" target="_blank" rel="noopener" data-track="arah_footer">Jl. Panti Karya No.11, Madiun</a></li><li>Senin–Sabtu 08.00–16.00</li></ul>
       </div>
       <a class="card" href="/estimasi">
         <img src="https://media.lacosindonesia.com/portfolio/pln-mobile-neon-box-lacos-madiun-985d4a.jpg" alt="Neon box bentuk logo PLN Mobile buatan LACOS" loading="lazy">
@@ -294,7 +296,7 @@
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/InertiaPlugin.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/Observer.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.3.4/dist/lenis.min.js"></script>
-<script src="/assets/v2/site.js?v=1"></script>
+<script src="/assets/v2/site.js?v=2"></script>
 <!-- /v2:scripts -->
 <script>
 (() => {
@@ -411,10 +413,12 @@
     { slug: 'stiker-cutting', nama: 'Stiker Cutting', pola: /stiker|sticker/i },
     { slug: 'laser-cutting', nama: 'Laser Cutting', pola: /laser|cnc|gravir/i },
   ];
+  const PETA = 'https://maps.google.com/?cid=16327824644185725095';
   function paragrafLayanan(a) {
     const l = LAYANAN.find(x => x.pola.test(a.judul || '')) || LAYANAN.find(x => x.pola.test(String(a.konten || '').slice(0, 800)));
-    if (!l || String(a.konten || '').includes(`](/layanan/${l.slug})`)) return '';
-    return `<p class="art-svc">Layanan terkait: <a href="/layanan/${l.slug}">${esc(l.nama)} LACOS Madiun</a> · <a href="/estimasi">Hitung estimasi harga</a></p>`;
+    const svc = !l || String(a.konten || '').includes(`](/layanan/${l.slug})`) ? ''
+      : `<p class="art-svc">Layanan terkait: <a href="/layanan/${l.slug}">${esc(l.nama)} LACOS Madiun</a> · <a href="/estimasi">Hitung estimasi harga</a></p>`;
+    return svc + `<p class="art-visit"><strong>Mau lihat contoh bahan dan hasil jadinya langsung?</strong> Datang ke workshop LACOS di Jl. Panti Karya No.11, Mojorejo, Kota Madiun (Senin–Sabtu 08.00–16.00) — <a href="${PETA}" target="_blank" rel="noopener" data-track="arah_artikel">petunjuk arah Google Maps</a> · <a href="https://wa.me/6281803390888" target="_blank" rel="noopener" data-track="whatsapp_artikel">chat WhatsApp</a>.</p>`;
   }
 
   async function loadArticle() {
