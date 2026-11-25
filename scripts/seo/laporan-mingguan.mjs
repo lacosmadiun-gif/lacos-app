@@ -178,15 +178,19 @@ export function jwtServiceAccount(sa, scope, now = Date.now()) {
   return `${head}.${body}.${sign.sign(sa.private_key).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_')}`;
 }
 
-async function gscKlien(saJson, situsPilihan) {
+async function tokenGoogle(saJson, scope) {
   const sa = JSON.parse(saJson);
   const tok = await ambilJson(sa.token_uri || 'https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: jwtServiceAccount(sa, 'https://www.googleapis.com/auth/webmasters.readonly') }),
+    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: jwtServiceAccount(sa, scope) }),
   });
   if (!tok.ok) throw new Error(`token Google ditolak (${tok.status}): ${tok.data?.error_description || tok.data?.error || ''}`);
-  const auth = { Authorization: `Bearer ${tok.data.access_token}`, 'Content-Type': 'application/json' };
+  return { sa, auth: { Authorization: `Bearer ${tok.data.access_token}`, 'Content-Type': 'application/json' } };
+}
+
+async function gscKlien(saJson, situsPilihan) {
+  const { sa, auth } = await tokenGoogle(saJson, 'https://www.googleapis.com/auth/webmasters.readonly');
   const kandidat = situsPilihan ? [situsPilihan] : ['sc-domain:lacosindonesia.com', `${SITUS}/`];
   let situs = null;
   for (const s of kandidat) {
@@ -253,6 +257,49 @@ async function dataGsc(saJson, situsPilihan, p, artikelBaru) {
   };
 }
 
+// ── Google Analytics 4: konversi (datang ke lokasi / kontak) ─────────────────
+// Event dari landing/assets/v2/site.js: get_directions (klik petunjuk arah Google Maps), contact
+// (klik WhatsApp/telepon), generate_lead (form lead). Service account yang sama dengan Search Console,
+// ditambahkan sebagai Viewer di properti GA4; GA4_PROPERTY_ID = ID properti angka (bukan G-XXXX).
+export const EVENT_KONVERSI = { get_directions: 'Petunjuk arah ke workshop', contact: 'Klik WhatsApp / telepon', generate_lead: 'Form konsultasi' };
+
+export function jumlahPerEvent(rows) {
+  const out = Object.fromEntries(Object.keys(EVENT_KONVERSI).map((k) => [k, 0]));
+  for (const r of rows || []) {
+    const ev = r.dimensionValues?.[0]?.value;
+    if (ev in out) out[ev] += Number(r.metricValues?.[0]?.value || 0);
+  }
+  return out;
+}
+
+async function dataGa(saJson, propertyId, p) {
+  const { auth } = await tokenGoogle(saJson, 'https://www.googleapis.com/auth/analytics.readonly');
+  const lapor = async (body) => {
+    const r = await ambilJson(`https://analyticsdata.googleapis.com/v1beta/properties/${encodeURIComponent(propertyId)}:runReport`, { method: 'POST', headers: auth, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error(`GA4 ${r.status}: ${r.data?.error?.message || ''}`);
+    return r.data?.rows || [];
+  };
+  const filterEvent = { filter: { fieldName: 'eventName', inListFilter: { values: Object.keys(EVENT_KONVERSI) } } };
+  const organik = { filter: { fieldName: 'sessionDefaultChannelGroup', stringFilter: { value: 'Organic Search' } } };
+  const dan = (...f) => ({ andGroup: { expressions: f } });
+  const rentang = (x) => [{ startDate: x.mulai, endDate: x.akhir }];
+  const lalu = { mulai: tambahHari(p.mulai, -7), akhir: tambahHari(p.akhir, -7) };
+  const [semuaKini, semuaLalu, orgKini, orgLalu, sesiOrg, halaman] = await Promise.all([
+    lapor({ dateRanges: rentang(p), dimensions: [{ name: 'eventName' }], metrics: [{ name: 'eventCount' }], dimensionFilter: filterEvent }),
+    lapor({ dateRanges: rentang(lalu), dimensions: [{ name: 'eventName' }], metrics: [{ name: 'eventCount' }], dimensionFilter: filterEvent }),
+    lapor({ dateRanges: rentang(p), dimensions: [{ name: 'eventName' }], metrics: [{ name: 'eventCount' }], dimensionFilter: dan(filterEvent, organik) }),
+    lapor({ dateRanges: rentang(lalu), dimensions: [{ name: 'eventName' }], metrics: [{ name: 'eventCount' }], dimensionFilter: dan(filterEvent, organik) }),
+    lapor({ dateRanges: rentang(p), dimensions: [{ name: 'sessionDefaultChannelGroup' }], metrics: [{ name: 'sessions' }], dimensionFilter: organik }),
+    lapor({ dateRanges: rentang(p), dimensions: [{ name: 'landingPage' }], metrics: [{ name: 'eventCount' }], dimensionFilter: dan(filterEvent, organik), orderBys: [{ metric: { metricName: 'eventCount' }, desc: true }], limit: 8 }),
+  ]);
+  return {
+    semua: { kini: jumlahPerEvent(semuaKini), lalu: jumlahPerEvent(semuaLalu) },
+    organik: { kini: jumlahPerEvent(orgKini), lalu: jumlahPerEvent(orgLalu) },
+    sesiOrganik: Number(sesiOrg[0]?.metricValues?.[0]?.value || 0),
+    halaman: halaman.map((r) => ({ halaman: r.dimensionValues[0].value, konversi: Number(r.metricValues[0].value || 0) })),
+  };
+}
+
 // ── GitHub ───────────────────────────────────────────────────────────────────
 function github(token, repo) {
   const h = { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json' };
@@ -306,6 +353,10 @@ export function susunLaporan(d) {
     const { kini, lalu } = d.gsc;
     rk.push(`- Google: **${angka(kini.klik)} klik**${selisih(kini.klik, lalu.klik)}, **${angka(kini.tayangan)} tayangan**${selisih(kini.tayangan, lalu.tayangan)}, CTR ${persen(kini.ctr)}, posisi rata-rata ${pos(kini.posisi)}${selisih(kini.posisi, lalu.posisi, { kebalik: true })}.`);
   }
+  if (d.ga && !d.ga.galat) {
+    const total = (x) => Object.values(x).reduce((s, n) => s + n, 0);
+    rk.push(`- Konversi (datang ke lokasi / kontak): **${angka(total(d.ga.semua.kini))}**${selisih(total(d.ga.semua.kini), total(d.ga.semua.lalu))}, dari Google: **${angka(total(d.ga.organik.kini))}**${selisih(total(d.ga.organik.kini), total(d.ga.organik.lalu))} — petunjuk arah ${angka(d.ga.semua.kini.get_directions)}, WhatsApp/telepon ${angka(d.ga.semua.kini.contact)}, form ${angka(d.ga.semua.kini.generate_lead)}.`);
+  }
   rk.push(`- Kesehatan teknis: ${d.teknis.bermasalah.length ? `**${d.teknis.bermasalah.length} dari ${d.teknis.total} URL bermasalah**` : `semua ${d.teknis.total} URL di sitemap sehat`}.`);
   const psiBeranda = d.psi.find((x) => x.url === `${SITUS}/`);
   if (psiBeranda && !psiBeranda.galat) rk.push(`- PageSpeed beranda (HP): performa **${psiBeranda.performa}**, SEO **${psiBeranda.seo}**.`);
@@ -317,6 +368,25 @@ export function susunLaporan(d) {
     b.push('| Tanggal | Judul | Kategori |', '|---|---|---|');
     for (const a of d.artikel) b.push(`| ${labelTanggal(tanggalWib(Date.parse(a.published_at)))} | [${sel(a.judul)}](${SITUS}/media/${a.slug}) | ${sel(a.kategori)} |`);
   } else b.push('Tidak ada artikel yang terbit minggu ini.');
+  b.push('');
+
+  // Konversi
+  b.push('## Konversi: datang ke workshop & kontak', '');
+  if (!d.ga) {
+    b.push('Google Analytics belum tersambung, jadi klik petunjuk arah, WhatsApp/telepon, dan form belum bisa dihitung. Cara menyambungkan: `docs/SEO_LAPORAN.md` (bagian Google Analytics).');
+  } else if (d.ga.galat) {
+    b.push(`Gagal membaca Google Analytics: ${d.ga.galat}`);
+  } else {
+    b.push(`Klik yang menunjukkan niat datang atau menghubungi, ${labelTanggal(p.mulai)} – ${labelTanggal(p.akhir)}. "Dari Google" = sesi yang datang dari pencarian Google organik (${angka(d.ga.sesiOrganik)} sesi minggu ini).`, '');
+    b.push('| | Semua sumber | Minggu lalu | Dari Google | Minggu lalu |', '|---|---|---|---|---|');
+    for (const [k, label] of Object.entries(EVENT_KONVERSI)) b.push(`| ${label} | ${angka(d.ga.semua.kini[k])} | ${angka(d.ga.semua.lalu[k])} | ${angka(d.ga.organik.kini[k])} | ${angka(d.ga.organik.lalu[k])} |`);
+    b.push('');
+    if (d.ga.halaman.length) {
+      b.push('**Halaman pertama yang dibuka pengunjung dari Google sebelum mereka menghubungi / minta arah**', '', '| Halaman | Konversi |', '|---|---|');
+      for (const r of d.ga.halaman) b.push(`| ${sel(r.halaman)} | ${angka(r.konversi)} |`);
+      b.push('');
+    }
+  }
   b.push('');
 
   // GSC
@@ -389,6 +459,12 @@ export function susunLaporan(d) {
 
 export function rekomendasi(d) {
   const s = [];
+  if (d.ga && !d.ga.galat) {
+    const org = Object.values(d.ga.organik.kini).reduce((a, n) => a + n, 0);
+    if (!org && d.ga.sesiOrganik >= 30) s.push(`${angka(d.ga.sesiOrganik)} sesi dari Google minggu ini, tetapi belum ada yang minta petunjuk arah atau menghubungi. Periksa halaman teratas di bagian Search Console: pastikan ajakan datang ke workshop/WhatsApp terlihat tanpa harus menggulir jauh.`);
+  } else if (!d.ga) {
+    s.push('Sambungkan Google Analytics (`docs/SEO_LAPORAN.md`) supaya laporan menghitung konversi: klik petunjuk arah ke workshop, WhatsApp/telepon, dan form.');
+  }
   if (d.hariBolong.length) s.push(`Mesin postingan tidak menerbitkan artikel pada ${d.hariBolong.map(labelTanggal).join(', ')}. Penyebabnya tercatat di KV \`SESSIONS\` kunci \`autopost:YYYY-MM-DD\` (biasanya kunci AI atau foto).`);
   for (const x of d.teknis.bermasalah.slice(0, 5)) s.push(`Perbaiki ${jalur(x.url)}: ${x.masalah.join('; ')}.`);
   if (d.gsc && !d.gsc.galat) {
@@ -432,7 +508,13 @@ export async function kumpulkan({ now = new Date(), env = process.env } = {}) {
     try { gsc = await dataGsc(env.GSC_SERVICE_ACCOUNT, env.GSC_SITE_URL || null, p, artikel); }
     catch (e) { gsc = { galat: e.message }; }
   }
-  return { p, artikel, hariBolong, hariDihitung: hariDihitung.length, teknis: { total: urls.length, bermasalah }, psi, gsc };
+  let ga = null;
+  const saGa = env.GA_SERVICE_ACCOUNT || env.GSC_SERVICE_ACCOUNT;
+  if (env.GA4_PROPERTY_ID && saGa) {
+    try { ga = await dataGa(saGa, env.GA4_PROPERTY_ID, p); }
+    catch (e) { ga = { galat: e.message }; }
+  }
+  return { p, artikel, hariBolong, hariDihitung: hariDihitung.length, teknis: { total: urls.length, bermasalah }, psi, gsc, ga };
 }
 
 async function main() {
