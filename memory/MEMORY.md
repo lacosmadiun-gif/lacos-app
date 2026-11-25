@@ -62,4 +62,5 @@
 - [Landing v2](landing_v2_redesign.md) — desain baru 2026-10: site.css/site.js, partials + apply-partials, atribut animasi, perilaku lead/GA/noindex/CMS yang wajib tetap
 - [Landing Multipage Rebuild](landing_multipage_rebuild.md) — (versi LAMA, sebelum v2) peta fungsi main.js yang di-override + konstanta NEON_FONTS/API
 - [Landing SEO Indexing](landing_seo_indexing.md) — GSC fixes, queue Request Indexing pending, histori fix SEO
+- [Jadwal otomatis & agent penjaga](otomasi_jadwal.md) — artikel harian 09.00, laporan SEO Sabtu, agent cloud penjaga (10.30 harian, Sabtu 13.00); log bersama di issue #89 — baca sebelum mengubah otomasi SEO
 - [Landing Content Prompt](landing_content_prompt.md) — pointer ke CONTENT_PROMPT.md + aturan etika nama klien
