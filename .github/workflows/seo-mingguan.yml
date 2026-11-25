@@ -11,7 +11,7 @@
 # memakai scope baca. Nilai di bawah BUKAN rahasia (pengenal, sama seperti account_id di wrangler.toml).
 #
 # Opsional (Settings → Secrets and variables → Actions):
-#   Variable GA4_PROPERTY_ID   ID properti GA4 (angka) → bagian Konversi. Service account harus Viewer di GA4.
+#   Variable GA4_PROPERTY_ID   menimpa GA4_PROPERTY_ID_BAWAAN di bawah (properti 404215952, sudah tersambung 25 Nov 2026).
 #   Variable GSC_SITE_URL      kalau properti bukan sc-domain:lacosindonesia.com.
 #   Secret   PSI_API_KEY       kunci PageSpeed; tanpa ini dipakai token service account (kuota project).
 
@@ -43,6 +43,8 @@ concurrency:
 env:
   GOOGLE_WIF_PROVIDER: projects/505805025039/locations/global/workloadIdentityPools/github/providers/lacos-app
   GOOGLE_SERVICE_ACCOUNT: laporan-seo@lacos-seo-laporan.iam.gserviceaccount.com
+  # Properti GA4 "Lacos Advertising" (aliran web lacosindonesia.com, G-1B05M2SMNS); service account = Pengakses lihat saja.
+  GA4_PROPERTY_ID_BAWAAN: '404215952'
 
 jobs:
   uji:
@@ -83,7 +85,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           GOOGLE_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
           PSI_API_KEY: ${{ secrets.PSI_API_KEY }}
-          GA4_PROPERTY_ID: ${{ vars.GA4_PROPERTY_ID }}
+          GA4_PROPERTY_ID: ${{ vars.GA4_PROPERTY_ID || env.GA4_PROPERTY_ID_BAWAAN }}
           GSC_SITE_URL: ${{ vars.GSC_SITE_URL }}
           DRY_RUN: ${{ inputs.uji && '1' || '' }}
         run: node scripts/seo/laporan-mingguan.mjs
