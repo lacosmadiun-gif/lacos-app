@@ -96,6 +96,14 @@ foto pekerjaan, jadi sumbernya hanya CMS. Kata kunci "jasa/harga/toko/cetak X ma
 layanan — jangan dimasukkan ke rencana (kanibalisasi). Tes: `node --test worker/tests/auto-post.test.mjs`
 (belum masuk workflow CI). Tidak ada perubahan di `cms/` — artikel otomatis tampil di daftar Artikel
 seperti biasa dan bisa diedit/dihapus di sana.
+**Fokus CNC router (pemilik 25 Nov 2026: "fokus mengejar jasa CNC di lokal Madiun dan sekitarnya";
+mesin yang ada = CNC router saja, bukan CNC laser/plasma).** `FOKUS_LAYANAN = ['cnc-router']` di
+`auto-post.js`: kata kunci layanan fokus +2 kecuali artikel terbaru sudah CNC (bersama −1,5 "dua artikel
+terbaru") → di luar musim CNC kira-kira selang sehari; musim yang sedang berjalan (+3) tetap bisa
+mengalahkannya. Klaster `KLASTER_CNC` (14 kata kunci) di depan `KATA_KUNCI` + "laser cutting vs cnc
+router" dipindah ke `cnc-router`/tinggi. Halaman layanan baru `/layanan/cnc-router` (pemilik
+"jasa cnc router madiun" — jangan jadi kata kunci artikel). Ukuran meja mesin & harga sengaja tidak
+ditulis (belum dikonfirmasi pemilik).
 
 **Laporan SEO mingguan (2026-11-25):** `.github/workflows/seo-mingguan.yml` tiap Sabtu 08.17 WIB →
 GitHub Issue `laporan-seo` (pemilik di-mention → email). Isi & cara menyambungkan Search Console /
