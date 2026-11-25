@@ -34,6 +34,12 @@ const UKURAN_MIN = 30 * 1024; // di bawah ini biasanya ikon/logo, bukan foto pek
 const HALAMAN_R2_MAKS = 5;    // 5 × 1000 objek per folder
 const TTL_STATUS = 3 * 86400;
 const SKOR_PRIORITAS = { tinggi: 3, sedang: 2, rendah: 1 };
+// Tujuan pemilik (2026-11-25): pembaca DATANG KE WORKSHOP atau MENGHUBUNGI. Maksud pencarian yang
+// dekat dengan keputusan membeli & yang lokal didahulukan; definisi umum ("X adalah") menarik pembaca
+// se-Indonesia yang tidak akan datang ke Madiun, jadi diturunkan.
+const BOBOT_INTENT = { 'komersial-info': 1, lokal: 1, perbandingan: 0.5, musiman: 0.5, informasional: 0 };
+const PETA = 'https://maps.google.com/?cid=16327824644185725095';
+const WA = 'https://wa.me/6281803390888';
 
 // Layanan LACOS (lihat landing/layanan/*) — untuk menebak isi foto/judul dari teks.
 const LAYANAN = [
@@ -123,7 +129,8 @@ export function sudahDipakai(k, artikel) {
 
 /**
  * Target hari ini: kata kunci yang belum dipakai, bukan musiman di luar musim. Skor = prioritas
- * (+3 kalau sedang musimnya), −1 kalau layanannya sama dengan dua artikel terbaru (bergiliran).
+ * (+3 kalau sedang musimnya) + bobot konversi maksud pencarian (BOBOT_INTENT, −1 untuk "X adalah"),
+ * −1,5 kalau layanannya sama dengan dua artikel terbaru (bergiliran — mengalahkan bobot konversi).
  * Seri → urutan di rencana (urutan riset). null = rencana habis.
  */
 export function pilihKataKunci({ kataKunci = KATA_KUNCI, artikel, tanggal }) {
@@ -133,7 +140,8 @@ export function pilihKataKunci({ kataKunci = KATA_KUNCI, artikel, tanggal }) {
     if (!k?.keyword || sudahDipakai(k, artikel)) return;
     const musim = k.musim ? diMusim(k.musim, tanggal) : null;
     if (k.musim && musim === false) return;
-    const skor = (SKOR_PRIORITAS[k.prioritas] || 1) + (musim ? 3 : 0) - (terbaru.includes(k.layanan) ? 1 : 0);
+    const skor = (SKOR_PRIORITAS[k.prioritas] || 1) + (musim ? 3 : 0) + (BOBOT_INTENT[k.intent] || 0)
+      - (/\badalah\b/i.test(k.keyword) ? 1 : 0) - (terbaru.includes(k.layanan) ? 1.5 : 0);
     if (!terbaik || skor > terbaik.skor) terbaik = { ...k, skor, urutan: i };
   });
   return terbaik;
@@ -237,6 +245,8 @@ export function buatPrompt({ foto, target, judulLama, format = 'json' }) {
 
 Tugas: tulis SATU artikel blog dalam Bahasa Indonesia untuk postingan harian lacosindonesia.com yang bisa bersaing di Google untuk kata kunci target di bawah.
 
+TUJUAN BISNIS ARTIKEL INI: pembaca DATANG KE WORKSHOP LACOS atau MENGHUBUNGI lewat WhatsApp. Pembaca sasaran = pemilik usaha, pengelola instansi, dan perorangan di Madiun, Magetan, Ngawi, Ponorogo, Pacitan yang sedang mempertimbangkan membuat signage. Workshop: Jl. Panti Karya No.11, Mojorejo, Kec. Taman, Kota Madiun, buka Senin–Sabtu 08.00–16.00; di sana pembaca bisa melihat contoh bahan (akrilik, stainless, flexi, lampu LED) dan hasil jadi, lalu konsultasi gratis. Tunjukkan dengan wajar kenapa melihat langsung itu berguna untuk topik ini (mis. membandingkan warna akrilik saat lampu menyala, tebal bibir huruf timbul, beda flexi Korea dan China di tangan) — sekali di tengah artikel, tanpa memaksa.
+
 ${bagianTarget}
 
 FOTO SAMPUL (sudah dipilih dari hasil kerja LACOS, tidak bisa diganti):
@@ -252,7 +262,8 @@ SEO ON-PAGE (wajib):
 - Jawab maksud pencarian secepatnya: paragraf pembuka langsung memberi inti jawaban, lalu detailnya
 - Struktur: 4–7 heading ## (boleh ### di bawahnya), paragraf pendek 2–4 kalimat, bullet atau tabel markdown kalau membantu membandingkan
 - Panjang 1.000–1.400 kata — padat informasi, bukan diulur. Pesaing di halaman 1 umumnya 600–1.300 kata tanpa tabel; kalahkan dengan kedalaman, satu tabel markdown yang benar-benar membantu (perbandingan bahan, ukuran, atau faktor biaya), dan contoh kasus dari proses produksi
-- Tautan internal dengan sintaks markdown: WAJIB satu tautan ke ${halaman} dengan teks jangkar yang deskriptif (mis. "[jasa ${nama} di Madiun](${halaman})"); kalau topiknya soal harga/ukuran tambahkan tautan ke [kalkulator estimasi harga](/estimasi); CTA akhir menautkan ke [halaman kontak](/kontak). Jangan menautkan situs lain
+- Tautan internal dengan sintaks markdown: WAJIB satu tautan ke ${halaman} dengan teks jangkar yang deskriptif (mis. "[jasa ${nama} di Madiun](${halaman})"); kalau topiknya soal harga/ukuran tambahkan tautan ke [kalkulator estimasi harga](/estimasi)
+- Paragraf CTA penutup WAJIB memuat dua ajakan yang spesifik ke topik: datang ke workshop dengan tautan [petunjuk arah ke workshop LACOS](${PETA}) dan menghubungi lewat [WhatsApp](${WA}). Selain tautan internal, tautan Google Maps, dan WhatsApp itu, jangan menautkan situs lain
 - Meta title maks 60 karakter memuat kata kunci; meta description 130–155 karakter memuat kata kunci dan alasan untuk mengklik; ringkasan card maks 160 karakter
 - Sebut "Madiun"/"Jawa Timur" hanya di tempat yang natural, jangan di tiap paragraf
 
@@ -418,6 +429,35 @@ async function bacaStatus(kv, kunci) {
 
 const tulisStatus = (kv, kunci, status) => kv.put(kunci, JSON.stringify(status), { expirationTtl: TTL_STATUS });
 
+/**
+ * Lonceng ERP untuk Admin & pemegang izin marketing kalau artikel hari ini PASTI tidak terbit
+ * (percobaan terakhir gagal, atau tidak ada kunci AI) — sekali per hari (type auto_post, ref_id tanggal).
+ * Tanpa ini kegagalan hanya terlihat di laporan Sabtu. Tidak pernah melempar.
+ */
+export async function beriTahuGagal(sbFetch, env, hariIni, pesan) {
+  try {
+    const sudah = await sbFetch(env, `/notifications?type=eq.auto_post&ref_id=eq.${hariIni}&select=id&limit=1`);
+    if (!sudah.ok || (Array.isArray(sudah.data) && sudah.data.length)) return 0;
+    const r = await sbFetch(env, '/app_users?active=eq.true&select=id,roles(permissions)');
+    if (!r.ok || !Array.isArray(r.data)) return 0;
+    const boleh = (p) => p === 'all' || p === 'marketing' || String(p).startsWith('marketing:');
+    const penerima = r.data.filter((u) => (Array.isArray(u.roles?.permissions) ? u.roles.permissions : []).some(boleh)).map((u) => u.id);
+    if (!penerima.length) return 0;
+    // Judul sengaja tanpa kata pemicu ikon bell (selesai/desain/revisi/produksi/jadwal).
+    const title = 'Artikel blog hari ini tidak terbit';
+    const body = `Postingan otomatis ${hariIni} gagal: ${String(pesan).slice(0, 220)}. Cek kunci AI Worker atau foto di CMS; artikel bisa ditulis manual di CMS → Artikel.`;
+    const ins = await sbFetch(env, '/notifications', {
+      method: 'POST',
+      headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify(penerima.map((uid) => ({ user_id: uid, title, body, type: 'auto_post', ref_id: hariIni, read: false }))),
+    });
+    return ins.ok ? penerima.length : 0;
+  } catch (e) {
+    console.warn('[auto-post] notifikasi', e?.message || e);
+    return 0;
+  }
+}
+
 export async function runAutoPost({
   sbFetch,
   env,
@@ -453,7 +493,11 @@ export async function runAutoPost({
       return hasil;
     }
     if (status.percobaan >= MAKS_PERCOBAAN) { hasil.skipped = 'batas percobaan hari ini'; return hasil; }
-    if (!adaKunciAi(env)) { hasil.skipped = 'tidak ada AI API key'; return hasil; }
+    if (!adaKunciAi(env)) {
+      hasil.skipped = 'tidak ada AI API key';
+      hasil.notified = await beriTahuGagal(sbFetch, env, hariIni, 'Worker tidak punya ANTHROPIC_API_KEY maupun GROQ_API_KEY');
+      return hasil;
+    }
 
     // Dicatat SEBELUM memanggil AI: putaran cron berikutnya (5 menit lagi) melihat percobaan ini.
     status = { ...status, percobaan: (status.percobaan || 0) + 1, galat: null, mulai: now.toISOString() };
@@ -508,6 +552,7 @@ export async function runAutoPost({
     hasil.errors.push(pesan);
     console.warn('[auto-post]', pesan);
     if (kv && !hasil.posted) await tulisStatus(kv, kunci, { ...status, galat: pesan }).catch(() => {});
+    if (!hasil.posted && (status.percobaan || 0) >= MAKS_PERCOBAAN) hasil.notified = await beriTahuGagal(sbFetch, env, hariIni, pesan);
   }
   return hasil;
 }

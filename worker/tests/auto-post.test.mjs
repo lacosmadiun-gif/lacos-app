@@ -36,9 +36,18 @@ const artikelAi = (o = {}) => ({
   ...o,
 });
 
+const PENGGUNA = [
+  { id: 'u-admin', roles: { permissions: ['all'] } },
+  { id: 'u-marketing', roles: { permissions: ['marketing'] } },
+  { id: 'u-cs', roles: { permissions: ['keuangan', 'penjualan'] } },
+];
+
 function harness({ artikel = [], portofolio = [], objek = [], tulis = async () => ({ raw: artikelAi(), penulis: 'claude' }), insertGagal = false, kataKunci = RENCANA } = {}) {
-  const db = { articles: artikel.map((a) => ({ ...a })), inserts: [] };
+  const db = { articles: artikel.map((a) => ({ ...a })), inserts: [], notif: [] };
   const sbFetch = async (_env, path, opt = {}) => {
+    if (opt.method === 'POST' && path === '/notifications') { db.notif.push(...JSON.parse(opt.body)); return { ok: true, data: '' }; }
+    if (path.startsWith('/notifications?')) return { ok: true, data: db.notif.filter((n) => path.includes(`ref_id=eq.${n.ref_id}`)) };
+    if (path.startsWith('/app_users?')) return { ok: true, data: PENGGUNA };
     if (opt.method === 'POST' && path === '/articles') {
       if (insertGagal) return { ok: false, data: { message: 'gagal' } };
       const row = { id: `art-${db.inserts.length + 1}`, ...JSON.parse(opt.body) };
@@ -122,6 +131,11 @@ test('AI gagal: dicoba lagi tiap putaran, berhenti sesudah batas percobaan, gala
   assert.equal(h.panggilan.length, MAKS_PERCOBAAN);
   assert.equal(h.db.inserts.length, 0);
   assert.match(JSON.parse(h.simpanan.get('autopost:2026-11-25')).galat, /claude: 529 \| groq: tanpa kunci/);
+  // Lonceng hanya sesudah percobaan terakhir, sekali, ke Admin + marketing (bukan CS).
+  assert.deepEqual(h.db.notif.map((n) => n.user_id), ['u-admin', 'u-marketing']);
+  assert.equal(h.db.notif[0].type, 'auto_post');
+  assert.equal(h.db.notif[0].ref_id, '2026-11-25');
+  assert.match(h.db.notif[0].body, /claude: 529/);
 });
 
 test('hasil AI yang melanggar aturan tidak diterbitkan', async () => {
@@ -154,6 +168,9 @@ test('tanpa foto: gagal dengan pesan jelas tanpa memanggil AI; tanpa kunci AI: t
   assert.equal(h.panggilan.length, 0);
   const k = harness({ objek: [OBJ('uploads/neon-box-a1b2c3.jpg')] });
   assert.equal((await k.jalan(JAM9, { env: { R2_PUBLIC_URL: R2 } })).skipped, 'tidak ada AI API key');
+  await k.jalan(new Date(JAM9.getTime() + 5 * 60e3), { env: { R2_PUBLIC_URL: R2 } });
+  assert.equal(k.db.notif.length, 2, 'tanpa kunci AI → lonceng sekali per hari');
+  assert.match(k.db.notif[0].body, /ANTHROPIC_API_KEY/);
   assert.equal((await k.jalan(JAM9, { env: { R2_PUBLIC_URL: R2, GROQ_API_KEY: 'g' } })).errors.length, 0, 'Groq saja cukup');
 });
 
@@ -164,7 +181,7 @@ test('pilihKataKunci: prioritas, sudah dipakai, musim, giliran layanan, rencana 
   const dipakai = [{ judul: 'Apa saja', slug: 'harga-neon-box-per-meter-2' }];
   assert.ok(sudahDipakai(RENCANA[0], dipakai));
   assert.ok(sudahDipakai(RENCANA[1], [{ judul: 'Panduan Ukuran Huruf Timbul untuk Toko di Madiun', slug: 'x' }]));
-  // Dua artikel terbaru neon box → huruf timbul (sama-sama tinggi) didahulukan.
+  // Dua artikel terbaru neon box → huruf timbul didahulukan (giliran mengalahkan bobot konversi).
   const neon = [{ judul: 'Neon box kafe', slug: 'a' }, { judul: 'Neon box klinik', slug: 'b' }];
   assert.equal(pilihKataKunci({ kataKunci: RENCANA, artikel: neon, tanggal: t }).keyword, 'ukuran huruf timbul untuk toko');
   // Musim wisuda (Apr–Jun) → plakat naik ke atas; di luar musim → dilewati.
@@ -190,6 +207,16 @@ test('rencana riset asli: valid, layanan dikenal, musim dikenal, tanpa kata kunc
     if (k.musim) assert.notEqual(diMusim(k.musim, '2027-01-01'), null, `musim tak dikenal: ${k.musim}`);
     assert.doesNotMatch(k.keyword, /^(jasa|toko|cetak|pembuatan) .*madiun$|terdekat/, `milik halaman layanan: ${k.keyword}`);
   }
+  // Bobot konversi: komersial/lokal di atas informasional; "X adalah" diturunkan.
+  const konv = [
+    { keyword: 'neon box adalah', layanan: 'neon-box', intent: 'informasional', prioritas: 'tinggi' },
+    { keyword: 'papan nama villa sarangan', layanan: 'papan-nama', intent: 'lokal', prioritas: 'sedang' },
+    { keyword: 'ukuran neon box standar', layanan: 'neon-box', intent: 'informasional', prioritas: 'tinggi' },
+  ];
+  // lokal "sedang" (2+1) menyamai informasional "tinggi" (3) → seri, urutan rencana menentukan.
+  assert.equal(pilihKataKunci({ kataKunci: konv, artikel: [], tanggal: '2026-11-25' }).keyword, 'papan nama villa sarangan');
+  // "neon box adalah" (3−1) kalah dari informasional biasa.
+  assert.equal(pilihKataKunci({ kataKunci: [konv[0], konv[2]], artikel: [], tanggal: '2026-11-25' }).keyword, 'ukuran neon box standar');
   // Akhir Nov: musim Hari Guru/KORPRI & Natal sedang berjalan.
   const t = pilihKataKunci({ artikel: [], tanggal: '2026-11-26' });
   assert.ok(['november', 'natal'].includes(t.musim), `terpilih: ${t.keyword}`);
