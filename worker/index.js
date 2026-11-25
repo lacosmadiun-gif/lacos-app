@@ -40,6 +40,7 @@ import { runCrmReminders } from './modules/crm/reminders.js';
 import { createSubscriptionsHandler, runSubscriptionReminders } from './modules/subscriptions-handler.js';
 import { runPenyusutan } from './modules/aset-tetap.js';
 import { createClosingHarianHandler, runClosingReminders } from './modules/closing-harian-handler.js';
+import { runAutoPost } from './modules/auto-post.js';
 import { runLeaveQuotaReset } from './modules/hr-common.js';
 import { createStokMutasiHandler } from './modules/stok-mutasi-handler.js';
 
@@ -3316,6 +3317,8 @@ ATURAN:
   // artikel yang jadwalnya (scheduled_at) sudah lewat.
   async scheduled(event, env, ctx) {
     ctx.waitUntil(publishScheduledArticles(env));
+    // Postingan otomatis: satu artikel blog per hari, terbit mulai 09.00 WIB (modules/auto-post.js).
+    ctx.waitUntil(runAutoPost({ sbFetch, env }).catch((e) => console.warn('[auto-post]', e?.message || e)));
     // Pengingat follow-up, ringkasan pagi, lead baru, dan sinkron status order ERP.
     // runCrmReminders tidak pernah melempar; catch hanya jaring pengaman.
     ctx.waitUntil(runCrmReminders({ sbFetch, env, sync: handleCrm.syncFromErp }).catch((e) => console.warn('[crm-reminders]', e?.message || e)));

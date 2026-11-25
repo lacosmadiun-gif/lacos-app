@@ -72,4 +72,14 @@ editable lewat tabel generik `site_sections`.
 5. Uji manual: login/refresh/logout, portofolio + foto, artikel terjadwal, upload/hapus media,
    poster hero (`/public/site-settings` cache 300 s), logo + slug, akun tanpa `marketing`.
 
+**Postingan otomatis (2026-11-25):** `worker/modules/auto-post.js`, dipanggil cron 5 menit di
+`scheduled()`. Mulai 09.00 WIB, sekali per hari: pilih foto sampul dari Portofolio tayang + Media
+Library (`portfolio/`, `articles/`, `uploads/`, gambar ≥ 30 KB, utamakan yang belum jadi sampul),
+AI (Groq → Anthropic, aturan suara sama dengan `/ai/generate-article`) menulis artikel yang nyambung
+dengan foto, lalu simpan ke `articles` langsung terbit. Status harian di KV `SESSIONS` kunci
+`autopost:YYYY-MM-DD` (percobaan, `rencana` slug, `galat`); maks 6 percobaan/hari; penjaga `rencana`
+mencegah dobel. Folder app tidak punya foto pekerjaan, jadi sumbernya hanya CMS. Tes:
+`node --test worker/tests/auto-post.test.mjs` (belum masuk workflow CI). Tidak ada perubahan di
+`cms/` — artikel otomatis tampil di daftar Artikel seperti biasa dan bisa diedit/dihapus di sana.
+
 **Navigasi (2026-10-09):** sidebar mengikuti pola CRM/ERP (ikon + label, pintasan Buka landing/ERP, blok akun dengan peran dan tombol Keluar). Di bawah 760px sidebar menjadi laci dari tombol menu di topbar. `setNav()` ada di `cms/app.js` (scope global bersama — cek gabungan skrip di CI). `cms/tools/check-cms.cjs` bagian 5 menguji laci dan perataan ikon.
