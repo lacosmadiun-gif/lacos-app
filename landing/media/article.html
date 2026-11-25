@@ -386,7 +386,10 @@
   // HTML yang sama); skrip ini tidak boleh menulis title/description yang berbeda.
   const MEREK = 'LACOS Advertising';
   const rapikan = s => String(s || '').replace(/\s+/g, ' ').trim();
-  const isKeywordList = s => !s || (s.match(/,/g) || []).length >= 2;
+  // SAMA DENGAN isKeywordList() di functions/[[catchall]].js dan _isKwList() di CMS.
+  const KATA_SAMBUNG = /\b(dengan|untuk|dalam|yang|adalah|agar|karena|sehingga|namun|tetapi|tapi|jika|ketika|saat|oleh|dari|kepada|terhadap|sebagai|secara|sudah|telah|akan|bisa|dapat|harus|perlu|sangat|lebih|juga|masih|dan |atau |and |with |for |the )\b/i;
+  const isKeywordList = s => !s || ((s.match(/,/g) || []).length >= 2
+    && s.split(',').map(t => t.trim()).filter(Boolean).every(seg => !KATA_SAMBUNG.test(seg)));
   function potong(s, maks) {
     const t = rapikan(s);
     if (t.length <= maks) return t;
@@ -394,9 +397,17 @@
     return (p || t.slice(0, maks)).replace(/[\s,;:–—-]+$/, '');
   }
   const hurufSaja = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  // Hanya meta yang berhenti di tengah kata judul ("…Memilih yan") yang dianggap potongan.
+  function potonganJudul(judul, meta) {
+    const j = rapikan(judul), target = hurufSaja(meta);
+    if (!target || meta.length >= j.length || !hurufSaja(j).startsWith(target)) return false;
+    let n = 0, i = 0;
+    for (; i < j.length && n < target.length; i++) if (/[a-z0-9]/i.test(j[i])) n++;
+    return /[a-z0-9]/i.test(j[i] || '');
+  }
   function judulHalaman(a) {
     const meta = !isKeywordList(a.meta_title) ? rapikan(a.meta_title) : '';
-    const potongan = meta && meta.length < rapikan(a.judul).length && hurufSaja(a.judul).startsWith(hurufSaja(meta));
+    const potongan = !!meta && potonganJudul(a.judul, meta);
     const dasar = meta && !potongan ? meta : (potongan ? potong(a.judul, 60) : a.judul);
     let t = rapikan(dasar).replace(/\s*[|—–-]\s*lacos\b.*$/i, '').replace(/[.\s]+$/, '');
     if (!t) t = rapikan(a.judul);

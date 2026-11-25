@@ -13,11 +13,7 @@ function loadSitePage() {
 // CMS: di ERP picker hero memanggil loadMedia() tanpa await, sehingga daftar
 // kosong saat library belum pernah dibuka. Di sini daftar dimuat dulu.
 async function _ensureMediaFiles() {
-  if (_mediaFiles.length) return;
-  try {
-    const data = await api('GET', '/media/list');
-    _mediaFiles = data?.files || [];
-  } catch { }
+  try { await _muatSemuaMedia(); } catch { }
 }
 
 async function _openHeroPicker(target, wantVideo, emptyMsg) {

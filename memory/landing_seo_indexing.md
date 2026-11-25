@@ -13,9 +13,12 @@ ditulis ulang:
   Article+Breadcrumb ber-id `schema-article`/`schema-breadcrumb`, isi artikel, paragraf "Layanan
   terkait" `.art-svc`, 3 artikel terkait) + `window.__ARTICLE__`; skrip halaman memakai data itu tanpa
   fetch dan merender ulang tanpa animasi (`data-ssr`). Fungsi teks wajib SAMA di kedua sisi:
-  `judulHalamanArtikel`/`judulHalaman` (meta_title atau judul; meta_title yang cuma potongan awal
-  judul diganti judul dipotong di batas kata; akhiran merek dibuang; " | LACOS Advertising" hanya kalau
-  total ≤ 60), `deskripsiArtikel`/`deskripsi` (≤ 155 di batas kata), `LAYANAN`, `mdToHtml`.
+  `judulHalamanArtikel`/`judulHalaman` (meta_title atau judul; meta_title yang berhenti DI TENGAH kata
+  judul — "…Memilih yan" — diganti judul dipotong di batas kata, yang berhenti di batas kata dipakai apa
+  adanya; akhiran merek dibuang; " | LACOS Advertising" hanya kalau total ≤ 60), `deskripsiArtikel`/
+  `deskripsi` (≤ 155 di batas kata), `isKeywordList` (= `_isKwList` CMS: ≥ 2 koma DAN tak ada kata
+  sambung di bagian mana pun — dulu cukup ≥ 2 koma, 21/25 meta description kalimat biasa dibuang),
+  `LAYANAN`, `mdToHtml`.
 - **/media**: + "Arsip semua artikel" (`<!-- ssr:arsip -->`, server) — daftar kartu skrip hanya 9+4.
 - **/**: 4 kartu artikel terbaru diisi server untuk semua (skrip melewati fetch kalau sudah ada).
 - API = `api.lacosindonesia.com` (bukan workers.dev). Sitemap 503 kalau artikel gagal diambil (dulu

@@ -206,9 +206,15 @@ function safeHref(url) {
 }
 const safeSrc = (url) => { const u = String(url || '').trim(); return /^(https?:\/\/|\/)/i.test(u) ? u : ''; };
 
-// Deteksi keyword-stuffed string (≥2 koma = kemungkinan daftar keyword)
+// Daftar kata kunci = ≥ 2 koma DAN tak satu pun bagiannya memuat kata sambung — SAMA DENGAN
+// _isKwList() di cms/pages/blog.js (yang menolak menyimpannya) dan salinannya di media/article.html.
+// Dulu cukup "≥ 2 koma": 21 dari 25 meta description artikel (kalimat biasa, mis. "…untuk toko,
+// kafe, kantor, dan usaha…") dibuang dan diganti ringkasan (25 Nov 2026). Kosong = tidak dipakai.
+const KATA_SAMBUNG = /\b(dengan|untuk|dalam|yang|adalah|agar|karena|sehingga|namun|tetapi|tapi|jika|ketika|saat|oleh|dari|kepada|terhadap|sebagai|secara|sudah|telah|akan|bisa|dapat|harus|perlu|sangat|lebih|juga|masih|dan |atau |and |with |for |the )\b/i;
 function isKeywordList(s) {
-  return !s || (s.match(/,/g) || []).length >= 2;
+  if (!s) return true;
+  if ((s.match(/,/g) || []).length < 2) return false;
+  return s.split(',').map((t) => t.trim()).filter(Boolean).every((seg) => !KATA_SAMBUNG.test(seg));
 }
 
 const rapikan = (s) => String(s || '').replace(/\s+/g, ' ').trim();
@@ -222,12 +228,20 @@ function potong(s, maks) {
 // SAMA DENGAN judulHalaman()/deskripsi() di media/article.html.
 // Title: meta_title (kalau bukan daftar kata kunci) atau judul, akhiran merek apa pun dibuang,
 // lalu " | LACOS Advertising" hanya kalau totalnya ≤ 60 karakter (batas tampil Google).
-// meta_title yang hanya potongan awal judul (generator lama memotong di karakter ke-60, mis.
-// "…Panduan Memilih yan") diganti judul yang dipotong di batas kata.
+// meta_title yang berhenti DI TENGAH kata judul (generator lama memotong di karakter ke-60, mis.
+// "…Panduan Memilih yan") diganti judul yang dipotong di batas kata. Meta yang berhenti di batas
+// kata ("…Terlihat Sepi") memang sengaja dipendekkan → dipakai apa adanya.
 const hurufSaja = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+function potonganJudul(judul, meta) {
+  const j = rapikan(judul), target = hurufSaja(meta);
+  if (!target || meta.length >= j.length || !hurufSaja(j).startsWith(target)) return false;
+  let n = 0, i = 0;
+  for (; i < j.length && n < target.length; i++) if (/[a-z0-9]/i.test(j[i])) n++;
+  return /[a-z0-9]/i.test(j[i] || '');
+}
 function judulHalamanArtikel(a) {
   const meta = !isKeywordList(a.meta_title) ? rapikan(a.meta_title) : '';
-  const potongan = meta && meta.length < rapikan(a.judul).length && hurufSaja(a.judul).startsWith(hurufSaja(meta));
+  const potongan = !!meta && potonganJudul(a.judul, meta);
   const dasar = meta && !potongan ? meta : (potongan ? potong(a.judul, 60) : a.judul);
   let t = rapikan(dasar).replace(/\s*[|—–-]\s*lacos\b.*$/i, '').replace(/[.\s]+$/, '');
   if (!t) t = rapikan(a.judul);
