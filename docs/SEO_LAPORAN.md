@@ -11,7 +11,7 @@ SEO → Run workflow** (kalau laporan minggu itu sudah ada, skrip berhenti tanpa
 | Bagian | Sumber | Status |
 |---|---|---|
 | Postingan minggu itu, hari yang tidak terbit | API publik `/public/articles` | jalan |
-| Konversi: petunjuk arah, WhatsApp/telepon, form — total & dari Google | Google Analytics 4 Data API | butuh langkah GA4 di bawah |
+| Konversi: petunjuk arah, WhatsApp/telepon, form — total & dari Google | Google Analytics 4 Data API | tersambung 25 Nov 2026 (properti 404215952) |
 | Klik, tayangan, CTR, posisi vs minggu lalu; kueri & halaman teratas; kueri posisi 8–20; posisi kata kunci target (`worker/modules/seo-keywords.js`); status indeks artikel baru | Google Search Console API | tersambung 25 Nov 2026 |
 | Kesehatan teknis semua URL sitemap (status, noindex, canonical, title, description, H1, JSON-LD) | diambil sebagai Googlebot | jalan |
 | Kecepatan HP (PageSpeed Insights) beranda, `/layanan/neon-box`, artikel terbaru | PageSpeed Insights API | tersambung 25 Nov 2026 |
@@ -51,15 +51,12 @@ footer, kotak "Mau lihat contoh bahan…" di akhir tiap artikel, tombol di bawah
 `contact` (klik WhatsApp / telepon), `generate_lead` (form konsultasi). Laporan Sabtu menghitungnya
 per minggu, total dan yang datang dari Google, plus halaman pertama yang mereka buka.
 
-Menyambungkan (Google Analytics Data API sudah aktif di project `lacos-seo-laporan`):
-
-1. https://analytics.google.com → **Admin → Property access management → +** →
-   `laporan-seo@lacos-seo-laporan.iam.gserviceaccount.com` → peran **Viewer**.
-2. **Admin → Property details** → salin **Property ID** (angka, bukan `G-1B05M2SMNS`).
-3. GitHub `lacos-app` → **Settings → Secrets and variables → Actions → tab Variables → New repository
-   variable** `GA4_PROPERTY_ID` = angka tadi.
-4. Disarankan: GA4 **Admin → Events** → tandai `get_directions`, `contact`, `generate_lead` sebagai
-   **Key event** supaya juga terhitung sebagai konversi di GA dan Google Ads.
+Sudah tersambung (25 Nov 2026): properti GA4 **Lacos Advertising** (ID `404215952`, aliran web
+lacosindonesia.com), service account = **Pengakses lihat saja**, ID properti ditulis di workflow
+(`GA4_PROPERTY_ID_BAWAAN`; variable `GA4_PROPERTY_ID` bisa menimpanya). `contact` dan `generate_lead`
+sudah peristiwa utama (bersama `qualify_lead`). `get_directions` baru dikirim sejak 25 Nov — begitu
+muncul di **Admin → Peristiwa → Peristiwa terbaru** (±24 jam), klik bintangnya supaya ikut jadi
+peristiwa utama. Laporan menghitung jumlah event-nya dengan atau tanpa bintang.
 
 Kunjungan yang benar-benar sampai ke lokasi paling akurat dilihat di **Google Business Profile →
 Performa** (permintaan rute, panggilan, klik situs) — angka itu belum bisa dibaca otomatis.
