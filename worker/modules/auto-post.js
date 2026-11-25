@@ -51,13 +51,17 @@ const LAYANAN = [
   { slug: 'akrilik', nama: 'akrilik', pola: /akrilik|acrylic|gantungan|keychain|key\s*chain/i },
   { slug: 'banner-spanduk', nama: 'banner & spanduk', pola: /banner|spanduk|baliho|billboard|x-?banner|roll\s*-?up/i },
   { slug: 'stiker-cutting', nama: 'stiker cutting', pola: /stiker|sticker|branding\s*mobil/i },
-  { slug: 'laser-cutting', nama: 'laser cutting', pola: /laser|cnc|gravir|engrav/i },
+  { slug: 'cnc-router', nama: 'CNC router', pola: /\bcnc\b|router/i },
+  { slug: 'laser-cutting', nama: 'laser cutting', pola: /laser|gravir|engrav/i },
 ];
 const NAMA_LAYANAN = {
   'neon-box': 'neon box', 'huruf-timbul': 'huruf timbul', 'papan-nama': 'papan nama', akrilik: 'akrilik',
   'banner-spanduk': 'banner & spanduk', 'stiker-cutting': 'stiker cutting', 'laser-cutting': 'laser cutting',
-  'plakat-vandel': 'plakat & vandel', umum: 'signage & branding',
+  'plakat-vandel': 'plakat & vandel', 'cnc-router': 'CNC router', umum: 'signage & branding',
 };
+// Fokus pemilik (25 Nov 2026): "fokus mengejar jasa CNC di lokal Madiun dan sekitarnya" — layanan ini
+// mendapat +2, kecuali artikel terbaru sudah layanan yang sama → artikel fokus kira-kira selang sehari.
+export const FOKUS_LAYANAN = ['cnc-router'];
 
 // Jendela musim (WIB) untuk label `musim` di seo-keywords.js — artikel terbit 4–6 minggu sebelum
 // puncak permintaan (saran riset 25 Nov 2026). Ramadan mengikuti perkiraan kalender Hijriah
@@ -129,7 +133,8 @@ export function sudahDipakai(k, artikel) {
 
 /**
  * Target hari ini: kata kunci yang belum dipakai, bukan musiman di luar musim. Skor = prioritas
- * (+3 kalau sedang musimnya) + bobot konversi maksud pencarian (BOBOT_INTENT, −1 untuk "X adalah"),
+ * (+3 kalau sedang musimnya) + bobot konversi maksud pencarian (BOBOT_INTENT, −1 untuk "X adalah")
+ * + fokus pemilik (FOKUS_LAYANAN, +2 kalau artikel terbaru bukan layanan itu),
  * −1,5 kalau layanannya sama dengan dua artikel terbaru (bergiliran — mengalahkan bobot konversi).
  * Seri → urutan di rencana (urutan riset). null = rencana habis.
  */
@@ -140,7 +145,8 @@ export function pilihKataKunci({ kataKunci = KATA_KUNCI, artikel, tanggal }) {
     if (!k?.keyword || sudahDipakai(k, artikel)) return;
     const musim = k.musim ? diMusim(k.musim, tanggal) : null;
     if (k.musim && musim === false) return;
-    const skor = (SKOR_PRIORITAS[k.prioritas] || 1) + (musim ? 3 : 0) + (BOBOT_INTENT[k.intent] || 0)
+    const fokus = FOKUS_LAYANAN.includes(k.layanan) && terbaru[0] !== k.layanan ? 2 : 0;
+    const skor = (SKOR_PRIORITAS[k.prioritas] || 1) + (musim ? 3 : 0) + (BOBOT_INTENT[k.intent] || 0) + fokus
       - (/\badalah\b/i.test(k.keyword) ? 1 : 0) - (terbaru.includes(k.layanan) ? 1.5 : 0);
     if (!terbaik || skor > terbaik.skor) terbaik = { ...k, skor, urutan: i };
   });

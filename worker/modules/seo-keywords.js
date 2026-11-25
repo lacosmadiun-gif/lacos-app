@@ -24,10 +24,34 @@ export const HALAMAN_LAYANAN = {
   'stiker-cutting': '/layanan/stiker-cutting',
   'laser-cutting': '/layanan/laser-cutting',
   'plakat-vandel': '/layanan/plakat-vandel',
+  'cnc-router': '/layanan/cnc-router',
   umum: '/estimasi',
 };
 
+// Klaster CNC router (pemilik 25 Nov 2026: "fokus mengejar jasa CNC di lokal Madiun dan sekitarnya";
+// mesin yang ada = CNC router). "jasa cnc router madiun" milik /layanan/cnc-router — artikel di bawah
+// menjawab pertanyaan sekitar CNC lalu menautkan ke halaman itu. Belum ada data autocomplete khusus;
+// GSC sudah menunjukkan "jasa router cnc" dan "partisi ... cutting". Mesin memberi bobot fokus
+// (FOKUS_LAYANAN di auto-post.js).
+const KLASTER_CNC = [
+  { keyword: 'harga jasa cnc router per meter', layanan: 'cnc-router', intent: 'komersial-info', prioritas: 'tinggi', judul: 'Harga Jasa CNC Router per Meter dan Cara Menghitungnya', alasan: 'pertanyaan harga paling umum untuk jasa CNC; jawab dengan faktor biaya (jalur potong, ukir, bahan, tebal), arahkan ke /layanan/cnc-router' },
+  { keyword: 'bahan untuk cnc router', layanan: 'cnc-router', intent: 'perbandingan', prioritas: 'tinggi', judul: 'Bahan untuk CNC Router: MDF, Multipleks, ACP, atau Akrilik?', alasan: 'pemesan pemula bingung memilih bahan; perbandingan karakter tepi potong, kekuatan, luar/dalam ruang' },
+  { keyword: 'partisi cnc mdf', layanan: 'cnc-router', intent: 'komersial-info', prioritas: 'tinggi', judul: 'Partisi CNC MDF Motif: Ketebalan, Ukuran, dan Finishing', alasan: "GSC: 'partisi laser cutting' / 'partisi cutting laser' sudah tayang; partisi motif umumnya dikerjakan dengan CNC router" },
+  { keyword: 'huruf timbul mdf cnc', layanan: 'cnc-router', intent: 'komersial-info', prioritas: 'tinggi', judul: 'Huruf Timbul MDF dan ACP Potong CNC untuk Toko dan Kantor', alasan: 'menjembatani huruf timbul (layanan utama) dengan CNC; huruf timbul kayu/MDF indoor & ACP outdoor' },
+  { keyword: 'cutting acp cnc', layanan: 'cnc-router', intent: 'komersial-info', prioritas: 'tinggi', judul: 'Cutting ACP dengan CNC untuk Papan Nama dan Fasad Toko', alasan: 'ACP banyak dipakai untuk fasad & papan nama; CNC router memotong dan membuat alur tekuk (grooving)' },
+  { keyword: 'ornamen dinding cnc', layanan: 'cnc-router', intent: 'informasional', prioritas: 'tinggi', judul: 'Ornamen Dinding CNC: Motif, Bahan, dan Cara Memasangnya', alasan: 'permintaan interior rumah, kafe, masjid; foto hasil kerja mudah ditunjukkan' },
+  { keyword: 'jasa potong cnc bawa bahan sendiri', layanan: 'cnc-router', intent: 'komersial-info', prioritas: 'sedang', judul: 'Potong CNC Bawa Bahan Sendiri: Yang Perlu Dicek Sebelum Datang', alasan: 'pola order pengrajin/reseller (sama dengan nunut cutting laser); mendorong datang ke workshop' },
+  { keyword: 'mdf vs multipleks untuk cnc', layanan: 'cnc-router', intent: 'perbandingan', prioritas: 'sedang', judul: 'MDF vs Multipleks untuk CNC: Mana untuk Dicat, Mana untuk Kuat?', alasan: 'perbandingan bahan paling sering ditanyakan untuk furnitur & partisi CNC' },
+  { keyword: 'format file cnc router', layanan: 'cnc-router', intent: 'informasional', prioritas: 'sedang', judul: 'Format File CNC Router: Siapkan DXF, CDR, atau AI', alasan: 'mengurangi revisi pesanan; pembaca yang menyiapkan file = calon pemesan' },
+  { keyword: 'ukir cnc kayu', layanan: 'cnc-router', intent: 'informasional', prioritas: 'sedang', judul: 'Ukir CNC Kayu dan MDF: Relief, Tulisan Timbul, dan Batasannya', alasan: 'ukiran (pocket/relief) adalah pembeda CNC router dari laser' },
+  { keyword: 'backdrop cnc mdf', layanan: 'cnc-router', intent: 'komersial-info', prioritas: 'sedang', judul: 'Backdrop Panel CNC untuk Kafe, Kantor, dan Booth', alasan: 'kafe/kantor baru di Madiun butuh backdrop logo; gabungan CNC + huruf timbul' },
+  { keyword: 'kaligrafi cnc masjid', layanan: 'cnc-router', intent: 'musiman', prioritas: 'sedang', judul: 'Kaligrafi CNC untuk Masjid: MDF, Kayu, atau ACP?', alasan: 'renovasi masjid jelang Ramadan; kaligrafi & ornamen mihrab dikerjakan CNC router', musim: 'ramadan' },
+  { keyword: 'memotong akrilik tebal cnc', layanan: 'cnc-router', intent: 'perbandingan', prioritas: 'sedang', judul: 'Memotong Akrilik Tebal: CNC Router atau Laser?', alasan: 'akrilik tebal untuk huruf timbul & display; jelaskan kapan router lebih cocok dari laser' },
+  { keyword: 'komponen furnitur cnc', layanan: 'cnc-router', intent: 'informasional', prioritas: 'rendah', judul: 'Komponen Furnitur Custom Potong CNC: Kapan Lebih Hemat?', alasan: 'perajin furnitur lokal yang butuh potongan presisi berulang' },
+];
+
 export const KATA_KUNCI = [
+  ...KLASTER_CNC,
   {"keyword":"harga neon box per meter","layanan":"neon-box","intent":"komersial-info","prioritas":"tinggi","judul":"Harga Neon Box per Meter: 1 Sisi, 2 Sisi, dan Akrilik","alasan":"autocomplete: 'harga neon box per meter/per m2/2 sisi', 'cara hitung harga neon box'; SERP: tabel harga vendor + AI Overview; gabungkan rumus hitung di sini"},
   {"keyword":"perbedaan neon box dan huruf timbul","layanan":"neon-box","intent":"perbandingan","prioritas":"tinggi","judul":"Perbedaan Neon Box dan Huruf Timbul untuk Fasad Toko","alasan":"autocomplete: 'perbedaan neon box dan huruf timbul', 'huruf timbul dan neon box'; SERP: 8+ blog vendor (~1.200 kata, tanpa tabel/foto lokal)"},
   {"keyword":"ukuran neon box standar","layanan":"neon-box","intent":"informasional","prioritas":"tinggi","judul":"Ukuran Neon Box Standar untuk Toko: 60x90 sampai 120x80","alasan":"autocomplete: 'ukuran neon box standar', '60x90', '120x80', '60x60', 'ukuran neon box kotak'"},
@@ -119,7 +143,7 @@ export const KATA_KUNCI = [
   {"keyword":"stiker reflektif scotlite","layanan":"stiker-cutting","intent":"informasional","prioritas":"rendah","judul":"Stiker Reflektif Scotlite untuk Truk, Rambu, dan Helm","alasan":"autocomplete: 'stiker cutting reflektif/scotlite', 'harga stiker reflektif per meter', 'stiker reflektor 3m'"},
   {"keyword":"cara menghitung biaya laser cutting","layanan":"laser-cutting","intent":"komersial-info","prioritas":"tinggi","judul":"Cara Menghitung Biaya Laser Cutting Akrilik dan MDF","alasan":"PAA di SERP 'laser cutting madiun': 'Bagaimana cara menghitung biaya laser cutting?'; autocomplete: 'laser cutting harga'"},
   {"keyword":"laser cutting adalah","layanan":"laser-cutting","intent":"informasional","prioritas":"sedang","judul":"Laser Cutting Adalah: Cara Kerja dan Bahan yang Cocok","alasan":"autocomplete: 'laser cutting adalah', 'laser cutting itu apa', 'laser cutting untuk apa'; PAA: 'Laser cutting itu apa?'"},
-  {"keyword":"laser cutting vs cnc router","layanan":"laser-cutting","intent":"perbandingan","prioritas":"sedang","judul":"Laser Cutting vs CNC Router: Beda Hasil, Bahan, dan Biaya","alasan":"autocomplete: 'laser cutting vs cnc cutting', 'cnc router adalah'; GSC: 'jasa router cnc' tayang"},
+  {"keyword":"laser cutting vs cnc router","layanan":"cnc-router","intent":"perbandingan","prioritas":"tinggi","judul":"Laser Cutting vs CNC Router: Beda Hasil, Bahan, dan Biaya","alasan":"autocomplete: 'laser cutting vs cnc cutting', 'cnc router adalah'; GSC: 'jasa router cnc' tayang"},
   {"keyword":"grafir laser akrilik","layanan":"laser-cutting","intent":"komersial-info","prioritas":"sedang","judul":"Grafir Laser di Akrilik, Kayu, dan Tumbler: Hasil & Harga","alasan":"autocomplete: 'grafir akrilik', 'grafir laser', 'grafir tumbler', 'grafir kayu'; GSC: 'engrafing', 'jasa grafir laser terdekat'"},
   {"keyword":"laser cutting mdf","layanan":"laser-cutting","intent":"informasional","prioritas":"sedang","judul":"Laser Cutting MDF dan Triplek: Tebal Maksimal dan Ide Produk","alasan":"autocomplete: 'laser cutting mdf', 'laser cutting kayu/triplek', 'mdf laser cutting design'"},
   {"keyword":"format file laser cutting","layanan":"laser-cutting","intent":"informasional","prioritas":"sedang","judul":"Format File Laser Cutting: Siapkan CDR, DXF, atau SVG","alasan":"autocomplete: 'laser cutting file/format', 'laser cutting dxf', 'laser cutting cdr file'; mengurangi revisi pesanan"},

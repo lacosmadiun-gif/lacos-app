@@ -93,7 +93,7 @@ function normalizedPath(pathname) {
 
 const LAYANAN_SLUGS = new Set([
   'neon-box', 'huruf-timbul', 'banner-spanduk', 'stiker-cutting', 'akrilik',
-  'plakat-vandel', 'laser-cutting', 'papan-nama',
+  'plakat-vandel', 'laser-cutting', 'papan-nama', 'cnc-router',
 ]);
 
 function isLayananRoute(path) {
@@ -249,7 +249,8 @@ const LAYANAN = [
   { slug: 'akrilik', nama: 'Akrilik Custom', pola: /akrilik|acrylic|gantungan/i },
   { slug: 'banner-spanduk', nama: 'Banner & Spanduk', pola: /banner|spanduk|baliho|billboard/i },
   { slug: 'stiker-cutting', nama: 'Stiker Cutting', pola: /stiker|sticker/i },
-  { slug: 'laser-cutting', nama: 'Laser Cutting', pola: /laser|cnc|gravir/i },
+  { slug: 'cnc-router', nama: 'CNC Router', pola: /\bcnc\b|router/i },
+  { slug: 'laser-cutting', nama: 'Laser Cutting', pola: /laser|gravir/i },
 ];
 function layananArtikel(a) {
   return LAYANAN.find((l) => l.pola.test(a.judul || ''))
@@ -530,6 +531,7 @@ async function serveSitemap() {
     { loc: BASE + '/layanan/akrilik',         changefreq: 'monthly', priority: '0.8' },
     { loc: BASE + '/layanan/plakat-vandel',   changefreq: 'monthly', priority: '0.8' },
     { loc: BASE + '/layanan/laser-cutting',   changefreq: 'monthly', priority: '0.8' },
+    { loc: BASE + '/layanan/cnc-router',      changefreq: 'monthly', priority: '0.9' },
     { loc: BASE + '/layanan/papan-nama',      changefreq: 'monthly', priority: '0.8' },
   ];
 

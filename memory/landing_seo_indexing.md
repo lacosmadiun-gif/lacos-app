@@ -23,6 +23,10 @@ ditulis ulang:
 - Garis miring di akhir → 301. `/package.json`, `/tools/*`, `/functions/*` → 404. Header keamanan
   (nosniff, Referrer-Policy, Permissions-Policy, HSTS) dipasang di Function — `_headers` tidak berlaku
   untuk respons Function. `landing/sitemap.xml` (tak pernah disajikan) dihapus.
+- **/layanan/cnc-router** (25 Nov, fokus pemilik: jasa CNC router lokal Madiun): halaman statis baru +
+  `LAYANAN_SLUGS`, sitemap (prioritas 0,9), daftar layanan & penawaran JSON-LD beranda, tautan footer
+  (partials), `LAYANAN` artikel (server & klien: `/cnc|router/i`, laser jadi `/laser|gravir/i`).
+  Halaman layanan baru = berkas + LAYANAN_SLUGS + sitemap + footer partials + `HALAMAN_LAYANAN` worker.
 - `SLUG_LAMA`: slug lama → tujuan, HANYA saat slug lama 404. Ganti slug di CMS persis ke tujuannya →
   URL lama otomatis 301. Juga artikel yang bersaing dengan halaman layanan (dihapus di CMS → 301 ke layanan).
 - Title/description statis dipendekkan (≤ 60 / ≤ 160); `ROUTE_META['/']` dan `['/media']` MENIMPA tag
