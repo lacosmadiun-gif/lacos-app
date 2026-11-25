@@ -370,9 +370,23 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs, closing = {}
         pelanggaran: a.pelanggaran, batas_potong_pct: settings.maxDeductionPct, bisa_lewati: user.permissions.includes('all'),
       });
     }
+    // Akun lawan tagihan ganti rugi (hr-handler GET /hr/loans/akun-ganti-rugi)
+    if (p === '/hr/loans/akun-ganti-rugi' && m === 'GET') {
+      if (!['all', 'hr:loan_manage'].some(k => user.permissions.includes(k))) return json({ error: 'Forbidden — butuh izin hr:loan_manage' }, 403);
+      return json([{ kode: '4-9001', nama: 'Pendapatan Lain-lain' }, { kode: '5-1002', nama: 'Biaya Material Lacos' }, { kode: '5-2004', nama: 'Biaya Jasa Vendor' }]);
+    }
     if (p === '/hr/loans' && m === 'POST') {
       let b = {}; try { b = JSON.parse(req.postData() || '{}'); } catch { }
       const emp = db.employees.find(e => e.id === b.employee_id);
+      // Tagihan ganti rugi: tanpa akun kas & tanpa aturan kasbon (hr-handler)
+      if (b.jenis === 'ganti_rugi') {
+        if (!emp) return json({ error: 'Pilih karyawan yang ditagih' }, 400);
+        if (!b.coa_kode) return json({ error: 'Pilih akun biaya yang dikurangi tagihan ini' }, 400);
+        if (String(b.notes || '').length < 5) return json({ error: 'Tulis alasan tagihan ganti rugi (minimal 5 huruf)' }, 422);
+        const gr = { id: `loan-${db.loans.length + 1}`, jenis: 'ganti_rugi', employee_id: emp.id, user_id: emp.user_id, total_amount: b.total_amount, remaining_amount: b.total_amount, monthly_deduction: b.potongan === 'cicil' ? b.potongan_per_gajian : b.total_amount, potongan_per_gajian: b.potongan === 'cicil' ? b.potongan_per_gajian : null, status: 'active', notes: b.notes, created_at: new Date().toISOString(), journal_entries: { tanggal: b.tanggal }, employee_profiles: { id: emp.id, nama: emp.nama, nik: emp.nik, user_id: emp.user_id } };
+        db.loans.unshift(gr);
+        return json({ ...gr, warnings: [] }, 201);
+      }
       const a = emp && cekKasbonBaru({ emp, settings: mapPayrollSettings(PAYROLL_SETTINGS), amount: Number(b.total_amount) || 0, aktif: db.loans.filter(l => l.employee_id === emp.id && l.status === 'active') });
       if (!a) return json({ error: 'Pilih karyawan penerima kasbon' }, 400);
       if (a.pelanggaran.length && !(b.lewati_aturan === true && user.permissions.includes('all'))) return json({ error: a.pelanggaran.map(x => x.pesan).join('. ') }, 422);

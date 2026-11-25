@@ -183,6 +183,27 @@ tiap minggu, sisanya menumpuk. `worker/modules/kasbon-aturan.js`:
 - Migrasi `20261031083229_kasbon_plafon` (expand, sudah diterapkan). Tes: `test-payroll-compute.mjs` (blok
   kasbon), `test-hr-handlers.mjs` (aturan kasbon), `test:hr`, check-erp §6a2.
 
+**Tagihan ganti rugi ke karyawan (pemilik 25 Nov 2026)** — barang rusak dibebankan ke karyawan (pertama:
+sticker cetak vendor rusak). Dulu satu-satunya jalan = kasbon, yang selalu menjurnal uang keluar dari kas.
+`employee_loans.jenis` = `kasbon` (bawaan) | `ganti_rugi` (CHECK `employee_loans_jenis_check`; migrasi
+`20261125055554_tagihan_ganti_rugi_karyawan`, expand, sudah diterapkan). HR → Kasbon → **Tagih Ganti Rugi**
+(`openAddGantiRugiModal`, `hr.js`) → `POST /hr/loans {jenis: 'ganti_rugi', coa_kode, notes, total_amount,
+potongan}`:
+- **Tanpa uang keluar**: `Dr 1-1500 / Cr coa_kode` (biaya yang dipulihkan — pilih akun tempat biaya barang
+  itu dulu dicatat, mis. sticker vendor = 5-2004), memo `Tagihan ganti rugi karyawan` (tanpa nama, seperti
+  kasbon). Daftar akun = `GET /hr/loans/akun-ganti-rugi` (`hr:loan_manage`): akun non-header 5-* kecuali
+  5-4001/5-4002 (SDM), 5-7002/5-7003 (pajak), 5-8001 (penyusutan), ditambah 4-9001 Pendapatan Lain-lain.
+- **Alasan wajib** (≥ 5 huruf) — ikut ke catatan payroll: `Potongan ganti rugi Rp X — <alasan>` (+ sisanya
+  kalau tidak muat batas potongan). Payroll membaca `jenis, notes` di query kasbon aktif.
+- **Bukan kasbon untuk aturan kasbon**: tidak dibatasi plafon dan tidak menahan kasbon baru (`aturanKasbon`
+  menyaring `jenis = ganti_rugi`); batas potongan % per gajian tetap berlaku. Potong gaji, Pelunasan, Batalkan
+  memakai jalur kasbon (pembalik dibentuk dari baris jurnal aslinya → `Dr akun biaya / Cr 1-1500`), memo
+  `Pembatalan/Pelunasan tagihan ganti rugi karyawan`. Audit `hr_audit_log` action `charge`.
+- Pertama dipakai: Ari Rp178.500, sticker UV 200×80 rusak (order INV-20261118-001, PO-20261123-001 JET PRINT),
+  dicatat lewat SQL 25 Nov dengan bentuk data yang sama (JE-202611-330), dipotong di payroll mingguan 22–28 Nov.
+- Tes: `test-hr-handlers.mjs` (blok ganti rugi), `test-payroll-compute.mjs` (catatan ganti rugi), `test:hr`
+  (`ganti-rugi-migration.test.mjs`), check-erp §6a2 "ganti rugi".
+
 **Periode fleksibel:** `payrolls.pay_cycle` = `monthly` | `weekly`, dengan
 `period_start`/`period_end`. `UNIQUE(pay_cycle, period_start, period_end)` —
 constraint lama `UNIQUE(period_month, period_year)` sengaja dibuang karena

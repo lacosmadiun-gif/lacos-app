@@ -207,6 +207,29 @@ for (const width of [1440, 390]) for (const theme of ['dark', 'light']) {
   check('kasbon: dikirim {potongan: cicil, potongan_per_gajian} tanpa monthly_deduction',
     kirim.potongan === 'cicil' && kirim.potongan_per_gajian === 50000 && kirim.total_amount === 200000 && !('monthly_deduction' in kirim) && !kirim.lewati_aturan, JSON.stringify(kirim));
   check('kasbon: daftar menampilkan "Rp 50.000 / gajian"', /50\.000 \/ gajian/.test(await text(page, '#hr-body')), await text(page, '#hr-body'));
+
+  // Tagihan ganti rugi (pemilik 25 Nov 2026): tanpa akun kas, tanpa plafon, alasan wajib, akun biaya dipilih
+  check('ganti rugi: tombol "Tagih Ganti Rugi" di toolbar Kasbon', /Tagih Ganti Rugi/.test(await page.evaluate(() => document.body.innerText)));
+  await page.evaluate(() => openAddGantiRugiModal()); await page.waitForTimeout(500);
+  const grForm = await text(page, '#m-hr-gr');
+  check('ganti rugi: form tanpa akun kas & tanpa plafon, ada pilihan akun biaya',
+    !(await page.locator('#m-hr-gr #hr-loan-account').count()) && !/Plafon/.test(grForm) && /Biaya yang Dikurangi/.test(grForm)
+    && await page.locator('#m-hr-gr .csel-item[data-val="5-2004"]').count() === 1, grForm);
+  await page.evaluate(() => [...document.querySelectorAll('#m-hr-gr .csel-item')].find(el => el.textContent.startsWith('Dewi Produksi')).click());
+  await page.fill('#hr-gr-total', '178500');
+  await page.click('#m-hr-gr button[type=submit]'); await page.waitForTimeout(400);
+  check('ganti rugi: tanpa akun biaya → ditolak di form, tidak terkirim',
+    !bodies.some(b => b.p === '/hr/loans' && b.m === 'POST' && b.body?.jenis === 'ganti_rugi'));
+  await page.evaluate(() => document.querySelector('#m-hr-gr .csel-item[data-val="5-2004"]').click());
+  await page.fill('#hr-gr-notes', 'Sticker rusak INV-1');
+  await shot(page, 'hr-ganti-rugi-form-1440.png');
+  await page.click('#m-hr-gr button[type=submit]'); await page.waitForTimeout(800);
+  const gr = bodies.filter(b => b.p === '/hr/loans' && b.m === 'POST').pop()?.body || {};
+  check('ganti rugi: dikirim {jenis: ganti_rugi, coa_kode, notes, potongan: lunas} tanpa account_id',
+    gr.jenis === 'ganti_rugi' && gr.coa_kode === '5-2004' && gr.total_amount === 178500 && gr.notes === 'Sticker rusak INV-1'
+    && gr.potongan === 'lunas' && !('account_id' in gr), JSON.stringify(gr));
+  const sesudah = await text(page, '#hr-body');
+  check('ganti rugi: daftar menandai "Ganti rugi" + "Ditagih" + alasannya', /Ganti rugi/.test(sesudah) && /Ditagih/.test(sesudah) && /Sticker rusak INV-1/.test(sesudah), sesudah);
   await ctx.close();
 
   // Pengelola kasbon non-admin: pelanggaran = tombol Cairkan mati, tanpa isian alasan

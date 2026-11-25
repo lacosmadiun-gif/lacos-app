@@ -47,7 +47,20 @@ const MEMO_KASBON = {
   cair:  'Pencairan kasbon karyawan',
   batal: 'Pembatalan kasbon karyawan',
   lunas: 'Pelunasan kasbon karyawan',
+  ganti_rugi: 'Tagihan ganti rugi karyawan',
+  batal_ganti_rugi: 'Pembatalan tagihan ganti rugi karyawan',
+  lunas_ganti_rugi: 'Pelunasan tagihan ganti rugi karyawan',
 };
+
+/**
+ * Tagihan ganti rugi (pemilik 25 Nov 2026): barang rusak dibebankan ke karyawan, TANPA uang keluar —
+ * Dr 1-1500 / Cr akun biaya yang dipulihkan, lalu dipotong payroll seperti kasbon. Akun lawannya:
+ * biaya (5-*) kecuali beban SDM, pajak, dan penyusutan, atau Pendapatan Lain-lain (kerugian yang
+ * biayanya tidak tercatat sebagai beban, mis. alat rusak).
+ */
+const GANTI_RUGI_AKUN_KECUALI = new Set(['5-4001', '5-4002', '5-7002', '5-7003', '5-8001']);
+const GANTI_RUGI_AKUN_LAIN = new Set(['4-9001']);
+const isGantiRugi = (loan) => loan?.jenis === 'ganti_rugi';
 
 /** Kolom sensitif yang hanya dilihat pengelola data karyawan (dan pemiliknya) */
 const SENSITIVE_FIELDS = ['ktp_no', 'address', 'emergency_contact', 'bank_name', 'bank_account', 'basic_salary', 'allowance', 'daily_rate', 'tunjangan_absensi', 'exit_reason'];
@@ -853,11 +866,26 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
           : `employee_id=eq.${employee.id}`;
         const [settings, aktifRes] = await Promise.all([
           getPayrollSettings(sbFetch, env),
-          sbFetch(env, `/employee_loans?status=eq.active&remaining_amount=gt.0&${pemilik}&select=id,remaining_amount`),
+          sbFetch(env, `/employee_loans?status=eq.active&remaining_amount=gt.0&${pemilik}&select=id,remaining_amount,jenis`),
         ]);
         if (settings.fallback) return { error: 'Gagal membaca parameter payroll — coba lagi', status: 503 };
         if (!aktifRes.ok) return { error: 'Gagal memeriksa kasbon yang masih berjalan — coba lagi', status: 503 };
-        return { aturan: cekKasbonBaru({ emp: employee, settings, amount, aktif: asArray(aktifRes.data) }), settings };
+        // Tagihan ganti rugi bukan kasbon: tidak menghalangi kasbon baru (tetap dipotong payroll).
+        const aktif = asArray(aktifRes.data).filter(l => !isGantiRugi(l));
+        return { aturan: cekKasbonBaru({ emp: employee, settings, amount, aktif }), settings };
+      }
+
+      /** Akun yang boleh dikredit tagihan ganti rugi — untuk form dan validasi POST */
+      async function akunGantiRugi() {
+        const res = await sbFetch(env, '/chart_of_accounts?is_header=eq.false&or=(kode.like.5-*,kode.eq.4-9001)&select=kode,nama&order=kode.asc');
+        if (!res.ok) return null;
+        return asArray(res.data).filter(a => (String(a.kode).startsWith('5-') && !GANTI_RUGI_AKUN_KECUALI.has(a.kode)) || GANTI_RUGI_AKUN_LAIN.has(a.kode));
+      }
+
+      if (method === 'GET' && id === 'akun-ganti-rugi') {
+        const akun = await akunGantiRugi();
+        if (!akun) return err('Gagal memuat daftar akun — coba lagi', 503, origin);
+        return ok(akun, origin);
       }
 
       // Status aturan untuk form pencairan (sebelum nominal diketik)
@@ -894,23 +922,34 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
           if (!dup.ok) return err('Gagal memeriksa kasbon yang sama — coba lagi', 503, origin);
           if (asArray(dup.data)[0]) return ok({ ...asArray(dup.data)[0], duplicate: true, warnings: [] }, origin);
         }
+        // jenis: 'kasbon' (bawaan, klien lama) atau 'ganti_rugi' (tagihan tanpa uang keluar).
+        const jenis = body.jenis == null || body.jenis === '' ? 'kasbon' : body.jenis;
+        if (jenis !== 'kasbon' && jenis !== 'ganti_rugi') return err('Jenis harus kasbon atau ganti_rugi', 400, origin);
+        const gantiRugi = jenis === 'ganti_rugi';
+        const sebutan = gantiRugi ? 'tagihan ganti rugi' : 'kasbon';
         const employee = await getEmployee(env, body.employee_id, EMPLOYEE_GAJI);
-        if (!employee) return err('Pilih karyawan penerima kasbon', 400, origin);
-        if (isSelf(employee, hr, myProfileId) && !hr.admin) return err('Kasbon untuk diri sendiri harus dicairkan pengelola lain', 403, origin);
+        if (!employee) return err(gantiRugi ? 'Pilih karyawan yang ditagih' : 'Pilih karyawan penerima kasbon', 400, origin);
+        if (isSelf(employee, hr, myProfileId) && !hr.admin) {
+          return err(gantiRugi ? 'Tagihan ganti rugi untuk diri sendiri harus dicatat pengelola lain' : 'Kasbon untuk diri sendiri harus dicairkan pengelola lain', 403, origin);
+        }
         const tanggal = String(body.tanggal || todayWib()).slice(0, 10);
-        if (!isIsoDate(tanggal) || tanggal > todayWib()) return err('Tanggal pencairan tidak valid', 400, origin);
-        if (!employmentRange(employee, tanggal, tanggal)) return err('Karyawan ini tidak aktif pada tanggal pencairan', 400, origin);
+        if (!isIsoDate(tanggal) || tanggal > todayWib()) return err(gantiRugi ? 'Tanggal tagihan tidak valid' : 'Tanggal pencairan tidak valid', 400, origin);
+        if (!employmentRange(employee, tanggal, tanggal)) return err(`Karyawan ini tidak aktif pada tanggal ${gantiRugi ? 'tagihan' : 'pencairan'}`, 400, origin);
 
         const amount = toAmount(body.total_amount, { allowZero: false });
-        if (amount === null) return err('Nominal kasbon harus lebih dari nol', 400, origin);
+        if (amount === null) return err(`Nominal ${sebutan} harus lebih dari nol`, 400, origin);
         const potong = caraPotong(body, amount, toAmount);
         if (potong.error) return err(potong.error, 400, origin);
+        const notes = cleanText(body.notes, 500);
+        // Alasan wajib: muncul di catatan payroll saat dipotong — karyawan perlu tahu untuk apa.
+        if (gantiRugi && (!notes || notes.length < 5)) return err('Tulis alasan tagihan ganti rugi (minimal 5 huruf), mis. barang yang rusak dan nomor order', 422, origin);
 
-        // Plafon & kasbon lama wajib lunas (pemilik 31 Okt 2026). Admin boleh melewati dengan alasan.
-        const cek = await aturanKasbon(employee, amount);
-        if (cek.error) return err(cek.error, cek.status, origin);
+        // Plafon & kasbon lama wajib lunas (pemilik 31 Okt 2026) hanya untuk kasbon: tagihan ganti rugi
+        // tagihan perusahaan, bukan pinjaman — tidak dibatasi plafon dan tidak tertahan kasbon lama.
+        const cek = gantiRugi ? null : await aturanKasbon(employee, amount);
+        if (cek?.error) return err(cek.error, cek.status, origin);
         let lewati = null;
-        if (cek.aturan.pelanggaran.length) {
+        if (cek && cek.aturan.pelanggaran.length) {
           const pesan = cek.aturan.pelanggaran.map(p => p.pesan).join('. ');
           if (body.lewati_aturan !== true) return err(pesan, 422, origin);
           if (!hr.admin) return err('Hanya Admin yang boleh melewati aturan kasbon', 403, origin);
@@ -925,9 +964,18 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
         }
 
         const closed = await findClosedPeriod(sbFetch, env, tanggal);
-        if (closed) return err(closedPeriodMessage(closed, 'mencairkan kasbon'), 422, origin);
-        let kasKode;
-        try { kasKode = await resolveCashCoa(sbFetch, env, body.account_id); } catch (e) { return err(e.message, 400, origin); }
+        if (closed) return err(closedPeriodMessage(closed, gantiRugi ? 'mencatat tagihan ganti rugi' : 'mencairkan kasbon'), 422, origin);
+        // Kasbon: akun kas/bank sumber dana. Ganti rugi: akun biaya yang dipulihkan (tanpa kas).
+        let kasKode = null;
+        let lawanKode = null;
+        if (gantiRugi) {
+          const akun = await akunGantiRugi();
+          if (!akun) return err('Gagal memeriksa akun — coba lagi', 503, origin);
+          lawanKode = String(body.coa_kode || '');
+          if (!akun.some(a => a.kode === lawanKode)) return err('Pilih akun biaya yang dikurangi tagihan ini', 400, origin);
+        } else {
+          try { kasKode = await resolveCashCoa(sbFetch, env, body.account_id); } catch (e) { return err(e.message, 400, origin); }
+        }
 
         const res = await sbFetch(env, '/employee_loans', {
           method: 'POST',
@@ -940,8 +988,10 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
             // Hanya dikirim kalau terisi: tetap bisa menyimpan selama kolomnya belum ada.
             ...(potong.potongan_per_gajian ? { potongan_per_gajian: potong.potongan_per_gajian } : {}),
             remaining_amount: Math.round(amount),
-            notes: cleanText(body.notes, 500),
+            notes,
             status: 'active',
+            // Kasbon tidak mengirim jenis (bawaan kolom 'kasbon'): tetap bisa menyimpan tanpa migrasinya.
+            ...(gantiRugi ? { jenis: 'ganti_rugi' } : {}),
             ...(clientRef ? { client_ref: clientRef } : {}),
           }),
         });
@@ -950,7 +1000,7 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
           const dup = await sbFetch(env, `/employee_loans?client_ref=eq.${clientRef}&select=*&limit=1`);
           if (dup.ok && asArray(dup.data)[0]) return ok({ ...asArray(dup.data)[0], duplicate: true, warnings: [] }, origin);
         }
-        if (!res.ok) return err(sbErrorMessage(res, 'Gagal membuat kasbon'), 400, origin);
+        if (!res.ok) return err(sbErrorMessage(res, `Gagal membuat ${sebutan}`), 400, origin);
         const loan = asArray(res.data)[0];
 
         // Kas keluar WAJIB terjurnal. Dulu kegagalan jurnal hanya warning, lalu
@@ -959,14 +1009,19 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
         try {
           jeId = await createJournalEntry(sbFetch, env, {
             tanggal,
-            memo: MEMO_KASBON.cair,
+            memo: gantiRugi ? MEMO_KASBON.ganti_rugi : MEMO_KASBON.cair,
             source_type: 'employee_loan',
             source_id: loan.id,
             created_by: actor,
-            lines: [
-              { coa_kode: '1-1500', debit: Math.round(amount), kredit: 0, keterangan: 'Piutang kasbon karyawan' },
-              { coa_kode: kasKode, debit: 0, kredit: Math.round(amount), keterangan: 'Pencairan kasbon' },
-            ],
+            lines: gantiRugi
+              ? [
+                { coa_kode: '1-1500', debit: Math.round(amount), kredit: 0, keterangan: 'Tagihan ganti rugi karyawan' },
+                { coa_kode: lawanKode, debit: 0, kredit: Math.round(amount), keterangan: 'Ganti rugi ditagih ke karyawan' },
+              ]
+              : [
+                { coa_kode: '1-1500', debit: Math.round(amount), kredit: 0, keterangan: 'Piutang kasbon karyawan' },
+                { coa_kode: kasKode, debit: 0, kredit: Math.round(amount), keterangan: 'Pencairan kasbon' },
+              ],
           });
         } catch (e) {
           const del = await sbFetch(env, `/employee_loans?id=eq.${loan.id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
@@ -977,17 +1032,20 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
               body: JSON.stringify({ status: 'cancelled', remaining_amount: 0, updated_at: new Date().toISOString() }),
             });
           }
-          return err(`Jurnal pencairan kasbon gagal (${e.message}) — kasbon dibatalkan`, 500, origin);
+          return err(gantiRugi
+            ? `Jurnal tagihan ganti rugi gagal (${e.message}) — tagihan dibatalkan`
+            : `Jurnal pencairan kasbon gagal (${e.message}) — kasbon dibatalkan`, 500, origin);
         }
         const warnings = [];
         const link = await sbFetch(env, `/employee_loans?id=eq.${loan.id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ je_id: jeId }) });
-        if (!link.ok) warnings.push('Jurnal pencairan terbentuk tetapi belum tertaut ke kasbon');
+        if (!link.ok) warnings.push(`Jurnal ${gantiRugi ? 'tagihan' : 'pencairan'} terbentuk tetapi belum tertaut ke ${sebutan}`);
         if (lewati) warnings.push(`Aturan kasbon dilewati Admin: ${lewati.alasan}`);
         await logHrAudit(sbFetch, env, {
-          entity: 'loan', entityId: loan.id, employeeId: employee.id, action: 'disburse', actorId: actor,
+          entity: 'loan', entityId: loan.id, employeeId: employee.id, action: gantiRugi ? 'charge' : 'disburse', actorId: actor,
           after: {
+            ...(gantiRugi ? { jenis: 'ganti_rugi', coa_kode: lawanKode } : { account_id: body.account_id }),
             total_amount: Math.round(amount), monthly_deduction: potong.monthly_deduction,
-            potongan_per_gajian: potong.potongan_per_gajian, tanggal, account_id: body.account_id, je_id: jeId,
+            potongan_per_gajian: potong.potongan_per_gajian, tanggal, je_id: jeId,
             ...(lewati ? { lewati_aturan: lewati } : {}),
           },
           note: lewati ? `Aturan kasbon dilewati: ${lewati.alasan}` : null,
@@ -1067,11 +1125,15 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
         try {
           reversalJe = await createJournalEntry(sbFetch, env, {
             tanggal,
-            memo: MEMO_KASBON.batal,
+            memo: isGantiRugi(loan) ? MEMO_KASBON.batal_ganti_rugi : MEMO_KASBON.batal,
             source_type: 'employee_loan',
             source_id: id,
             created_by: actor,
-            lines: asArray(lines).map(l => ({ coa_id: l.coa_id, debit: Number(l.kredit) || 0, kredit: Number(l.debit) || 0, keterangan: 'Pembatalan kasbon' })),
+            // Pembalik dari baris jurnal aslinya — kasbon: Dr kas / Cr 1-1500; ganti rugi: Dr akun biaya / Cr 1-1500.
+            lines: asArray(lines).map(l => ({
+              coa_id: l.coa_id, debit: Number(l.kredit) || 0, kredit: Number(l.debit) || 0,
+              keterangan: isGantiRugi(loan) ? 'Pembatalan tagihan ganti rugi' : 'Pembatalan kasbon',
+            })),
           });
         } catch (e) {
           return err(`Jurnal pembatalan gagal: ${e.message}`, 500, origin);
@@ -1083,7 +1145,7 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
         if (!res.ok || !asArray(res.data).length) {
           // Baris jurnal ikut terhapus (ON DELETE CASCADE).
           const del = await sbFetch(env, `/journal_entries?id=eq.${reversalJe}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
-          const leftover = del.ok ? '' : ` Jurnal pembalik (${MEMO_KASBON.batal}, ${tanggal}) GAGAL dihapus — hapus manual di Keuangan → Jurnal.`;
+          const leftover = del.ok ? '' : ` Jurnal pembalik (${isGantiRugi(loan) ? MEMO_KASBON.batal_ganti_rugi : MEMO_KASBON.batal}, ${tanggal}) GAGAL dihapus — hapus manual di Keuangan → Jurnal.`;
           return err(`Gagal membatalkan kasbon — kasbon baru saja berubah.${leftover}`, 409, origin);
         }
         await logHrAudit(sbFetch, env, {
@@ -1133,13 +1195,13 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
         try {
           jeId = await createJournalEntry(sbFetch, env, {
             tanggal,
-            memo: MEMO_KASBON.lunas,
+            memo: isGantiRugi(loan) ? MEMO_KASBON.lunas_ganti_rugi : MEMO_KASBON.lunas,
             source_type: 'employee_loan',
             source_id: id,
             created_by: actor,
             lines: [
-              { coa_kode: kasKode, debit: Math.round(amount), kredit: 0, keterangan: 'Pelunasan kasbon' },
-              { coa_kode: '1-1500', debit: 0, kredit: Math.round(amount), keterangan: 'Piutang kasbon karyawan' },
+              { coa_kode: kasKode, debit: Math.round(amount), kredit: 0, keterangan: isGantiRugi(loan) ? 'Pelunasan tagihan ganti rugi' : 'Pelunasan kasbon' },
+              { coa_kode: '1-1500', debit: 0, kredit: Math.round(amount), keterangan: isGantiRugi(loan) ? 'Tagihan ganti rugi karyawan' : 'Piutang kasbon karyawan' },
             ],
           });
         } catch (e) {
@@ -1158,7 +1220,7 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
         } catch (e) {
           // Baris jurnal ikut terhapus (ON DELETE CASCADE).
           const del = await sbFetch(env, `/journal_entries?id=eq.${jeId}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
-          const leftover = del.ok ? '' : `Jurnal pelunasan (${MEMO_KASBON.lunas}, ${tanggal}) GAGAL dihapus — hapus manual di Keuangan → Jurnal.`;
+          const leftover = del.ok ? '' : `Jurnal pelunasan (${isGantiRugi(loan) ? MEMO_KASBON.lunas_ganti_rugi : MEMO_KASBON.lunas}, ${tanggal}) GAGAL dihapus — hapus manual di Keuangan → Jurnal.`;
           if (e.code === '23505' && clientRef) {
             const dup = await findRepayment();
             if (dup.row) return asDuplicate(dup.row, leftover ? [leftover] : []);
