@@ -87,7 +87,7 @@ const EMP_2 = uid(301);
 const ACC = uid(400);
 const LEAVE = uid(500);
 
-const COA = { '5-4001': uid(901), '2-1004': uid(902), '1-1500': uid(903), '1-1002': uid(904) };
+const COA = { '5-4001': uid(901), '2-1004': uid(902), '1-1500': uid(903), '1-1002': uid(904), '5-2004': uid(905) };
 const coaByKode = ({ path }) => {
   const m = path.match(/kode=in\.\(([^)]*)\)/);
   const kodes = m ? m[1].split(',') : [];
@@ -1377,6 +1377,112 @@ const LOAN_ROW = {
   assert.equal(res.status, 200, res.message);
   const lines = db.find('POST', '/journal_lines')[0].body;
   assert.deepEqual(lines.map(l => [l.coa_id, l.debit, l.kredit]), [[COA['1-1500'], 0, 1000000], [COA['1-1002'], 1000000, 0]]);
+}
+
+// ── HR: tagihan ganti rugi (pemilik 25 Nov 2026) ─────────────────────────
+
+const AKUN_GR = ['GET', '/chart_of_accounts?is_header=eq.false', { data: [
+  { kode: '4-9001', nama: 'Pendapatan Lain-lain' }, { kode: '5-1002', nama: 'Biaya Material Lacos' },
+  { kode: '5-2004', nama: 'Biaya Jasa Vendor' }, { kode: '5-4001', nama: 'Biaya Gaji' }, { kode: '5-8001', nama: 'Beban Penyusutan Kendaraan' },
+] }];
+
+{
+  // Daftar akun: biaya + Pendapatan Lain-lain, tanpa beban SDM/penyusutan
+  const db = fakeDb([mgr(LOAN_MGR), AKUN_GR]);
+  const res = await createHrHandler(deps(db.sbFetch)).handleHr(req('GET'), ENV, ORIGIN, 'loans/akun-ganti-rugi', LOAN_MGR);
+  assert.equal(res.status, 200, res.message);
+  assert.deepEqual(res.data.map(a => a.kode), ['4-9001', '5-1002', '5-2004']);
+  assert.match(db.find('GET', '/chart_of_accounts?is_header=eq.false')[0].path, /or=\(kode\.like\.5-\*,kode\.eq\.4-9001\)/);
+  // Tanpa hr:loan_manage → 403
+  assert.equal((await createHrHandler(deps(fakeDb().sbFetch)).handleHr(req('GET'), ENV, ORIGIN, 'loans/akun-ganti-rugi', STAFF)).status, 403);
+}
+
+{
+  // Tagihan tanpa uang keluar: Dr 1-1500 / Cr akun biaya; tanpa akun kas, tanpa aturan kasbon
+  // (kasbon lama belum lunas tidak menghalangi, nominal di atas plafon tetap boleh)
+  const db = fakeDb([
+    mgr(LOAN_MGR), LOAN_SETTINGS, AKUN_GR,
+    ['GET', `/employee_profiles?id=eq.${EMP}`, { data: [loanEmployee(STAFF.userId, { pay_cycle: 'weekly', basic_salary: 0, daily_rate: 85000 })] }],
+    ['GET', '/employee_loans?status=eq.active', { data: [{ id: uid(720), remaining_amount: 100000, jenis: 'kasbon' }] }],
+    ['GET', '/chart_of_accounts?kode=in.', coaByKode],
+    ['POST', '/employee_loans', { data: [{ id: uid(730), status: 'active', jenis: 'ganti_rugi' }] }],
+    ['POST', '/journal_entries', { data: [{ id: uid(731) }] }],
+  ]);
+  const body = { jenis: 'ganti_rugi', employee_id: EMP, total_amount: 300000, coa_kode: '5-2004', tanggal: '2020-01-10', notes: 'Sticker rusak INV-1' };
+  const res = await createHrHandler(deps(db.sbFetch)).handleHr(req('POST', body), ENV, ORIGIN, 'loans', LOAN_MGR);
+  assert.equal(res.status, 201, res.message);
+  const loan = db.find('POST', '/employee_loans')[0].body;
+  assert.equal(loan.jenis, 'ganti_rugi');
+  assert.equal(loan.notes, 'Sticker rusak INV-1');
+  assert.equal(loan.monthly_deduction, 300000, 'bawaan: lunas di gajian berikutnya');
+  const je = db.exact('POST', '/journal_entries')[0].body;
+  assert.equal(je.memo, 'Tagihan ganti rugi karyawan');
+  assert.equal(je.source_type, 'employee_loan');
+  const lines = db.find('POST', '/journal_lines')[0].body;
+  assert.deepEqual(lines.map(l => [l.coa_id, l.debit, l.kredit]), [[COA['1-1500'], 300000, 0], [COA['5-2004'], 0, 300000]]);
+  assert.equal(db.find('GET', '/employee_loans?status=eq.active').length, 0, 'aturan kasbon tidak dibaca');
+  assert.equal(db.find('GET', '/chart_of_accounts?linked_account_id').length, 0, 'tanpa akun kas');
+  const audit = db.find('POST', '/hr_audit_log')[0].body;
+  assert.equal(audit.action, 'charge');
+  assert.equal(audit.after.jenis, 'ganti_rugi');
+  assert.equal(audit.after.coa_kode, '5-2004');
+  assert.doesNotMatch(JSON.stringify(db.find('POST', '/journal_')), /Penerima|Sticker/, 'memo & keterangan jurnal tanpa nama/alasan');
+}
+
+{
+  // Alasan wajib, akun di luar daftar ditolak, jenis lain ditolak — tidak ada yang ditulis
+  const routes = () => [mgr(LOAN_MGR), LOAN_SETTINGS, AKUN_GR, ['GET', `/employee_profiles?id=eq.${EMP}`, { data: [loanEmployee(STAFF.userId)] }]];
+  const base = { jenis: 'ganti_rugi', employee_id: EMP, total_amount: 178500, coa_kode: '5-2004', tanggal: '2020-01-10', notes: 'Sticker rusak' };
+  for (const [over, status, pola] of [
+    [{ notes: '' }, 422, /alasan/],
+    [{ notes: 'abc' }, 422, /alasan/],
+    [{ coa_kode: '5-4001' }, 400, /akun biaya/],
+    [{ coa_kode: undefined }, 400, /akun biaya/],
+    [{ jenis: 'denda' }, 400, /Jenis/],
+  ]) {
+    const db = fakeDb(routes());
+    const res = await createHrHandler(deps(db.sbFetch)).handleHr(req('POST', { ...base, ...over }), ENV, ORIGIN, 'loans', LOAN_MGR);
+    assert.equal(res.status, status, JSON.stringify(over));
+    assert.match(res.message, pola);
+    assert.equal(db.calls.filter(c => c.method !== 'GET').length, 0);
+  }
+  // Untuk diri sendiri → pengelola lain
+  const self = fakeDb([mgr(LOAN_MGR, EMP), ['GET', `/employee_profiles?id=eq.${EMP}`, { data: [loanEmployee(LOAN_MGR.userId)] }]]);
+  const rs = await createHrHandler(deps(self.sbFetch)).handleHr(req('POST', base), ENV, ORIGIN, 'loans', LOAN_MGR);
+  assert.equal(rs.status, 403);
+  assert.match(rs.message, /ganti rugi/);
+}
+
+{
+  // Kasbon baru: tagihan ganti rugi yang belum lunas tidak dihitung "kasbon lama belum lunas"
+  const db = fakeDb([
+    mgr(LOAN_MGR), LOAN_SETTINGS,
+    ['GET', `/employee_profiles?id=eq.${EMP}`, { data: [loanEmployee(STAFF.userId)] }],
+    ['GET', '/employee_loans?status=eq.active', { data: [{ id: uid(732), remaining_amount: 178500, jenis: 'ganti_rugi' }] }],
+    ['GET', `/chart_of_accounts?linked_account_id=eq.${ACC}`, { data: [{ id: COA['1-1002'], kode: '1-1002' }] }],
+    ['GET', '/chart_of_accounts?kode=in.', coaByKode],
+    ['POST', '/employee_loans', { data: [{ id: uid(733), status: 'active' }] }],
+    ['POST', '/journal_entries', { data: [{ id: uid(734) }] }],
+  ]);
+  const res = await createHrHandler(deps(db.sbFetch)).handleHr(req('POST', { employee_id: EMP, total_amount: 200000, account_id: ACC, tanggal: '2020-01-10' }), ENV, ORIGIN, 'loans', LOAN_MGR);
+  assert.equal(res.status, 201, res.message);
+  assert.equal('jenis' in db.find('POST', '/employee_loans')[0].body, false, 'kasbon tidak mengirim jenis (bawaan kolom)');
+  assert.equal(db.exact('POST', '/journal_entries')[0].body.memo, 'Pencairan kasbon karyawan');
+}
+
+{
+  // Batal tagihan ganti rugi → pembalik dari jurnal aslinya (Dr akun biaya / Cr 1-1500), memo sendiri
+  const db = fakeDb([
+    mgr(LOAN_MGR),
+    ['GET', `/employee_loans?id=eq.${LOAN_ID}`, { data: [{ ...LOAN_ROW, jenis: 'ganti_rugi' }] }],
+    ['GET', `/journal_lines?journal_entry_id=eq.${LOAN_ROW.je_id}`, { data: [{ coa_id: COA['1-1500'], debit: 1000000, kredit: 0 }, { coa_id: COA['5-2004'], debit: 0, kredit: 1000000 }] }],
+    ['POST', '/journal_entries', { data: [{ id: uid(735) }] }],
+    ['PATCH', `/employee_loans?id=eq.${LOAN_ID}&status=eq.active`, { data: [{ ...LOAN_ROW, status: 'cancelled' }] }],
+  ]);
+  const res = await createHrHandler(deps(db.sbFetch)).handleHr(req('POST', {}), ENV, ORIGIN, `loans/${LOAN_ID}/cancel`, LOAN_MGR);
+  assert.equal(res.status, 200, res.message);
+  assert.equal(db.exact('POST', '/journal_entries')[0].body.memo, 'Pembatalan tagihan ganti rugi karyawan');
+  assert.deepEqual(db.find('POST', '/journal_lines')[0].body.map(l => [l.coa_id, l.debit, l.kredit]), [[COA['1-1500'], 0, 1000000], [COA['5-2004'], 1000000, 0]]);
 }
 
 // ── Absensi: agent & izin ────────────────────────────────────────────────

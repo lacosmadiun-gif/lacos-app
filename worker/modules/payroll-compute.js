@@ -382,6 +382,11 @@ export function computePayrollItems({
       loanPlan.push({ loan_id: loan.id, amount: take });
       loanDeduction += take;
       budget -= take;
+      // Tagihan ganti rugi ikut kolom potongan kasbon; catatannya menyebut untuk apa (slip karyawan).
+      if (loan.jenis === 'ganti_rugi') {
+        const sisaSesudah = remaining - take;
+        notes.push(`Potongan ganti rugi ${formatIdr(take)}${loan.notes ? ` — ${loan.notes}` : ''}${sisaSesudah > 0 ? ` (sisa ${formatIdr(sisaSesudah)} dipotong berikutnya)` : ''}`);
+      }
     }
     if (deferred > 0 && leaving) {
       notes.push(`Sisa kasbon ${formatIdr(deferred)} belum tertagih (batas potongan ${pct}%) — karyawan keluar ${exit}, tagih langsung`);

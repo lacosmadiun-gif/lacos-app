@@ -703,7 +703,8 @@ function renderHrTabActionBtn() {
     return `<button class="btn btn-acc" onclick="openAddOvertimeModal()">${hrIcon('plus')} Ajukan SPKL Lembur</button>`;
   }
   if (_hrActiveTab === 'loans' && c.loanManage) {
-    return `<button class="btn btn-acc" onclick="openAddLoanModal()">${hrIcon('plus')} Cairkan Kasbon</button>`;
+    return `<button class="btn btn-ghost" onclick="openAddGantiRugiModal()">Tagih Ganti Rugi</button>
+      <button class="btn btn-acc" onclick="openAddLoanModal()">${hrIcon('plus')} Cairkan Kasbon</button>`;
   }
   if (_hrActiveTab === 'payroll' && c.payrollView) {
     const btns = [];
@@ -2000,13 +2001,18 @@ function hrLoanActions(l) {
   return `<div class="hr-row-actions">${btns.join('')}</div>`;
 }
 
+/** Tagihan ganti rugi (jenis 'ganti_rugi'): tanpa uang keluar, dipotong payroll seperti kasbon */
+const hrIsGantiRugi = (l) => l?.jenis === 'ganti_rugi';
+const hrLoanJenisBadge = (l) => (hrIsGantiRugi(l) ? ' <span class="badge hr-badge-mut">Ganti rugi</span>' : '');
+const hrLoanTglLabel = (l) => (hrIsGantiRugi(l) ? 'Ditagih' : 'Dicairkan');
+
 function renderLoansTable(list) {
   const c = hrCaps();
   const rows = _hrLoans.filter(l => hrStatusOk(l.status) && hrMatch(hrRequestName(l)));
 
   if (!_hrLoans.length) {
     return hrEmpty(list, 'Belum ada kasbon',
-      'Kasbon mencatat uang keluar dari kas sebagai piutang, lalu dipotong otomatis dari gaji — bawaannya lunas di gajian berikutnya.',
+      'Kasbon mencatat uang keluar dari kas sebagai piutang, lalu dipotong otomatis dari gaji — bawaannya lunas di gajian berikutnya. Barang rusak yang dibebankan ke karyawan dicatat lewat Tagih Ganti Rugi (tanpa uang keluar).',
       c.loanManage ? `<button class="btn btn-acc" onclick="openAddLoanModal()">${hrIcon('plus')} Cairkan Kasbon</button>` : '');
   }
   if (!rows.length) return hrEmpty(list, 'Tidak ada yang cocok', 'Coba ubah kata kunci atau pilih filter "Semua".');
@@ -2020,7 +2026,7 @@ function renderLoansTable(list) {
   };
   const bar = (l) => {
     const { terbayar, sisa, pct } = progress(l);
-    if (l.status === 'cancelled') return '<span class="hr-cell-sub">Dibatalkan — jurnal pencairan sudah dibalik</span>';
+    if (l.status === 'cancelled') return `<span class="hr-cell-sub">Dibatalkan — jurnal ${hrIsGantiRugi(l) ? 'tagihan' : 'pencairan'} sudah dibalik</span>`;
     return `
       <div class="hr-loan-bar-wrap">
         <div class="hr-loan-bar-bg"><div class="hr-loan-bar-fill ${pct === 100 ? 'done' : ''}" style="width:${pct}%"></div></div>
@@ -2053,9 +2059,9 @@ function renderLoansTable(list) {
               return `
               <tr>
                 <td class="tdn">
-                  <div class="u-fw700 u-t13">${esc(hrRequestName(l))}</div>
+                  <div class="u-fw700 u-t13">${esc(hrRequestName(l))}${hrLoanJenisBadge(l)}</div>
                   ${l.notes ? `<div class="hr-cell-sub">${esc(l.notes)}</div>` : ''}
-                  <div class="hr-cell-sub">Dicairkan ${esc(hrLoanDate(l))}</div>
+                  <div class="hr-cell-sub">${hrLoanTglLabel(l)} ${esc(hrLoanDate(l))}</div>
                 </td>
                 <td class="tdr u-fw600">${idr(total)}</td>
                 <td class="tdr">${potongan(l)}</td>
@@ -2075,13 +2081,14 @@ function renderLoansTable(list) {
           return `
           <div class="mcard ${hrToneFor(l.status)}">
             <div class="mcard-row1">
-              <div class="mcard-cust">${esc(hrRequestName(l))}<span class="mcard-ono">Dicairkan ${esc(hrLoanDate(l))}</span></div>
+              <div class="mcard-cust">${esc(hrRequestName(l))}${hrLoanJenisBadge(l)}<span class="mcard-ono">${hrLoanTglLabel(l)} ${esc(hrLoanDate(l))}</span></div>
               ${hrStatusBadge(l.status)}
             </div>
             <div class="mcard-kv"><span class="k">Total</span><span class="v num">${idr(total)}</span></div>
             <div class="mcard-kv"><span class="k">Potongan</span><span class="v num">${esc(hrLoanPotongan(l).teks)}</span></div>
             ${bar(l)}
-            ${actions ? `<div class="mcard-foot"><div class="mcard-total">${idr(l.status === 'cancelled' ? 0 : sisa)}<small>Sisa kasbon</small></div></div><div class="hr-mcard-actions">${actions}</div>` : ''}
+            ${l.notes && hrIsGantiRugi(l) ? `<div class="hr-cell-sub">${esc(l.notes)}</div>` : ''}
+            ${actions ? `<div class="mcard-foot"><div class="mcard-total">${idr(l.status === 'cancelled' ? 0 : sisa)}<small>${hrIsGantiRugi(l) ? 'Sisa tagihan' : 'Sisa kasbon'}</small></div></div><div class="hr-mcard-actions">${actions}</div>` : ''}
           </div>`;
         }).join('')}
       </div>
@@ -3037,6 +3044,92 @@ async function submitLoanForm(ev) {
   });
 }
 
+// ── MODAL: TAGIHAN GANTI RUGI ─────────────────────────────────────────────
+// Barang rusak dibebankan ke karyawan (pemilik 25 Nov 2026): TANPA uang keluar —
+// Worker menjurnal Dr 1-1500 / Cr akun biaya yang dipilih, lalu payroll memotongnya
+// seperti kasbon dan alasannya muncul di catatan slip gaji.
+
+async function openAddGantiRugiModal() {
+  const c = hrCaps();
+  if (!c.loanManage) return;
+  const opts = hrEmployeeOptions(e => c.admin || !(e.user_id && e.user_id === hrMe()));
+  if (!opts.length) return toast('Belum ada karyawan aktif', 'error');
+  let akun = [];
+  try { akun = await hrApi('GET', '/hr/loans/akun-ganti-rugi') || []; } catch (e) { return toast(e.message || 'Gagal memuat daftar akun', 'error'); }
+  const akunOpts = akun.map(a => ({ val: a.kode, label: `${a.kode} ${a.nama}` }));
+
+  const html = `
+    <div class="mhd">
+      <div class="mtitle">Tagihan Ganti Rugi ke Karyawan</div>
+      ${hrCloseBtn('m-hr-gr')}
+    </div>
+    <form class="hr-form" data-ref="${hrNewRef()}" onsubmit="submitGantiRugiForm(event)">
+      <div class="hr-form-row">
+        <label class="lbl">Karyawan yang Ditagih</label>
+        ${hrCsel('hr-gr-emp', opts, '', '— Pilih karyawan —')}
+      </div>
+      <div class="hr-form-row">
+        <label class="lbl">Nominal Ganti Rugi (Rp)</label>
+        <input type="number" id="hr-gr-total" class="inp" min="1" step="1" inputmode="numeric" placeholder="178500" required>
+      </div>
+      ${hrLoanPotongFields('hr-gr')}
+      <div class="hr-form-grid">
+        <div>
+          <label class="lbl">Biaya yang Dikurangi</label>
+          ${hrCsel('hr-gr-coa', akunOpts, '', '— Pilih akun biaya —')}
+        </div>
+        <div>
+          <label class="lbl">Tanggal</label>
+          ${hrDpHtml('hr-gr-date', hrTodayWib(), 'Pilih tanggal')}
+        </div>
+      </div>
+      <div class="hr-form-row">
+        <label class="lbl">Alasan (wajib)</label>
+        <input type="text" id="hr-gr-notes" class="inp" maxlength="500" placeholder="Mis. sticker rusak, order INV-…" required>
+        <div class="hr-hint">Muncul di catatan slip gaji saat dipotong.</div>
+      </div>
+      <div class="hr-hint">Tidak ada uang keluar. Jurnalnya Dr 1-1500 Piutang Karyawan / Cr akun biaya yang dipilih — biaya barang yang rusak berkurang sebesar tagihan ini. Pilih akun tempat biaya barang itu dulu dicatat (mis. sticker dari vendor cetak = 5-2004 Biaya Jasa Vendor). Tidak dibatasi plafon kasbon dan tidak menghalangi kasbon baru; batas potongan per gajian tetap berlaku.</div>
+      <div class="hr-foot">
+        <button type="button" class="btn btn-ghost" onclick="cModal('m-hr-gr')">Batal</button>
+        <button type="submit" class="btn btn-acc">Simpan Tagihan</button>
+      </div>
+    </form>
+  `;
+  createOrShowModal('m-hr-gr', html);
+  dpInitFromEl('hr-gr-date', { ph: 'Pilih tanggal' });
+}
+
+async function submitGantiRugiForm(ev) {
+  ev.preventDefault();
+  await hrRun('loan:gr', hrSubmitBtn(ev), async () => {
+    const g = (id) => (document.getElementById(id)?.value ?? '').trim();
+    const employeeId = g('hr-gr-emp');
+    const total = Number(g('hr-gr-total'));
+    const coa = g('hr-gr-coa');
+    const tanggal = g('hr-gr-date') || hrTodayWib();
+    const notes = g('hr-gr-notes');
+    if (!employeeId) throw hrFail('Pilih karyawan yang ditagih');
+    if (!(total > 0)) throw hrFail('Nominal ganti rugi harus lebih dari nol');
+    const cara = hrLoanCaraBody('hr-gr', total);
+    if (!coa) throw hrFail('Pilih akun biaya yang dikurangi');
+    if (notes.length < 5) throw hrFail('Tulis alasan tagihan (minimal 5 huruf)');
+    if (tanggal > hrTodayWib()) throw hrFail('Tanggal tidak boleh di masa depan');
+    const res = await hrApi('POST', '/hr/loans', {
+      jenis: 'ganti_rugi',
+      employee_id: employeeId,
+      total_amount: Math.round(total),
+      ...cara,
+      coa_kode: coa,
+      tanggal,
+      notes,
+      client_ref: ev.target?.dataset?.ref || undefined,
+    });
+    cModal('m-hr-gr');
+    hrToastWarnings(res?.warnings, 'Tagihan ganti rugi tercatat — dipotong di payroll berikutnya');
+    await loadHrData();
+  });
+}
+
 function openLoanEditModal(id) {
   const l = _hrLoans.find(x => x.id === id);
   if (!l) return;
@@ -3160,12 +3253,15 @@ async function submitLoanRepay(ev, id) {
 function cancelLoan(id) {
   const l = _hrLoans.find(x => x.id === id);
   if (!l) return;
+  const gr = hrIsGantiRugi(l);
   showConfirm(
-    'Batalkan Kasbon',
-    `Kasbon ${hrRequestName(l)} sebesar ${idr(l.total_amount)} akan dibatalkan dan jurnal pencairannya dibalik (bukan dihapus). Pakai hanya untuk kasbon yang salah input dan uangnya tidak jadi dicairkan.`,
+    gr ? 'Batalkan Tagihan Ganti Rugi' : 'Batalkan Kasbon',
+    gr
+      ? `Tagihan ganti rugi ${hrRequestName(l)} sebesar ${idr(l.total_amount)} akan dibatalkan dan jurnalnya dibalik (bukan dihapus) — biaya barangnya kembali seperti semula.`
+      : `Kasbon ${hrRequestName(l)} sebesar ${idr(l.total_amount)} akan dibatalkan dan jurnal pencairannya dibalik (bukan dihapus). Pakai hanya untuk kasbon yang salah input dan uangnya tidak jadi dicairkan.`,
     () => hrRun(`loan:${id}`, null, async () => {
       await hrApi('POST', `/hr/loans/${encodeURIComponent(id)}/cancel`, {});
-      toast('Kasbon dibatalkan & jurnal dibalik', 'success');
+      toast(gr ? 'Tagihan ganti rugi dibatalkan & jurnal dibalik' : 'Kasbon dibatalkan & jurnal dibalik', 'success');
       await loadHrData();
     }),
     'Batalkan Kasbon',
@@ -3248,7 +3344,7 @@ Object.assign(window, {
   openEmployeeModal, submitEmployeeForm, openEmployeeHistory, hrClearDate,
   openAddLeaveModal, submitLeaveForm, onLeaveDateChange, onLeaveTypeChange,
   openAddOvertimeModal, submitOvertimeForm,
-  openAddLoanModal, submitLoanForm, openLoanEditModal, submitLoanEdit,
+  openAddLoanModal, submitLoanForm, openAddGantiRugiModal, submitGantiRugiForm, openLoanEditModal, submitLoanEdit,
   onHrLoanEmpPick, onHrLoanCaraPick, hrLoanRenderAturan,
   openLoanRepayModal, submitLoanRepay, cancelLoan,
   openPayrollCalcModal, setPayrollQuickRange, onPayrollCycleChange, submitPayrollCalc,

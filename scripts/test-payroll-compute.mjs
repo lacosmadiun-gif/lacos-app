@@ -139,6 +139,46 @@ assert.throws(
   assert.equal(w.net_salary, 540000);
 }
 
+// ── Tagihan ganti rugi (25 Nov 2026): dipotong seperti kasbon + catatan untuk apa ──
+{
+  const WEEK = { pay_cycle: 'weekly', period_start: '2026-09-20', period_end: '2026-09-26' };
+  const res = run({
+    period: WEEK,
+    employees: [staff('g', { pay_cycle: 'weekly' })],
+    logs: attend('g', '2026-09-20', '2026-09-26'),
+    loans: [
+      { id: 'GR', employee_id: 'g', jenis: 'ganti_rugi', notes: 'Sticker rusak INV-1', total_amount: 178500, monthly_deduction: 178500, remaining_amount: 178500 },
+    ],
+    tracked: ['g'],
+  });
+  const g = item(res, 'g');
+  assert.equal(g.loan_deduction, 178500, 'lunas di gajian berikutnya, juga mingguan');
+  assert.deepEqual(g._loan_plan, [{ loan_id: 'GR', amount: 178500 }]);
+  assert.ok(g.notes.includes('Potongan ganti rugi Rp178.500 — Sticker rusak INV-1'), g.notes);
+  assert.equal(g.net_salary, 600000 - 178500);
+  // Melebihi batas 50%: sisanya disebut di catatan dan dipotong berikutnya
+  const besar = run({
+    period: WEEK,
+    employees: [staff('g', { pay_cycle: 'weekly' })],
+    logs: attend('g', '2026-09-20', '2026-09-26'),
+    loans: [{ id: 'GR2', employee_id: 'g', jenis: 'ganti_rugi', notes: 'Akrilik pecah', total_amount: 500000, monthly_deduction: 500000, remaining_amount: 500000 }],
+    tracked: ['g'],
+  });
+  const b = item(besar, 'g');
+  assert.equal(b.loan_deduction, 300000, 'batas potongan 50% dari 600rb');
+  assert.ok(b.notes.includes('Potongan ganti rugi Rp300.000 — Akrilik pecah (sisa Rp200.000 dipotong berikutnya)'), b.notes);
+  // Kasbon biasa tidak diberi catatan ganti rugi
+  const kasbon = run({
+    period: WEEK,
+    employees: [staff('g', { pay_cycle: 'weekly' })],
+    logs: attend('g', '2026-09-20', '2026-09-26'),
+    loans: [{ id: 'K1', employee_id: 'g', total_amount: 100000, monthly_deduction: 100000, remaining_amount: 100000 }],
+    tracked: ['g'],
+  });
+  assert.equal(item(kasbon, 'g').loan_deduction, 100000);
+  assert.ok(!String(item(kasbon, 'g').notes || '').includes('ganti rugi'));
+}
+
 // ── Batas potongan 50%: telat didahulukan, kasbon yang tidak muat ditunda ──
 {
   const res = run({
