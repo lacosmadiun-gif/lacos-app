@@ -1,0 +1,62 @@
+# Laporan SEO mingguan lacosindonesia.com → GitHub Issue berlabel `laporan-seo` tiap Sabtu pagi.
+#
+# Isi dan cara kerjanya: scripts/seo/laporan-mingguan.mjs. Pemilik repo di-mention di issue,
+# jadi GitHub mengirim email. Laporan minggu sebelumnya ditutup otomatis (tetap bisa dibaca).
+#
+# Secret opsional (Settings → Secrets and variables → Actions), cara membuatnya di
+# docs/SEO_LAPORAN.md:
+#   GSC_SERVICE_ACCOUNT  JSON kunci service account Google yang sudah jadi pengguna di Search Console
+#                        → klik, tayangan, posisi kata kunci, status indeks.
+#   PSI_API_KEY          kunci API PageSpeed Insights. Tanpa kunci, kuota anonim Google sering habis.
+# Variabel opsional: GSC_SITE_URL (mis. `sc-domain:lacosindonesia.com`) kalau tebakan otomatis salah.
+
+name: Laporan SEO
+
+on:
+  # Bukan menit 00 (GitHub menunda/membuang jadwal di awal jam — lihat backup.yml). Jadwal kedua
+  # cadangan: skrip berhenti sendiri kalau laporan minggu itu sudah ada.
+  schedule:
+    - cron: '17 1 * * 6'   # Sabtu 01.17 UTC = 08.17 WIB
+    - cron: '17 4 * * 6'   # Sabtu 11.17 WIB — cadangan
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: ['scripts/seo/**', 'worker/modules/seo-keywords.js', '.github/workflows/seo-mingguan.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: laporan-seo
+  cancel-in-progress: false
+
+jobs:
+  uji:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Tes skrip laporan
+        run: node --test scripts/seo/laporan-mingguan.test.mjs
+
+  laporan:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Susun dan kirim laporan
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GSC_SERVICE_ACCOUNT: ${{ secrets.GSC_SERVICE_ACCOUNT }}
+          PSI_API_KEY: ${{ secrets.PSI_API_KEY }}
+          GSC_SITE_URL: ${{ vars.GSC_SITE_URL }}
+        run: node scripts/seo/laporan-mingguan.mjs

@@ -1,6 +1,41 @@
 # Landing SEO Indexing
 
-Last updated: 2026-06-02
+Last updated: 2026-11-25
+
+## 2026-11-25 — satu HTML untuk semua pengunjung (prerender bot dihapus)
+
+Audit 25 Nov: Googlebot mendapat halaman berbeda dari manusia di 33/43 URL sitemap (/kontak,
+/shop, /portfolio, /media, semua artikel) — title/H1/canonical lain, /kontak tanpa alamat & telepon,
+tanpa tautan ke `/layanan/*` (risiko cloaking, sinyal NAP hilang). `functions/[[catchall]].js`
+ditulis ulang:
+- **Tidak ada deteksi User-Agent lagi.** /kontak, /shop, /portfolio, /layanan/* = berkas statis.
+- **/media/:slug**: `article.html` diisi server untuk semua (title/meta/canonical/og:image, JSON-LD
+  Article+Breadcrumb ber-id `schema-article`/`schema-breadcrumb`, isi artikel, paragraf "Layanan
+  terkait" `.art-svc`, 3 artikel terkait) + `window.__ARTICLE__`; skrip halaman memakai data itu tanpa
+  fetch dan merender ulang tanpa animasi (`data-ssr`). Fungsi teks wajib SAMA di kedua sisi:
+  `judulHalamanArtikel`/`judulHalaman` (meta_title atau judul; meta_title yang cuma potongan awal
+  judul diganti judul dipotong di batas kata; akhiran merek dibuang; " | LACOS Advertising" hanya kalau
+  total ≤ 60), `deskripsiArtikel`/`deskripsi` (≤ 155 di batas kata), `LAYANAN`, `mdToHtml`.
+- **/media**: + "Arsip semua artikel" (`<!-- ssr:arsip -->`, server) — daftar kartu skrip hanya 9+4.
+- **/**: 4 kartu artikel terbaru diisi server untuk semua (skrip melewati fetch kalau sudah ada).
+- API = `api.lacosindonesia.com` (bukan workers.dev). Sitemap 503 kalau artikel gagal diambil (dulu
+  sitemap tanpa artikel ter-cache 1 jam). /shop tanpa produk → `noindex, follow` + keluar dari sitemap.
+- Garis miring di akhir → 301. `/package.json`, `/tools/*`, `/functions/*` → 404. Header keamanan
+  (nosniff, Referrer-Policy, Permissions-Policy, HSTS) dipasang di Function — `_headers` tidak berlaku
+  untuk respons Function. `landing/sitemap.xml` (tak pernah disajikan) dihapus.
+- `SLUG_LAMA`: slug lama → tujuan, HANYA saat slug lama 404. Ganti slug di CMS persis ke tujuannya →
+  URL lama otomatis 301. Juga artikel yang bersaing dengan halaman layanan (dihapus di CMS → 301 ke layanan).
+- Title/description statis dipendekkan (≤ 60 / ≤ 160); `ROUTE_META['/']` dan `['/media']` MENIMPA tag
+  HTML — samakan kalau mengubah salah satunya. SearchAction dihapus (sitelinks search box sudah mati).
+- Beranda HP tidak memuat video seksi bawah (versi desktop ±33 MB). Unggahan media baru
+  `Cache-Control: public, max-age=31536000, immutable` (berkas lama masih 4 jam → Cache Rule Cloudflare).
+
+Masih terbuka (butuh CMS/pemilik): slug cacat & judul/meta artikel lama (daftar di laporan audit,
+lihat juga laporan SEO mingguan), artikel tipis < 250 kata, sampul hotlink 404
+(`harga-bahan-baku-naik-semua-per-mei-2026`), kanibalisasi neon box/huruf timbul, kolom `updated_at`
+untuk lastmod, nama bisnis seragam dengan Google Business Profile, og:image halaman non-artikel.
+Uji lokal: `cd landing && npx wrangler@4.87.0 pages dev . --port 8799` (jalankan DARI `landing/`,
+kalau tidak Functions tidak termuat).
 
 ## GSC Coverage Validation
 
