@@ -104,6 +104,18 @@ mengalahkannya. Klaster `KLASTER_CNC` (14 kata kunci) di depan `KATA_KUNCI` + "l
 router" dipindah ke `cnc-router`/tinggi. Halaman layanan baru `/layanan/cnc-router` (pemilik
 "jasa cnc router madiun" — jangan jadi kata kunci artikel). Ukuran meja mesin & harga sengaja tidak
 ditulis (belum dikonfirmasi pemilik).
+**Perapian artikel CMS (25 Nov 2026, disetujui pemilik).** 5 artikel yang bersaing dengan halaman layanan
+dijadikan draft (tidak dihapus) → `SLUG_LAMA` 301 ke /layanan/neon-box & /layanan/huruf-timbul; 6 slug
+cacat diganti persis ke tujuan `SLUG_LAMA`; meta title terpotong/daftar kata kunci diganti, meta kosong
+diisi, 2 kategori kosong diisi, judul huruf kecil/spasi ganda/titik akhir dirapikan, sampul hotlink mati
+"Harga bahan baku naik" → `uploads/milky-white-acrylic-cb7450.jpg`, "LADOCS" → "LACOS" di artikel jasa papan
+nama. Tanggal terbit tidak bergeser. Sisa: slug artikel otomatis pertama berakhir "-dan" (dibiarkan,
+butuh entri `SLUG_LAMA` kalau diganti); 2 sampul masih foto Google Maps (lh3, masih tampil).
+**Pemilih media CMS memuat SELURUH library** (`_muatSemuaMedia` di `cms/pages/media.js`): `/media/list`
+100 file per halaman; dulu sampul artikel, foto portofolio, dan media beranda hanya bisa memilih 100
+pertama (urut kunci — "uploads/…" terakhir). Halaman Media tetap "Load More". `check-cms.cjs` §6 menguji
+library 124 file; fixture kini berhalaman seperti Worker. `check-cms` tidak dijalankan CI (CI hanya
+sintaks/scope/gaya); lokal di Windows: Playwright di folder sementara + `executablePath` Edge.
 
 **Laporan SEO mingguan (2026-11-25):** `.github/workflows/seo-mingguan.yml` tiap Sabtu 08.17 WIB →
 GitHub Issue `laporan-seo` (pemilik di-mention → email). Isi & cara menyambungkan Search Console /
