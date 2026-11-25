@@ -56,7 +56,7 @@ jobs:
         with:
           node-version: '22'
       - name: Tes skrip laporan
-        run: node --test scripts/seo/laporan-mingguan.test.mjs
+        run: node --test scripts/seo/laporan-mingguan.test.mjs scripts/seo/crawl.test.mjs scripts/seo/laporan-pdf.test.mjs
 
   laporan:
     if: github.event_name != 'push'
@@ -82,6 +82,7 @@ jobs:
           create_credentials_file: false
       - name: Susun dan kirim laporan
         env:
+          LAPORAN_JSON: ${{ runner.temp }}/laporan.json
           GITHUB_TOKEN: ${{ github.token }}
           GOOGLE_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
           PSI_API_KEY: ${{ secrets.PSI_API_KEY }}
@@ -89,3 +90,51 @@ jobs:
           GSC_SITE_URL: ${{ vars.GSC_SITE_URL }}
           DRY_RUN: ${{ inputs.uji && '1' || '' }}
         run: node scripts/seo/laporan-mingguan.mjs
+
+      # Versi PDF dari data yang sama (scripts/seo/laporan-pdf.mjs, dicetak Chrome bawaan runner).
+      # Tidak ada laporan.json = laporan minggu ini sudah ada sebelumnya → langkah PDF dilewati.
+      - name: Cetak PDF
+        id: pdf
+        run: |
+          if [ ! -f "$RUNNER_TEMP/laporan.json" ]; then echo "Tidak ada laporan baru — PDF dilewati."; exit 0; fi
+          node scripts/seo/laporan-pdf.mjs "$RUNNER_TEMP/laporan.json" "$RUNNER_TEMP/pdf"
+
+      - name: Simpan PDF di run ini (90 hari)
+        if: steps.pdf.outputs.nama != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: laporan-seo-pdf
+          path: ${{ runner.temp }}/pdf/*.pdf
+          retention-days: 90
+
+      # Folder "Laporan SEO Lacos" di Google Drive yang sama dengan backup (secret RCLONE_DRIVE_TOKEN,
+      # izin drive.file: rclone hanya melihat berkas buatannya sendiri). Mode uji → subfolder uji/.
+      - name: Kirim PDF ke Google Drive
+        id: drive
+        if: steps.pdf.outputs.nama != ''
+        env:
+          DRIVE_TOKEN: ${{ secrets.RCLONE_DRIVE_TOKEN }}
+          UJI: ${{ inputs.uji && '1' || '' }}
+          NAMA: ${{ steps.pdf.outputs.nama }}
+        run: |
+          if [ -z "$DRIVE_TOKEN" ]; then echo "::warning::RCLONE_DRIVE_TOKEN kosong — PDF hanya di artefak run"; exit 0; fi
+          command -v rclone > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq rclone; }
+          bash scripts/backup/rclone-drive.sh
+          tujuan="gdrive:Laporan SEO Lacos"; [ -n "$UJI" ] && tujuan="$tujuan/uji"
+          if rclone copyto "$RUNNER_TEMP/pdf/$NAMA" "$tujuan/$NAMA"; then
+            echo "lokasi=${tujuan#gdrive:}/$NAMA" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Gagal mengirim PDF ke Google Drive — tetap tersedia di artefak run"
+          fi
+
+      - name: Tautkan PDF di issue laporan
+        if: steps.pdf.outputs.issue != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAMA: ${{ steps.pdf.outputs.nama }}
+          LOKASI: ${{ steps.drive.outputs.lokasi }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -n "$LOKASI" ]; then teks="Google Drive › $LOKASI"; else teks="belum terkirim ke Google Drive"; fi
+          body="**PDF laporan:** $teks · unduh juga dari bagian *Artifacts* di [run ini]($RUN) (90 hari)."
+          gh issue comment "${{ steps.pdf.outputs.issue }}" --repo "$GITHUB_REPOSITORY" --body "$body"

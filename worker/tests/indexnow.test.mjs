@@ -1,0 +1,81 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { bacaSitemap, pilihUrl, kirimIndexNow, runIndexNow, INDEXNOW_KEY, SITUS } from '../modules/indexnow.js';
+
+const SITEMAP = `<?xml version="1.0"?><urlset>
+  <url><loc>${SITUS}/</loc><changefreq>weekly</changefreq></url>
+  <url><loc>${SITUS}/media</loc></url>
+  <url><loc>${SITUS}/layanan/cnc-router</loc></url>
+  <url><loc>${SITUS}/media/artikel-lama</loc><lastmod>2026-08-03</lastmod></url>
+  <url><loc>${SITUS}/media/artikel-baru</loc><lastmod>2026-11-26</lastmod></url>
+  <url><loc>https://lain.example/x</loc><lastmod>2026-11-26</lastmod></url>
+</urlset>`;
+
+function kvPalsu(awal = {}) {
+  const isi = new Map(Object.entries(awal));
+  return { isi, get: async (k) => isi.get(k) ?? null, put: async (k, v) => { isi.set(k, v); } };
+}
+function fetchPalsu(statusIndexNow = 200) {
+  const panggilan = [];
+  const fn = async (url, opt = {}) => {
+    panggilan.push({ url, opt });
+    if (url.endsWith('/sitemap.xml')) return { ok: true, status: 200, text: async () => SITEMAP };
+    return { ok: statusIndexNow < 300, status: statusIndexNow };
+  };
+  return { fn, panggilan };
+}
+// 26 Nov 2026 03:00 UTC = 10:00 WIB (sesudah JAM_INDEXNOW 09:40)
+const PAGI = new Date('2026-11-26T03:00:00Z');
+
+test('bacaSitemap: loc + lastmod, hanya host sendiri', () => {
+  const e = bacaSitemap(SITEMAP);
+  assert.equal(e.length, 5);
+  assert.deepEqual(e.find((u) => u.loc.endsWith('artikel-baru')), { loc: `${SITUS}/media/artikel-baru`, lastmod: '2026-11-26' });
+  assert.equal(e.find((u) => u.loc === `${SITUS}/`).lastmod, null);
+});
+
+test('pilihUrl: kiriman pertama = semua; sesudahnya hanya yang berubah + beranda & /media', () => {
+  const e = bacaSitemap(SITEMAP);
+  assert.equal(pilihUrl(e, null).length, 5);
+  assert.deepEqual(pilihUrl(e, '2026-11-25').sort(), [`${SITUS}/`, `${SITUS}/media`, `${SITUS}/media/artikel-baru`].sort());
+  assert.deepEqual(pilihUrl(e, '2026-11-27'), [], 'tidak ada yang berubah → tidak mengirim apa pun');
+});
+
+test('kirimIndexNow: payload sesuai protokol, URL host lain dibuang', async () => {
+  const { fn, panggilan } = fetchPalsu(202);
+  const r = await kirimIndexNow([`${SITUS}/a`, `${SITUS}/a`, 'https://lain.example/b'], fn);
+  assert.deepEqual(r, { status: 202, jumlah: 1 });
+  const body = JSON.parse(panggilan[0].opt.body);
+  assert.equal(panggilan[0].url, 'https://api.indexnow.org/indexnow');
+  assert.deepEqual(body, { host: 'lacosindonesia.com', key: INDEXNOW_KEY, keyLocation: `${SITUS}/${INDEXNOW_KEY}.txt`, urlList: [`${SITUS}/a`] });
+});
+
+test('runIndexNow: belum jamnya, lalu sekali sehari, mencatat tanggal kiriman terakhir', async () => {
+  const kv = kvPalsu({ 'indexnow:terakhir': '2026-11-25' });
+  const { fn, panggilan } = fetchPalsu(200);
+  assert.equal((await runIndexNow({ env: {}, kv, fetchFn: fn, now: new Date('2026-11-26T02:30:00Z') })).skipped, 'belum jamnya');
+  const r = await runIndexNow({ env: {}, kv, fetchFn: fn, now: PAGI });
+  assert.equal(r.ok, true);
+  assert.equal(r.jumlah, 3);
+  assert.equal(kv.isi.get('indexnow:terakhir'), '2026-11-26');
+  const lagi = await runIndexNow({ env: {}, kv, fetchFn: fn, now: new Date('2026-11-26T05:00:00Z') });
+  assert.equal(lagi.skipped, 'sudah hari ini');
+  assert.equal(panggilan.filter((p) => p.url.includes('indexnow')).length, 1);
+});
+
+test('runIndexNow: ditolak → dicoba lagi paling banyak 3x, tanggal terakhir tidak maju', async () => {
+  const kv = kvPalsu({ 'indexnow:terakhir': '2026-11-25' });
+  const { fn, panggilan } = fetchPalsu(429);
+  for (let i = 0; i < 5; i++) await runIndexNow({ env: {}, kv, fetchFn: fn, now: PAGI });
+  assert.equal(panggilan.filter((p) => p.url.includes('indexnow')).length, 3);
+  assert.equal(kv.isi.get('indexnow:terakhir'), '2026-11-25');
+  assert.equal(JSON.parse(kv.isi.get('indexnow:2026-11-26')).percobaan, 3);
+});
+
+test('runIndexNow: kiriman pertama mengirim seluruh sitemap', async () => {
+  const kv = kvPalsu();
+  const { fn, panggilan } = fetchPalsu(200);
+  const r = await runIndexNow({ env: {}, kv, fetchFn: fn, now: PAGI });
+  assert.equal(r.jumlah, 5);
+  assert.equal(JSON.parse(panggilan.find((p) => p.url.includes('indexnow')).opt.body).urlList.length, 5);
+});

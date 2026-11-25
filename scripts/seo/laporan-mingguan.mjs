@@ -16,6 +16,7 @@
 // Tanpa GSC_SERVICE_ACCOUNT bagian 2 diganti petunjuk menyambungkan (docs/SEO_LAPORAN.md).
 import { createSign } from 'node:crypto';
 import { KATA_KUNCI } from '../../worker/modules/seo-keywords.js';
+import { crawl } from './crawl.mjs';
 
 export const SITUS = 'https://lacosindonesia.com';
 const API = 'https://api.lacosindonesia.com';
@@ -84,10 +85,12 @@ export function periksaHtml(html) {
   const robots = metaTag(head, /name\s*=\s*["']robots["']/i);
   let canonical = null;
   for (const tag of head.match(/<link\b[^>]*>/gi) || []) if (/rel\s*=\s*["']canonical["']/i.test(tag)) { canonical = atribut(tag, 'href'); break; }
-  // H1/img di dalam <script> (templat JS, mis. PDF brief di /estimasi) bukan bagian halaman.
-  const tanpaSkrip = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, (m) => (/application\/ld\+json/i.test(m) ? m : ''));
+  // H1/img di dalam <script> (templat JS, mis. PDF brief di /estimasi) bukan bagian halaman. JSON-LD dikenali
+  // dari atribut type di tag pembukanya saja — skrip halaman artikel MEMUAT teks "application/ld+json"
+  // (membangun data terstruktur) dan dulu ikut dianggap JSON-LD, sehingga H1 di templatnya terhitung (4 H1).
+  const tanpaSkrip = html.replace(/<script\b([^>]*)>[\s\S]*?<\/script>/gi, (m, attr) => (/type\s*=\s*["']?application\/ld\+json/i.test(attr) ? m : ''));
   const h1 = (tanpaSkrip.match(/<h1[\s>]/gi) || []).length;
-  const jsonld = [...html.matchAll(/<script[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)].map((m) => {
+  const jsonld = [...tanpaSkrip.matchAll(/<script[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)].map((m) => {
     try {
       const j = JSON.parse(m[1]);
       const tipe = [].concat(j['@graph'] ? j['@graph'].map((g) => g['@type']) : j['@type']).flat().filter(Boolean);
@@ -115,19 +118,6 @@ export function masalahHalaman(url, r) {
   if (r.html.h1 !== 1) m.push(`${r.html.h1} H1`);
   if (r.html.jsonld.some((j) => !j.ok)) m.push('JSON-LD tidak valid');
   return m;
-}
-
-async function cekHalaman(url) {
-  try {
-    const res = await ambil(url, { headers: { 'User-Agent': UA_GOOGLEBOT }, redirect: 'manual' });
-    const html = res.status === 200 ? await res.text() : '';
-    return {
-      url, status: res.status, lokasi: res.headers.get('location'), xRobots: res.headers.get('x-robots-tag'),
-      html: periksaHtml(html),
-    };
-  } catch (e) {
-    return { url, status: 0, lokasi: null, xRobots: null, html: periksaHtml(''), galat: e.message };
-  }
 }
 
 export function urlDariSitemap(xml) {
@@ -338,9 +328,9 @@ export function dataDariIssue(body) {
 }
 
 // ── Susun laporan ────────────────────────────────────────────────────────────
-const angka = (n) => (n == null ? '-' : Number(n).toLocaleString('id-ID'));
-const persen = (x) => (x == null ? '-' : `${(x * 100).toFixed(1).replace('.', ',')}%`);
-const pos = (x) => (x == null ? '-' : x.toFixed(1).replace('.', ','));
+export const angka = (n) => (n == null ? '-' : Number(n).toLocaleString('id-ID'));
+export const persen = (x) => (x == null ? '-' : `${(x * 100).toFixed(1).replace('.', ',')}%`);
+export const pos = (x) => (x == null ? '-' : x.toFixed(1).replace('.', ','));
 function selisih(kini, lalu, { kebalik = false, persenPoin = false } = {}) {
   if (kini == null || lalu == null) return '';
   const d = kini - lalu;
@@ -349,7 +339,7 @@ function selisih(kini, lalu, { kebalik = false, persenPoin = false } = {}) {
   const nilai = persenPoin ? `${(Math.abs(d) * 100).toFixed(1).replace('.', ',')} poin` : Number(Math.abs(d).toFixed(1)).toLocaleString('id-ID');
   return ` (${naik ? '▲' : '▼'} ${nilai})`;
 }
-const jalur = (url) => String(url || '').replace(SITUS, '') || '/';
+export const jalur = (url) => String(url || '').replace(SITUS, '') || '/';
 const sel = (s) => String(s ?? '-').replace(/\|/g, '\\|').replace(/\n/g, ' ');
 
 export function susunLaporan(d) {
@@ -449,6 +439,12 @@ export function susunLaporan(d) {
     if (d.teknis.bermasalah.length > 40) b.push(`| … | ${d.teknis.bermasalah.length - 40} URL lain |`);
   } else b.push('Tidak ada masalah: semua 200, tanpa noindex, canonical ke dirinya sendiri, title/description wajar, satu H1, JSON-LD valid.');
   b.push('');
+  const rusak = d.teknis.tautanRusak || [];
+  if (rusak.length) {
+    b.push(`**Tautan internal rusak** (${rusak.length})`, '', '| Tautan | Status | Ada di |', '|---|---|---|');
+    for (const t of rusak.slice(0, 20)) b.push(`| ${sel(jalur(t.url))} | ${t.status} | ${sel(t.dari.map(jalur).join(', '))}${t.jumlahHalaman > 3 ? ` +${t.jumlahHalaman - 3}` : ''} |`);
+    b.push('');
+  } else if (d.teknis.tautanDiperiksa != null) b.push('Tidak ada tautan internal rusak.', '');
 
   // PSI
   b.push('## Kecepatan (PageSpeed Insights, HP)', '');
@@ -482,6 +478,7 @@ export function rekomendasi(d) {
   }
   if (d.hariBolong.length) s.push(`Mesin postingan tidak menerbitkan artikel pada ${d.hariBolong.map(labelTanggal).join(', ')}. Penyebabnya tercatat di KV \`SESSIONS\` kunci \`autopost:YYYY-MM-DD\` (biasanya kunci AI atau foto).`);
   for (const x of d.teknis.bermasalah.slice(0, 5)) s.push(`Perbaiki ${jalur(x.url)}: ${x.masalah.join('; ')}.`);
+  for (const t of (d.teknis.tautanRusak || []).slice(0, 3)) s.push(`Tautan ${jalur(t.url)} rusak (status ${t.status}) di ${t.dari.map(jalur).join(', ')} — perbaiki tautannya atau buat pengalihan.`);
   if (d.gsc && !d.gsc.galat) {
     const belum = d.gsc.indeks.filter((x) => !x.galat && !x.terindeks);
     if (belum.length) s.push(`${belum.length} artikel baru belum terindeks. Di Search Console → Pemeriksaan URL → Minta Pengindeksan: ${belum.slice(0, 5).map((x) => jalur(x.url)).join(', ')}.`);
@@ -506,11 +503,8 @@ export async function kumpulkan({ now = new Date(), env = process.env } = {}) {
   const hariDihitung = Array.from({ length: 7 }, (_, i) => tambahHari(p.mulai, i)).filter((t) => t >= MESIN_MULAI);
   const hariBolong = hariDihitung.filter((t) => !hariTerbit.has(t));
 
-  const sm = await ambil(`${SITUS}/sitemap.xml`, { headers: { 'User-Agent': UA_GOOGLEBOT } });
-  const urls = urlDariSitemap(sm.ok ? await sm.text() : '');
-  const cek = await batasPararel(urls, 4, cekHalaman);
-  const bermasalah = cek.map((r) => ({ url: r.url, masalah: r.galat ? [`gagal diambil: ${r.galat}`] : masalahHalaman(r.url, r) })).filter((x) => x.masalah.length);
-  if (!sm.ok) bermasalah.unshift({ url: `${SITUS}/sitemap.xml`, masalah: [`status ${sm.status}`] });
+  // Crawl sama dengan agent penjaga harian (crawl.mjs): sitemap + tautan internal rusak.
+  const c = await crawl({ situs: SITUS });
 
   const terbaru = semua[0] ? `${SITUS}/media/${semua[0].slug}` : null;
   const psi = [];
@@ -530,7 +524,7 @@ export async function kumpulkan({ now = new Date(), env = process.env } = {}) {
     try { ga = await dataGa(kredGa, env.GA4_PROPERTY_ID, p); }
     catch (e) { ga = { galat: e.message }; }
   }
-  return { p, artikel, hariBolong, hariDihitung: hariDihitung.length, teknis: { total: urls.length, bermasalah }, psi, gsc, ga };
+  return { p, artikel, hariBolong, hariDihitung: hariDihitung.length, teknis: { total: c.total, bermasalah: c.bermasalah, tautanRusak: c.tautanRusak, tautanDiperiksa: c.tautanDiperiksa }, psi, gsc, ga };
 }
 
 async function main() {
@@ -547,16 +541,24 @@ async function main() {
   }
   d.owner = env.GITHUB_REPOSITORY_OWNER || null;
   const body = susunLaporan(d);
+  // Data yang sama untuk versi PDF (laporan-pdf.mjs, langkah berikutnya di workflow).
+  const simpanJson = async (issue) => {
+    if (!env.LAPORAN_JSON) return;
+    const { writeFileSync } = await import('node:fs');
+    writeFileSync(env.LAPORAN_JSON, JSON.stringify({ judul, dibuat: new Date().toISOString(), uji: dry, issue, d }));
+  };
   if (dry) {
     console.log(`# ${judul}\n\n${body}`);
     if (env.GITHUB_STEP_SUMMARY) {
       const { appendFileSync } = await import('node:fs');
       appendFileSync(env.GITHUB_STEP_SUMMARY, `# [UJI] ${judul}\n\n${body}\n`);
     }
+    await simpanJson(null);
     return;
   }
   await gh.pastikanLabel();
   const baru = await gh.buat(judul, body);
+  await simpanJson({ number: baru.number, html_url: baru.html_url });
   for (const i of (await gh.laporanLama()).filter((x) => x.state === 'open' && x.number !== baru.number && !x.pull_request)) await gh.tutup(i.number);
   console.log(`Dibuat: ${baru.html_url}`);
   if (env.GITHUB_STEP_SUMMARY) {
