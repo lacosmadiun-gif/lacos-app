@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { generateKeyPairSync, createVerify } from 'node:crypto';
 import {
   periode, periksaHtml, masalahHalaman, urlDariSitemap, susunLaporan, dataDariIssue, rekomendasi,
-  jwtServiceAccount, labelTanggal, SITUS, jumlahPerEvent,
+  jwtServiceAccount, labelTanggal, SITUS, jumlahPerEvent, kredensialGoogle,
 } from './laporan-mingguan.mjs';
 
 // Laporan SEO mingguan (25 Nov 2026). Data sintetis; tidak ada request jaringan.
@@ -117,6 +117,13 @@ test('konversi GA4: jumlah per event, ringkasan, tabel, rekomendasi', () => {
   assert.match(susunLaporan(dataContoh()), /Google Analytics belum tersambung/);
   const nol = rekomendasi(dataContoh({ ga: { ...ga, organik: { kini: { get_directions: 0, contact: 0, generate_lead: 0 }, lalu: ga.organik.lalu } } }));
   assert.ok(nol.some((x) => x.includes('140 sesi dari Google') && x.includes('belum ada yang minta petunjuk arah')));
+});
+
+test('kredensialGoogle: token WIF didahulukan, JSON kunci cadangan, tanpa keduanya null', () => {
+  assert.deepEqual(kredensialGoogle({ GOOGLE_ACCESS_TOKEN: 'ya29.x', GOOGLE_SERVICE_ACCOUNT: 'sa@p.iam.gserviceaccount.com', GSC_SERVICE_ACCOUNT: '{}' }), { token: 'ya29.x', email: 'sa@p.iam.gserviceaccount.com' });
+  assert.deepEqual(kredensialGoogle({ GSC_SERVICE_ACCOUNT: '{"a":1}' }), { json: '{"a":1}' });
+  assert.deepEqual(kredensialGoogle({}, '{"ga":1}'), { json: '{"ga":1}' });
+  assert.equal(kredensialGoogle({}), null);
 });
 
 test('jwtServiceAccount: RS256 yang bisa diverifikasi dengan kunci publik', () => {

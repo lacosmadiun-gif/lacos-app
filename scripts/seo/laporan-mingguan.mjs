@@ -144,11 +144,15 @@ async function batasPararel(item, n, fn) {
 }
 
 // ── PageSpeed Insights ───────────────────────────────────────────────────────
-async function pageSpeed(url, kunci) {
+async function pageSpeed(url, kunci, token) {
   const q = new URLSearchParams({ url, strategy: 'mobile' });
   for (const c of ['PERFORMANCE', 'SEO', 'ACCESSIBILITY', 'BEST_PRACTICES']) q.append('category', c);
   if (kunci) q.set('key', kunci);
-  const r = await ambilJson(`https://www.googleapis.com/pagespeedonline/v5/runPagespeed?${q}`, { timeout: 120_000 });
+  const alamat = `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?${q}`;
+  // Tanpa kunci API: token service account → kuota project lacos-seo-laporan, bukan kuota anonim
+  // bersama yang sering habis. Ditolak → coba tanpa token.
+  let r = await ambilJson(alamat, { timeout: 120_000, headers: !kunci && token ? { Authorization: `Bearer ${token}` } : {} });
+  if (!kunci && token && (r.status === 401 || r.status === 403)) r = await ambilJson(alamat, { timeout: 120_000 });
   if (!r.ok) return { url, galat: r.data?.error?.message || `HTTP ${r.status}` };
   const lh = r.data?.lighthouseResult || {};
   const skor = (k) => (lh.categories?.[k]?.score == null ? null : Math.round(lh.categories[k].score * 100));
@@ -178,8 +182,19 @@ export function jwtServiceAccount(sa, scope, now = Date.now()) {
   return `${head}.${body}.${sign.sign(sa.private_key).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_')}`;
 }
 
-async function tokenGoogle(saJson, scope) {
-  const sa = JSON.parse(saJson);
+// Kredensial Google: GOOGLE_ACCESS_TOKEN dari Workload Identity Federation (GitHub Actions, tanpa kunci —
+// lihat .github/workflows/seo-mingguan.yml) didahulukan; JSON kunci service account sebagai cadangan.
+export function kredensialGoogle(env, jsonCadangan = null) {
+  if (env.GOOGLE_ACCESS_TOKEN) return { token: env.GOOGLE_ACCESS_TOKEN, email: env.GOOGLE_SERVICE_ACCOUNT || 'service account' };
+  const json = jsonCadangan || env.GSC_SERVICE_ACCOUNT;
+  return json ? { json } : null;
+}
+
+async function tokenGoogle(kred, scope) {
+  if (typeof kred === 'object' && kred.token) {
+    return { sa: { client_email: kred.email }, auth: { Authorization: `Bearer ${kred.token}`, 'Content-Type': 'application/json' } };
+  }
+  const sa = JSON.parse(typeof kred === 'object' ? kred.json : kred);
   const tok = await ambilJson(sa.token_uri || 'https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -500,18 +515,19 @@ export async function kumpulkan({ now = new Date(), env = process.env } = {}) {
   const terbaru = semua[0] ? `${SITUS}/media/${semua[0].slug}` : null;
   const psi = [];
   for (const u of [`${SITUS}/`, `${SITUS}/layanan/neon-box`, terbaru].filter(Boolean)) {
-    psi.push(await pageSpeed(u, env.PSI_API_KEY).catch((e) => ({ url: u, galat: e.message })));
+    psi.push(await pageSpeed(u, env.PSI_API_KEY, env.GOOGLE_ACCESS_TOKEN).catch((e) => ({ url: u, galat: e.message })));
   }
 
   let gsc = null;
-  if (env.GSC_SERVICE_ACCOUNT) {
-    try { gsc = await dataGsc(env.GSC_SERVICE_ACCOUNT, env.GSC_SITE_URL || null, p, artikel); }
+  const kred = kredensialGoogle(env);
+  if (kred) {
+    try { gsc = await dataGsc(kred, env.GSC_SITE_URL || null, p, artikel); }
     catch (e) { gsc = { galat: e.message }; }
   }
   let ga = null;
-  const saGa = env.GA_SERVICE_ACCOUNT || env.GSC_SERVICE_ACCOUNT;
-  if (env.GA4_PROPERTY_ID && saGa) {
-    try { ga = await dataGa(saGa, env.GA4_PROPERTY_ID, p); }
+  const kredGa = kredensialGoogle(env, env.GA_SERVICE_ACCOUNT || null);
+  if (env.GA4_PROPERTY_ID && kredGa) {
+    try { ga = await dataGa(kredGa, env.GA4_PROPERTY_ID, p); }
     catch (e) { ga = { galat: e.message }; }
   }
   return { p, artikel, hariBolong, hariDihitung: hariDihitung.length, teknis: { total: urls.length, bermasalah }, psi, gsc, ga };
@@ -531,7 +547,14 @@ async function main() {
   }
   d.owner = env.GITHUB_REPOSITORY_OWNER || null;
   const body = susunLaporan(d);
-  if (dry) { console.log(`# ${judul}\n\n${body}`); return; }
+  if (dry) {
+    console.log(`# ${judul}\n\n${body}`);
+    if (env.GITHUB_STEP_SUMMARY) {
+      const { appendFileSync } = await import('node:fs');
+      appendFileSync(env.GITHUB_STEP_SUMMARY, `# [UJI] ${judul}\n\n${body}\n`);
+    }
+    return;
+  }
   await gh.pastikanLabel();
   const baru = await gh.buat(judul, body);
   for (const i of (await gh.laporanLama()).filter((x) => x.state === 'open' && x.number !== baru.number && !x.pull_request)) await gh.tutup(i.number);
