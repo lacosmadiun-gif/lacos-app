@@ -196,7 +196,7 @@ test('pilihKataKunci: prioritas, sudah dipakai, musim, giliran layanan, rencana 
 });
 
 test('rencana riset asli: valid, layanan dikenal, musim dikenal, tanpa kata kunci halaman layanan', () => {
-  const layanan = new Set(['neon-box', 'huruf-timbul', 'papan-nama', 'akrilik', 'banner-spanduk', 'stiker-cutting', 'laser-cutting', 'plakat-vandel', 'umum']);
+  const layanan = new Set(['neon-box', 'huruf-timbul', 'papan-nama', 'akrilik', 'banner-spanduk', 'stiker-cutting', 'laser-cutting', 'plakat-vandel', 'cnc-router', 'umum']);
   assert.ok(KATA_KUNCI.length >= 100);
   const kw = new Set();
   for (const k of KATA_KUNCI) {
@@ -217,9 +217,20 @@ test('rencana riset asli: valid, layanan dikenal, musim dikenal, tanpa kata kunc
   assert.equal(pilihKataKunci({ kataKunci: konv, artikel: [], tanggal: '2026-11-25' }).keyword, 'papan nama villa sarangan');
   // "neon box adalah" (3−1) kalah dari informasional biasa.
   assert.equal(pilihKataKunci({ kataKunci: [konv[0], konv[2]], artikel: [], tanggal: '2026-11-25' }).keyword, 'ukuran neon box standar');
-  // Akhir Nov: musim Hari Guru/KORPRI & Natal sedang berjalan.
-  const t = pilihKataKunci({ artikel: [], tanggal: '2026-11-26' });
+  // Fokus pemilik (CNC router): menang selama artikel terbaru bukan CNC.
+  assert.equal(pilihKataKunci({ artikel: [], tanggal: '2026-11-26' }).layanan, 'cnc-router');
+  // Sesudah artikel CNC, akhir Nov: musim Hari Guru/KORPRI & Natal yang menang.
+  const t = pilihKataKunci({ artikel: [{ judul: 'Harga Jasa CNC Router per Meter' }], tanggal: '2026-11-26' });
   assert.ok(['november', 'natal'].includes(t.musim), `terpilih: ${t.keyword}`);
+  // Tanpa musim, CNC kembali selang sehari: CNC → lain → CNC.
+  const dua = [
+    { keyword: 'papan nama kantor desa', layanan: 'papan-nama', intent: 'komersial-info', prioritas: 'tinggi' },
+    { keyword: 'partisi cnc mdf', layanan: 'cnc-router', intent: 'komersial-info', prioritas: 'tinggi' },
+  ];
+  const pilih = (artikel) => pilihKataKunci({ kataKunci: dua, artikel, tanggal: '2027-03-20' }).layanan;
+  assert.equal(pilih([]), 'cnc-router');
+  assert.equal(pilih([{ judul: 'Ornamen Dinding CNC' }]), 'papan-nama');
+  assert.equal(pilih([{ judul: 'Papan Nama Toko' }, { judul: 'Ornamen Dinding CNC' }]), 'cnc-router');
 });
 
 test('rencana habis: AI memilih kata kunci sendiri, slug dari judul', async () => {
