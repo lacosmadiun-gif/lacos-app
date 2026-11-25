@@ -3,15 +3,17 @@
 # Isi dan cara kerjanya: scripts/seo/laporan-mingguan.mjs. Pemilik repo di-mention di issue,
 # jadi GitHub mengirim email. Laporan minggu sebelumnya ditutup otomatis (tetap bisa dibaca).
 #
-# Secret opsional (Settings → Secrets and variables → Actions), cara membuatnya di
-# docs/SEO_LAPORAN.md:
-#   GSC_SERVICE_ACCOUNT  JSON kunci service account Google yang sudah jadi pengguna di Search Console
-#                        → klik, tayangan, posisi kata kunci, status indeks.
-#   PSI_API_KEY          kunci API PageSpeed Insights. Tanpa kunci, kuota anonim Google sering habis.
-#   GA_SERVICE_ACCOUNT   (opsional) service account lain untuk GA4; tanpa ini dipakai GSC_SERVICE_ACCOUNT.
-# Variabel (Variables, bukan rahasia):
-#   GA4_PROPERTY_ID      ID properti GA4 (angka) → bagian Konversi: petunjuk arah, WhatsApp/telepon, form.
-#   GSC_SITE_URL         (opsional) mis. `sc-domain:lacosindonesia.com` kalau tebakan otomatis salah.
+# Akses Google TANPA KUNCI (25 Nov 2026): Workload Identity Federation. GitHub Actions menukar token
+# OIDC repo ini dengan token sementara service account laporan-seo@lacos-seo-laporan (project Google
+# Cloud lacos-seo-laporan, pool `github`, provider `lacos-app`, hanya menerima
+# assertion.repository == 'lacosmadiun-gif/lacos-app'). Tidak ada secret yang perlu dipasang.
+# Service account itu pengguna "Penuh" di Search Console sc-domain:lacosindonesia.com; skrip hanya
+# memakai scope baca. Nilai di bawah BUKAN rahasia (pengenal, sama seperti account_id di wrangler.toml).
+#
+# Opsional (Settings → Secrets and variables → Actions):
+#   Variable GA4_PROPERTY_ID   ID properti GA4 (angka) → bagian Konversi. Service account harus Viewer di GA4.
+#   Variable GSC_SITE_URL      kalau properti bukan sc-domain:lacosindonesia.com.
+#   Secret   PSI_API_KEY       kunci PageSpeed; tanpa ini dipakai token service account (kuota project).
 
 name: Laporan SEO
 
@@ -22,6 +24,11 @@ on:
     - cron: '17 1 * * 6'   # Sabtu 01.17 UTC = 08.17 WIB
     - cron: '17 4 * * 6'   # Sabtu 11.17 WIB — cadangan
   workflow_dispatch:
+    inputs:
+      uji:
+        description: 'Hanya uji: tulis laporan ke ringkasan job, tanpa membuat issue'
+        type: boolean
+        default: false
   push:
     branches-ignore: [main]
     paths: ['scripts/seo/**', 'worker/modules/seo-keywords.js', '.github/workflows/seo-mingguan.yml']
@@ -32,6 +39,10 @@ permissions:
 concurrency:
   group: laporan-seo
   cancel-in-progress: false
+
+env:
+  GOOGLE_WIF_PROVIDER: projects/505805025039/locations/global/workloadIdentityPools/github/providers/lacos-app
+  GOOGLE_SERVICE_ACCOUNT: laporan-seo@lacos-seo-laporan.iam.gserviceaccount.com
 
 jobs:
   uji:
@@ -51,17 +62,28 @@ jobs:
     permissions:
       contents: read
       issues: write
+      id-token: write   # token OIDC untuk Workload Identity Federation
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Masuk ke Google (tanpa kunci)
+        id: google
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.GOOGLE_WIF_PROVIDER }}
+          service_account: ${{ env.GOOGLE_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_lifetime: 1800s
+          access_token_scopes: https://www.googleapis.com/auth/webmasters.readonly,https://www.googleapis.com/auth/analytics.readonly,openid
+          create_credentials_file: false
       - name: Susun dan kirim laporan
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          GSC_SERVICE_ACCOUNT: ${{ secrets.GSC_SERVICE_ACCOUNT }}
+          GOOGLE_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
           PSI_API_KEY: ${{ secrets.PSI_API_KEY }}
-          GA_SERVICE_ACCOUNT: ${{ secrets.GA_SERVICE_ACCOUNT }}
           GA4_PROPERTY_ID: ${{ vars.GA4_PROPERTY_ID }}
           GSC_SITE_URL: ${{ vars.GSC_SITE_URL }}
+          DRY_RUN: ${{ inputs.uji && '1' || '' }}
         run: node scripts/seo/laporan-mingguan.mjs
