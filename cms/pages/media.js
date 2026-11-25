@@ -4,11 +4,29 @@
 // ── MEDIA LIBRARY ──
 let _mediaFiles = [], _mediaCursor = null, _mediaPickerTarget = null;
 let _mediaQ = '', _mediaSearchTimer = null;
+
+// CMS: pemilih (sampul artikel, foto portofolio, media beranda) memakai SELURUH library.
+// /media/list memberi 100 file per halaman; dulu pemilih berhenti di halaman pertama, jadi file yang
+// urut sesudahnya (mis. "uploads/…", sesudah "portfolio/…") tidak bisa dipilih (25 Nov 2026: 134 file).
+// Halaman Media sendiri tetap per halaman ("Load More"); loadMedia() menandai daftarnya belum lengkap.
+let _mediaLengkap = false;
+async function _muatSemuaMedia() {
+  if (_mediaLengkap) return;
+  let semua = [], cursor = null, n = 0;
+  do {
+    const data = await api('GET', `/media/list${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`);
+    semua = semua.concat(data?.files || []);
+    cursor = data?.truncated ? data.cursor : null;
+  } while (cursor && ++n < 50);
+  _mediaFiles = semua;
+  _mediaCursor = null;
+  _mediaLengkap = true;
+}
 const BULAN_ID = ['','Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 const BULAN_FULL = ['','Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 
 async function loadMedia(reset = true) {
-  if (reset) { _mediaFiles = []; _mediaCursor = null; }
+  if (reset) { _mediaFiles = []; _mediaCursor = null; _mediaLengkap = false; }
   const folder = document.getElementById('media-folder-filter')?.value || '';
   const qs = folder ? `?folder=${folder}` : '';
   const grid = document.getElementById('media-grid');
@@ -314,11 +332,7 @@ async function uploadToLibrary() {
 // ── Media Picker (untuk portfolio & artikel modal) ──
 async function openMediaPicker(target) {
   _mediaPickerTarget = target;
-  // load kalau belum ada data
-  if (!_mediaFiles.length) {
-    const data = await api('GET', '/media/list');
-    _mediaFiles = data.files || [];
-  }
+  try { await _muatSemuaMedia(); } catch { }
   const grid = document.getElementById('media-picker-grid');
   if (!_mediaFiles.length) { grid.innerHTML = '<div class="cms-note-pad">Belum ada file di library</div>'; }
   else rMediaGrid(grid, true);
@@ -355,12 +369,7 @@ async function togglePortfolioLibrary() {
     btn.classList.remove('btn-primary');
     return;
   }
-  if (!_mediaFiles.length) {
-    try {
-      const data = await api('GET', '/media/list');
-      _mediaFiles = data.files || [];
-    } catch (e) { }
-  }
+  try { await _muatSemuaMedia(); } catch { }
   rPortfolioLibraryGrid();
   panel.classList.remove('lib-enter');
   void panel.offsetWidth; // reflow biar animasi re-trigger
@@ -400,12 +409,7 @@ function pfLibPick(url) {
 async function toggleArticleLibrary() {
   const panel = document.getElementById('mo-article-library');
   if (panel.classList.contains('on')) { cModal('mo-article-library'); return; }
-  if (!_mediaFiles.length) {
-    try {
-      const data = await api('GET', '/media/list');
-      _mediaFiles = data.files || [];
-    } catch (e) { }
-  }
+  try { await _muatSemuaMedia(); } catch { }
   rArticleLibraryGrid();
   oModal('mo-article-library');
 }

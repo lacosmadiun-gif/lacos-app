@@ -84,7 +84,11 @@ async function newPage(b, W, { perms = ['marketing'], loggedIn = true } = {}) {
     if (p === '/articles' && m === 'POST') return json({ id: 'a-new', created_at: new Date().toISOString(), ...body });
     if (p.startsWith('/articles/') && m === 'GET') return json(db.articles.find(a => a.id === p.split('/')[2]) || {});
     if (p.startsWith('/articles/')) return json({ ok: true });
-    if (p === '/media/list') return json({ files: db.media, truncated: false });
+    // Sama dengan Worker: 100 file per halaman, cursor ke halaman berikutnya.
+    if (p === '/media/list') {
+      const mulai = Number(url.searchParams.get('cursor') || 0), akhir = mulai + 100, lanjut = akhir < db.media.length;
+      return json({ files: db.media.slice(mulai, akhir), truncated: lanjut, cursor: lanjut ? String(akhir) : null });
+    }
     if (p === '/media/upload') return json({ key: 'uploads/baru.png', url: IMG('uploads/baru.png') });
     if (p === '/media/delete') return json({ ok: true, deleted: (body?.urls || []).length });
     if (p === '/settings' && m === 'GET') return json(db.settings);
@@ -97,7 +101,7 @@ async function newPage(b, W, { perms = ['marketing'], loggedIn = true } = {}) {
   page.on('console', msg => { if (msg.type() === 'error' && !/Failed to load resource.*(401|404)/.test(msg.text())) errs.push(msg.text()); });
   page.on('dialog', d => { errs.push('DIALOG ' + d.message()); d.dismiss(); });
   await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
-  return { ctx, page, calls, errs };
+  return { ctx, page, calls, errs, db };
 }
 
 let failed = 0;
@@ -240,7 +244,9 @@ const shot = async (page, name) => { if (OUT) { fs.mkdirSync(OUT, { recursive: t
     await page.click('.media-thumb:has-text("foto-produk.png") .act-del', { force: true });
     check('hapus file di luar folder konten → peringatan', (await page.textContent('#conf-msg')).includes('PERHATIAN'));
     await page.click('#conf-ok-btn');
-    await page.waitForFunction(() => document.querySelectorAll('.media-thumb').length === 4);
+    // Tunggu kotak file yang dihapus hilang. Dulu menunggu tepat 4 kotak, padahal sesudah filter folder
+    // daftar dimuat ulang dari fixture (unggahan tadi tidak tersimpan) → tersisa 3; uji selalu macet di sini.
+    await page.waitForFunction(() => ![...document.querySelectorAll('.media-thumb')].some(e => e.textContent.includes('foto-produk.png')));
     check('hapus media → /media/delete dengan url', last(calls, 'POST', '/media/delete')?.body?.urls?.[0] === IMG('produk/foto-produk.png'));
 
     // Situs
@@ -352,6 +358,26 @@ const shot = async (page, name) => { if (OUT) { fs.mkdirSync(OUT, { recursive: t
     check(`ponsel ${theme}: pilih menu → pindah halaman & laci tertutup`, await page.isVisible('#page-blog') && !(await page.isVisible('#cms-side')));
     check(`ponsel ${theme}: tanpa scroll samping`, (await overflowX(page)) <= 0);
     check(`ponsel ${theme}: tanpa error`, !errs.length, errs.join(' | '));
+    await ctx.close();
+  }
+
+  // 6. Pemilih media memuat SELURUH library — Worker memberi 100 file per halaman; dulu pemilih
+  //    berhenti di halaman pertama (25 Nov 2026: 34 dari 134 file tak bisa dipilih jadi sampul).
+  {
+    const { ctx, page, errs, db } = await newPage(b, 1440);
+    const nama = i => `uploads/isi-${String(i).padStart(3, '0')}.png`;
+    for (let i = 0; i < 120; i++) db.media.push({ key: nama(i), url: IMG(nama(i)), size: 40000, uploaded: '2026-11-20T02:00:00Z' });
+    await page.evaluate(() => { location.hash = 'artikel'; });
+    await page.waitForSelector('.bl-row');
+    await page.click('#page-blog .ph .btn-acc');
+    await page.waitForSelector('#mo-article.on');
+    await page.click('#btn-article-library');
+    await page.waitForSelector('#mo-article-library.on .cms-lib-tile');
+    const n = await page.$$eval('#article-library-grid .cms-lib-tile', els => els.length);
+    check('pemilih sampul artikel: semua halaman library dimuat', n === db.media.length, `${n}/${db.media.length}`);
+    await page.click(`#article-library-grid .cms-lib-tile[title="${nama(119)}"]`);
+    check('pemilih sampul artikel: file di halaman ke-2 bisa dipilih', (await page.inputValue('#article-foto')) === IMG(nama(119)));
+    check('pemilih media: tanpa error', !errs.length, errs.join(' | '));
     await ctx.close();
   }
 
