@@ -1,47 +1,68 @@
 /**
  * Cloudflare Pages Function — catch-all middleware
  *
- * Bot (Googlebot, dll) → pre-render HTML statis berisi konten lengkap
- * Human → serve SPA (index.html) seperti biasa
+ * Sejak 2026-11-25 SEMUA pengunjung — manusia maupun bot — menerima HTML yang sama. Dulu bot
+ * (deteksi User-Agent) mendapat halaman prerender terpisah dengan title/H1/canonical berbeda,
+ * tanpa alamat/telepon dan tanpa tautan ke halaman layanan (33 dari 43 URL sitemap). Itu
+ * berisiko dianggap cloaking oleh Google dan membuang sinyal. Sekarang:
+ *   - /media/:slug  → article.html diisi di server (title, meta, canonical, JSON-LD, isi artikel,
+ *                     layanan terkait, artikel terkait) + data artikel untuk skrip halaman
+ *                     (window.__ARTICLE__) sehingga tidak ada fetch kedua;
+ *   - /media        → media/index.html + arsip semua artikel (tautan yang bisa di-crawl);
+ *   - /             → index.html + 4 kartu artikel terbaru;
+ *   - halaman lain  → berkas statis apa adanya.
+ * Markup yang diisi server SAMA dengan yang dirender skrip halaman (lihat komentar `SAMA DENGAN`).
  */
 
-const WORKER_API = 'https://db-app-worker.lacosmadiun.workers.dev';
+const WORKER_API = 'https://api.lacosindonesia.com';
 const BASE       = 'https://lacosindonesia.com';
-
-// Catatan: GPTBot, Google-Extended, ClaudeBot, dll (training scraper) SENGAJA
-// tidak dimasukkan sini — mereka sudah diblokir total lewat robots.txt.
-// Yang ditambahkan di bawah ini khusus AI live-fetch/search agent (dipanggil
-// saat user nanya AI assistant buat baca/ringkas halaman ini secara langsung)
-// — beda dari training crawler, dan justru perlu dikasih HTML lengkap.
-const BOT_RE = /googlebot|google-inspectiontool|google-extended|bingbot|yandexbot|duckduckbot|slurp|baiduspider|facebookexternalhit|twitterbot|rogerbot|semrushbot|linkedinbot|embedly|quora.link.preview|showyoubot|outbrain|pinterest|slackbot|vkshare|w3c_validator|whatsapp|telegrambot|applebot|msnbot|ia_archiver|chatgpt-user|oai-searchbot|perplexitybot|perplexity-user|claude-user|claude-searchbot/i;
-
-function isBot(ua) { return BOT_RE.test(ua || ''); }
+const MEREK      = 'LACOS Advertising';
 
 const ROUTE_META = {
+  // Beranda & /media: applySpaMeta MENIMPA tag di HTML dengan nilai ini — samakan dengan index.html / media/index.html.
   '/': {
-    title: 'LACOS Advertising Madiun | Jasa Neon Box, Papan Nama Toko & Huruf Timbul',
-    desc: 'Membantu bisnis tampil lebih profesional, mudah dikenali, dan dipercaya lewat solusi visual branding di Madiun, mulai dari neon box, papan nama toko, hingga huruf timbul.',
+    title: 'Jasa Neon Box, Papan Nama & Huruf Timbul Madiun | LACOS',
+    desc: 'Membantu bisnis tampil profesional, mudah dikenali, dan dipercaya lewat visual branding di Madiun: neon box, papan nama toko, hingga huruf timbul.',
   },
   '/portfolio': {
-    title: 'Portfolio Karya LACOS Indonesia | Signage & Branding Madiun',
-    desc: 'Koleksi karya signage, neon sign, CNC, booth, dan branding premium oleh LACOS Indonesia di Madiun, Jawa Timur.',
+    title: 'Portfolio Neon Box, Huruf Timbul & Signage | LACOS Madiun',
+    desc: 'Lihat koleksi karya signage, neon box, huruf timbul, banner, dan branding visual yang telah dikerjakan LACOS Advertising Madiun untuk berbagai klien.',
   },
   '/media': {
-    title: 'Media LACOS Indonesia | Artikel Signage, Neon Sign & Material',
-    desc: 'Artikel dan insight LACOS Indonesia tentang signage, neon sign, material produksi, CNC, dan branding visual untuk bisnis.',
+    title: 'Artikel Signage & Inspirasi Branding | LACOS Madiun',
+    desc: 'Artikel edukasi, inspirasi desain, dan tips signage dari LACOS Advertising Madiun. Informasi seputar neon box, huruf timbul, banner, dan visual branding.',
   },
   '/shop': {
-    title: 'Shop Supply LACOS Indonesia | Material Signage & Lighting',
-    desc: 'Material produksi, komponen lighting, dan perlengkapan signage pilihan untuk kebutuhan workshop kreatif.',
+    title: 'Shop Material Signage & Lighting | LACOS Madiun',
+    desc: 'Beli material signage, LED neon flex, akrilik, dan komponen advertising di LACOS Shop Madiun. Produk terpilih dengan pengiriman ke seluruh Indonesia.',
   },
   '/kontak': {
     title: 'Kontak LACOS Indonesia | Konsultasi Signage & Neon Box Madiun',
     desc: 'Hubungi LACOS Indonesia untuk konsultasi neon box, papan nama toko, huruf timbul, signage, dan branding visual di Madiun.',
   },
   '/estimasi': {
-    title: 'Estimasi Harga Neon Box, Huruf Timbul & Signage Online | LACOS Madiun',
-    desc: 'Hitung estimasi harga neon box, huruf timbul, banner, dan akrilik secara instan. Pilih produk, masukkan ukuran, dapatkan estimasi harga dan brief PDF.',
+    title: 'Estimasi Harga Neon Box & Huruf Timbul Online | LACOS',
+    desc: 'Hitung estimasi harga neon box, huruf timbul, banner, dan akrilik secara instan. Pilih produk, masukkan ukuran, dapatkan estimasi dan brief PDF.',
   },
+};
+
+// Slug lama → tujuan. HANYA dipakai kalau slug lama sudah tidak ada (404) — jadi aman dipasang
+// sebelum artikelnya diganti slug / dihapus di CMS: selama artikel lama masih ada, ia tetap tayang.
+// Ganti slug di CMS persis ke tujuan di bawah, lalu URL lama otomatis 301.
+const SLUG_LAMA = {
+  // slug cacat (awalan "media", tanda hubung di akhir, cap waktu)
+  'mediakenapa-papan-nama-toko-cepat-rusak': '/media/kenapa-papan-nama-toko-cepat-rusak',
+  'mediagoogle-maps-saja-tidak-cukup-untuk-toko': '/media/google-maps-saja-tidak-cukup-untuk-toko',
+  'mediakenapa-toko-baru-di-madiun-sering-sepi': '/media/kenapa-toko-baru-di-madiun-sering-sepi',
+  'neon-box-murah-terbaik-madiun-': '/media/neon-box-coffee-shop-iconic',
+  'letter-sign-dari-lacos-membuat-lokasi-anda-mudah-ditemukan-1785723755094': '/media/letter-sign-membuat-lokasi-mudah-ditemukan',
+  'papan-nama-di-2026-sudah-menjadi-bagian-dari-estetika-bangunan-1784958218772': '/media/papan-nama-bagian-dari-estetika-bangunan',
+  // artikel yang bersaing dengan halaman layanannya sendiri — kalau dihapus di CMS, digabung ke layanan
+  'jasa-neon-box-madiun-murah-dan-berkualitas': '/layanan/neon-box',
+  'neon-box-led-madiun-untuk-toko-cafe-dan-tempat-usaha': '/layanan/neon-box',
+  'jasa-pembuatan-neon-box-madiun': '/layanan/neon-box',
+  'jasa-huruf-timbul-madiun-murah-dan-berkualitas': '/layanan/huruf-timbul',
+  'huruf-timbul-untuk-toko-modern-madiun': '/layanan/huruf-timbul',
 };
 
 function canonicalPath(pathname) {
@@ -128,48 +149,367 @@ function replaceOrInsertHeadTag(html, pattern, replacement) {
   return html.replace('</head>', `${replacement}\n</head>`);
 }
 
+function applyMeta(html, { title, desc, url, image }) {
+  let out = html;
+  out = replaceOrInsertHeadTag(out, /<title>[\s\S]*?<\/title>/i, `<title>${esc(title)}</title>`);
+  out = replaceOrInsertHeadTag(out, /<meta\s+name=["']description["'][^>]*>/i, `<meta name="description" content="${esc(desc)}">`);
+  out = replaceOrInsertHeadTag(out, /<meta\s+property=["']og:url["'][^>]*>/i, `<meta property="og:url" content="${esc(url)}">`);
+  out = replaceOrInsertHeadTag(out, /<meta\s+property=["']og:title["'][^>]*>/i, `<meta property="og:title" content="${esc(title)}">`);
+  out = replaceOrInsertHeadTag(out, /<meta\s+property=["']og:description["'][^>]*>/i, `<meta property="og:description" content="${esc(desc)}">`);
+  out = replaceOrInsertHeadTag(out, /<meta\s+name=["']twitter:title["'][^>]*>/i, `<meta name="twitter:title" content="${esc(title)}">`);
+  out = replaceOrInsertHeadTag(out, /<meta\s+name=["']twitter:description["'][^>]*>/i, `<meta name="twitter:description" content="${esc(desc)}">`);
+  if (image) {
+    out = replaceOrInsertHeadTag(out, /<meta\s+property=["']og:image["'][^>]*>/i, `<meta property="og:image" content="${esc(image)}">`);
+    out = replaceOrInsertHeadTag(out, /<meta\s+name=["']twitter:image["'][^>]*>/i, `<meta name="twitter:image" content="${esc(image)}">`);
+  }
+  out = replaceOrInsertHeadTag(out, /<meta\s+name=["']robots["'][^>]*>/i, `<meta name="robots" content="index, follow">`);
+  out = replaceOrInsertHeadTag(out, /<link\s+rel=["']canonical["'][^>]*>/i, `<link rel="canonical" id="canonical-tag" href="${esc(url)}">`);
+  return out.replace('href="https://db-app-worker.lacosmadiun.workers.dev/sitemap.xml"', 'href="https://lacosindonesia.com/sitemap.xml"');
+}
+
 function applySpaMeta(html, pathname) {
   const path = canonicalPath(pathname);
   const meta = routeMeta(path);
-  const url = pageUrl(path);
-  let out = html;
-
-  out = replaceOrInsertHeadTag(out, /<title>[\s\S]*?<\/title>/i, `<title>${esc(meta.title)}</title>`);
-  out = replaceOrInsertHeadTag(out, /<meta\s+name=["']description["'][^>]*>/i, `<meta name="description" content="${esc(meta.desc)}">`);
-  out = replaceOrInsertHeadTag(out, /<meta\s+property=["']og:url["'][^>]*>/i, `<meta property="og:url" content="${esc(url)}">`);
-  out = replaceOrInsertHeadTag(out, /<meta\s+property=["']og:title["'][^>]*>/i, `<meta property="og:title" content="${esc(meta.title)}">`);
-  out = replaceOrInsertHeadTag(out, /<meta\s+property=["']og:description["'][^>]*>/i, `<meta property="og:description" content="${esc(meta.desc)}">`);
-  out = replaceOrInsertHeadTag(out, /<meta\s+name=["']twitter:title["'][^>]*>/i, `<meta name="twitter:title" content="${esc(meta.title)}">`);
-  out = replaceOrInsertHeadTag(out, /<meta\s+name=["']twitter:description["'][^>]*>/i, `<meta name="twitter:description" content="${esc(meta.desc)}">`);
-  out = replaceOrInsertHeadTag(out, /<meta\s+name=["']robots["'][^>]*>/i, `<meta name="robots" content="index, follow">`);
-  out = replaceOrInsertHeadTag(out, /<link\s+rel=["']canonical["'][^>]*>/i, `<link rel="canonical" id="canonical-tag" href="${esc(url)}">`);
-  out = out.replace('href="https://db-app-worker.lacosmadiun.workers.dev/sitemap.xml"', 'href="https://lacosindonesia.com/sitemap.xml"');
-  return out;
+  return applyMeta(html, { title: meta.title, desc: meta.desc, url: pageUrl(path) });
 }
 
-async function serveSpa(request, env, pathname) {
-  const clean    = normalizedPath(pathname);
-  // Apply canonical/meta injection for homepage AND article pages.
-  // Article pages have a wrong hardcoded canonical in article.html (/media instead of /media/:slug).
-  // applySpaMeta replaces it with the correct URL before the page reaches any crawler.
-  const isSpa    = clean === '/' || /^\/media\/[^/]+$/.test(clean);
-  const filePath = staticPathForRoute(pathname);
-
-  const fileRequest = new Request(new URL(filePath, request.url).toString(), {
+async function fetchAsset(request, env, filePath) {
+  const res = await env.ASSETS.fetch(new Request(new URL(filePath, request.url).toString(), {
     headers: request.headers,
-    method: request.method,
-  });
-  const res  = await env.ASSETS.fetch(fileRequest);
-  const html = await res.text();
+    method: 'GET',
+  }));
+  return { status: res.status, html: await res.text() };
+}
 
-  return new Response(isSpa ? applySpaMeta(html, pathname) : html, {
-    status: res.status,
-    headers: {
-      'Content-Type': 'text/html;charset=utf-8',
-      'Cache-Control': isSpa ? 'public,max-age=300' : 'no-store',
-      'X-Robots-Tag': 'index, follow',
-    },
+const htmlResponse = (html, { status = 200, cache = 'public,max-age=300', robots = 'index, follow', extra = {} } = {}) =>
+  new Response(html, {
+    status,
+    headers: { 'Content-Type': 'text/html;charset=utf-8', 'Cache-Control': cache, 'X-Robots-Tag': robots, ...extra },
   });
+
+async function ambilArtikel(path) {
+  const res = await fetch(`${WORKER_API}${path}`, { cf: { cacheTtl: 60 } });
+  return res;
+}
+
+// ── Teks ─────────────────────────────────────────────────────────────────────
+function esc(s) {
+  return String(s || '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// Hanya izinkan skema URL aman untuk href link — blokir javascript:, data:, dll.
+function safeHref(url) {
+  const u = String(url || '').trim();
+  return /^(https?:\/\/|mailto:|tel:|\/|#)/i.test(u) ? u : '#';
+}
+const safeSrc = (url) => { const u = String(url || '').trim(); return /^(https?:\/\/|\/)/i.test(u) ? u : ''; };
+
+// Deteksi keyword-stuffed string (≥2 koma = kemungkinan daftar keyword)
+function isKeywordList(s) {
+  return !s || (s.match(/,/g) || []).length >= 2;
+}
+
+const rapikan = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+function potong(s, maks) {
+  const t = rapikan(s);
+  if (t.length <= maks) return t;
+  const p = t.slice(0, maks + 1).replace(/\s+\S*$/, '');
+  return (p || t.slice(0, maks)).replace(/[\s,;:–—-]+$/, '');
+}
+
+// SAMA DENGAN judulHalaman()/deskripsi() di media/article.html.
+// Title: meta_title (kalau bukan daftar kata kunci) atau judul, akhiran merek apa pun dibuang,
+// lalu " | LACOS Advertising" hanya kalau totalnya ≤ 60 karakter (batas tampil Google).
+// meta_title yang hanya potongan awal judul (generator lama memotong di karakter ke-60, mis.
+// "…Panduan Memilih yan") diganti judul yang dipotong di batas kata.
+const hurufSaja = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+function judulHalamanArtikel(a) {
+  const meta = !isKeywordList(a.meta_title) ? rapikan(a.meta_title) : '';
+  const potongan = meta && meta.length < rapikan(a.judul).length && hurufSaja(a.judul).startsWith(hurufSaja(meta));
+  const dasar = meta && !potongan ? meta : (potongan ? potong(a.judul, 60) : a.judul);
+  let t = rapikan(dasar).replace(/\s*[|—–-]\s*lacos\b.*$/i, '').replace(/[.\s]+$/, '');
+  if (!t) t = rapikan(a.judul);
+  return t.length + MEREK.length + 3 <= 60 ? `${t} | ${MEREK}` : t;
+}
+// Description: meta_description atau ringkasan, spasi dirapikan, nomor telepon yang menempel
+// ke titik dipisah, dipotong di batas kata ≤ 155 karakter.
+function deskripsiArtikel(a) {
+  const d = (!isKeywordList(a.meta_description) && a.meta_description) || a.ringkasan || a.judul || '';
+  return potong(rapikan(d).replace(/([.!?])(?=\d)/g, '$1 '), 155);
+}
+
+// SAMA DENGAN LAYANAN di media/article.html dan worker/modules/auto-post.js.
+const LAYANAN = [
+  { slug: 'neon-box', nama: 'Neon Box', pola: /neon\s*-?box|neonbox|neon\s*-?(flex|sign)|lightbox|kotak\s+lampu/i },
+  { slug: 'huruf-timbul', nama: 'Huruf Timbul', pola: /huruf\s*-?timbul|letter\s*(sign|timbul)/i },
+  { slug: 'papan-nama', nama: 'Papan Nama', pola: /papan\s*-?nama|plang|signage|papan\s*-?petunjuk/i },
+  { slug: 'plakat-vandel', nama: 'Plakat & Vandel', pola: /plakat|vandel|piala/i },
+  { slug: 'akrilik', nama: 'Akrilik Custom', pola: /akrilik|acrylic|gantungan/i },
+  { slug: 'banner-spanduk', nama: 'Banner & Spanduk', pola: /banner|spanduk|baliho|billboard/i },
+  { slug: 'stiker-cutting', nama: 'Stiker Cutting', pola: /stiker|sticker/i },
+  { slug: 'laser-cutting', nama: 'Laser Cutting', pola: /laser|cnc|gravir/i },
+];
+function layananArtikel(a) {
+  return LAYANAN.find((l) => l.pola.test(a.judul || ''))
+    || LAYANAN.find((l) => l.pola.test(String(a.konten || '').slice(0, 800)))
+    || null;
+}
+// Paragraf "Layanan terkait" di akhir isi — kecuali isi artikel sudah menautkan halaman itu.
+function paragrafLayanan(a) {
+  const l = layananArtikel(a);
+  if (!l || String(a.konten || '').includes(`](/layanan/${l.slug})`)) return '';
+  return `<p class="art-svc">Layanan terkait: <a href="/layanan/${l.slug}">${esc(l.nama)} LACOS Madiun</a> · <a href="/estimasi">Hitung estimasi harga</a></p>`;
+}
+
+const tanggalId = (iso, bulan = 'long') => (iso ? new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: bulan, year: 'numeric', timeZone: 'Asia/Jakarta' }) : '');
+
+// ── Markdown → HTML. SAMA DENGAN mdToHtml() di media/article.html ────────────
+// Konten artikel = markdown MURNI → teks di-escape DULU sebelum transform, supaya raw HTML
+// (mis. <script>, <img onerror>) jadi teks inert, bukan tag.
+function slugify(s, usedSlugs) {
+  let base = String(s || '').toLowerCase()
+    .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9\s-]/g, '').trim().replace(/\s+/g, '-').replace(/-+/g, '-');
+  if (!base) base = 'bagian';
+  let slug = base, n = 2;
+  while (usedSlugs.has(slug)) { slug = `${base}-${n}`; n++; }
+  usedSlugs.add(slug);
+  return slug;
+}
+function inline(t, alt) {
+  return esc(t)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (m, a, src) => safeSrc(src) ? `<img src="${safeSrc(src)}" alt="${a || esc(alt)}" loading="lazy" decoding="async">` : '')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/\[(.+?)\]\((.+?)\)/g, (m, text, href) => `<a href="${safeHref(href)}" rel="noopener">${text}</a>`);
+}
+function mdToHtml(md, headingsOut, title) {
+  if (!md) return '';
+  const lines = String(md).replace(/\r\n?/g, '\n').split('\n');
+  const out = [], usedSlugs = new Set();
+  const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  let open = null, seenContent = false;
+  const close = () => { if (open) { out.push(`</${open}>`); open = null; } };
+  const block = (tag) => { if (open !== tag) { close(); out.push(`<${tag}>`); open = tag; } };
+  const isRow = (s) => /^\|.*\|$/.test(s);
+  const isSep = (s) => /^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?$/.test(s);
+  for (let i = 0; i < lines.length; i++) {
+    const t = lines[i].trim();
+    if (!t) { close(); continue; }
+    // Baris pertama "# Judul" yang sama dengan judul artikel sudah tampil sebagai <h1>.
+    if (!seenContent) { seenContent = true; if (/^# /.test(t) && norm(t.slice(2)) === norm(title)) continue; }
+    if (isRow(t) && isSep((lines[i + 1] || '').trim())) {
+      close();
+      const rows = [];
+      while (i < lines.length && isRow(lines[i].trim())) rows.push(lines[i++].trim());
+      i--;
+      const cells = (r) => r.slice(1, -1).split('|').map((c) => inline(c.trim(), title));
+      const [head, , ...body] = rows;
+      out.push(`<div class="art-table"><table><thead><tr>${cells(head).map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${body.map((r) => `<tr>${cells(r).map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+      continue;
+    }
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(t)) { close(); out.push('<hr>'); continue; }
+    if (/^#{3,6} /.test(t)) { close(); out.push(`<h3>${inline(t.replace(/^#+\s*/, ''), title)}</h3>`); continue; }
+    if (/^#{1,2} /.test(t)) {
+      close();
+      const rawText = t.replace(/^#+\s*/, '');
+      const id = slugify(rawText, usedSlugs);
+      headingsOut.push({ id, text: rawText.replace(/[*_`]/g, '') });
+      out.push(`<h2 id="${id}">${inline(rawText, title)}</h2>`);
+      continue;
+    }
+    if (/^> ?/.test(t)) { block('blockquote'); out.push(`<p>${inline(t.replace(/^> ?/, ''), title)}</p>`); continue; }
+    if (/^[-*+] /.test(t)) { block('ul'); out.push(`<li>${inline(t.slice(2), title)}</li>`); continue; }
+    if (/^\d+[.)] /.test(t)) { block('ol'); out.push(`<li>${inline(t.replace(/^\d+[.)] /, ''), title)}</li>`); continue; }
+    close();
+    out.push(/^!\[[^\]]*\]\([^)\s]+\)$/.test(t) ? `<figure>${inline(t, title)}</figure>` : `<p>${inline(t, title)}</p>`);
+  }
+  close();
+  return out.join('\n');
+}
+
+const jsonLd = (id, obj) => `<script type="application/ld+json" id="${id}">${JSON.stringify(obj).replace(/</g, '\\u003c')}</script>`;
+const dataSkrip = (nama, obj) => `<script>window.${nama}=${JSON.stringify(obj).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')};</script>`;
+
+// ── /media/:slug ─────────────────────────────────────────────────────────────
+// Kartu "Artikel terkait" — SAMA DENGAN loadRelatedArticles() di media/article.html.
+function artikelTerkait(a, slug, semua) {
+  const others = (Array.isArray(semua) ? semua : []).filter((x) => x.slug && x.slug !== slug);
+  let related = a.kategori ? others.filter((x) => x.kategori === a.kategori) : [];
+  if (related.length < 3) related = related.concat(others.filter((x) => !related.includes(x)).slice(0, 3 - related.length));
+  return related.slice(0, 3).map((r) => {
+    const d = tanggalId(r.published_at, 'short');
+    return `
+        <a class="media-feat-card" href="/media/${encodeURIComponent(r.slug)}">
+          ${safeSrc(r.foto_cover) ? `<img src="${esc(safeSrc(r.foto_cover))}" alt="${esc(r.judul)}" loading="lazy" decoding="async">` : ''}
+          <div class="media-feat-info"><span class="media-cat">${esc(r.kategori || 'Artikel')}</span>${d ? `<span class="m-date">${esc(d)}</span>` : ''}<h3>${esc(r.judul)}</h3>${r.ringkasan ? `<p>${esc(r.ringkasan)}</p>` : ''}</div>
+        </a>`;
+  }).join('');
+}
+
+function renderArticlePage(html, a, slug, semua) {
+  const url = `${BASE}/media/${slug}`;
+  const title = judulHalamanArtikel(a);
+  const desc = deskripsiArtikel(a);
+  const cover = safeSrc(a.foto_cover);
+  const date = tanggalId(a.published_at);
+  const words = ((a.konten || '') + ' ' + (a.ringkasan || '')).trim().split(/\s+/).filter(Boolean).length;
+  const readMin = Math.max(1, Math.round(words / 200));
+  const headings = [];
+  const bodyHtml = mdToHtml(a.konten || '', headings, a.judul) + paragrafLayanan(a);
+  const toc = headings.length >= 2 ? `
+      <details class="toc" id="articleToc" open>
+        <summary><span class="t-mono">Daftar isi</span><svg aria-hidden="true"><use href="#i-plus"/></svg></summary>
+        <nav aria-label="Daftar isi"><ol>
+          ${headings.map((h) => `<li><a href="#${h.id}" data-toc-target="${h.id}">${esc(h.text)}</a></li>`).join('')}
+        </ol></nav>
+      </details>` : '';
+
+  // SAMA DENGAN templat content.innerHTML di renderArticle() media/article.html (tanpa tombol
+  // bagikan/ringkas AI — skrip halaman menambahkannya saat menyalakan halaman).
+  const isi = `
+      <header class="page-head art-head">
+        <div class="wrap">
+          <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Beranda</a><span aria-hidden="true">/</span><a href="/media">Artikel</a><span aria-hidden="true">/</span><span class="cur" aria-current="page">${esc(a.judul)}</span></nav>
+          <span class="t-mono pill">${esc(a.kategori || 'Artikel')}</span>
+          <h1 class="t-display-s art-title">${esc(a.judul)}</h1>
+          <p class="t-mono art-meta">${date ? `<time datetime="${esc(a.published_at)}">${esc(date)}</time><span aria-hidden="true">·</span>` : ''}<span>${readMin} menit baca</span></p>
+        </div>
+      </header>
+      ${cover ? `<figure class="wrap art-cover"><img src="${esc(cover)}" alt="${esc(a.judul)}" fetchpriority="high" decoding="async"></figure>` : ''}
+      <div class="wrap grid art-layout">
+        ${a.ringkasan ? `<p class="art-lead">${esc(a.ringkasan)}</p>` : ''}
+        <aside class="art-aside">${toc}</aside>
+        <div class="art-body">${bodyHtml}</div>
+        <div class="art-share">
+          <a class="arrow-link" href="/media">Semua artikel <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </div>
+      </div>`;
+
+  const schemas = [
+    jsonLd('schema-article', {
+      '@context': 'https://schema.org', '@type': 'Article',
+      '@id': url + '#article',
+      headline: rapikan(a.judul),
+      description: desc,
+      ...(cover ? { image: cover } : {}),
+      url,
+      datePublished: a.published_at || '',
+      dateModified: a.updated_at || a.published_at || '',
+      author: { '@type': 'Organization', '@id': BASE + '/#business', name: MEREK, url: BASE },
+      publisher: { '@type': 'Organization', '@id': BASE + '/#business', name: MEREK, url: BASE, logo: { '@type': 'ImageObject', url: BASE + '/favicon.png' } },
+      mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+      inLanguage: 'id-ID',
+      articleSection: a.kategori || 'Artikel',
+      wordCount: words,
+    }),
+    jsonLd('schema-breadcrumb', {
+      '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Beranda', item: BASE + '/' },
+        { '@type': 'ListItem', position: 2, name: 'Artikel', item: BASE + '/media' },
+        { '@type': 'ListItem', position: 3, name: rapikan(a.judul), item: url },
+      ],
+    }),
+  ].join('\n');
+
+  const terkait = artikelTerkait(a, slug, semua);
+  let out = applyMeta(html, { title, desc, url, image: cover || null });
+  out = out.replace('</head>', `${schemas}\n</head>`);
+  out = out.replace(/<article id="article-content"[^>]*>[\s\S]*?<\/article>/, `<article id="article-content" data-ssr="1">${isi}\n  </article>`);
+  if (terkait) {
+    out = out.replace(/(<section class="art-related" id="article-related"[^>]*?)\s+hidden>/, '$1>')
+      .replace('<div class="rel-grid" id="rel-grid"></div>', `<div class="rel-grid" id="rel-grid">${terkait}</div>`);
+  }
+  const data = { ...a, slug };
+  return out.replace('<!-- v2:scripts -->', `${dataSkrip('__ARTICLE__', data)}\n<!-- v2:scripts -->`);
+}
+
+async function serveArticle(request, env, slug) {
+  let res;
+  try { res = await ambilArtikel(`/public/articles/${encodeURIComponent(slug)}`); } catch (e) { res = null; }
+  if (res && res.status === 404) {
+    const tujuan = SLUG_LAMA[slug];
+    if (tujuan) return Response.redirect(`${BASE}${tujuan}`, 301);
+    return notFoundResponse();
+  }
+  // API bermasalah (bukan 404): sajikan kerangka halaman; skrip halaman mencoba mengambil sendiri.
+  if (!res || !res.ok) return serveSpa(request, env, `/media/${slug}`, { cache: 'no-store' });
+  const a = await res.json().catch(() => null);
+  if (!a?.judul) return notFoundResponse();
+  let semua = [];
+  try { const r = await ambilArtikel('/public/articles'); if (r.ok) semua = await r.json(); } catch (e) { /* terkait kosong */ }
+  const { html } = await fetchAsset(request, env, '/media/article.html');
+  return htmlResponse(renderArticlePage(html, a, slug, semua), { extra: { 'X-Prerendered': 'article' } });
+}
+
+// ── /media: arsip semua artikel ─────────────────────────────────────────────
+// Daftar kartu di /media dirender skrip dan dibuka 9 per 9 ("Tampilkan lebih banyak"), jadi
+// artikel lama tidak punya tautan di halaman mana pun. Arsip ini (server, tidak disentuh skrip)
+// menautkan SEMUA artikel.
+function arsipArtikel(items) {
+  if (!Array.isArray(items) || !items.length) return '';
+  const li = items.filter((a) => a.slug && a.judul).map((a) => {
+    const d = tanggalId(a.published_at, 'short');
+    return `<li><a href="/media/${encodeURIComponent(a.slug)}">${esc(rapikan(a.judul))}</a>${d ? ` <span class="t-muted">· ${esc(d)}</span>` : ''}</li>`;
+  }).join('');
+  return `<nav class="m-arsip" aria-labelledby="m-arsip-title"><h2 class="t-mono m-sub" id="m-arsip-title">Arsip semua artikel</h2><ul>${li}</ul></nav>`;
+}
+
+async function serveMedia(request, env) {
+  const { html } = await fetchAsset(request, env, '/media/index.html');
+  let items = [];
+  try { const r = await ambilArtikel('/public/articles'); if (r.ok) items = await r.json(); } catch (e) { /* arsip kosong */ }
+  const out = applySpaMeta(html, '/media').replace(/<!-- ssr:arsip -->[\s\S]*?<!-- \/ssr:arsip -->/, `<!-- ssr:arsip -->${arsipArtikel(items)}<!-- /ssr:arsip -->`);
+  return htmlResponse(out, { extra: { 'X-Prerendered': 'media' } });
+}
+
+// ── Beranda: 4 kartu artikel terbaru ────────────────────────────────────────
+// SAMA DENGAN blok "Artikel terbaru" di index.html (skrip itu melewati fetch kalau kartu sudah ada).
+async function injectHomeMediaCards(html) {
+  try {
+    const res = await ambilArtikel('/public/articles');
+    if (!res.ok) return html;
+    const items = await res.json();
+    if (!Array.isArray(items) || !items.length) return html;
+    const img = (u, alt) => (safeSrc(u) ? `<img src="${esc(safeSrc(u))}" alt="${esc(alt)}" loading="lazy" decoding="async">` : '');
+    const f = items[0];
+    const featuredHtml = `<a class="media-feat-card" href="/media/${esc(f.slug)}">${img(f.foto_cover, f.judul)}<div class="media-feat-info"><span class="media-cat">${esc(f.kategori || 'News')}</span><h3>${esc(f.judul)}</h3><p>${esc(f.ringkasan || '')}</p></div></a>`;
+    const sidebarHtml = items.slice(1, 4).map((a) => `<a class="side-news-item" href="/media/${esc(a.slug)}">${img(a.foto_cover, a.judul)}<div class="side-news-info"><h4>${esc(a.judul)}</h4><span>${esc(a.kategori || 'Artikel')}</span></div></a>`).join('');
+    return html
+      .replace('<div id="home-media-featured"></div>', `<div id="home-media-featured">${featuredHtml}</div>`)
+      .replace('<div class="side-news" id="home-media-sidebar"></div>', `<div class="side-news" id="home-media-sidebar">${sidebarHtml}</div>`);
+  } catch (e) {
+    return html;
+  }
+}
+
+// ── Halaman statis / SPA ────────────────────────────────────────────────────
+async function serveSpa(request, env, pathname, { cache } = {}) {
+  const clean = normalizedPath(pathname);
+  const { status, html } = await fetchAsset(request, env, staticPathForRoute(pathname));
+  if (clean === '/') {
+    const out = applySpaMeta(await injectHomeMediaCards(html), '/');
+    return htmlResponse(out, { status, cache: cache || 'public,max-age=300', extra: { 'X-Prerendered': 'home' } });
+  }
+  // Kerangka artikel (API gagal): canonical server-side per slug, isi diambil skrip halaman.
+  if (/^\/media\/[^/]+$/.test(clean)) return htmlResponse(applySpaMeta(html, pathname), { status, cache: cache || 'no-store' });
+  return htmlResponse(html, { status, cache: cache || 'no-store' });
+}
+
+// /shop tanpa produk = halaman tipis: noindex,follow dan keluar dari sitemap sampai ada produk.
+async function shopKosong() {
+  try {
+    const res = await fetch(`${WORKER_API}/public/shop`, { cf: { cacheTtl: 300 } });
+    if (!res.ok) return false;
+    const items = await res.json();
+    return Array.isArray(items) && items.length === 0;
+  } catch (e) {
+    return false;
+  }
 }
 
 async function serveSitemap() {
@@ -177,7 +517,7 @@ async function serveSitemap() {
     { loc: BASE + '/',                        changefreq: 'weekly',  priority: '1.0' },
     { loc: BASE + '/portfolio',               changefreq: 'weekly',  priority: '0.9' },
     { loc: BASE + '/media',                   changefreq: 'daily',   priority: '0.8' },
-    { loc: BASE + '/shop',                    changefreq: 'weekly',  priority: '0.9' },
+    { loc: BASE + '/shop',                    changefreq: 'weekly',  priority: '0.6' },
     { loc: BASE + '/kontak',                  changefreq: 'monthly', priority: '0.7' },
     { loc: BASE + '/estimasi',                changefreq: 'monthly', priority: '0.8' },
     { loc: BASE + '/layanan/neon-box',        changefreq: 'monthly', priority: '0.8' },
@@ -190,21 +530,28 @@ async function serveSitemap() {
     { loc: BASE + '/layanan/papan-nama',      changefreq: 'monthly', priority: '0.8' },
   ];
 
-  let articles = [];
+  // Artikel gagal diambil → 503, BUKAN sitemap tanpa artikel (dulu begitu, tersimpan cache 1 jam).
+  let articles;
   try {
     const res = await fetch(`${WORKER_API}/public/articles`);
-    if (res.ok) articles = await res.json();
-  } catch (e) {}
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    articles = await res.json();
+    if (!Array.isArray(articles)) throw new Error('bukan array');
+  } catch (e) {
+    console.error('[sitemap]', e);
+    return new Response('Sitemap sementara tidak tersedia', { status: 503, headers: { 'Retry-After': '600', 'Cache-Control': 'no-store' } });
+  }
+  const tanpaShop = await shopKosong();
 
   const urlEntries = [
-    ...staticPages.map(p =>
+    ...staticPages.filter((p) => !(tanpaShop && p.loc === BASE + '/shop')).map((p) =>
       `  <url>\n    <loc>${p.loc}</loc>\n    <changefreq>${p.changefreq}</changefreq>\n    <priority>${p.priority}</priority>\n  </url>`
     ),
     ...articles
-      .filter(a => a.slug)
-      .map(a => {
-        const lastmod = (a.published_at || '').substring(0, 10);
-        return `  <url>\n    <loc>${BASE}/media/${a.slug}</loc>${lastmod ? `\n    <lastmod>${lastmod}</lastmod>` : ''}\n    <changefreq>monthly</changefreq>\n    <priority>0.7</priority>\n  </url>`;
+      .filter((a) => a.slug)
+      .map((a) => {
+        const lastmod = (a.updated_at || a.published_at || '').substring(0, 10);
+        return `  <url>\n    <loc>${BASE}/media/${esc(a.slug)}</loc>${lastmod ? `\n    <lastmod>${lastmod}</lastmod>` : ''}\n    <changefreq>monthly</changefreq>\n    <priority>0.7</priority>\n  </url>`;
       }),
   ];
 
@@ -215,473 +562,6 @@ async function serveSitemap() {
       'Cache-Control': 'public,max-age=3600',
     },
   });
-}
-
-// Escape HTML entities
-function esc(s) {
-  return String(s || '')
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
-
-// Hanya izinkan skema URL aman untuk href link — blokir javascript:, data:, dll.
-function safeHref(url) {
-  const u = String(url || '').trim();
-  return /^(https?:\/\/|mailto:|tel:|\/|#)/i.test(u) ? u : '#';
-}
-
-// Basic Markdown → HTML (untuk konten artikel).
-// PENTING: konten artikel adalah markdown MURNI (bukan HTML) — jadi teks tiap
-// baris di-escape DULU sebelum transform markdown, supaya raw HTML apa pun
-// (mis. <script>, <img onerror>) jadi teks inert, bukan tag yang dieksekusi.
-function md2html(md) {
-  if (!md) return '';
-  const lines = md.split('\n');
-  const out = [];
-  let inList = false;
-
-  for (const line of lines) {
-    const t = line.trim();
-    if (!t) {
-      if (inList) { out.push('</ul>'); inList = false; }
-      continue;
-    }
-    const p = esc(t)
-      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-      .replace(/\*(.+?)\*/g, '<em>$1</em>')
-      .replace(/\[(.+?)\]\((.+?)\)/g, (m, text, href) => `<a href="${safeHref(href)}" rel="noopener">${text}</a>`);
-
-    if (/^### /.test(t)) {
-      if (inList) { out.push('</ul>'); inList = false; }
-      out.push(`<h3>${p.slice(4)}</h3>`);
-    } else if (/^## /.test(t)) {
-      if (inList) { out.push('</ul>'); inList = false; }
-      out.push(`<h2>${p.slice(3)}</h2>`);
-    } else if (/^# /.test(t)) {
-      if (inList) { out.push('</ul>'); inList = false; }
-      out.push(`<h2>${p.slice(2)}</h2>`);
-    } else if (/^[-*] /.test(t)) {
-      if (!inList) { out.push('<ul>'); inList = true; }
-      out.push(`<li>${p.slice(2)}</li>`);
-    } else {
-      if (inList) { out.push('</ul>'); inList = false; }
-      out.push(`<p>${p}</p>`);
-    }
-  }
-  if (inList) out.push('</ul>');
-  return out.join('\n');
-}
-
-// Deteksi keyword-stuffed string (≥2 koma = kemungkinan daftar keyword)
-function isKeywordList(s) {
-  return !s || (s.match(/,/g) || []).length >= 2;
-}
-
-function withBrandSuffix(title) {
-  const clean = String(title || '').trim();
-  if (!clean) return 'LACOS Indonesia';
-  return /lacos/i.test(clean) ? clean : `${clean} - LACOS Indonesia`;
-}
-
-// Base HTML shell untuk semua pre-rendered pages
-function baseHtml({ title, desc, image, url, schemas = [], bodyHtml, ogType = 'website' }) {
-  const schemaScripts = schemas
-    // Escape `<` jadi < supaya nilai user-controlled (mis. judul artikel yang
-    // memuat `</script>`) tidak bisa breakout dari tag <script type=ld+json>.
-    .map(s => `<script type="application/ld+json">${JSON.stringify(s).replace(/</g, '\\u003c')}</script>`)
-    .join('\n');
-  return `<!DOCTYPE html>
-<html lang="id">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(title)}</title>
-<meta name="description" content="${esc(desc)}">
-<meta property="og:title" content="${esc(title)}">
-<meta property="og:description" content="${esc(desc)}">
-<meta property="og:image" content="${esc(image || BASE + '/favicon.png')}">
-<meta property="og:url" content="${esc(url)}">
-<meta property="og:type" content="${ogType}">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="${esc(title)}">
-<meta name="twitter:description" content="${esc(desc)}">
-<meta name="twitter:image" content="${esc(image || BASE + '/favicon.png')}">
-<link rel="canonical" href="${esc(url)}">
-<link rel="sitemap" type="application/xml" href="${BASE}/sitemap.xml">
-<link rel="icon" href="${BASE}/favicon.png">
-${schemaScripts}
-<style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:system-ui,-apple-system,sans-serif;max-width:860px;margin:0 auto;padding:20px 16px;color:#111;line-height:1.75;font-size:16px}
-header{padding:14px 0;border-bottom:2px solid #111;margin-bottom:36px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
-.logo{font-weight:800;font-size:18px;text-decoration:none;color:#111}
-nav{font-size:13px;color:#666}
-nav a{color:#666;text-decoration:none}
-nav a:hover{color:#e5a800}
-h1{font-size:clamp(1.6rem,4vw,2.4rem);font-weight:800;margin-bottom:14px;line-height:1.2}
-h2{font-size:1.3rem;font-weight:700;margin:28px 0 10px}
-h3{font-size:1.1rem;font-weight:600;margin:20px 0 8px}
-p{margin:10px 0}
-img{max-width:100%;border-radius:8px;display:block;margin:16px 0}
-.cover{width:100%;height:400px;object-fit:cover;border-radius:10px;margin-bottom:24px}
-.meta{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:20px;font-size:13px;color:#666}
-.cat{background:#f0f0f0;padding:3px 12px;border-radius:20px;font-weight:600;color:#333}
-.lead{font-size:1.1rem;color:#444;margin-bottom:24px;line-height:1.7;font-style:italic}
-ul{padding-left:22px;margin:12px 0}
-li{margin:5px 0}
-strong{font-weight:700}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px;list-style:none;padding:0;margin-top:24px}
-.grid li{border:1px solid #e5e5e5;border-radius:10px;overflow:hidden}
-.grid li img{width:100%;height:170px;object-fit:cover;display:block}
-.grid li div{padding:12px}
-.grid li strong{font-size:14px}
-.grid li small{color:#888;font-size:12px;display:block;margin-top:2px}
-footer{margin-top:60px;padding:20px 0;border-top:1px solid #e5e5e5;font-size:13px;color:#888;text-align:center}
-footer a{color:#666;text-decoration:none;margin:0 6px}
-footer a:hover{color:#111}
-</style>
-</head>
-<body>
-<header>
-  <a class="logo" href="${BASE}">▲ LACOS</a>
-  <nav>${bodyHtml._nav || ''}</nav>
-</header>
-<main>${bodyHtml._main || bodyHtml}</main>
-<footer>
-  <p><strong>LACOS Indonesia</strong> — Signage, Neon Sign &amp; Branding Premium Madiun</p>
-  <p style="margin-top:6px">
-    <a href="${BASE}">Beranda</a>
-    <a href="${BASE}/portfolio">Portfolio</a>
-    <a href="${BASE}/media">Media &amp; Blog</a>
-    <a href="${BASE}/kontak">Kontak</a>
-  </p>
-</footer>
-</body>
-</html>`;
-}
-
-// ── PRE-RENDER: ARTIKEL ───────────────────────────────────────────────────────
-async function renderArticle(slug) {
-  const res = await fetch(`${WORKER_API}/public/articles/${encodeURIComponent(slug)}`);
-  if (!res.ok) return null;
-  const a = await res.json();
-  if (!a?.judul) return null;
-
-  const url   = `${BASE}/media/${slug}`;
-  const title = withBrandSuffix(!isKeywordList(a.meta_title) ? a.meta_title : a.judul);
-  const desc  = (!isKeywordList(a.meta_description) ? a.meta_description : null) || a.ringkasan || '';
-  const image = a.foto_cover || `${BASE}/favicon.png`;
-  const dateStr = a.published_at
-    ? new Date(a.published_at).toLocaleDateString('id-ID', { day:'numeric', month:'long', year:'numeric' })
-    : '';
-
-  const schemas = [
-    {
-      '@context': 'https://schema.org', '@type': 'Article',
-      '@id': url + '#article',
-      'headline': a.judul,
-      'description': desc,
-      'image': { '@type': 'ImageObject', 'url': image, 'width': 1200, 'height': 630 },
-      'url': url,
-      'datePublished': a.published_at || '',
-      'dateModified':  a.updated_at   || a.published_at || '',
-      'author':    { '@type': 'Organization', '@id': BASE + '/#business', 'name': 'LACOS Indonesia', 'url': BASE },
-      'publisher': { '@type': 'Organization', '@id': BASE + '/#business', 'name': 'LACOS Indonesia', 'url': BASE, 'logo': { '@type': 'ImageObject', 'url': BASE + '/favicon.png' } },
-      'mainEntityOfPage': { '@type': 'WebPage', '@id': url },
-      'inLanguage': 'id-ID',
-      'articleSection': a.kategori || 'Artikel',
-      'keywords': [a.kategori, 'LACOS', 'Madiun', 'signage'].filter(Boolean).join(', '),
-      'wordCount': ((a.konten || '') + ' ' + (a.ringkasan || '')).trim().split(/\s+/).filter(Boolean).length,
-    },
-    {
-      '@context': 'https://schema.org', '@type': 'BreadcrumbList',
-      'itemListElement': [
-        { '@type': 'ListItem', 'position': 1, 'name': 'Beranda',     'item': BASE + '/' },
-        { '@type': 'ListItem', 'position': 2, 'name': 'Media & Blog','item': BASE + '/media' },
-        { '@type': 'ListItem', 'position': 3, 'name': a.judul,       'item': url },
-      ],
-    },
-  ];
-
-  const nav  = `<a href="${BASE}">Beranda</a> › <a href="${BASE}/media">Media</a> › ${esc(a.judul)}`;
-  const main = `
-    ${a.foto_cover ? `<img class="cover" src="${esc(a.foto_cover)}" alt="${esc(a.judul)}">` : ''}
-    <h1>${esc(a.judul)}</h1>
-    <div class="meta">
-      ${a.kategori ? `<span class="cat">${esc(a.kategori)}</span>` : ''}
-      ${dateStr    ? `<span>📅 ${dateStr}</span>` : ''}
-    </div>
-    ${a.ringkasan ? `<p class="lead">${esc(a.ringkasan)}</p>` : ''}
-    <div class="content">${md2html(a.konten || '')}</div>`;
-
-  const html = baseHtml({ title, desc, image, url, schemas, bodyHtml: { _nav: nav, _main: main }, ogType: 'article' });
-  return html;
-}
-
-// Suntik 4 kartu artikel terbaru ke section "Media & Updates" di homepage
-// (id="home-media-featured" / "home-media-sidebar") — section ini normalnya
-// diisi client-JS (renderMediaHome() di index.html), jadi bot yang gak
-// nunggu render JS gak pernah lihat link ke artikel dari homepage sama
-// sekali. Homepage itu halaman paling sering di-crawl, jadi link artikel
-// baru di sini bantu dia lebih cepat "ditemukan" Google dibanding cuma
-// numpang lewat /media.
-async function injectHomeMediaCards(html) {
-  try {
-    const res = await fetch(`${WORKER_API}/public/articles`);
-    if (!res.ok) return html;
-    const items = await res.json();
-    if (!Array.isArray(items) || !items.length) return html;
-
-    const f = items[0];
-    const featuredHtml = `<a class="media-feat-card" href="${BASE}/media/${esc(f.slug)}">
-      ${f.foto_cover ? `<img src="${esc(f.foto_cover)}" alt="${esc(f.judul)}" loading="lazy" decoding="async">` : ''}
-      <div class="media-feat-info">
-        <span class="media-cat">${esc(f.kategori || 'News')}</span>
-        <h3>${esc(f.judul)}</h3>
-        <p>${esc(f.ringkasan || '')}</p>
-      </div>
-    </a>`;
-
-    const sidebarHtml = items.slice(1, 4).map(a => `
-      <a class="side-news-item" href="${BASE}/media/${esc(a.slug)}">
-        ${a.foto_cover ? `<img src="${esc(a.foto_cover)}" alt="${esc(a.judul)}" loading="lazy" decoding="async">` : ''}
-        <div class="side-news-info">
-          <h4>${esc(a.judul)}</h4>
-          <span>${esc(a.kategori || 'Artikel')}</span>
-        </div>
-      </a>`).join('');
-
-    return html
-      .replace('<div id="home-media-featured"></div>', `<div id="home-media-featured">${featuredHtml}</div>`)
-      .replace('<div class="side-news" id="home-media-sidebar"></div>', `<div class="side-news" id="home-media-sidebar">${sidebarHtml}</div>`);
-  } catch (e) {
-    return html;
-  }
-}
-
-// ── PRE-RENDER: MEDIA LISTING ────────────────────────────────────────────────
-async function renderMedia() {
-  const res = await fetch(`${WORKER_API}/public/articles`);
-  if (!res.ok) return null;
-  const items = await res.json();
-  if (!Array.isArray(items)) return null;
-
-  const url   = `${BASE}/media`;
-  const title = 'Media & Blog LACOS Indonesia | Artikel Signage, Neon Sign & Material';
-  const desc  = 'Artikel dan insight LACOS Indonesia tentang signage, neon sign, material produksi, CNC, dan branding visual untuk bisnis di Madiun & Jawa Timur.';
-
-  const schemas = [
-    {
-      '@context': 'https://schema.org', '@type': 'Blog',
-      '@id': url + '#blog',
-      'name': title,
-      'description': desc,
-      'url': url,
-      'publisher': { '@type': 'Organization', '@id': BASE + '/#business', 'name': 'LACOS Indonesia', 'url': BASE },
-      'blogPost': items.slice(0, 20).map(a => ({
-        '@type': 'BlogPosting',
-        'headline': a.judul,
-        'url': `${BASE}/media/${a.slug}`,
-        'description': a.ringkasan || '',
-        'image': a.foto_cover || '',
-        'datePublished': a.published_at || '',
-        'author': { '@id': BASE + '/#business' },
-      })),
-    },
-    {
-      '@context': 'https://schema.org', '@type': 'BreadcrumbList',
-      'itemListElement': [
-        { '@type': 'ListItem', 'position': 1, 'name': 'Beranda', 'item': BASE + '/' },
-        { '@type': 'ListItem', 'position': 2, 'name': 'Media & Blog', 'item': url },
-      ],
-    },
-  ];
-
-  const itemsHtml = items.slice(0, 30).map(a => {
-    const dateStr = a.published_at
-      ? new Date(a.published_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
-      : '';
-    return `<li>
-      ${a.foto_cover ? `<img src="${esc(a.foto_cover)}" alt="${esc(a.judul)}" loading="lazy">` : ''}
-      <div>
-        <strong><a href="${BASE}/media/${esc(a.slug)}" style="text-decoration:none;color:inherit">${esc(a.judul)}</a></strong>
-        ${a.kategori ? `<small>${esc(a.kategori)}</small>` : ''}
-        ${dateStr    ? `<small>${dateStr}</small>` : ''}
-        ${a.ringkasan ? `<small style="display:block;margin-top:4px;color:#555">${esc(a.ringkasan)}</small>` : ''}
-      </div>
-    </li>`;
-  }).join('');
-
-  const nav  = `<a href="${BASE}">Beranda</a> › Media & Blog`;
-  const main = `
-    <h1>${esc(title)}</h1>
-    <p>${esc(desc)}</p>
-    ${items.length ? `<ul class="grid">${itemsHtml}</ul>` : '<p>Belum ada artikel yang dipublikasikan.</p>'}`;
-
-  return baseHtml({ title, desc, url, schemas, bodyHtml: { _nav: nav, _main: main } });
-}
-
-// ── PRE-RENDER: PORTFOLIO ─────────────────────────────────────────────────────
-async function renderPortfolio(brandSlug) {
-  if (brandSlug && !/^[a-z0-9-]+$/i.test(brandSlug)) return null;
-
-  let apiUrl = `${WORKER_API}/public/portfolio`;
-  if (brandSlug) apiUrl += `?brand=${encodeURIComponent(brandSlug)}`;
-
-  const res = await fetch(apiUrl);
-  if (!res.ok) return null;
-  const items = await res.json();
-  if (!Array.isArray(items)) return null;
-  if (brandSlug && items.length === 0) return null;
-
-  const url   = brandSlug ? `${BASE}/portfolio?brand=${encodeURIComponent(brandSlug)}` : `${BASE}/portfolio`;
-  const title = brandSlug
-    ? `Portfolio LACOS untuk ${brandSlug} — Signage & Branding Madiun`
-    : 'Portfolio Karya LACOS Indonesia — Signage & Branding Madiun';
-  const desc  = brandSlug
-    ? `Karya signage dan branding LACOS Indonesia untuk ${brandSlug}. Neon sign, signage, CNC, dan interior premium.`
-    : 'Koleksi karya signage, neon sign, CNC, dan branding premium oleh LACOS Indonesia di Madiun, Jawa Timur.';
-
-  const crumbs = [
-    { '@type': 'ListItem', 'position': 1, 'name': 'Beranda',   'item': BASE + '/' },
-    { '@type': 'ListItem', 'position': 2, 'name': 'Portfolio', 'item': BASE + '/portfolio' },
-  ];
-  if (brandSlug) crumbs.push({ '@type': 'ListItem', 'position': 3, 'name': brandSlug, 'item': url });
-
-  const schemas = [
-    {
-      '@context': 'https://schema.org', '@type': 'CollectionPage',
-      'name': title, 'description': desc, 'url': url,
-      'publisher': { '@id': BASE + '/#business' },
-      'hasPart': items.slice(0, 20).map(p => ({
-        '@type': 'CreativeWork',
-        'name': p.judul,
-        'description': p.deskripsi || p.kategori || '',
-        'image': (Array.isArray(p.foto_urls) && p.foto_urls[0]) || p.foto_url || '',
-        'creator': { '@id': BASE + '/#business' },
-      })),
-    },
-    { '@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': crumbs },
-  ];
-
-  const itemsHtml = items.slice(0, 24).map(p => {
-    const cover = (Array.isArray(p.foto_urls) && p.foto_urls[0]) || p.foto_url || '';
-    return `<li>
-      ${cover ? `<img src="${esc(cover)}" alt="${esc(p.judul)}" loading="lazy">` : ''}
-      <div>
-        <strong>${esc(p.judul)}</strong>
-        ${p.kategori  ? `<small>${esc(p.kategori)}</small>`  : ''}
-        ${p.deskripsi ? `<small>${esc(p.deskripsi)}</small>` : ''}
-      </div>
-    </li>`;
-  }).join('');
-
-  const nav  = brandSlug
-    ? `<a href="${BASE}">Beranda</a> › <a href="${BASE}/portfolio">Portfolio</a> › ${esc(brandSlug)}`
-    : `<a href="${BASE}">Beranda</a> › Portfolio`;
-  const main = `
-    <h1>${esc(title)}</h1>
-    <p>${esc(desc)}</p>
-    ${items.length ? `<ul class="grid">${itemsHtml}</ul>` : '<p>Belum ada karya yang dipublikasikan.</p>'}`;
-
-  return baseHtml({ title, desc, url, schemas, bodyHtml: { _nav: nav, _main: main } });
-}
-
-// ── MAIN HANDLER ──────────────────────────────────────────────────────────────
-// Pre-render shop supaya Googlebot tidak melihat shell SPA homepage untuk /shop.
-async function renderShop() {
-  let items = [];
-  try {
-    const res = await fetch(`${WORKER_API}/public/shop`);
-    if (res.ok) items = await res.json();
-  } catch (e) {}
-  if (!Array.isArray(items)) items = [];
-
-  const url = `${BASE}/shop`;
-  const title = ROUTE_META['/shop'].title;
-  const desc = ROUTE_META['/shop'].desc;
-  const schemas = [
-    {
-      '@context': 'https://schema.org',
-      '@type': 'CollectionPage',
-      'name': title,
-      'description': desc,
-      'url': url,
-      'publisher': { '@id': BASE + '/#business' },
-      'hasPart': items.slice(0, 24).map(p => ({
-        '@type': 'Product',
-        'name': p.nama,
-        'image': p.foto_url || '',
-        'description': p.kategori || 'Material signage LACOS Indonesia',
-        'offers': {
-          '@type': 'Offer',
-          'priceCurrency': 'IDR',
-          'price': Number(p.harga_jual || 0),
-          'availability': 'https://schema.org/InStock',
-          'url': url,
-        },
-      })),
-    },
-    {
-      '@context': 'https://schema.org',
-      '@type': 'BreadcrumbList',
-      'itemListElement': [
-        { '@type': 'ListItem', 'position': 1, 'name': 'Beranda', 'item': BASE + '/' },
-        { '@type': 'ListItem', 'position': 2, 'name': 'Shop', 'item': url },
-      ],
-    },
-  ];
-
-  const itemsHtml = items.slice(0, 24).map(p => `<li>
-    ${p.foto_url ? `<img src="${esc(p.foto_url)}" alt="${esc(p.nama)}" loading="lazy">` : ''}
-    <div>
-      <strong>${esc(p.nama)}</strong>
-      ${p.kategori ? `<small>${esc(p.kategori)}</small>` : ''}
-      ${p.harga_jual ? `<small>Rp ${Number(p.harga_jual).toLocaleString('id-ID')}</small>` : ''}
-    </div>
-  </li>`).join('');
-
-  const nav = `<a href="${BASE}">Beranda</a> &rsaquo; Shop`;
-  const main = `
-    <h1>${esc(title)}</h1>
-    <p>${esc(desc)}</p>
-    ${items.length ? `<ul class="grid">${itemsHtml}</ul>` : '<p>Katalog shop sedang diperbarui.</p>'}`;
-
-  return baseHtml({ title, desc, url, schemas, bodyHtml: { _nav: nav, _main: main } });
-}
-
-// Pre-render kontak supaya /kontak punya konten utama unik untuk crawler.
-async function renderKontak() {
-  const url = `${BASE}/kontak`;
-  const title = ROUTE_META['/kontak'].title;
-  const desc = ROUTE_META['/kontak'].desc;
-  const schemas = [
-    {
-      '@context': 'https://schema.org',
-      '@type': 'ContactPage',
-      'name': title,
-      'description': desc,
-      'url': url,
-      'mainEntity': { '@id': BASE + '/#business' },
-    },
-    {
-      '@context': 'https://schema.org',
-      '@type': 'BreadcrumbList',
-      'itemListElement': [
-        { '@type': 'ListItem', 'position': 1, 'name': 'Beranda', 'item': BASE + '/' },
-        { '@type': 'ListItem', 'position': 2, 'name': 'Kontak', 'item': url },
-      ],
-    },
-  ];
-  const nav = `<a href="${BASE}">Beranda</a> &rsaquo; Kontak`;
-  const main = `
-    <h1>${esc(title)}</h1>
-    <p>${esc(desc)}</p>
-    <h2>Konsultasi project signage dan branding</h2>
-    <p>LACOS Indonesia melayani konsultasi neon box, papan nama toko, huruf timbul, signage, CNC, dan kebutuhan branding visual untuk area Madiun serta Jawa Timur.</p>
-    <p>Gunakan halaman kontak utama untuk mengirim detail kebutuhan project, ukuran, lokasi pemasangan, dan estimasi timeline produksi.</p>`;
-
-  return baseHtml({ title, desc, url, schemas, bodyHtml: { _nav: nav, _main: main } });
 }
 
 function pathVariants(path) {
@@ -729,11 +609,23 @@ async function portfolioBrandExists(brandSlug) {
 // mengindeks salinan situs, atau pratinjau desain yang belum dirilis.
 const INDEXABLE_HOST = 'lacosindonesia.com';
 
+// `_headers` tidak berlaku untuk respons Function (semua halaman HTML lewat sini), jadi header
+// keamanan dipasang di sini. X-Frame-Options sengaja tidak — belum dipastikan tidak ada yang
+// menyematkan halaman ini.
+const HEADER_KEAMANAN = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'Strict-Transport-Security': 'max-age=31536000',
+};
+
 export async function onRequest(context) {
   const res = await handleRequest(context);
-  if (new URL(context.request.url).hostname === INDEXABLE_HOST) return res;
   const out = new Response(res.body, res);
-  out.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  if ((out.headers.get('Content-Type') || '').includes('text/html')) {
+    for (const [k, v] of Object.entries(HEADER_KEAMANAN)) if (!out.headers.has(k)) out.headers.set(k, v);
+  }
+  if (new URL(context.request.url).hostname !== INDEXABLE_HOST) out.headers.set('X-Robots-Tag', 'noindex, nofollow');
   return out;
 }
 
@@ -763,9 +655,19 @@ async function handleRequest({ request, env }) {
     return Response.redirect(`${BASE}/`, 301);
   }
 
+  // Satu URL per halaman: /kontak/ dan /media/x/ dulu 200 (duplikat), sekarang 301 ke tanpa garis miring.
+  if (path.length > 1 && path.endsWith('/') && !/^\/(cdn-cgi|assets)\//.test(path)) {
+    return Response.redirect(`${BASE}${path.replace(/\/+$/, '')}${url.search}`, 301);
+  }
+
   // Sitemap disajikan dari domain utama supaya GSC tidak melihat canonical silang host.
   if (path === '/sitemap.xml') {
     return serveSitemap();
+  }
+
+  // Berkas kerja yang ikut terunggah ke Pages tidak untuk publik.
+  if (/^\/(package(-lock)?\.json|tools\/|functions\/|node_modules\/)/i.test(path)) {
+    return notFoundResponse();
   }
 
   // Static assets → serve langsung dari ASSETS.
@@ -786,7 +688,6 @@ async function handleRequest({ request, env }) {
     return assetRes;
   }
 
-
   if (!isKnownRoute(path)) {
     return notFoundResponse();
   }
@@ -798,119 +699,20 @@ async function handleRequest({ request, env }) {
     }
   }
 
-  // Deteksi bot
-  const ua = request.headers.get('User-Agent') || '';
-  if (isBot(ua)) {
-    try {
-      // Homepage: suntik link artikel terbaru (lihat injectHomeMediaCards)
-      // biar bot dapat link ke artikel langsung dari halaman paling sering
-      // di-crawl, tanpa perlu nunggu render JS.
-      if (path === '/') {
-        const homeRequest = new Request(new URL('/index.html', request.url).toString(), {
-          headers: request.headers,
-          method: request.method,
-        });
-        const homeRes = await env.ASSETS.fetch(homeRequest);
-        let html = await homeRes.text();
-        html = await injectHomeMediaCards(html);
-        html = applySpaMeta(html, '/');
-        return new Response(html, {
-          status: homeRes.status,
-          headers: {
-            'Content-Type': 'text/html;charset=utf-8',
-            'X-Prerendered': 'home',
-            'X-Robots-Tag': 'index, follow',
-            'Cache-Control': 'public,max-age=1800,stale-while-revalidate=3600',
-          },
-        });
-      }
-
-      // Artikel: /media/:slug
-      const articleMatch = path.match(/^\/media\/([^/]+)$/);
-      if (articleMatch) {
-        const html = await renderArticle(articleMatch[1]);
-        if (html) return new Response(html, {
-          headers: {
-            'Content-Type': 'text/html;charset=utf-8',
-            'X-Prerendered': 'article',
-            'X-Robots-Tag': 'index, follow',
-            'Cache-Control': 'public,max-age=3600,stale-while-revalidate=86400',
-          },
-        });
-        return notFoundResponse();
-      }
-
-      // Media listing: /media
-      if (path === '/media') {
-        const html = await renderMedia();
-        if (html) return new Response(html, {
-          headers: {
-            'Content-Type': 'text/html;charset=utf-8',
-            'X-Prerendered': 'media',
-            'X-Robots-Tag': 'index, follow',
-            'Cache-Control': 'public,max-age=3600,stale-while-revalidate=86400',
-          },
-        });
-      }
-
-      // Portfolio: /portfolio (+ ?brand=)
-      if (path === '/portfolio') {
-        const brand = url.searchParams.get('brand') || null;
-        const html  = await renderPortfolio(brand);
-        if (html) return new Response(html, {
-          headers: {
-            'Content-Type': 'text/html;charset=utf-8',
-            'X-Prerendered': 'portfolio',
-            'X-Robots-Tag': 'index, follow',
-            'Cache-Control': 'public,max-age=3600,stale-while-revalidate=86400',
-          },
-        });
-        if (brand) return notFoundResponse();
-      }
-
-      // Shop listing: /shop
-      if (path === '/shop') {
-        const html = await renderShop();
-        if (html) return new Response(html, {
-          headers: {
-            'Content-Type': 'text/html;charset=utf-8',
-            'X-Prerendered': 'shop',
-            'X-Robots-Tag': 'index, follow',
-            'Cache-Control': 'public,max-age=3600,stale-while-revalidate=86400',
-          },
-        });
-      }
-
-      // Contact page: /kontak
-      if (path === '/kontak') {
-        const html = await renderKontak();
-        if (html) return new Response(html, {
-          headers: {
-            'Content-Type': 'text/html;charset=utf-8',
-            'X-Prerendered': 'kontak',
-            'X-Robots-Tag': 'index, follow',
-            'Cache-Control': 'public,max-age=3600,stale-while-revalidate=86400',
-          },
-        });
-      }
-    } catch (e) {
-      // Pre-render gagal → fallback SPA
-      console.error('[prerender]', e);
-    }
-  }
-
   const articleMatch = path.match(/^\/media\/([^/]+)$/);
   if (articleMatch) {
-    try {
-      const articleRes = await fetch(`${WORKER_API}/public/articles/${encodeURIComponent(articleMatch[1])}`);
-      if (!articleRes.ok) return notFoundResponse();
-      const article = await articleRes.json();
-      if (!article?.judul) return notFoundResponse();
-    } catch (e) {
-      console.error('[article-exists]', e);
-    }
+    let slug = articleMatch[1];
+    try { slug = decodeURIComponent(slug); } catch (e) { /* biarkan apa adanya */ }
+    return serveArticle(request, env, slug);
   }
 
-  // Default: serve SPA dengan canonical server-side sesuai path.
+  if (path === '/media') return serveMedia(request, env);
+
+  if (path === '/shop' && await shopKosong()) {
+    const res = await serveSpa(request, env, path);
+    res.headers.set('X-Robots-Tag', 'noindex, follow');
+    return res;
+  }
+
   return serveSpa(request, env, path);
 }

@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="index, follow">
-<title>LACOS Advertising Madiun | Jasa Neon Box, Papan Nama Toko &amp; Huruf Timbul</title>
-<meta name="description" content="Membantu bisnis tampil lebih profesional, mudah dikenali, dan dipercaya lewat solusi visual branding di Madiun, mulai dari neon box, papan nama toko, hingga huruf timbul.">
+<title>Jasa Neon Box, Papan Nama &amp; Huruf Timbul Madiun | LACOS</title>
+<meta name="description" content="Membantu bisnis tampil profesional, mudah dikenali, dan dipercaya lewat visual branding di Madiun: neon box, papan nama toko, hingga huruf timbul.">
 <meta property="og:site_name" content="LACOS Advertising">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://lacosindonesia.com/">
-<meta property="og:title" content="LACOS Advertising Madiun | Jasa Neon Box, Papan Nama Toko &amp; Huruf Timbul">
-<meta property="og:description" content="Membantu bisnis tampil lebih profesional, mudah dikenali, dan dipercaya lewat solusi visual branding di Madiun, mulai dari neon box, papan nama toko, hingga huruf timbul.">
+<meta property="og:title" content="Jasa Neon Box, Papan Nama &amp; Huruf Timbul Madiun | LACOS">
+<meta property="og:description" content="Membantu bisnis tampil profesional, mudah dikenali, dan dipercaya lewat visual branding di Madiun: neon box, papan nama toko, hingga huruf timbul.">
 <meta property="og:image" content="https://lacosindonesia.com/favicon.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="LACOS Advertising Madiun | Jasa Neon Box, Papan Nama Toko &amp; Huruf Timbul">
-<meta name="twitter:description" content="Membantu bisnis tampil lebih profesional, mudah dikenali, dan dipercaya lewat solusi visual branding di Madiun, mulai dari neon box, papan nama toko, hingga huruf timbul.">
+<meta name="twitter:title" content="Jasa Neon Box, Papan Nama &amp; Huruf Timbul Madiun | LACOS">
+<meta name="twitter:description" content="Membantu bisnis tampil profesional, mudah dikenali, dan dipercaya lewat visual branding di Madiun: neon box, papan nama toko, hingga huruf timbul.">
 <meta name="twitter:image" content="https://lacosindonesia.com/favicon.png">
 <link rel="canonical" href="https://lacosindonesia.com/">
 <link rel="sitemap" type="application/xml" href="https://lacosindonesia.com/sitemap.xml">
@@ -89,15 +89,7 @@
       "name": "LACOS Indonesia",
       "description": "Jasa Neon Box Madiun, Jasa Papan nama toko Madiun, dan Jasa huruf timbul Madiun.",
       "inLanguage": "id-ID",
-      "publisher": {"@id": "https://lacosindonesia.com/#business"},
-      "potentialAction": {
-        "@type": "SearchAction",
-        "target": {
-          "@type": "EntryPoint",
-          "urlTemplate": "https://lacosindonesia.com/media?q={search_term_string}"
-        },
-        "query-input": "required name=search_term_string"
-      }
+      "publisher": {"@id": "https://lacosindonesia.com/#business"}
     }
   ]
   </script>
@@ -831,7 +823,9 @@
     const settings = fetch(LACOS.API + '/public/site-settings').then(r => (r.ok ? r.json() : {})).catch(() => ({}));
     const heroSrc = s => (innerWidth <= 768 && s.hero_video_mobile_url) ? s.hero_video_mobile_url : (s.hero_video_url || '');
 
-    if (sectionVid && !reduceMotion && 'IntersectionObserver' in window) {
+    // HP: video seksi bawah tidak dimuat (posternya tetap tampil). Video "yang bukan hero" di HP adalah
+    // versi desktop ±33 MB — membuat beranda mengunduh ±39 MB di HP (audit PageSpeed 25 Nov 2026).
+    if (sectionVid && !reduceMotion && 'IntersectionObserver' in window && innerWidth > 768) {
       const io = new IntersectionObserver(entries => {
         if (!entries.some(e => e.isIntersecting)) return;
         io.disconnect();
