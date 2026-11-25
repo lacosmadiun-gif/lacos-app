@@ -1,0 +1,56 @@
+---
+name: otomasi_jadwal
+description: Jadwal otomatis SEO Lacos (artikel harian, laporan Sabtu) dan agent cloud penjaganya — satu sumber konteks untuk sesi Claude Code dan routine cloud
+type: project
+---
+
+# Jadwal otomatis SEO & agent penjaga (sejak 25 Nov 2026)
+
+File ini dibaca **setiap run agent cloud penjaga** dan oleh sesi Claude Code yang mengerjakan SEO/otomasi
+Lacos, supaya keduanya bekerja dari konteks yang sama. Kejadian per run dicatat di issue
+**#89 "Log penjaga jadwal (agent cloud)"** (label `penjaga-jadwal`) — baca komentar terakhirnya sebelum
+bertindak, dan tulis temuan baru di sana (bukan di file ini) kecuali itu mengubah aturan.
+
+## Tujuan bisnis (pemilik)
+- LACOS = workshop signage & **CNC router** di Madiun. Tujuan SEO = **konversi**: orang datang ke workshop
+  atau menghubungi (WhatsApp/telepon), bukan sekadar peringkat. Fokus sejak 25 Nov 2026: jasa CNC router
+  lokal Madiun & sekitarnya (`FOKUS_LAYANAN` di `worker/modules/auto-post.js`, halaman `/layanan/cnc-router`).
+- Detail mesin, rencana kata kunci, dan aturan artikel: `memory/project_cms.md` (bagian Postingan otomatis,
+  Fokus CNC router, Perapian artikel CMS) dan `memory/landing_seo_indexing.md`.
+
+## Jadwal
+
+| Apa | Kapan (WIB) | Jalan di | Kalau gagal |
+|---|---|---|---|
+| Artikel otomatis | tiap hari 09.00, coba ulang tiap 5 menit sampai 6× (±09.30) | cron Cloudflare Worker (`scheduled()` → `runAutoPost`), status di KV `autopost:YYYY-MM-DD` (`galat`) | lonceng ERP `type='auto_post'` ke Admin + `marketing`; agent penjaga 10.30 mengirim notifikasi |
+| Laporan SEO | Sabtu 08.17, cadangan 11.17 | GitHub Actions `seo-mingguan.yml` → issue label `laporan-seo` | skrip menolak laporan ganda; agent penjaga Sabtu 13.00 menjalankan ulang sekali |
+| Penjaga laporan | Sabtu 13.00 | Claude routine `trig_013AivkkdHDGkbBzKexMdoEe`, lingkungan Lacos | notifikasi push + komentar #89 |
+| Penjaga artikel | tiap hari 10.30 | Claude routine `trig_01XXW53tau6CCpLKjHnx7XvZ`, lingkungan Lacos | notifikasi push + komentar #89 |
+
+Cron GitHub pernah telat berjam-jam atau tidak jalan sama sekali (pengalaman pemilik di proyek lain) — karena
+itu penjaga ada. Cron Cloudflare (artikel) tidak bergantung pada GitHub.
+
+## Aturan agent penjaga
+- **Hanya memeriksa dan memicu ulang.** Tidak mengubah kode, tidak commit/push, tidak mengedit/menutup
+  issue laporan, tidak menerbitkan artikel. Workflow laporan dipicu paling banyak **sekali** per run dan tidak
+  pernah dengan input `uji=true` (itu mode uji: laporan ke ringkasan job, tanpa issue).
+- Memicu ulang hanya di hari jadwalnya (Sabtu WIB). Run manual di hari lain = periksa saja, laporkan apa yang
+  akan dilakukan.
+- Komentar di #89 hanya untuk kejadian yang perlu diingat: gagal, dijalankan ulang, pola berulang (mis. 2 hari
+  berturut-turut artikel tidak terbit), atau ringkasan mingguan Sabtu. Run yang normal di hari biasa tidak
+  perlu komentar.
+- Jangan pernah menulis token, kunci, email, atau data pribadi (lihat batas isi di `memory/MEMORY.md`).
+
+## Penyebab gagal yang sudah diketahui
+- **Artikel:** kunci AI produksi kosong/habis (Anthropic & Groq), foto CMS tidak cocok, atau AI menolak →
+  `galat` di KV + lonceng ERP. Agent tidak bisa membaca keduanya (butuh login) — cukup beri tahu pemilik.
+- **Laporan:** autentikasi Google tanpa kunci (Workload Identity Federation, provider `lacos-app`) gagal,
+  PageSpeed timeout (beranda pernah >120 dtk), GA4 properti 404215952 tanpa akses. Log: `gh run view <id>
+  --log-failed`. Panduan: `docs/SEO_LAPORAN.md`.
+
+## Akses (tanpa nama akun pribadi)
+- Routine ada di akun Claude perusahaan (claude.ai/code/routines). Akun GitHub yang tersambung ke Claude adalah
+  collaborator tulis di repo ini; aplikasi Claude GitHub terpasang di akun pemilik repo.
+- Lingkungan cloud **Lacos** mengizinkan `lacosindonesia.com` dan `api.lacosindonesia.com` (Default memblokir
+  keduanya). `gh` jalan lewat proxy sesi walau `gh auth status` menyebut token tidak valid.
+- Routine dibuat dengan `clear_mcp_connections: true` — tanpa konektor akun (Gmail dll.).
