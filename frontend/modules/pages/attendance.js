@@ -76,7 +76,7 @@ function attArg(v) {
   return String(v ?? '').replace(/[^0-9A-Za-z_.:-]/g, '');
 }
 
-const ATT_MANAGE_TABS = ['daily', 'monthly', 'logs', 'mapping', 'devices'];
+const ATT_MANAGE_TABS = ['daily', 'monthly', 'logs', 'selfie', 'mapping', 'devices'];
 let _attPendingImport = null;
 /** Baris kalender yang sedang tampil di modal Kalender Libur (untuk tombol Ubah) */
 let _attCalendarRows = [];
@@ -110,10 +110,10 @@ function applyAttendanceAccess() {
 
 function attSyncFilterGroups() {
   const tab = _attTab;
-  document.getElementById('att-date-wrap')?.classList.toggle('active', tab === 'daily');
+  document.getElementById('att-date-wrap')?.classList.toggle('active', tab === 'daily' || tab === 'selfie');
   document.getElementById('att-month-wrap')?.classList.toggle('active', tab === 'monthly' || tab === 'me');
   document.getElementById('att-range-wrap')?.classList.toggle('active', tab === 'logs');
-  document.getElementById('att-apply-btn')?.classList.toggle('active', tab === 'daily' || tab === 'logs');
+  document.getElementById('att-apply-btn')?.classList.toggle('active', tab === 'daily' || tab === 'logs' || tab === 'selfie');
 }
 
 /** Rekap bulanan: ada hari cuti/izin (berbayar maupun tanpa gaji) */
@@ -293,6 +293,16 @@ async function loadAttendance() {
       renderAttendanceChips('monthly', ATT_DATA?.rows || []);
       if (summary) summary.textContent = `${ATT_DATA?.rows?.length || 0} personil`;
       renderAttendanceMonthly(ATT_DATA?.rows || []);
+    } else if (_attTab === 'selfie') {
+      // Absen selfie (absen-selfie.js): foto + Wi-Fi kantor + lokasi per tap
+      const date = document.getElementById('att-date')?.value || attToday();
+      ATT_DATA = await api('GET', `/attendance/selfie/list?date=${date}`);
+      const kpi = document.getElementById('att-kpi-container');
+      if (kpi) kpi.innerHTML = '';
+      const chips = document.getElementById('att-chips-wrap');
+      if (chips) chips.innerHTML = '';
+      if (summary) summary.textContent = `${ATT_DATA?.rows?.length || 0} absen selfie`;
+      window.renderSelfieList?.(ATT_DATA?.rows || [], _attSearchQuery);
     } else if (_attTab === 'logs') {
       const from = document.getElementById('att-from')?.value || attToday();
       const to = document.getElementById('att-to')?.value || from;
@@ -324,6 +334,8 @@ function renderAttendanceCurrentTab() {
   if (_attTab === 'me') {
     renderAttendanceChips('me', ATT_DATA.rows || []);
     renderAttendanceMe(ATT_DATA);
+  } else if (_attTab === 'selfie') {
+    window.renderSelfieList?.(ATT_DATA.rows || [], _attSearchQuery);
   } else if (_attTab === 'daily') {
     renderAttendanceChips('daily', ATT_DATA.rows || []);
     renderAttendanceDaily(ATT_DATA.rows || []);

@@ -9744,6 +9744,198 @@
   .att-cal-pilih { grid-template-columns: auto 96px 1fr; }
   .att-cal-aksi { grid-column: auto; }
 }
+
+/* ── Absen selfie (pemilik 26 Nov 2026, absen-selfie.js) ─────────────────────
+   Kartu "Absen Hari Ini" di halaman HR, modal kamera, tab Selfie & modal aturan di Absensi.
+   Mobile-first: base = HP, ditingkatkan dari tablet. */
+.selfie-card {
+  padding: var(--space-14);
+  margin-bottom: var(--space-12);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+.selfie-hd {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-10);
+}
+.selfie-title { font-weight: 800; font-size: var(--fs-14); color: var(--text); }
+.selfie-sub { font-size: var(--fs-11); color: var(--text3); margin-top: var(--space-2); }
+.selfie-net,
+.selfie-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-8);
+  border-radius: var(--r-pill);
+  font-size: var(--fs-11);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.selfie-net.is-ok, .selfie-badge.is-ok { color: var(--success); background: var(--success-dim); }
+.selfie-net.is-off, .selfie-badge.is-off { color: var(--danger); background: var(--danger-dim); }
+.selfie-taps {
+  display: grid;
+  grid-template-columns: 1fr;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+}
+.selfie-tap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-8) var(--space-12);
+  border-bottom: 1px solid var(--border);
+  font-size: var(--fs-12-5);
+  color: var(--text3);
+}
+.selfie-tap:last-child { border-bottom: 0; }
+.selfie-tap-lbl { flex: 1; }
+.selfie-tap-val { display: inline-flex; align-items: center; gap: var(--space-4); font-family: var(--mono); }
+.selfie-tap.is-done .selfie-tap-val { color: var(--success); font-weight: 700; }
+.selfie-tap-warn { color: var(--warning); display: inline-flex; }
+.selfie-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-8);
+}
+.selfie-actions .btn { justify-content: center; min-height: 44px; }
+.selfie-note { font-size: var(--fs-11-5); color: var(--text2); }
+
+.selfie-modal { width: 420px; max-width: 95vw; }
+.selfie-modal--lebar { width: 560px; }
+.selfie-cam { display: flex; flex-direction: column; gap: var(--space-10); padding: var(--space-4) 0; }
+.selfie-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  max-height: 60vh;
+  background: #000;
+  border-radius: var(--r);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* Pratinjau dicerminkan seperti kamera depan HP; foto yang dikirim TIDAK dicerminkan. */
+.selfie-video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+.selfie-preview { width: 100%; height: 100%; object-fit: cover; }
+.selfie-cam-msg {
+  position: absolute;
+  inset: auto var(--space-12) var(--space-12);
+  padding: var(--space-8) var(--space-10);
+  border-radius: var(--r-sm);
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: var(--fs-12);
+  text-align: center;
+}
+.selfie-status { display: flex; flex-wrap: wrap; gap: var(--space-8); }
+.selfie-stat { display: inline-flex; align-items: center; gap: var(--space-4); font-size: var(--fs-11-5); color: var(--text2); }
+.selfie-result { font-size: var(--fs-12-5); }
+.selfie-ok { display: flex; align-items: center; gap: var(--space-6); font-weight: 700; color: var(--success); font-size: var(--fs-14); }
+.selfie-err {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-6);
+  color: var(--danger);
+  background: var(--danger-dim);
+  border: 1px solid var(--danger);
+  border-radius: var(--r-sm);
+  padding: var(--space-8) var(--space-10);
+}
+.selfie-cek { list-style: none; margin: var(--space-6) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-4); }
+.selfie-cek li { display: flex; align-items: center; gap: var(--space-6); font-size: var(--fs-12); }
+.selfie-cek li.is-ok { color: var(--success); }
+.selfie-cek li.is-warn { color: var(--warning); }
+.selfie-cam-actions { display: flex; gap: var(--space-8); }
+.selfie-cam-actions .btn { flex: 1; justify-content: center; min-height: 44px; }
+.selfie-file { display: none; }
+
+.selfie-list-hd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  padding: var(--space-10) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  font-size: var(--fs-11-5);
+  color: var(--text3);
+}
+.selfie-list { display: flex; flex-direction: column; }
+.selfie-row {
+  display: flex;
+  gap: var(--space-12);
+  align-items: flex-start;
+  padding: var(--space-10) var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+.selfie-row:last-child { border-bottom: 0; }
+.selfie-thumb {
+  flex: 0 0 auto;
+  width: 64px;
+  height: 84px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--card2);
+  overflow: hidden;
+  padding: 0;
+  cursor: zoom-in;
+}
+.selfie-thumb:disabled { cursor: default; }
+.selfie-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.selfie-thumb-none { display: block; padding: var(--space-4); font-size: var(--fs-10); color: var(--text3); }
+.selfie-row-main { min-width: 0; display: flex; flex-direction: column; gap: var(--space-5); }
+.selfie-row-hd { font-size: var(--fs-13); color: var(--text); }
+.selfie-row-jenis { color: var(--text3); font-size: var(--fs-12); }
+.selfie-badges { display: flex; flex-wrap: wrap; gap: var(--space-6); }
+.selfie-row-warn { font-size: var(--fs-11); color: var(--warning); }
+.selfie-foto-wrap { display: flex; justify-content: center; }
+.selfie-foto-besar { max-width: 100%; max-height: 70vh; border-radius: var(--r-sm); }
+
+.selfie-check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+  font-size: var(--fs-12-5);
+  color: var(--text2);
+  margin-bottom: var(--space-10);
+  cursor: pointer;
+}
+.selfie-check input { margin-top: var(--space-3); }
+.selfie-grid { display: grid; grid-template-columns: 1fr; gap: 0 var(--space-10); }
+.selfie-inline { display: flex; flex-wrap: wrap; gap: var(--space-8); margin-bottom: var(--space-6); }
+.selfie-nets {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: var(--space-4) var(--space-10);
+  margin-bottom: var(--space-8);
+}
+.selfie-net-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  padding: var(--space-6) 0;
+  border-bottom: 1px solid var(--border);
+}
+.selfie-net-row:last-child { border-bottom: 0; }
+.selfie-net-row.is-old { opacity: 0.6; }
+.selfie-net-addr { font-family: var(--mono); font-size: var(--fs-12); color: var(--text); overflow-wrap: anywhere; }
+.selfie-net-sub { font-size: var(--fs-11); color: var(--text3); padding: var(--space-4) 0; }
+
+@media (min-width: 768px) {
+  .selfie-actions { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .selfie-taps { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+  .selfie-tap { border-bottom: 0; border-right: 1px solid var(--border); }
+  .selfie-tap:last-child { border-right: 0; }
+  .selfie-grid { grid-template-columns: 1fr 1fr 140px; }
+}
 /* ══════════════════════════════════════════════════════════════
    INVENTARIS ALAT & MESIN (TOOLS & EQUIPMENT)
    Mobile-first modular stylesheet for tools catalog, loans, and maintenances.

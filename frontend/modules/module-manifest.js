@@ -1,5 +1,5 @@
 (function attachModuleManifest(globalScope) {
-  globalScope.APP_MODULE_VERSION = '20261126-bayar-sebagian';
+  globalScope.APP_MODULE_VERSION = '20261126-absen-selfie';
 
   globalScope.APP_CDN_LIBS = {
     XLSX:       'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
@@ -86,6 +86,7 @@
     ],
     absensi: [
       'pages/attendance.js',
+      'pages/absen-selfie.js',
     ],
     tools: [
       'pages/tools.js',
@@ -98,6 +99,7 @@
       'pages/closing-harian.js',
     ],
     hr: [
+      'pages/absen-selfie.js',
       'pages/hr.js',
     ],
     keuangan: [
