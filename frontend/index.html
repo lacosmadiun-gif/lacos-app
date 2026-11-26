@@ -104,17 +104,6 @@
         <label>Password</label>
         <input class="l-inp" type="password" id="r-pass" placeholder="Minimal 6 karakter" />
       </div>
-      <div class="l-fld">
-        <label>Role / Posisi Pekerjaan</label>
-        <div class="csel u-w100" id="csel-r-role">
-          <input type="hidden" id="r-role" value="">
-          <div class="csel-trigger" onclick="csToggle(this)" style="background:var(--card);color:var(--text);border:1px solid var(--border)">
-            <span class="csel-val ph">— Pilih Role Pekerjaan —</span>
-            <svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </div>
-          <div class="csel-dd" id="r-role-dd"></div>
-        </div>
-      </div>
       <button class="l-btn" id="r-btn" onclick="doRegister()">Daftar Akun Baru</button>
       <div style="text-align:center;margin-top:16px">
         <button type="button" class="btn btn-ghost btn-sm u-text3 u-t12" onclick="toggleRegisterMode(false)">

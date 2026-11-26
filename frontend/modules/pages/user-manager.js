@@ -608,7 +608,7 @@
             if (!el) return;
             if (!USERS.length) { el.innerHTML = '<div style="font-size:12px;color:var(--text3);padding:12px 0;text-align:center">Belum ada user.</div>'; return; }
             el.innerHTML = USERS.map((u) => {
-              const roleName = u.roles?.nama || u.role || '—';
+              const roleName = u.roles?.nama || (u.role_id ? u.role : '') || 'Belum ada peran';
               const isMe = u.id === _userPermissions?._userId;
               const isActive = u.active !== false;
               const hasAvatar = u.avatar_url && u.avatar_url.startsWith('http');
@@ -656,6 +656,15 @@
           }
 
           async function approveUser(id) {
+            // Pendaftar tidak memilih peran (Worker menolak mengaktifkan akun tanpa peran): menyetujui
+            // = memilih perannya di form Edit, dengan Aktif sudah dicentang.
+            const target = USERS.find((x) => x.id === id);
+            if (!target?.role_id) {
+              openEditUser(id);
+              document.getElementById('eu-active').checked = true;
+              toast('Pilih peran untuk akun ini, lalu Simpan');
+              return;
+            }
             try {
               toast('Menyetujui akun...');
               await api('PUT', `/users/${id}`, { active: true });

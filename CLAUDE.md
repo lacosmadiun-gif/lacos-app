@@ -636,6 +636,30 @@ Tes: `npm --prefix worker run test:keuangan` — memakai emulator PostgREST bers
 `scripts/gen-erp-fixtures.mjs`.
 
 ### RLS & Permissions
+
+**Penjaga input di depan router (audit keamanan 26 Nov 2026)** — `worker/modules/input-guard.js`.
+Worker merangkai id/filter dari path, query, dan body ke URL PostgREST tanpa escape di ±750 tempat,
+lalu memanggilnya dengan service_role. Dulu `GET /tasks?status=todo%26select%3D…app_users(employee_profiles(*))`
+dari akun Desainer membaca gaji/KTP/rekening, dan `PUT /customers/<id>&select=…orders(…)` membaca uang
+order. Sekarang, untuk SEMUA rute (kecuali webhook CRM yang memvalidasi sendiri):
+- path hanya `A-Z a-z 0-9 / _ . ~ % : @ + -` → selain itu 400;
+- nilai query tanpa `& # ( ) , *` — kecuali teks bebas `search`/`q` (tujuannya WAJIB `encodeURIComponent`)
+  dan `filter`/`with`/`cursor`/`url`/`jaringan`/`folder` (boleh koma/kurung, tetap tanpa `&`/`#`);
+  `/iclock` cukup tanpa `&`/`#`;
+- body JSON ≤ 256 KB: string di kunci id/tanggal/kode (`id`, `*_id(s)`, `tanggal`, `*_date`, `start`,
+  `end`, `from`, `to`, `period_*`, `jatuh_tempo`, `as_of`, `kode`, `coa_kode`) tanpa `& # ( ) , *`.
+Kunci body baru yang dirangkai ke URL tapi tidak cocok pola itu: validasi di handler (`isUuid`, `isIsoDate`)
+atau `encodeURIComponent`. Tes: `tests/keamanan-input.test.mjs` (di `test:akses`).
+
+- **Proxy Trello** (`/trello/proxy-image`, publik karena `<img src>`) hanya menerima unduhan lampiran kartu
+  `…/1/cards/<id>/attachments/<id>/(previews/<id>/)download/…` tanpa query, plus bucket S3/CDN lama —
+  dulu prefiks `https://trello.com/` cukup, sehingga seluruh workspace terbaca tanpa login. Gambar & PDF
+  tampil; jenis lain diunduh, `nosniff` + CSP sandbox (`worker/modules/trello-proxy.js`).
+- **Pendaftaran mandiri tidak memilih peran**: `role_id` kiriman diabaikan, `/auth/roles` publik = `[]`.
+  `PUT /users/:id` menolak `active: true` tanpa peran (422) — tanpa peran, login memberi izin bawaan CS.
+  Di User Manager, "Setujui" membuka form Edit untuk memilih peran.
+- `/public/estimate`: `product_id`/`finishing_ids` wajib UUID, `variant_id` UUID atau `default:<uuid>`;
+  `/public/portfolio?brand=` hanya `A-Za-z0-9_-`.
 - Tabel order & keuangan hanya bisa dibaca `service_role` (anon/authenticated tanpa SELECT) —
   **Worker satu-satunya pintu**, jadi izin baca ditegakkan di sana, bukan di layar.
 - **Membaca** (sejak 2026-10-11; dulu semua yang login), lewat `hasPermission` modul Worker:
