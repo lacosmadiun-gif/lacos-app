@@ -63,10 +63,13 @@ test('runIndexNow: belum jamnya, lalu sekali sehari, mencatat tanggal kiriman te
   assert.equal(panggilan.filter((p) => p.url.includes('indexnow')).length, 1);
 });
 
-test('runIndexNow: ditolak → dicoba lagi paling banyak 3x, tanggal terakhir tidak maju', async () => {
+test('runIndexNow: ditolak → dicoba lagi paling banyak 3x, berjeda ≥2 jam, tanggal terakhir tidak maju', async () => {
   const kv = kvPalsu({ 'indexnow:terakhir': '2026-11-25' });
   const { fn, panggilan } = fetchPalsu(429);
-  for (let i = 0; i < 5; i++) await runIndexNow({ env: {}, kv, fetchFn: fn, now: PAGI });
+  await runIndexNow({ env: {}, kv, fetchFn: fn, now: PAGI });
+  const cepat = await runIndexNow({ env: {}, kv, fetchFn: fn, now: new Date(PAGI.getTime() + 5 * 60e3) });
+  assert.equal(cepat.skipped, 'menunggu jeda coba lagi');
+  for (let i = 1; i <= 4; i++) await runIndexNow({ env: {}, kv, fetchFn: fn, now: new Date(PAGI.getTime() + i * 2.5 * 3600e3) });
   assert.equal(panggilan.filter((p) => p.url.includes('indexnow')).length, 3);
   assert.equal(kv.isi.get('indexnow:terakhir'), '2026-11-25');
   assert.equal(JSON.parse(kv.isi.get('indexnow:2026-11-26')).percobaan, 3);

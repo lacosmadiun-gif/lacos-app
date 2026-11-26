@@ -16,6 +16,7 @@ export const SITUS = 'https://lacosindonesia.com';
 export const JAM_INDEXNOW = '09:40';
 const ENDPOINT = 'https://api.indexnow.org/indexnow';
 const MAKS_PERCOBAAN = 3;
+const JEDA_ULANG_MS = 2 * 3600e3;
 const SELALU = [`${SITUS}/`, `${SITUS}/media`];
 
 // <url><loc>…</loc><lastmod>YYYY-MM-DD</lastmod></url> → [{ loc, lastmod }]
@@ -54,6 +55,9 @@ export async function runIndexNow({ env, now = new Date(), kv = env.SESSIONS, fe
   try { status = JSON.parse((await kv.get(kunci)) || '{}'); } catch { status = {}; }
   if (status.ok) return { skipped: 'sudah hari ini' };
   if ((status.percobaan || 0) >= MAKS_PERCOBAAN) return { skipped: 'gagal 3x hari ini' };
+  // Ditolak (biasanya 429 saat kunci baru diverifikasi) → coba lagi paling cepat 2 jam kemudian,
+  // bukan di putaran cron 5 menit berikutnya (26 Nov 2026: 3x 429 dalam 15 menit).
+  if (status.waktu && ms - Date.parse(status.waktu) < JEDA_ULANG_MS) return { skipped: 'menunggu jeda coba lagi' };
 
   const sejak = await kv.get('indexnow:terakhir'); // tanggal kiriman terakhir yang diterima
   const sm = await fetchFn(`${SITUS}/sitemap.xml`, { headers: { 'User-Agent': 'LacosIndexNow/1.0' } });

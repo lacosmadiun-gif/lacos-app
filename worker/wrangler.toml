@@ -38,7 +38,9 @@ binding = "CRM_PRIVATE_BUCKET"
 bucket_name = "lacos-crm-private"
 
 [triggers]
-crons = ["*/5 * * * *"]
+# Kedua = SEO (artikel otomatis + IndexNow) di invocation sendiri, bergeser 2 menit: anggaran subrequest
+# per invocation terpisah dari pengingat CRM dll. (26 Nov 2026: artikel gagal "Too many subrequests").
+crons = ["*/5 * * * *", "2-59/5 * * * *"]
 
 [ai]
 binding = "AI"

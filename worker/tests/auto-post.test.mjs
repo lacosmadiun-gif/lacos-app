@@ -120,6 +120,28 @@ test('deploy siang hari: postingan hari itu langsung terbit; ikon kecil & video 
   assert.equal(r.posted?.foto_cover, `${R2}/uploads/huruf-timbul-madiun-dddddd.jpg`);
 });
 
+test('ronde kedua 13.00 WIB: pagi gagal 6x → siang dicoba lagi (maks 3x) dan bisa terbit', async () => {
+  let gagal = true;
+  const h = harness({ objek: [OBJ('uploads/neon-box-a1b2c3.jpg')], tulis: async () => (gagal ? { raw: null, galat: ['Too many subrequests by single Worker invocation'] } : { raw: artikelAi(), penulis: 'claude' }) });
+  for (let i = 0; i < MAKS_PERCOBAAN; i++) await h.jalan(new Date(JAM9.getTime() + i * 5 * 60e3));
+  assert.equal((await h.jalan(new Date('2026-11-25T05:55:00Z'))).skipped, 'batas percobaan hari ini', '12.55 WIB masih ditahan');
+  const siang = new Date('2026-11-25T06:00:00Z'); // 13.00 WIB
+  assert.equal((await h.jalan(siang)).errors.length, 1, 'percobaan ke-7');
+  gagal = false;
+  const r = await h.jalan(new Date(siang.getTime() + 5 * 60e3));
+  assert.ok(r.posted, 'percobaan ke-8 terbit');
+  assert.equal(h.db.inserts.length, 1);
+  assert.equal((await h.jalan(new Date(siang.getTime() + 10 * 60e3))).skipped, 'sudah terbit');
+});
+
+test('ronde kedua juga gagal: berhenti di 9 percobaan', async () => {
+  const h = harness({ objek: [OBJ('uploads/neon-box-a1b2c3.jpg')], tulis: async () => ({ raw: null, galat: ['claude: 529'] }) });
+  for (let i = 0; i < MAKS_PERCOBAAN; i++) await h.jalan(new Date(JAM9.getTime() + i * 5 * 60e3));
+  for (let i = 0; i < 5; i++) await h.jalan(new Date(Date.parse('2026-11-25T06:00:00Z') + i * 5 * 60e3));
+  assert.equal(h.panggilan.length, MAKS_PERCOBAAN + 3);
+  assert.equal(JSON.parse(h.simpanan.get('autopost:2026-11-25')).percobaan, MAKS_PERCOBAAN + 3);
+});
+
 test('AI gagal: dicoba lagi tiap putaran, berhenti sesudah batas percobaan, galat tercatat', async () => {
   const h = harness({ objek: [OBJ('uploads/neon-box-a1b2c3.jpg')], tulis: async () => ({ raw: null, galat: ['claude: 529', 'groq: tanpa kunci'] }) });
   for (let i = 0; i < MAKS_PERCOBAAN; i++) {
