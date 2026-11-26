@@ -5145,6 +5145,8 @@
           .od-bahaya-ket { font-size: var(--fs-11); line-height: 1.45; color: var(--text3); }
           .od-bahaya-btn { flex-shrink: 0; color: var(--danger-soft); }
           .od-bahaya-btn:hover { background: var(--danger-dim); border-color: var(--danger-dim); }
+          /* Salinan di ujung rail khusus HP mode Penjualan (rombak HP 3d, _hp.css) */
+          .od-bahaya--hp { display: none; }
           .od-paybar-slim-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg,var(--success),var(--success-bright)); transition: width .4s ease; }
           .od-stage-row { display: flex; align-items: flex-start; }
           .od-stage-node { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); flex: 1; text-align: center; min-width: 0; }
@@ -13842,6 +13844,38 @@ body:has(#page-closing.on #clo-bar) .dev-panel {
     pointer-events: none;
   }
   .fin-sheet { margin-bottom: 0; }
+}
+
+/* ── Tahap 3d — isi detail order di HP ────────────────────────────────────────────────────
+   Judul seksi kalimat biasa (dulu kapital kecil berjarak). Mode Penjualan: seksi kolom kiri jadi
+   kartu bersudut 16px seperti kartu info di atasnya (mode Timeline sudah berkartu). Baris
+   Batalkan/Hapus order pindah ke ujung — salinannya di ujung rail (orders-detail-modal.js); yang di
+   kolom kiri disembunyikan. */
+@media (max-width: 767.98px) {
+  #mo-ord .od-section-title,
+  #mo-ord .od-acc > summary {
+    font-size: var(--fs-13);
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--text);
+  }
+  #mo-ord .od-kpi-label,
+  #mo-ord .od-snapshot-label,
+  #mo-ord .od-snapshot-eyebrow { font-size: var(--fs-11-5); font-weight: 600; letter-spacing: 0; text-transform: none; }
+
+  #mo-ord:not(.timeline-card-mode) .od-info-group { margin-bottom: var(--space-10); border-radius: 16px; }
+  #mo-ord:not(.timeline-card-mode) #mo-ord-main > .od-section {
+    margin-bottom: var(--space-10);
+    padding: var(--space-12) var(--space-14);
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+  }
+  #mo-ord:not(.timeline-card-mode) #mo-ord-main > .od-acc { border-radius: 16px; background: var(--bg2); }
+
+  #mo-ord:not(.timeline-card-mode) #mo-ord-main > .od-bahaya { display: none; }
+  #mo-ord:not(.timeline-card-mode) .od-bahaya.od-bahaya--hp { display: flex; }
 }
 /* ══════════════════════════════════════════════════════════════
    LAPISAN UTILITY
