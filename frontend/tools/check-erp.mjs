@@ -80,7 +80,23 @@ for (const width of [1440, 390]) for (const theme of ['dark', 'light']) {
     check('[HP admin] judul "Dashboard" + tanggal tidak diulang di bawah kartu', !(await page.locator('#page-dash > .ph').isVisible()));
     const ikon = await page.locator('#m-hub-dash .mhub-item').first().boundingBox();
     check('[HP admin] ikon grid ≥ 54 px, tanpa scroll samping', ikon && ikon.height >= 54 && (await overflowX(page)) <= 0, JSON.stringify(ikon));
+    // Tahap 2b: "Perlu perhatian" dari ORDERS (jam dikunci 8 Okt 10.00 WIB): 0052 tenggat 7 Okt & 0054
+    // 8 Okt 09.00 telat, 0055 hari ini tanpa jam, 0053 10 Okt; draft 0050 (7 Okt) tidak ikut
+    const sec = await page.locator('#m-hub-dash .mhub-sec').evaluate(el => ({
+      judul: el.querySelector('.mhub-sec-title')?.textContent, sub: el.querySelector('.mhub-sec-sub')?.textContent,
+      baris: [...el.querySelectorAll('.hrow')].map(b => [b.querySelector('.hrow-sub')?.textContent.split(' · ')[0], b.querySelector('.hrow-tag')?.textContent, b.querySelector('.hrow-tag')?.className.includes('--bad')]),
+      uang: el.querySelectorAll('.hrow-amt').length,
+    })).catch(e => ({ err: String(e) }));
+    check('[HP 2b] admin: "Perlu perhatian" — 2 telat · 2 jatuh tempo ≤ 2 hari', sec.judul === 'Perlu perhatian' && sec.sub === '2 telat · 2 jatuh tempo ≤ 2 hari', JSON.stringify(sec));
+    check('[HP 2b] admin: urutan telat dulu (merah), lalu Hari ini / tanggal; draft tidak ikut',
+      JSON.stringify(sec.baris) === JSON.stringify([['LCS-2610-0052', 'Telat · 7 Okt', true], ['LCS-2610-0054', 'Telat · 8 Okt', true], ['LCS-2610-0055', 'Hari ini', false], ['LCS-2610-0053', '10 Okt', false]]), JSON.stringify(sec.baris));
+    check('[HP 2b] admin: nominal order tampil (izin uang)', sec.uang === 4, JSON.stringify(sec));
+    const lbl = await page.locator('#dash-blocks .clbl').first().evaluate(el => getComputedStyle(el).textTransform).catch(() => 'tidak ada');
+    check('[HP 2b] label KPI Dashboard tanpa huruf kapital semua', lbl === 'none', lbl);
+    const pipe = await page.evaluate(() => ({ daftar: document.querySelectorAll('#d-pipeline .ps').length, daftarTampil: !!document.getElementById('d-pipeline')?.offsetHeight, grafikTampil: !!document.getElementById('d-pipeline-chart-wrap')?.offsetHeight }));
+    check('[HP 2b] Order Pipeline = daftar status di HP (bukan grafik bertumpuk)', pipe.daftar >= 10 && pipe.daftarTampil && !pipe.grafikTampil, JSON.stringify(pipe));
     await shot(page, 'hp-beranda-admin.png');
+    await shot(page, 'hp-beranda-admin-penuh.png', { fullPage: true });
     await page.locator('#m-hub-dash [data-buka-semua]').click(); await page.waitForTimeout(400);
     const semua = await text(page, '#more-menu');
     check('[HP admin] "Semua" membuka sheet berkelompok (Penjualan, Produksi & Stok, Keuangan, SDM, Lainnya), tanpa Dashboard',
@@ -102,6 +118,13 @@ for (const width of [1440, 390]) for (const theme of ['dark', 'light']) {
   {
     const { ctx, page } = await open({ width: 390, touch: true, user: USERS.staf, label: 'hp-cangkang-staf' });
     check('[HP produksi] tab bawah: Beranda · Absen · Timeline', JSON.stringify(await tabsOf(page)) === JSON.stringify(['Beranda', 'Absen', 'Timeline']), JSON.stringify(await tabsOf(page)));
+    const secStaf = await page.locator('#m-hub-dash .mhub-sec').evaluate(el => ({ baris: el.querySelectorAll('.hrow').length, uang: el.querySelectorAll('.hrow-amt').length, teks: el.textContent }))
+      .catch(e => ({ err: String(e) }));
+    check('[HP 2b] produksi: "Perlu perhatian" tanpa nominal (izin uang order)', secStaf.baris === 4 && secStaf.uang === 0 && !/Rp/.test(secStaf.teks), JSON.stringify(secStaf).slice(0, 300));
+    await shot(page, 'hp-beranda-produksi-penuh.png', { fullPage: true });
+    await page.locator('#m-hub-dash .mhub-arrow').click(); await page.waitForTimeout(900);
+    check('[HP 2b] produksi: panah "Perlu perhatian" → Timeline', await page.locator('#page-timeline.on').count() === 1);
+    await page.locator('#bottom-nav .bnav-item', { hasText: 'Beranda' }).click(); await page.waitForTimeout(800);
     check('[HP produksi] aksi utama "Absen Hari Ini", grid Absen/Timeline/Cuti & Izin/Lembur/Slip Gaji',
       (await text(page, '#m-hub-dash .mhub-cta')) === 'Absen Hari Ini' && JSON.stringify(await gridOf(page)) === JSON.stringify(['Absen', 'Timeline', 'Cuti & Izin', 'Lembur', 'Slip Gaji', 'Semua']), JSON.stringify(await gridOf(page)));
     await page.locator('#m-hub-dash [data-modul="cuti"]').click(); await page.waitForTimeout(1500);
@@ -119,10 +142,23 @@ for (const width of [1440, 390]) for (const theme of ['dark', 'light']) {
     await ctx.close();
   }
   {
+    // Tahap 2b: baris "Perlu perhatian" membuka detail order; panah → Penjualan (CS), tema terang
+    const { ctx, page } = await open({ width: 390, touch: true, theme: 'light', user: USERS.cs, label: 'hp-2b-cs' });
+    await shot(page, 'hp-beranda-cs-terang-penuh.png', { fullPage: true });
+    await page.locator('#m-hub-dash .mhub-sec .hrow').first().click(); await page.waitForTimeout(1200);
+    check('[HP 2b] CS: ketuk baris → detail order terbuka', await page.locator('#mo-ord.on').count() === 1 && (await text(page, '#mo-ord')).includes('LCS-2610-0052'), (await text(page, '#mo-ord')).slice(0, 120));
+    await page.evaluate(() => cModal('mo-ord')); await page.waitForTimeout(400);
+    await page.locator('#m-hub-dash .mhub-arrow').click(); await page.waitForTimeout(900);
+    check('[HP 2b] CS: panah "Perlu perhatian" → Penjualan', await page.locator('#page-penjualan.on').count() === 1);
+    check('[HP 2b] tanpa scroll samping', (await overflowX(page)) <= 0);
+    await ctx.close();
+  }
+  {
     // Desktop tidak berubah: tanpa kartu Beranda, judul Dashboard tetap, tab bawah tersembunyi
     const { ctx, page } = await open({ width: 1440, label: 'hp-cangkang-desktop' });
     check('[1440] Dashboard tanpa kartu Beranda HP, judul tetap, tab bawah tersembunyi',
       !(await page.locator('#m-hub-dash').isVisible()) && await page.locator('#page-dash > .ph').isVisible() && !(await page.locator('#bottom-nav').isVisible()));
+    check('[1440] Order Pipeline tetap grafik', await page.locator('#d-pipeline-chart-wrap').isVisible() && !(await page.locator('#d-pipeline').isVisible()));
     await ctx.close();
   }
 }

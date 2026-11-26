@@ -35,6 +35,7 @@
     key: '<path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/>',
     external: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
+    arrow: '<path d="M7 17 17 7M9 7h8v8"/>',
   };
   const ikon = (n, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IKON[n] || ''}</svg>`;
 
@@ -190,8 +191,63 @@
         </div>
       </section>`;
   }
+  // ── "Perlu perhatian": order telat / jatuh tempo ≤ 2 hari (tahap 2b) ─────
+  // Dari ORDERS yang sudah dimuat (tanpa request baru). Nominal hanya untuk izin uang order
+  // (bolehLihatUangOrder — aturan yang sama dengan Worker); peran lain melihat deadline saja.
+  const HARI_MS = 86400000;
+  function tglWib() { return new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10); }
+  function perluPerhatian() {
+    const orders = typeof ORDERS !== 'undefined' && Array.isArray(ORDERS) ? ORDERS : [];
+    const wf = window.AppWorkflow;
+    if (!wf || !orders.length) return [];
+    const hari = tglWib();
+    const out = [];
+    for (const o of orders) {
+      if (!o?.deadline || ['done', 'cancelled', 'draft'].includes(o.status)) continue;
+      const telat = wf.isOrderOverdue(o);
+      const sisa = Math.round((Date.parse(String(o.deadline).slice(0, 10)) - Date.parse(hari)) / HARI_MS);
+      if (telat || sisa <= 2) out.push({ o, telat, sisa });
+    }
+    return out.sort((a, b) => (b.telat - a.telat) || String(a.o.deadline).localeCompare(String(b.o.deadline)));
+  }
+  function perhatianHtml() {
+    if (!boleh('penjualan') && !boleh('timeline')) return '';
+    const semua = perluPerhatian();
+    if (!semua.length) return '';
+    const e = typeof esc === 'function' ? esc : (s => String(s));
+    const uang = typeof bolehLihatUangOrder === 'function' && bolehLihatUangOrder();
+    const nTelat = semua.filter(x => x.telat).length;
+    const nDekat = semua.length - nTelat;
+    const ringkas = [nTelat ? `${nTelat} telat` : '', nDekat ? `${nDekat} jatuh tempo ≤ 2 hari` : ''].filter(Boolean).join(' · ');
+    const tujuan = boleh('penjualan') ? 'penjualan' : 'timeline';
+    const inisial = n => String(n || 'Walk-in').split(/\s+/).filter(w => /^[A-Za-z0-9]/.test(w)).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
+    const tgl = d => new Date(String(d).slice(0, 10) + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+    const baris = semua.slice(0, 4).map(({ o, telat, sisa }) => {
+      const st = window.AppWorkflow?.ORDER_STATUS_META?.[o.status] || {};
+      const tag = telat
+        ? `<span class="hrow-tag hrow-tag--bad">Telat · ${e(tgl(o.deadline))}</span>`
+        : `<span class="hrow-tag hrow-tag--warn">${sisa <= 0 ? 'Hari ini' : sisa === 1 ? 'Besok' : e(tgl(o.deadline))}</span>`;
+      return `<button type="button" class="hrow" data-order="${e(o.id)}" onclick="berandaBukaOrder('${e(o.id)}')">
+        <span class="hrow-lead" style="color:${st.color || 'var(--text2)'};background:${st.bg || 'var(--card2)'}">${e(inisial(o.customer_nama))}</span>
+        <span class="hrow-main"><span class="hrow-title">${e(o.customer_nama || 'Walk-in')}</span><span class="hrow-sub">${e(o.nomor_order || '')} · ${e(st.label || o.status || '')}</span></span>
+        <span class="hrow-end">${uang && o._total != null && typeof idr === 'function' ? `<b class="hrow-amt">${idr(o._total)}</b>` : ''}${tag}</span>
+      </button>`;
+    }).join('');
+    return `
+      <section class="mhub-card mhub-sec" aria-label="Perlu perhatian">
+        <div class="mhub-sec-hd">
+          <div class="u-min0"><h2 class="mhub-sec-title">Perlu perhatian</h2><div class="mhub-sec-sub">${ringkas}</div></div>
+          <button type="button" class="mhub-arrow" onclick="go('${tujuan}')" aria-label="Buka ${tujuan === 'penjualan' ? 'Penjualan' : 'Timeline'}">${ikon('arrow', 15)}</button>
+        </div>
+        <div class="hrow-list mhub-list">${baris}</div>
+      </section>`;
+  }
+  async function bukaOrder(id) {
+    if (typeof openOrd === 'function') return openOrd(id);
+  }
+
   function renderBeranda() {
-    const html = berandaHtml();
+    const html = berandaHtml() + perhatianHtml();
     const dash = document.getElementById('m-hub-dash');
     if (dash) dash.innerHTML = html;
     const page = document.getElementById('page-beranda');
@@ -203,6 +259,7 @@
     renderBottomNavHp: renderBottomNav,
     berandaBuka: buka,
     berandaBuatOrder: buatOrder,
+    berandaBukaOrder: bukaOrder,
     berandaHalaman: halamanBeranda,
   });
 })();

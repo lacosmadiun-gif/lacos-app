@@ -13069,6 +13069,56 @@ body:has(#page-closing.on #clo-bar) .dev-panel {
   from { transform: translateX(100%); }
   to { transform: none; }
 }
+
+/* ── Tahap 2b — Beranda & Dashboard di HP ─────────────────────────────────────────────────
+   Kartu "Perlu perhatian" di kartu Beranda (beranda-hp.js), ubin KPI/kesehatan Dashboard
+   bergaya KPI prototipe (label kalimat biasa, angka besar), kartu blok bersudut sama. */
+.mhub-sec { padding-bottom: var(--space-6); }
+.mhub-sec-hd { display: flex; align-items: center; justify-content: space-between; gap: var(--space-10); margin-bottom: var(--space-4); }
+.mhub-sec-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--text); }
+.mhub-sec-sub { margin-top: var(--space-2); font-size: var(--fs-12); color: var(--text2); }
+.mhub-arrow {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: none;
+  color: var(--text2);
+  cursor: pointer;
+}
+.hrow-tag--warn { color: var(--warning); background: var(--warning-dim); }
+
+@media (max-width: 767.98px) {
+  #dash-blocks > .dash-block > .card { border-radius: var(--r2); }
+  #dash-blocks > .dash-block[data-block^="kpi-"] > .card,
+  #dash-blocks > .dash-block[data-block^="health-"] > .card {
+    border-radius: 16px;
+    padding: var(--space-12) var(--space-14);
+  }
+  #dash-blocks .clbl,
+  #dash-blocks .hc-label {
+    font-size: var(--fs-12);
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--text2);
+  }
+  #dash-blocks .kpi-val { letter-spacing: -.02em; margin-bottom: var(--space-4); font-variant-numeric: tabular-nums; }
+  #dash-blocks .hc-val { font-size: 22px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  #dash-blocks .kpi-sub,
+  #dash-blocks .hc-sub { font-size: var(--fs-11-5); color: var(--text3); }
+  #dash-blocks .hc-badge { font-size: var(--fs-10-5); padding: var(--space-2) var(--space-8); white-space: nowrap; }
+  /* Pipeline = daftar (dashboard.js memilih daftar di HP): baris bergaris tipis seperti .hrow */
+  #d-pipeline { gap: 0; }
+  #d-pipeline .ps { border: 0; border-radius: 0; padding: var(--space-10) var(--space-2); }
+  #d-pipeline .ps + .ps { border-top: 1px solid var(--border); }
+  #d-pipeline .ps:hover { background: none; }
+  #d-pipeline .ps-name { font-size: var(--fs-13); font-weight: 500; color: var(--text); }
+  #d-pipeline .ps-count { font-size: 15px; font-variant-numeric: tabular-nums; }
+}
 /* ══════════════════════════════════════════════════════════════
    LAPISAN UTILITY
    ══════════════════════════════════════════════════════════════
