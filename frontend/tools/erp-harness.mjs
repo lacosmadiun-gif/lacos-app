@@ -181,6 +181,8 @@ const PAYROLLS = [{
   ].map(([iid, eid, nama, net]) => ({
     id: iid, payroll_id: 'pr-w40', employee_id: eid, nama, basic_salary: net, allowance: 0, net_salary: net,
     expected_workdays: 6, present_days: 6, notes: null, paid_at: null, paid_je_id: null,
+    // Riwayat kirim slip ke WA (embed payroll_slip_sends): slip Sintetis B sudah dibaca
+    payroll_slip_sends: iid === 'pi-w2' ? [{ status: 'read', created_at: '2026-10-04T05:00:00Z', updated_at: '2026-10-04T06:10:00Z' }] : [],
   })),
 }];
 
@@ -503,6 +505,30 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs, closing = {}
       pr.mulai_dibayar_at = sisa ? (pr.mulai_dibayar_at || paidAt) : (pr.mulai_dibayar_at || null);
       if (!sisa) Object.assign(pr, { status: 'paid', paid_at: paidAt });
       return json({ payroll: pr, paid_items: pilih.map(i => i.id), nominal: pilih.reduce((t, i) => t + i.net_salary, 0), sisa_slip: sisa, lunas: !sisa, warnings: [] });
+    }
+    // Kirim slip ke WhatsApp (slip-wa.js): Sintetis C belum dikirim, B sudah dibaca, D tanpa nomor.
+    const prWa = p.match(/^\/hr\/payroll\/([^/]+)\/slip-wa$/);
+    if (prWa) {
+      const pr = payrolls.find(x => x.id === prWa[1]);
+      if (!pr) return json({ error: 'Payroll tidak ditemukan' }, 404);
+      const nomor = { 'emp-w1': '6281111111111', 'emp-w2': '6281222222222' };
+      if (m === 'GET') {
+        return json({ ready: true, reason: null, template: 'slip_gaji', language: 'id', items: pr.payroll_items.map(i => {
+          const last = (i.payroll_slip_sends || []).slice(-1)[0] || null;
+          return { item_id: i.id, employee_id: i.employee_id, nama: i.nama, net_salary: i.net_salary, whatsapp: nomor[i.employee_id] || null,
+            last: last ? { status: last.status, at: last.updated_at || last.created_at, error: null, phone: nomor[i.employee_id] } : null };
+        }) });
+      }
+      if (m === 'POST') {
+        let b = {}; try { b = JSON.parse(req.postData() || '{}'); } catch { }
+        const results = (b.item_ids || []).map(iid => {
+          const it = pr.payroll_items.find(i => i.id === iid);
+          if (!nomor[it.employee_id]) return { item_id: iid, nama: it.nama, status: 'no_number', error: 'Nomor WhatsApp belum diisi di profil HR' };
+          (it.payroll_slip_sends ||= []).push({ status: 'sent', created_at: NOW.toISOString(), updated_at: NOW.toISOString() });
+          return { item_id: iid, nama: it.nama, status: 'sent', error: null };
+        });
+        return json({ results, terkirim: results.filter(r => r.status === 'sent').length, gagal: 0, dilewati: results.filter(r => r.status !== 'sent').length });
+      }
     }
     if (p.startsWith('/hr/')) return json([]);
     // ── Kalender Libur: daftar SKB dari modul Worker yang sama; massal = upsert, yang sama dilewati ──

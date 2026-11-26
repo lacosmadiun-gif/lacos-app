@@ -7,6 +7,7 @@ import {
 import { computePayrollItems, payrollAccrualLines } from './payroll-compute.js';
 import { validasiRincianKaryawan, rupiah } from './gaji-manual.js';
 import { trackedSinceMap, wibDay } from './attendance-policy.js';
+import { slipWaList, sendSlips } from './slip-wa.js';
 import {
   asArray, hrCaps, isUuid, isIsoDate, todayWib, wibDayStartUtc, addDays, monthBounds,
   sbFetchAll, sbRpc, sbErrorMessage, logHrAudit, findClosedPeriod, closedPeriodMessage,
@@ -384,6 +385,11 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
     if (method === 'GET' && (!sub || sub === 'periods')) {
       if (!hr.payrollView) return deny(origin, 'hr:payroll_view');
       // Semua periode (dulu dibatasi 36 — payroll mingguan lewat ±8 bulan tidak bisa dibuka lagi).
+      // Riwayat kirim slip ke WA ikut (status terakhir per slip di kartu). Tabelnya belum ada
+      // (migrasi slip_gaji_wa belum diterapkan) → tanpa riwayat, bukan error.
+      const kirim = 'payroll_slip_sends(status,created_at,updated_at)';
+      const res0 = await sbFetchAll(sbFetch, env, `/payrolls?select=*,payroll_items(${ITEM_COLUMNS},${kirim})&order=period_start.desc,id.desc`);
+      if (res0.ok) return ok(res0.data, origin);
       const res = await sbFetchAll(sbFetch, env, `/payrolls?select=*,payroll_items(${ITEM_COLUMNS})&order=period_start.desc,id.desc`);
       if (res.ok) return ok(res.data, origin);
       // Skema belum dimigrasi (kolom rincian baru belum ada) — tetap tampilkan.
@@ -740,8 +746,8 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
       }
     }
 
-    // ── Rute per payroll: :id/pay, :id/unpay, DELETE :id ─────────────────────
-    const idMatch = sub.match(/^([0-9a-f-]{36})(?:\/(pay|unpay))?$/i);
+    // ── Rute per payroll: :id/pay, :id/unpay, :id/slip-wa, DELETE :id ────────
+    const idMatch = sub.match(/^([0-9a-f-]{36})(?:\/(pay|unpay|slip-wa))?$/i);
     if (!idMatch) return err('Endpoint payroll tidak ditemukan', 404, origin);
     const payrollId = idMatch[1];
     const action = idMatch[2] || null;
@@ -750,11 +756,28 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
 
     const prRes = await sbFetch(
       env,
-      `/payrolls?id=eq.${payrollId}&select=id,status,total_amount,period_start,period_end,pay_cycle,je_id,paid_je_id,paid_at,updated_at,stale_since,stale_reason,mulai_dibayar_at&limit=1`,
+      `/payrolls?id=eq.${payrollId}&select=id,status,total_amount,period_start,period_end,pay_cycle,je_id,paid_je_id,paid_at,updated_at,stale_since,stale_reason,mulai_dibayar_at,att_start,att_end&limit=1`,
     );
     if (!prRes.ok) return err('Gagal memuat payroll — coba lagi', 503, origin);
     const pr = asArray(prRes.data)[0];
     if (!pr) return err('Periode payroll tidak ditemukan', 404, origin);
+
+    // ── KIRIM SLIP KE WHATSAPP (slip-wa.js) ───────────────────────────────────
+    if (action === 'slip-wa') {
+      try {
+        if (method === 'GET') return ok(await slipWaList({ env, sbFetch, payroll: pr }), origin);
+        if (method !== 'POST') return err('Method tidak diizinkan', 405, origin);
+        let body;
+        try { body = await request.json(); } catch { return err('Body tidak valid', 400, origin); }
+        const out = await sendSlips({
+          env, sbFetch, payroll: pr, itemIds: body?.item_ids, ulang: body?.ulang === true, actor,
+          origin: new URL(request.url).origin,
+        });
+        return ok(out, origin);
+      } catch (e) {
+        return err(e.message || 'Gagal mengirim slip', e.status || 500, origin);
+      }
+    }
 
     // ── BAYAR — keluarkan kas, lunasi hutang gaji ─────────────────────────────
     if (method === 'POST' && action === 'pay') {

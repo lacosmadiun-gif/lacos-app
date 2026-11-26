@@ -3,6 +3,7 @@ import { createJournalEntry } from './journal-helper.js';
 import { getPayrollSettings } from './payroll-helper.js';
 import { cekKasbonBaru, caraPotong } from './kasbon-aturan.js';
 import { employmentRange, workDates, wibDay } from './attendance-policy.js';
+import { normalizeWhatsapp } from './whatsapp-phone.js';
 import {
   asArray, hrCaps, isUuid, isIsoDate, cleanText, toAmount, todayWib, addDays, kuotaCutiAwal,
   sbFetchAll, sbRpc, sbErrorMessage, logHrAudit, findClosedPeriod, closedPeriodMessage,
@@ -63,7 +64,7 @@ const GANTI_RUGI_AKUN_LAIN = new Set(['4-9001']);
 const isGantiRugi = (loan) => loan?.jenis === 'ganti_rugi';
 
 /** Kolom sensitif yang hanya dilihat pengelola data karyawan (dan pemiliknya) */
-const SENSITIVE_FIELDS = ['ktp_no', 'address', 'emergency_contact', 'bank_name', 'bank_account', 'basic_salary', 'allowance', 'daily_rate', 'tunjangan_absensi', 'exit_reason'];
+const SENSITIVE_FIELDS = ['ktp_no', 'address', 'emergency_contact', 'whatsapp', 'bank_name', 'bank_account', 'basic_salary', 'allowance', 'daily_rate', 'tunjangan_absensi', 'exit_reason'];
 /**
  * Kolom yang tidak boleh diubah pengelola pada profilnya sendiri. Masa kerja
  * ikut dikunci karena menentukan proporsi gaji di periode masuk/keluar.
@@ -96,7 +97,7 @@ async function readJson(request) {
  * Validasi & normalisasi field profil. `partial` = PUT (hanya field yang dikirim).
  * @returns {{patch?: object, error?: string}}
  */
-function buildEmployeePatch(body, { partial }) {
+export function buildEmployeePatch(body, { partial }) {
   const patch = {};
   const has = (k) => body[k] !== undefined;
 
@@ -111,6 +112,13 @@ function buildEmployeePatch(body, { partial }) {
     if (has(f)) patch[f] = cleanText(body[f], f === 'address' ? 300 : 120);
   }
   if (patch.ktp_no) patch.ktp_no = patch.ktp_no.replace(/[\s.-]+/g, '');
+  // Nomor WA tujuan slip gaji (26 Nov 2026) — aturan nomor sama dengan order & CRM (whatsapp-phone.js).
+  if (has('whatsapp')) {
+    const raw = String(body.whatsapp ?? '').trim();
+    const wa = raw ? normalizeWhatsapp(raw) : null;
+    if (raw && !wa) return { error: 'Nomor WhatsApp tidak valid — tulis 08… atau 62…' };
+    patch.whatsapp = wa;
+  }
   if (has('employment_status') || !partial) {
     const s = body.employment_status || 'contract';
     if (!EMPLOYMENT_STATUSES.includes(s)) return { error: 'Status kerja tidak valid' };

@@ -135,6 +135,19 @@ function hrMe() {
   return (typeof _currentUserId !== 'undefined' && _currentUserId) ? _currentUserId : '';
 }
 
+/** Nomor WhatsApp → 62… atau null. Aturan sama dengan worker/modules/whatsapp-phone.js. */
+function hrWhatsapp(raw) {
+  let d = String(raw || '').replace(/\D/g, '');
+  if (d.startsWith('0')) d = `62${d.slice(1)}`;
+  return /^62\d{8,13}$/.test(d) ? d : null;
+}
+
+/** '6281234567890' → '081234567890' (cara orang menulis nomor di sini) */
+function hrWaLokal(wa) {
+  const s = String(wa || '');
+  return /^62\d+$/.test(s) ? `0${s.slice(2)}` : s;
+}
+
 /** 4 digit terakhir rekening — sisanya disamarkan */
 function hrMask(acc) {
   const s = String(acc || '').replace(/\s+/g, '');
@@ -299,6 +312,7 @@ function hrToastWarnings(warnings, okMsg) {
 const HR_ICONS = {
   refresh:  '<path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>',
   plus:     '<path d="M12 5v14"/><path d="M5 12h14"/>',
+  send:     '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>',
   money:    '<path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
   check:    '<path d="M20 6 9 17l-5-5"/>',
   alert:    '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
@@ -797,6 +811,7 @@ function renderEmployeesTable(list) {
         ${sensitive ? `
         <td>
           <div class="u-fw600 u-t12">${esc(e.bank_name || '—')} ${esc(e.bank_account || '')}</div>
+          ${e.whatsapp ? `<div class="hr-cell-sub">WA ${esc(hrWaLokal(e.whatsapp))}</div>` : ''}
           ${e.join_date ? `<div class="hr-cell-sub">Bergabung ${esc(hrDate(e.join_date))}</div>` : ''}
         </td>
         <td class="tdr u-fw600">${esc(hrGajiTeks(e))}</td>
@@ -891,7 +906,7 @@ function renderMyProfile(list) {
 // ── RIWAYAT PERUBAHAN KARYAWAN ────────────────────────────────────────────
 
 const HR_FIELD_LABEL = {
-  nama: 'Nama', nik: 'NIK', ktp_no: 'No. KTP', address: 'Alamat', emergency_contact: 'Kontak darurat',
+  nama: 'Nama', nik: 'NIK', ktp_no: 'No. KTP', address: 'Alamat', emergency_contact: 'Kontak darurat', whatsapp: 'No. WhatsApp',
   bank_name: 'Bank', bank_account: 'No. rekening', employment_status: 'Status kerja', pay_cycle: 'Siklus bayar',
   join_date: 'Tanggal masuk', contract_end_date: 'Akhir kontrak', exit_date: 'Tanggal keluar', exit_reason: 'Alasan keluar',
   basic_salary: 'Gaji pokok', daily_rate: 'Tarif harian', allowance: 'Tunjangan', tunjangan_absensi: 'Tunjangan absensi', leave_quota: 'Kuota cuti', user_id: 'Akun login',
@@ -1045,6 +1060,10 @@ function hrPayrollCard(p, c) {
     if (p.status === 'draft') {
       actions.push(`<button class="btn btn-sm btn-acc" onclick="event.stopPropagation();recalcPayroll('${id}', this)">Hitung &amp; Finalisasi</button>`);
     }
+    // Slip ke WhatsApp: hanya angka final (bukan draft, bukan yang perlu dihitung ulang).
+    if ((p.status === 'paid' || (p.status === 'finalized' && !stale)) && (p.payroll_items || []).length) {
+      actions.push(`<button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();openSlipWaModal('${id}')">${hrIcon('send', 12)} Kirim Slip WA</button>`);
+    }
     if (p.status === 'paid' || sebagian) {
       actions.push(`<button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();unpayPayroll('${id}')">Batalkan Pembayaran</button>`);
     } else {
@@ -1194,6 +1213,7 @@ function hrSlipBox(it, p, source) {
           ${summary ? `<div class="hr-cell-sub">${esc(summary)}</div>` : ''}
           ${hrAttDiffers(p) ? `<div class="hr-cell-sub">Absensi ${esc(hrRangeText(p.att_start, p.att_end))}</div>` : ''}
           ${bayarTag}
+          ${source === 'all' && hrSlipWaLast(it.payroll_slip_sends) ? `<div class="hr-cell-sub">${hrSlipWaTag(hrSlipWaLast(it.payroll_slip_sends))}</div>` : ''}
         </div>
         <div class="hr-slip-actions">
           <div class="hr-slip-net">${idr(it.net_salary)}</div>
@@ -1777,6 +1797,159 @@ function hrPayPilihSemua() {
   const centang = !ids.length;
   boxes.forEach(b => { b.checked = centang; });
   hrPayPilihBerubah();
+}
+
+// ── KIRIM SLIP KE WHATSAPP (pemilik 26 Nov 2026) ──────────────────────────
+// Worker: slip-wa.js — template Meta "slip_gaji" dari nomor kantor (Dualhook), PDF slip sebagai
+// header dokumen. Slip TIDAK masuk Inbox CRM (isinya gaji).
+
+const HR_SLIP_WA_STATUS = {
+  queued: ['WA sedang dikirim', false],
+  sent: ['WA terkirim', true],
+  delivered: ['WA sampai', true],
+  read: ['WA dibaca', true],
+  failed: ['WA gagal', false],
+  uncertain: ['WA belum pasti', false],
+};
+
+/** Kiriman terakhir dari daftar riwayat (embed payroll_slip_sends) */
+function hrSlipWaLast(list) {
+  return (Array.isArray(list) ? list : []).slice()
+    .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))[0] || null;
+}
+
+function hrSlipWaTag(s) {
+  if (!s) return '';
+  const [label, ok] = HR_SLIP_WA_STATUS[s.status] || [s.status, false];
+  const when = s.updated_at || s.created_at;
+  return `<span class="${ok ? 'hr-jurnal-ok' : 'hr-jurnal-none'}">${hrIcon(ok ? 'check' : 'alert', 12)} ${esc(label)}${when ? ` ${esc(hrDate(hrWibDay(when)))}` : ''}</span>`;
+}
+
+async function openSlipWaModal(id) {
+  const p = _hrPayrolls.find(x => x.id === id);
+  if (!p) return toast('Payroll tidak ditemukan — muat ulang halaman', 'error');
+  await hrRun(`slipwa-open:${id}`, null, async () => {
+    const data = await hrApi('GET', `/hr/payroll/${encodeURIComponent(id)}/slip-wa`);
+    const items = (Array.isArray(data?.items) ? data.items : [])
+      .slice().sort((a, b) => String(a.nama || '').localeCompare(String(b.nama || ''), 'id'));
+    const rows = items.map(it => {
+      const nama = esc(it.nama || 'Karyawan');
+      if (!it.whatsapp) {
+        return `
+        <label class="hr-pay-pick is-paid">
+          <input type="checkbox" disabled>
+          <span class="hr-pay-pick-nama">${nama}<span class="hr-cell-sub">Nomor WhatsApp belum diisi di profil HR</span></span>
+          <span class="hr-pay-pick-rp">${idr(it.net_salary)}</span>
+        </label>`;
+      }
+      const sudah = Boolean(it.last && ['sent', 'delivered', 'read'].includes(it.last.status));
+      const info = [hrWaLokal(it.whatsapp)];
+      if (it.last) {
+        const [label] = HR_SLIP_WA_STATUS[it.last.status] || [it.last.status];
+        info.push(`${label} ${hrDate(hrWibDay(it.last.at))}${it.last.error ? ` — ${it.last.error}` : ''}`);
+      }
+      return `
+        <label class="hr-pay-pick">
+          <input type="checkbox" data-slip-item="${hrArg(it.item_id)}" data-sudah="${sudah ? 1 : 0}" ${sudah || !data.ready ? '' : 'checked'} ${data.ready ? '' : 'disabled'}>
+          <span class="hr-pay-pick-nama">${nama}<span class="hr-cell-sub">${esc(info.join(' · '))}</span></span>
+          <span class="hr-pay-pick-rp">${idr(it.net_salary)}</span>
+        </label>`;
+    }).join('');
+    const html = `
+    <div class="mhd">
+      <div class="mtitle">Kirim Slip ke WhatsApp</div>
+      ${hrCloseBtn('m-hr-slipwa')}
+    </div>
+    <form class="hr-form" onsubmit="submitSlipWa(event,'${hrArg(id)}')">
+      <div class="hr-quota">
+        <span>${esc(hrPayrollLabel(p))}</span>
+        <span class="hr-quota-num">${items.length} slip</span>
+      </div>
+      ${data.ready ? '' : `
+      <div class="hr-warn">
+        <div class="hr-warn-title">Belum bisa mengirim</div>
+        <div>${esc(data.reason || 'WhatsApp kantor belum siap')}</div>
+      </div>`}
+      <div class="hr-form-row">
+        <div class="hr-pay-pick-hd">
+          <label class="lbl">Kirim ke</label>
+          <button type="button" class="btn btn-sm btn-ghost" onclick="hrSlipWaPilihSemua()" ${data.ready ? '' : 'disabled'}>Kosongkan</button>
+        </div>
+        <div class="hr-pay-pick-list" id="hr-slipwa-pick" onchange="hrSlipWaBerubah()">${rows}</div>
+        <div class="hr-hint">Slip yang sudah terkirim tidak dicentang — centang lagi untuk mengirim ulang. Nomor diisi di HR → Karyawan → edit profil.</div>
+      </div>
+      <div class="hr-note">Dikirim dari WhatsApp kantor dengan template "${esc(data.template || 'slip_gaji')}": pesan berisi nama &amp; periode, slip PDF dilampirkan. Nominal gaji hanya ada di PDF, dan slip tidak masuk Inbox CRM.</div>
+      <div class="hr-foot">
+        <button type="button" class="btn btn-ghost" onclick="cModal('m-hr-slipwa')">Batal</button>
+        <button type="submit" class="btn btn-acc" id="hr-slipwa-submit" disabled>Kirim</button>
+      </div>
+    </form>`;
+    createOrShowModal('m-hr-slipwa', html);
+    hrSlipWaBerubah();
+  });
+}
+
+function hrSlipWaPilih() {
+  const boxes = [...document.querySelectorAll('#hr-slipwa-pick input[data-slip-item]')];
+  const pilih = boxes.filter(b => b.checked);
+  return { boxes, ids: pilih.map(b => b.dataset.slipItem), ulang: pilih.some(b => b.dataset.sudah === '1') };
+}
+
+function hrSlipWaBerubah() {
+  const { boxes, ids, ulang } = hrSlipWaPilih();
+  const btn = document.getElementById('hr-slipwa-submit');
+  if (btn) {
+    btn.textContent = ids.length ? `Kirim ${ids.length} slip${ulang ? ' (termasuk kirim ulang)' : ''}` : 'Kirim';
+    btn.disabled = !ids.length;
+  }
+  const semua = document.querySelector('#m-hr-slipwa .hr-pay-pick-hd .btn');
+  if (semua && boxes.length) semua.textContent = ids.length ? 'Kosongkan' : 'Pilih semua';
+}
+
+function hrSlipWaPilihSemua() {
+  const { boxes, ids } = hrSlipWaPilih();
+  const centang = !ids.length;
+  boxes.forEach(b => { if (!b.disabled) b.checked = centang; });
+  hrSlipWaBerubah();
+}
+
+const HR_SLIP_WA_HASIL = {
+  sent: 'Terkirim', no_number: 'Nomor WA belum diisi', already_sent: 'Sudah terkirim sebelumnya — dilewati',
+  busy: 'Sedang dikirim dari tab lain', failed: 'Gagal', uncertain: 'Belum pasti',
+};
+
+async function submitSlipWa(ev, id) {
+  ev.preventDefault();
+  await hrRun(`slipwa:${id}`, hrSubmitBtn(ev), async () => {
+    const { ids, ulang } = hrSlipWaPilih();
+    if (!ids.length) throw hrFail('Pilih minimal satu karyawan');
+    const res = await hrApi('POST', `/hr/payroll/${encodeURIComponent(id)}/slip-wa`, { item_ids: ids, ...(ulang ? { ulang: true } : {}) });
+    const results = Array.isArray(res?.results) ? res.results : [];
+    const html = `
+    <div class="mhd">
+      <div class="mtitle">Hasil Kirim Slip</div>
+      ${hrCloseBtn('m-hr-slipwa')}
+    </div>
+    <div class="hr-form">
+      <div class="hr-quota">
+        <span>${res?.terkirim || 0} terkirim${res?.gagal ? ` · ${res.gagal} gagal` : ''}${res?.dilewati ? ` · ${res.dilewati} dilewati` : ''}</span>
+      </div>
+      <ul class="hr-slipwa-hasil" id="hr-slipwa-hasil">
+        ${results.map(r => `
+        <li class="${r.status === 'sent' ? 'is-ok' : ['no_number', 'already_sent'].includes(r.status) ? 'is-skip' : 'is-fail'}">
+          <span class="hr-slipwa-nama">${esc(r.nama || 'Karyawan')}</span>
+          <span class="hr-slipwa-status">${esc(HR_SLIP_WA_HASIL[r.status] || r.status)}${r.error && !['no_number', 'already_sent'].includes(r.status) ? ` — ${esc(r.error)}` : ''}</span>
+        </li>`).join('')}
+      </ul>
+      <div class="hr-hint">Status "terkirim" berarti diterima WhatsApp; "sampai" dan "dibaca" muncul di kartu payroll setelah Meta melaporkannya.</div>
+      <div class="hr-foot">
+        <button type="button" class="btn btn-acc" onclick="cModal('m-hr-slipwa')">Tutup</button>
+      </div>
+    </div>`;
+    createOrShowModal('m-hr-slipwa', html);
+    if (res?.terkirim && !res?.gagal) toast(`${res.terkirim} slip terkirim ke WhatsApp`, 'success');
+    await loadHrData();
+  });
 }
 
 async function submitPayPayroll(ev, id) {
@@ -2546,6 +2719,11 @@ async function openEmployeeModal(empId = null) {
             <label class="lbl">Kontak Darurat</label>
             <input type="text" id="hr-emp-emergency" class="inp" maxlength="120" placeholder="Nama & nomor yang bisa dihubungi" value="${val(emp?.emergency_contact)}">
           </div>
+          <div class="hr-form-row">
+            <label class="lbl">No. WhatsApp</label>
+            <input type="tel" id="hr-emp-wa" class="inp" inputmode="tel" maxlength="20" placeholder="0812xxxxxxxx" value="${val(hrWaLokal(emp?.whatsapp))}">
+            <div class="hr-hint">Tujuan kirim slip gaji dari WhatsApp kantor.</div>
+          </div>
         </div>
 
         <div class="hr-emp-col">
@@ -2654,6 +2832,11 @@ async function submitEmployeeForm(ev, empId) {
       address: g('hr-emp-address'),
       emergency_contact: g('hr-emp-emergency'),
     };
+    if (el('hr-emp-wa')) {
+      const wa = g('hr-emp-wa');
+      if (wa && !hrWhatsapp(wa)) throw hrFail('No. WhatsApp tidak valid — tulis 08… atau 62…');
+      payload.whatsapp = wa;
+    }
     // Field terkunci (profil sendiri) tidak dirender, jadi tidak ikut dikirim.
     if (el('hr-emp-user')) payload.user_id = g('hr-emp-user') || null;
     if (el('hr-emp-status')) payload.employment_status = g('hr-emp-status');
