@@ -2268,6 +2268,42 @@ for (const lebarLayar of [1440, 1366]) {
   await ctx.close();
 }
 
+// Rombak HP 3a — kerangka halaman sisanya: kepala = kartu pembuka berjudul, KPI digeser,
+// daftar kartu berdiri sendiri tanpa mono, Pengaturan satu kolom.
+{
+  const { ctx, page } = await open({ width: 390, touch: true, label: 'hp-3a' });
+  const kepalaGagal = [], gulirGagal = [];
+  for (const pg of ['keuangan', 'pengadaan', 'tools', 'pelanggan', 'database', 'supplier', 'produk', 'calc', 'katalog', 'leads', 'settings', 'user-manager', 'template']) {
+    await go(page, pg, 1200);
+    const k = await page.evaluate(pg => {
+      const ph = document.querySelector(`#page-${pg} > .ph`), cs = getComputedStyle(ph);
+      return { judul: ph.querySelector('.ptitle').getClientRects().length > 0, sub: ph.querySelector('.psub')?.getClientRects().length > 0, sudut: cs.borderTopLeftRadius, latar: cs.backgroundColor };
+    }, pg);
+    if (!k.judul || k.sub || k.sudut !== '18px' || k.latar === 'rgba(0, 0, 0, 0)') kepalaGagal.push(`${pg}:${JSON.stringify(k)}`);
+    if ((await overflowX(page)) > 0) gulirGagal.push(pg);
+  }
+  check('[HP 3a] 13 halaman: kepala = kartu pembuka berjudul (teks panjang disembunyikan)', !kepalaGagal.length, kepalaGagal.join(' | '));
+  check('[HP 3a] 13 halaman: tanpa scroll samping', !gulirGagal.length, gulirGagal.join(','));
+  await go(page, 'pelanggan', 1200);
+  const pl = await page.evaluate(() => {
+    const s = document.querySelector('#page-pelanggan .master-summary'), m = document.querySelector('#page-pelanggan .mcard');
+    return {
+      geser: s.scrollWidth > s.clientWidth, ubin: Math.round(s.firstElementChild.getBoundingClientRect().width), label: getComputedStyle(s.querySelector('.master-stat-lbl')).textTransform,
+      wadah: getComputedStyle(m.closest('.card')).backgroundColor, mono: /mono/i.test(getComputedStyle(m.querySelector('.mcard-ono')).fontFamily),
+    };
+  });
+  check('[HP 3a] Pelanggan: KPI berdua-dua digeser, label kalimat biasa', pl.geser && pl.ubin >= 148 && pl.ubin <= 190 && pl.label === 'none', JSON.stringify(pl));
+  check('[HP 3a] Pelanggan: kartu daftar tanpa kartu pembungkus, nomor tanpa mono', pl.wadah === 'rgba(0, 0, 0, 0)' && !pl.mono, JSON.stringify(pl));
+  await go(page, 'database', 1200);
+  const lbl = await page.evaluate(() => getComputedStyle(document.querySelector('#dt-summary-grid .clbl')).textTransform);
+  check('[HP 3a] Bahan Baku: label KPI kalimat biasa', lbl === 'none', lbl);
+  await go(page, 'settings', 1200);
+  const set = await page.evaluate(() => [...document.querySelectorAll('#page-settings > .g2 > .card')].map(c => Math.round(c.getBoundingClientRect().width)));
+  check('[HP 3a] Pengaturan: kartu satu kolom selebar layar (dulu dua kolom ±165px)', set.length >= 2 && set.every(w => w >= 340), JSON.stringify(set));
+  await shot(page, 'hp-3a-pengaturan.png');
+  await ctx.close();
+}
+
 // 17. Izin data penjualan: nilai order, harga item, pembayaran, SPH, dan akun kas hanya untuk
 // izin penjualan/keuangan. Mock harness menyensor dengan modul Worker yang sama
 // (worker/modules/order-money.js); di sini dibuktikan UI peran lain tidak lagi memintanya,

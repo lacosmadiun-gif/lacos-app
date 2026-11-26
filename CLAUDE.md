@@ -1534,6 +1534,19 @@ diimpor sesudah `_closing.css`).
 - Seksi bersudut 18px; seksi "Uang" tanpa bingkai, kartu akun kas/bank berdiri sendiri (dulu kartu di dalam kartu).
 - Bukti: dump kelompok baru **`closing`** 1440/820 — 0 selisih. Tes: check-erp `[HP 2e]`.
 
+**Tahap 3a — kerangka halaman sisanya** (`_hp.css` saja): satu kosakata untuk Keuangan, Pengadaan, Alat,
+Pelanggan, Bahan, Supplier, Produk, Kalkulator, Katalog, Leads, Pengaturan, Pengguna, Template.
+- Kepala = kartu pembuka berjudul (`:is(#page-…) > .ph`; teks panjang disembunyikan, tombol pil 40px).
+  Halaman yang sudah dirombak sendiri sengaja TIDAK masuk daftar `:is()` — aturan generik akan bocor ke
+  properti yang tidak mereka setel.
+- KPI (`.keu-summary`, `.master-summary`, `.peng-summary`, `.prod-summary`, `.tools-summary`, dan
+  `#dt-summary-grid` lewat `grid-auto-flow: column` karena `display: grid !important`-nya) = ubin berdua-dua
+  yang digeser, label kalimat biasa.
+- `.card.has-mcards` tanpa kartu pembungkus; `.mcard` berdiri sendiri (16px), nomor & angka tanpa mono —
+  generik di HP (HR punya aturan ber-id sendiri, Penjualan memakai `.hrow`). Pengaturan: `.g2` satu kolom.
+- Bukti: dump kelompok baru **`halaman`** (keadaan awal 13 halaman) 1440/820 — 9.860 elemen, 0 selisih.
+  Tes: check-erp `[HP 3a]`. Berikutnya: tab & filter per halaman (3b), isi detail order (3c), modal/form (3d).
+
 ## Tampilan HP layar harian (2026-10-11)
 
 Penjualan, modal order, dan Timeline di ≤ 767.98px. Alur status tidak berubah; tablet/desktop
