@@ -560,6 +560,12 @@ function renderHrTabs() {
     return `<button class="ord-tab ${_hrActiveTab === id ? 'on' : ''}" data-tab="${id}"
       onclick="switchHrTab('${id}')">${esc(label)}${badge}</button>`;
   }).join('');
+  // HP: tab digeser (rombak HP 2d) — tab aktif (mis. Cuti & Izin dari grid Beranda) selalu
+  // terlihat. Dari tablet tab muat tanpa gulir (scrollWidth = clientWidth) → tidak berbuat apa-apa.
+  const on = el.querySelector('.ord-tab.on');
+  if (on && el.scrollWidth > el.clientWidth) {
+    el.scrollLeft = Math.max(0, on.offsetLeft - el.offsetLeft - (el.clientWidth - on.offsetWidth) / 2);
+  }
 }
 
 function switchHrTab(tab) {

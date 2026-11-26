@@ -525,3 +525,235 @@
   #kanban-board .kcard-dl-label { font-size: var(--fs-11-5); letter-spacing: 0; text-transform: none; }
   #kanban-board .kcard-dl-date { font-size: var(--fs-11-5); }
 }
+
+/* ── Tahap 2d — HR & Absensi di HP ───────────────────────────────────────────────────────
+   Kepala = kartu pembuka (judul + aksi; teks panjang di bawah judul disembunyikan), Refresh
+   jadi tombol ikon. KPI = ubin berdua-dua yang digeser (seperti Penjualan), label kalimat biasa.
+   HR: wadah kartu tab & daftar dilepas — tab chip, cari 44px, chip filter satu baris digeser,
+   kartu karyawan/payroll/cuti/kasbon berdiri sendiri. Kartu "Absen Hari Ini" = kartu fitur merah
+   (jam Masuk/Pulang besar, tombol absen utama putih). Absensi: aksi sebaris digeser. */
+@media (--sampai-hp) {
+  #page-hr > .ph,
+  #page-absensi > .ph {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-10) var(--space-12);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--r2);
+    padding: var(--space-14) var(--space-14) var(--space-14) var(--space-16);
+    margin-bottom: var(--space-10);
+  }
+  #page-hr > .ph > div:first-child,
+  #page-absensi > .ph > div:first-child { flex: 1 1 0; min-width: 0; }
+  #page-absensi > .ph > div:first-child { flex-basis: 100%; }
+  #page-hr > .ph .ptitle,
+  #page-absensi > .ph .ptitle {
+    display: block;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -.015em;
+    line-height: 1.2;
+  }
+  #page-hr > .ph .psub,
+  #page-absensi > .ph .psub { display: none; }
+
+  /* HR: Refresh = ikon di samping judul, aksi tab selebar kartu di baris kedua */
+  #hr-action-area { display: contents; }
+  #hr-action-area > .btn {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 12px;
+    font-size: 0;
+  }
+  #hr-tab-actions { flex: 1 1 100%; flex-wrap: nowrap; }
+  #hr-tab-actions:empty { display: none; }
+  #hr-tab-actions .btn {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 42px;
+    justify-content: center;
+    border-radius: var(--r-pill);
+    font-size: var(--fs-13);
+    white-space: nowrap;
+  }
+
+  /* Absensi: tujuh aksi sebaris yang digeser (dulu bertumpuk tiga baris) */
+  #page-absensi .att-actions {
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+    margin: 0 calc(-1 * var(--space-14)) 0 calc(-1 * var(--space-16));
+    padding: var(--space-2) var(--space-14) var(--space-2) var(--space-16);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  #page-absensi .att-actions::-webkit-scrollbar { display: none; }
+  #page-absensi .att-actions .btn {
+    flex: none;
+    min-height: 38px;
+    padding: 0 var(--space-12);
+    border-radius: var(--r-pill);
+    font-size: var(--fs-12-5);
+    white-space: nowrap;
+  }
+
+  /* KPI: ubin berdua-dua yang digeser */
+  .hr-kpi-grid,
+  .att-kpi-grid {
+    display: flex;
+    gap: var(--space-10);
+    margin: 0 -12px var(--space-10);
+    padding: 0 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 12px;
+    scrollbar-width: none;
+  }
+  .hr-kpi-grid::-webkit-scrollbar,
+  .att-kpi-grid::-webkit-scrollbar { display: none; }
+  .hr-kpi-tile,
+  .att-kpi-tile {
+    flex: 0 0 calc(50% - 5px);
+    min-width: 148px;
+    min-height: 0;
+    justify-content: flex-start;
+    padding: var(--space-12) var(--space-14);
+    border-radius: 16px;
+    scroll-snap-align: start;
+  }
+  .hr-kpi-lbl,
+  .att-kpi-label {
+    margin-bottom: var(--space-2);
+    font-size: var(--fs-12);
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--text2);
+  }
+  .hr-kpi-lbl > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hr-kpi-val,
+  .att-kpi-val {
+    font-family: var(--font);
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .hr-kpi-unit,
+  .att-kpi-unit { font-size: var(--fs-12); font-weight: 600; letter-spacing: 0; color: var(--text3); }
+  .hr-kpi-sub,
+  .att-kpi-sub { font-size: var(--fs-11-5); }
+
+  /* HR: tab + daftar tanpa kartu pembungkus */
+  #page-hr > .card:has(> #hr-tabs) { background: none; border: 0; box-shadow: none; padding: 0; overflow: visible; }
+  #hr-tabs {
+    gap: var(--space-8);
+    margin: 0 -12px var(--space-10);
+    padding: 0 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  #hr-tabs::-webkit-scrollbar { display: none; }
+  #hr-tabs .hr-tab-badge { font-family: var(--font); margin-left: 0; }
+  #hr-tabs .ord-tab.on .hr-tab-badge { background: rgba(255, 255, 255, .22); }
+  .hr-toolbar { gap: var(--space-10); padding: 0; margin-bottom: var(--space-10); border-bottom: 0; }
+  .hr-toolbar .inp { height: 44px; padding: 0 var(--space-14); border-radius: 14px; background: var(--card); }
+  .hr-chips {
+    flex-wrap: nowrap;
+    gap: var(--space-6);
+    margin: 0 -12px;
+    padding: 0 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .hr-chips::-webkit-scrollbar { display: none; }
+  .hr-chips .keu-fchip,
+  #page-absensi .att-chips .keu-fchip {
+    flex: none;
+    min-height: 34px;
+    padding: 0 var(--space-12);
+    border: 1px solid var(--border);
+    border-radius: var(--r-pill);
+    background: var(--card);
+    color: var(--text2);
+    font-size: var(--fs-12);
+  }
+  .hr-chips .keu-fchip.on,
+  #page-absensi .att-chips .keu-fchip.on { background: var(--text); border-color: var(--text); color: var(--bg); }
+  .hr-chips .keu-fchip.on .bl-fchip-n,
+  #page-absensi .att-chips .keu-fchip.on .bl-fchip-n { background: color-mix(in srgb, var(--bg) 22%, transparent); color: var(--bg); }
+  .hr-chips .keu-fchip .bl-fchip-n { font-family: var(--font); }
+  #page-hr .mcard-list { padding: 0; }
+  #page-hr .mcard { margin-bottom: var(--space-10); padding: var(--space-14) var(--space-14) var(--space-14) var(--space-16); border-radius: 16px; }
+  #page-hr .mcard-cust { font-size: 15px; }
+  #page-hr .mcard-ono { font-family: var(--font); font-size: var(--fs-12); margin-top: var(--space-2); }
+  #page-hr .mcard-kv { font-size: var(--fs-12-5); padding: var(--space-3) 0; }
+  #page-hr .mcard-kv .v.num,
+  #page-hr .mcard-total { font-family: var(--font); font-variant-numeric: tabular-nums; }
+  #page-hr .hr-empty-wrap { padding: var(--space-4) 0; }
+  #page-hr .hr-profile { padding: 0; }
+  #page-hr .hr-profile-grid { background: var(--card); border-radius: 16px; }
+  #page-hr .hr-pay-list { padding: 0; }
+  #page-hr .hr-pay-card { margin-bottom: var(--space-10); border-radius: 16px; }
+  #page-hr .hr-pay-title { font-size: 15px; }
+  #page-hr .hr-pay-right { flex-direction: column; align-items: stretch; gap: var(--space-10); }
+  #page-hr .hr-pay-amount { font-family: var(--font); font-size: 20px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  #page-hr .hr-pay-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-8); }
+  #page-hr .hr-pay-actions .btn { min-height: 40px; justify-content: center; border-radius: var(--r-pill); font-size: var(--fs-12-5); }
+
+  /* Absensi: cari selebar layar 44px, chip filter satu baris digeser */
+  #page-absensi .att-toolbar { padding: var(--space-12) var(--space-14); }
+  #page-absensi .att-toolbar-left { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }
+  #page-absensi .att-search-wrap { min-width: 0; }
+  #page-absensi .att-search-inp { width: 100%; height: 44px; padding: 0 var(--space-14); border-radius: 14px; }
+  #page-absensi .att-chips {
+    flex-wrap: nowrap;
+    gap: var(--space-6);
+    margin: 0 calc(-1 * var(--space-14));
+    padding: 0 var(--space-14);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  #page-absensi .att-chips::-webkit-scrollbar { display: none; }
+  #page-absensi .att-tabs { gap: var(--space-8); padding: var(--space-12) var(--space-14) 0; border-bottom: 0; scrollbar-width: none; }
+
+  /* Kartu "Absen Hari Ini" = kartu fitur merah */
+  .selfie-card {
+    gap: var(--space-14);
+    padding: var(--space-16);
+    border: 0;
+    border-radius: var(--r2);
+    background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 72%, #000000));
+    color: #ffffff;
+  }
+  .selfie-title { font-size: 18px; font-weight: 800; color: #ffffff; }
+  .selfie-sub { font-size: var(--fs-12-5); color: rgba(255, 255, 255, .8); }
+  .selfie-card .selfie-net { color: #ffffff; background: rgba(255, 255, 255, .18); }
+  .selfie-card .selfie-net.is-off { background: rgba(0, 0, 0, .28); }
+  .selfie-taps { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-10); border: 0; }
+  .selfie-tap {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+    padding: var(--space-10) var(--space-12);
+    border: 0;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, .13);
+    color: rgba(255, 255, 255, .8);
+    position: relative;
+  }
+  .selfie-tap-lbl { font-size: var(--fs-11-5); }
+  .selfie-tap-val { font-family: var(--font); font-size: 18px; font-weight: 800; color: #ffffff; font-variant-numeric: tabular-nums; }
+  .selfie-tap.is-done .selfie-tap-val { color: #ffffff; }
+  .selfie-tap-warn { position: absolute; top: var(--space-10); right: var(--space-10); color: #ffffff; }
+  .selfie-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .selfie-actions .btn:nth-child(3) { grid-column: 1 / -1; }
+  .selfie-actions .btn { border-radius: var(--r-pill); font-weight: 700; }
+  .selfie-actions .btn-acc { background: #ffffff; border-color: #ffffff; color: var(--accent); box-shadow: none; }
+  .selfie-actions .btn-ghost { background: rgba(255, 255, 255, .14); border-color: transparent; color: #ffffff; }
+  .selfie-note { color: rgba(255, 255, 255, .88); }
+}
