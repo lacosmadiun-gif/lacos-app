@@ -42,9 +42,11 @@ import { runPenyusutan } from './modules/aset-tetap.js';
 import { createClosingHarianHandler, runClosingReminders } from './modules/closing-harian-handler.js';
 import { runAutoPost, autoPostPerluJalan } from './modules/auto-post.js';
 import { runIndexNow, indexNowPerluJalan } from './modules/indexnow.js';
-import { runLeaveQuotaReset } from './modules/hr-common.js';
+import { runLeaveQuotaReset, isUuid } from './modules/hr-common.js';
 import { runSelfieRetensi } from './modules/absen-selfie.js';
 import { createStokMutasiHandler } from './modules/stok-mutasi-handler.js';
+import { guardRequest } from './modules/input-guard.js';
+import { createTrelloProxyImage } from './modules/trello-proxy.js';
 
 /**
  * Database App — Cloudflare Worker v2
@@ -573,9 +575,12 @@ async function handleLogin(request, env, origin) {
 
 // POST /auth/register — pendaftaran mandiri (pending verifikasi admin)
 async function handleRegister(request, env, origin) {
-  let email, password, nama, role_id, avatar_url;
+  // Peran TIDAK dipilih pendaftar (audit 26 Nov 2026): dulu `role_id` kiriman klien disimpan apa
+  // adanya, termasuk Admin, dan satu klik "Setujui" memberi akses penuh. Admin memilih peran saat
+  // menyetujui (PUT /users/:id menolak mengaktifkan akun tanpa peran).
+  let email, password, nama, avatar_url;
   try {
-    ({ email, password, nama, role_id, avatar_url } = await request.json());
+    ({ email, password, nama, avatar_url } = await request.json());
   } catch {
     return err('Request tidak valid', 400, origin);
   }
@@ -638,12 +643,7 @@ async function handleRegister(request, env, origin) {
   //
   // Tanpa baris ini INSERT-nya selalu gagal not-null violation, dan SETIAP
   // pendaftaran mandiri berakhir 500. Terverifikasi di skema produksi.
-  let initialRole = 'cs';
-  if (role_id) {
-    const { data: rData } = await sbFetch(env, `/roles?id=eq.${role_id}&select=nama`);
-    const rObj = Array.isArray(rData) ? rData[0] : null;
-    if (rObj?.nama) initialRole = rObj.nama;
-  }
+  const initialRole = 'cs';
 
   const { ok: appOk, status: appStatus, data: appData } = await sbFetch(env, '/app_users', {
     method: 'POST',
@@ -651,7 +651,7 @@ async function handleRegister(request, env, origin) {
       id: userId,
       nama: cleanNama,
       role: initialRole,
-      role_id: role_id || null,
+      role_id: null,  // dipilih admin saat menyetujui
       active: false, // Wajib disetujui Admin
       avatar_url: avatar_url || null
     })
@@ -1613,6 +1613,10 @@ async function handlePublic(request, env, path, pubCors) {
       : body?.finishing_id ? [body.finishing_id] : [];
     if (!product_id || !variant_id)
       return new Response(JSON.stringify({ error: 'product_id dan variant_id wajib diisi' }), { status: 400, headers: { 'Content-Type': 'application/json', ...pubCors } });
+    // Dirangkai ke query produk/varian/finishing; dulu `product_id` berisi `…&select=…#` membuang
+    // filter public_enabled dan membaca kolom apa pun (HPP, resep) tanpa login.
+    if (!isUuid(product_id) || !(isUuid(variant_id) || /^default:[0-9a-f-]{36}$/i.test(String(variant_id))) || !finishing_ids.every(isUuid))
+      return new Response(JSON.stringify({ error: 'Id produk, varian, atau finishing tidak valid' }), { status: 400, headers: { 'Content-Type': 'application/json', ...pubCors } });
 
     const isDefaultVariant = String(variant_id).startsWith('default:');
 
@@ -1748,6 +1752,8 @@ async function handlePublic(request, env, path, pubCors) {
     const pUrl = new URL(request.url);
     const brandFilter = pUrl.searchParams.get('brand');
     let sbPath = '/portfolio?published=eq.true&order=created_at.desc&select=id,judul,deskripsi,foto_url,foto_urls,kategori,urutan,created_at,brand_slugs,highlighted_brands';
+    if (brandFilter && !/^[A-Za-z0-9_-]{1,60}$/.test(brandFilter))
+      return new Response(JSON.stringify({ error: 'Brand tidak valid' }), { status: 400, headers: { 'Content-Type': 'application/json', ...pubCors } });
     if (brandFilter) sbPath += `&brand_slugs=cs.{${brandFilter}}`;
     const { ok: o, data } = await sbFetch(env, sbPath);
     if (!o) return new Response(JSON.stringify({ error: 'Gagal ambil portfolio' }), { status: 500, headers: { 'Content-Type': 'application/json', ...pubCors } });
@@ -2569,67 +2575,8 @@ async function handleAttachmentImage(request, env, origin, orderId, attachmentId
   return new Response(imgRes.body, { status: 200, headers: respHeaders });
 }
 
-// Public — <img src> cannot carry auth headers; URL must be a trello.com/S3 URL
-async function handleTrelloProxyImage(request, env, origin) {
-  const url = new URL(request.url).searchParams.get('url');
-  if (!url) return err('Parameter url diperlukan', 400, origin);
-
-  const isTrelloCom = url.startsWith('https://trello.com/') || url.startsWith('https://api.trello.com/');
-  const isTrelloS3  = url.startsWith('https://trello-attachments.s3.amazonaws.com/') ||
-                      url.startsWith('https://d2k1ftgv7pobq7.cloudfront.net/');
-  if (!isTrelloCom && !isTrelloS3) return err('URL tidak valid', 400, origin);
-
-  const key   = env.TRELLO_API_KEY;
-  const token = env.TRELLO_API_TOKEN;
-  if (!key || !token) return err('Konfigurasi Trello tidak tersedia', 500, origin);
-
-  // S3/CDN URLs are public; Trello URLs need auth fallback variants.
-  if (isTrelloS3) {
-    const imgRes = await fetch(url).catch(() => null);
-    if (!imgRes?.ok) return err('Gagal menghubungi CDN', 502, origin);
-    return new Response(imgRes.body, {
-      status: 200,
-      headers: {
-        'Content-Type': imgRes.headers.get('Content-Type') || 'image/jpeg',
-        'Cache-Control': 'private, max-age=3600',
-        'Access-Control-Allow-Origin': origin || '*',
-      },
-    });
-  }
-
-  const apiUrl = url.replace('https://trello.com/', 'https://api.trello.com/');
-  const sep    = apiUrl.includes('?') ? '&' : '?';
-  const oauth  = { 'Authorization': `OAuth oauth_consumer_key="${key}", oauth_token="${token}"` };
-
-  let imgRes = null, lastStatus = 0;
-
-  // Attempt 1: api.trello.com + key+token query params
-  try { imgRes = await fetch(`${apiUrl}${sep}key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`); lastStatus = imgRes.status; } catch { imgRes = null; }
-
-  // Attempt 2: original trello.com + OAuth header (works when api.trello.com lacks the route)
-  if (!imgRes?.ok) {
-    try { imgRes = await fetch(url, { headers: oauth }); lastStatus = imgRes.status; } catch { imgRes = null; }
-  }
-
-  // Attempt 3: api.trello.com + OAuth header
-  if (!imgRes?.ok) {
-    try { imgRes = await fetch(apiUrl, { headers: oauth }); lastStatus = imgRes.status; } catch { imgRes = null; }
-  }
-
-  if (!imgRes?.ok) {
-    console.error('[trello-proxy-image]', lastStatus, url?.substring(0, 100));
-    return err(`Gambar tidak dapat diakses (${lastStatus})`, 502, origin);
-  }
-
-  return new Response(imgRes.body, {
-    status: 200,
-    headers: {
-      'Content-Type': imgRes.headers.get('Content-Type') || 'image/jpeg',
-      'Cache-Control': 'private, max-age=3600',
-      'Access-Control-Allow-Origin': origin || '*',
-    },
-  });
-}
+// Public — <img src> cannot carry auth headers: hanya lampiran kartu (modules/trello-proxy.js).
+const handleTrelloProxyImage = createTrelloProxyImage({ err });
 
 // Protected — boards/cards data for trello-archive page
 async function handleTrello(request, env, origin, subpath) {
@@ -2743,14 +2690,24 @@ async function handleAppUsers(request, env, origin, id, user) {
         if (adminCount <= 1) return err('Tidak bisa menonaktifkan admin terakhir', 400, origin);
       }
     }
+    if (body.role_id !== undefined && body.role_id !== null && body.role_id !== '' && !isUuid(body.role_id))
+      return err('Peran tidak valid', 400, origin);
+    // Akun aktif wajib berperan: tanpa peran, login memberi izin bawaan CS (resolveDefaultPermissions).
+    // Pendaftar mandiri tidak memilih peran, jadi menyetujui = memilih perannya.
+    if (body.active === true) {
+      const roleAfter = body.role_id !== undefined ? (body.role_id || null)
+        : (await sbFetch(env, `/app_users?id=eq.${id}&select=role_id`)).data?.[0]?.role_id || null;
+      if (!roleAfter) return err('Pilih peran untuk akun ini sebelum mengaktifkannya', 422, origin);
+    }
     const patch = {};
     if (body.nama       !== undefined) patch.nama       = body.nama;
     if (body.role_id    !== undefined) {
-      patch.role_id = body.role_id;
+      patch.role_id = body.role_id || null;
       if (body.role_id) {
         const { data: rData } = await sbFetch(env, `/roles?id=eq.${body.role_id}&select=nama`);
         const rObj = Array.isArray(rData) ? rData[0] : null;
-        if (rObj?.nama) patch.role = rObj.nama;
+        if (!rObj) return err('Peran tidak ditemukan', 404, origin);
+        if (rObj.nama) patch.role = rObj.nama;
       }
     }
     if (body.active     !== undefined) patch.active     = body.active;
@@ -2918,6 +2875,8 @@ ${portfolioUrls}
         'Access-Control-Max-Age': '86400',
       };
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: pubCors });
+      const tolak = await guardRequest(request, url);
+      if (tolak) return new Response(JSON.stringify({ error: tolak }), { status: 400, headers: { 'Content-Type': 'application/json', ...pubCors } });
       return handlePublic(request, env, path, pubCors);
     }
 
@@ -2927,6 +2886,13 @@ ${portfolioUrls}
         status: 204,
         headers: corsHeaders(origin),
       });
+    }
+
+    // Id/filter dari path, query, dan body JSON dirangkai ke URL PostgREST tanpa escape di ±750
+    // tempat — karakter yang mengubah arti URL ditolak sekali di sini (modules/input-guard.js).
+    {
+      const tolak = await guardRequest(request, url);
+      if (tolak) return err(tolak, 400, origin);
     }
 
     // ── ZKBio / ADMS PUSH (ZKTeco device → server) ─────────────────────────
@@ -2956,10 +2922,9 @@ ${portfolioUrls}
     // ── PUBLIC AUTH ROUTES ────────────────────────────────────────────────────
     if (path === '/auth/login'    && request.method === 'POST') return handleLogin(request, env, origin);
     if (path === '/auth/register' && request.method === 'POST') return handleRegister(request, env, origin);
-    if (path === '/auth/roles'    && request.method === 'GET')  {
-      const { ok: o, data } = await sbFetch(env, '/roles?select=id,nama&order=created_at.asc');
-      return ok(o ? data : [], origin);
-    }
+    // Dulu daftar peran (dengan id Admin) untuk pilihan di form daftar. Pendaftar tidak lagi memilih
+    // peran; [] supaya halaman login versi lama tetap jalan.
+    if (path === '/auth/roles'    && request.method === 'GET')  return ok([], origin);
     if (path === '/auth/refresh'  && request.method === 'POST') return handleRefresh(request, env, origin);
     if (path === '/auth/logout'   && request.method === 'POST') return handleLogout(request, env, origin);
     if (path === '/auth/me'       && request.method === 'GET')  return handleMe(request, env, origin);

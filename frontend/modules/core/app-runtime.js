@@ -979,15 +979,6 @@
             if (isRegister) {
               cardLogin.style.display = 'none';
               cardReg.style.display = 'block';
-              try {
-                const res = await fetch(WORKER_URL + '/auth/roles');
-                if (res.ok) {
-                  const roles = await res.json();
-                  if (Array.isArray(roles) && typeof csSetOptions === 'function') {
-                    csSetOptions('r-role', roles.map(r => ({ val: r.id, label: r.nama })));
-                  }
-                }
-              } catch {}
             } else {
               cardReg.style.display = 'none';
               cardLogin.style.display = 'block';
@@ -998,7 +989,7 @@
             const nama = document.getElementById('r-nama').value.trim();
             const email = document.getElementById('r-email').value.trim();
             const pass = document.getElementById('r-pass').value;
-            const role_id = (document.getElementById('r-role')?.value || '').trim();
+            // Peran tidak dipilih pendaftar: admin memilihnya saat menyetujui akun.
             const errEl = document.getElementById('reg-err');
             const succEl = document.getElementById('reg-succ');
             const btn = document.getElementById('r-btn');
@@ -1019,7 +1010,7 @@
               const res = await fetch(WORKER_URL + '/auth/register', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ nama, email, password: pass, role_id }),
+                body: JSON.stringify({ nama, email, password: pass }),
               });
               const data = await res.json();
               if (!res.ok) throw new Error(data.error || 'Registrasi gagal');

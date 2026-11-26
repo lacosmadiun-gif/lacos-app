@@ -139,6 +139,8 @@ const dashContext = vm.createContext({
   },
   idrK: value => String(value),
   AppChartTheme: { categorical: () => '#000' },
+  // dashboard.js (tampilan HP, PR #95) membaca media query saat dimuat; layar lebar di tes ini.
+  window: { matchMedia: () => ({ matches: false, addEventListener() {} }) },
 });
 vm.runInContext(await fs.readFile(new URL('../frontend/modules/pages/dashboard.js', import.meta.url), 'utf8'), dashContext);
 vm.runInContext('drawDashArea = () => {}; drawDashCashflow = () => {};', dashContext);
