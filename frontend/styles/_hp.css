@@ -798,3 +798,135 @@
   #page-closing .clo-akun { padding: var(--space-14) var(--space-16); background: var(--card); border-radius: var(--r2); }
   #page-closing .clo-akun-nama { font-size: 15px; }
 }
+
+/* ── Tahap 3a — kerangka halaman sisanya ──────────────────────────────────────────────────
+   Satu kosakata untuk halaman yang belum punya rombakan sendiri (Keuangan, Pengadaan, Alat,
+   Pelanggan, Bahan, Supplier, Produk, Kalkulator, Katalog, Leads, Pengaturan, Pengguna,
+   Template): kepala = kartu pembuka berjudul (teks panjang disembunyikan, tombol pil), KPI =
+   ubin berdua-dua yang digeser, daftar kartu (.mcard) berdiri sendiri tanpa kartu pembungkus
+   dan tanpa huruf mono. Halaman yang sudah dirombak (Penjualan, Timeline, HR, Absensi, Closing,
+   Dashboard) tidak masuk daftar kepala — aturannya sendiri lebih spesifik. */
+@media (--sampai-hp) {
+  :is(#page-keuangan, #page-pengadaan, #page-tools, #page-pelanggan, #page-database, #page-supplier,
+      #page-produk, #page-calc, #page-katalog, #page-leads, #page-settings, #page-user-manager,
+      #page-template) > .ph {
+    align-items: center;
+    gap: var(--space-10) var(--space-12);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--r2);
+    padding: var(--space-14) var(--space-14) var(--space-14) var(--space-16);
+    margin-bottom: var(--space-10);
+  }
+  :is(#page-keuangan, #page-pengadaan, #page-tools, #page-pelanggan, #page-database, #page-supplier,
+      #page-produk, #page-calc, #page-katalog, #page-leads, #page-settings, #page-user-manager,
+      #page-template) > .ph > div:first-child { flex: 1 1 auto; min-width: 0; }
+  :is(#page-keuangan, #page-pengadaan, #page-tools, #page-pelanggan, #page-database, #page-supplier,
+      #page-produk, #page-calc, #page-katalog, #page-leads, #page-settings, #page-user-manager,
+      #page-template) > .ph .ptitle {
+    display: block;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -.015em;
+    line-height: 1.2;
+  }
+  :is(#page-keuangan, #page-pengadaan, #page-tools, #page-pelanggan, #page-database, #page-supplier,
+      #page-produk, #page-calc, #page-katalog, #page-leads, #page-settings, #page-user-manager,
+      #page-template) > .ph .psub { display: none; }
+  :is(#page-keuangan, #page-pengadaan, #page-tools, #page-pelanggan, #page-database, #page-supplier,
+      #page-produk, #page-calc, #page-katalog, #page-leads, #page-settings, #page-user-manager,
+      #page-template) > .ph .btn {
+    min-height: 40px;
+    padding: 0 var(--space-14);
+    border-radius: var(--r-pill);
+    font-size: var(--fs-13);
+    white-space: nowrap;
+  }
+
+  /* KPI: ubin berdua-dua yang digeser */
+  .keu-summary,
+  .master-summary,
+  .peng-summary,
+  .prod-summary,
+  .tools-summary {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: var(--space-10);
+    margin: 0 -12px var(--space-10);
+    padding: 0 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 12px;
+    scrollbar-width: none;
+  }
+  .keu-summary::-webkit-scrollbar,
+  .master-summary::-webkit-scrollbar,
+  .peng-summary::-webkit-scrollbar,
+  .prod-summary::-webkit-scrollbar,
+  .tools-summary::-webkit-scrollbar { display: none; }
+  .keu-summary > *,
+  .master-summary > *,
+  .peng-summary > *,
+  .prod-summary > *,
+  .tools-summary > * {
+    flex: 0 0 calc(50% - 5px);
+    min-width: 148px;
+    margin: 0;
+    padding: var(--space-12) var(--space-14);
+    border-radius: 16px;
+    scroll-snap-align: start;
+  }
+  .keu-chip-label,
+  .master-stat-lbl,
+  .peng-sum-label,
+  .prod-sum-label,
+  .tools-stat-label {
+    margin-bottom: var(--space-3);
+    font-size: var(--fs-12);
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--text2);
+  }
+  .keu-chip-val,
+  .master-stat-val,
+  .peng-sum-val,
+  .prod-sum-val,
+  .tools-stat-val { font-size: 20px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .keu-chip-sub,
+  .master-stat-sub,
+  .peng-sum-sub,
+  .prod-sum-sub,
+  .tools-stat-sub { font-size: var(--fs-11-5); }
+
+  /* Daftar kartu: tanpa kartu pembungkus, kartu berdiri sendiri, tanpa huruf mono */
+  .card.has-mcards { background: none; border: 0; box-shadow: none; overflow: visible; }
+  .card.has-mcards .mcard-list { padding: 0; }
+  .mcard { margin-bottom: var(--space-10); padding: var(--space-14) var(--space-14) var(--space-14) var(--space-16); border-radius: 16px; }
+  .mcard-cust { font-size: 15px; }
+  .mcard-ono { font-family: var(--font); font-size: var(--fs-12); margin-top: var(--space-2); }
+  .mcard-kv { font-size: var(--fs-12-5); padding: var(--space-3) 0; }
+  .mcard-kv .v.num,
+  .mcard-total { font-family: var(--font); font-variant-numeric: tabular-nums; }
+  .mcard-total { font-size: 15px; }
+
+  /* Bahan Baku: grid KPI (display:grid !important di _core) → kolom otomatis yang digeser */
+  #dt-summary-grid {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: calc(50% - 4px);
+    margin: 0 -12px var(--space-10);
+    padding: 0 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 12px;
+    scrollbar-width: none;
+  }
+  #dt-summary-grid::-webkit-scrollbar { display: none; }
+  #dt-summary-grid > .card.csm { min-width: 148px; padding: var(--space-12) var(--space-14); border-radius: 16px; scroll-snap-align: start; }
+  #dt-summary-grid .clbl { font-size: var(--fs-12); font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--text2); }
+  #dt-summary-grid .card.csm .sv { margin: var(--space-4) 0; font-size: 20px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+
+  /* Pengaturan: dua kartu berdampingan terjepit (±165px) → satu kolom */
+  #page-settings > .g2 { grid-template-columns: minmax(0, 1fr); }
+}
