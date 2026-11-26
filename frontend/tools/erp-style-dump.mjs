@@ -23,7 +23,7 @@
 // produk (grid, list, modal detail), order (modal draft, negosiasi, berjalan, berjalan + HPP,
 // baris item diedit, finalisasi, selesai), penjualan (halaman daftar, filter "Pilih Tanggal"),
 // timeline (kanban, kalender, kartu order mode Timeline, sheet Selesaikan),
-// hr (tiap tab HR & Absensi).
+// hr (tiap tab HR & Absensi), closing (Closing Harian hari ini).
 //
 // Kunci elemen = jalur dari leluhur ber-id terdekat (`div#mo-ord-rail>div:3>…`), bukan dari
 // <body>: menyisipkan elemen di tempat lain (overlay baru, skrip modul) tidak menggeser kunci
@@ -199,6 +199,11 @@ if (mode === 'banding') {
         await page.evaluate(t => switchAttendanceTab(t, document.querySelector(`#att-tabs [data-tab="${t}"]`)), t); await page.waitForTimeout(1000);
         await rekam(page, `absensi-${t}-${tag}`, ['#page-absensi']);
       }
+    }
+    if (kelompok.has('closing')) {
+      // Closing Harian (rombak tampilan HP 2026-11, tahap 2e): hari ini belum closing, rekap terbuka
+      await go(page, 'closing', 1800);
+      await rekam(page, `closing-hari-ini-${tag}`, ['#page-closing']);
     }
     if (kelompok.has('penjualan')) {
       const chip = label => page.evaluate(l => [...document.querySelectorAll('#ord-period-chips .ord-fchip')].find(b => b.textContent.trim() === l)?.click(), label);

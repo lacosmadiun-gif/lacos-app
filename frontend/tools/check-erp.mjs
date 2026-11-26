@@ -2246,6 +2246,28 @@ for (const lebarLayar of [1440, 1366]) {
   await ctx.close();
 }
 
+// Rombak HP 2e — Closing Harian: judul + baris tanggal/status = satu kartu pembuka; seksi "Uang"
+// tanpa bingkai, kartu akun kas/bank berdiri sendiri. Logika closing tidak berubah (cek §15b dst.).
+{
+  const { ctx, page } = await open({ width: 390, touch: true, label: 'hp-2e-closing' });
+  await go(page, 'closing', 1800);
+  const c = await page.evaluate(() => {
+    const ph = document.querySelector('#page-closing > .ph'), hd = document.querySelector('#page-closing .clo-head');
+    const uang = [...document.querySelectorAll('#page-closing .clo-sec')].find(x => x.querySelector(':scope > .clo-akun-list'));
+    const akun = uang.querySelector('.clo-akun'), cs = getComputedStyle(akun);
+    return {
+      judul: ph.querySelector('.ptitle').getClientRects().length > 0, sambung: Math.abs(ph.getBoundingClientRect().bottom - hd.getBoundingClientRect().top) <= 1,
+      latarSama: getComputedStyle(ph).backgroundColor === getComputedStyle(hd).backgroundColor,
+      uangBingkai: getComputedStyle(uang).borderTopWidth, akunSudut: cs.borderTopLeftRadius, akunLatar: cs.backgroundColor === getComputedStyle(hd).backgroundColor,
+    };
+  });
+  check('[HP 2e] Closing: judul + tanggal/status jadi satu kartu pembuka', c.judul && c.sambung && c.latarSama, JSON.stringify(c));
+  check('[HP 2e] Closing: seksi Uang tanpa bingkai, kartu akun berdiri sendiri (sudut 18px)', c.uangBingkai === '0px' && c.akunSudut === '18px' && c.akunLatar, JSON.stringify(c));
+  check('[HP 2e] Closing: bilah simpan tetap tampil, tanpa scroll samping', await page.locator('#clo-bar').isVisible() && (await overflowX(page)) <= 0);
+  await shot(page, 'hp-2e-closing.png');
+  await ctx.close();
+}
+
 // 17. Izin data penjualan: nilai order, harga item, pembayaran, SPH, dan akun kas hanya untuk
 // izin penjualan/keuangan. Mock harness menyensor dengan modul Worker yang sama
 // (worker/modules/order-money.js); di sini dibuktikan UI peran lain tidak lagi memintanya,
