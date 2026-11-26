@@ -18,7 +18,8 @@
 // bawah akar tiap keadaan, di 1440 & 390 px, tema gelap & terang. Gaya identik
 // disimpan sekali (tabel `gaya`), supaya berkasnya tidak ratusan MB.
 //
-// Kelompok: laporan (P&L, P&L per order, arus kas, neraca + modal rincian),
+// Kelompok: cangkang (Dashboard, HR, topbar, sidebar, tab bawah, menu HP),
+// laporan (P&L, P&L per order, arus kas, neraca + modal rincian),
 // produk (grid, list, modal detail), order (modal draft, negosiasi, berjalan, berjalan + HPP,
 // baris item diedit, finalisasi, selesai), penjualan (halaman daftar, filter "Pilih Tanggal"),
 // timeline (kanban, kalender, kartu order mode Timeline, sheet Selesaikan).
@@ -87,6 +88,9 @@ if (mode === 'banding') {
         for (const root of document.querySelectorAll(sel)) {
           for (const el of [root, ...root.querySelectorAll('*')]) {
             if (el.closest('svg') && el.tagName.toLowerCase() !== 'svg') continue;
+            // Isi grafik ApexCharts digambar pustakanya dengan id acak per render — bukan CSS kita,
+            // dan membuat dua rekaman kode yang sama berbeda. Wadah grafiknya tetap direkam.
+            if (el.parentElement?.closest('[id^="apexcharts"]') || /^apexcharts/.test(el.id)) continue;
             const cs = getComputedStyle(el), g = {};
             for (let i = 0; i < cs.length; i++) g[cs[i]] = cs.getPropertyValue(cs[i]);
             const r = el.getBoundingClientRect();
@@ -174,6 +178,13 @@ if (mode === 'banding') {
         }
         await tutupModal(page); await settle(page);
       }
+    }
+    if (kelompok.has('cangkang')) {
+      // Cangkang aplikasi (rombak tampilan HP 2026-11): Dashboard, HR, topbar, sidebar, tab bawah, menu
+      await go(page, 'dash', 1500);
+      await rekam(page, `cangkang-dash-${tag}`, ['#page-dash', '.topbar', '.sidebar', '#bottom-nav', '#more-menu']);
+      await go(page, 'hr', 1500);
+      await rekam(page, `cangkang-hr-${tag}`, ['#page-hr']);
     }
     if (kelompok.has('penjualan')) {
       const chip = label => page.evaluate(l => [...document.querySelectorAll('#ord-period-chips .ord-fchip')].find(b => b.textContent.trim() === l)?.click(), label);

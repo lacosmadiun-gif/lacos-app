@@ -20,9 +20,9 @@
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./assets/app.css?v=20261126-absen-selfie">
-  <script src="./modules/order-workflow.js?v=20261126-absen-selfie"></script>
-  <script src="./modules/core/app-state.js?v=20261126-absen-selfie"></script>
+  <link rel="stylesheet" href="./assets/app.css?v=20261126-hp-cangkang">
+  <script src="./modules/order-workflow.js?v=20261126-hp-cangkang"></script>
+  <script src="./modules/core/app-state.js?v=20261126-hp-cangkang"></script>
 </head>
 
 <body>
@@ -406,6 +406,8 @@
       <div class="content">
         <!-- DASHBOARD -->
         <div class="page on" id="page-dash">
+          <!-- Kartu Beranda HP (beranda-hp.js) — hanya tampil di HP -->
+          <div id="m-hub-dash" class="mhub-wrap"></div>
           <div class="ph stagger">
             <div>
               <div class="ptitle">Dashboard</div>
@@ -980,6 +982,9 @@
         </div>
 
         <!-- HR & SDM -->
+        <!-- Beranda HP untuk akun tanpa izin Dashboard (beranda-hp.js) -->
+        <div class="page mhub-page" id="page-beranda"></div>
+
         <div class="page" id="page-hr"></div>
 
         <!-- CALCULATOR -->
@@ -4199,27 +4204,8 @@
         </div>
 
         <!-- MOBILE BOTTOM NAV — hanya tampil <768px -->
-        <nav class="bottom-nav" id="bottom-nav">
-          <div class="ni bnav-item" data-perm="dashboard" onclick="go('dash')">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
-            <span class="bnav-label">Dashboard</span>
-          </div>
-          <div class="ni bnav-item" data-perm="penjualan" onclick="go('penjualan')">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
-            <span class="bnav-label">Penjualan</span>
-          </div>
-          <div class="ni bnav-item" data-perm="timeline" onclick="go('timeline')">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg>
-            <span class="bnav-label">Timeline</span>
-          </div>
-          <div class="ni bnav-item" data-perm="database" onclick="go('database')">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7 12 3 4 7v10l8 4 8-4z"/><path d="m4 7 8 4 8-4"/><path d="M12 21V11"/></svg>
-            <span class="bnav-label">Bahan</span>
-          </div>
-          <div class="bnav-item" id="bnav-more" onclick="toggleMoreMenu()">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
-            <span class="bnav-label">Lainnya</span>
-          </div>
+        <nav class="bottom-nav" id="bottom-nav" aria-label="Navigasi utama">
+          <!-- Diisi beranda-hp.js per peran: Beranda + 3 tab (rombak HP 2026-11) -->
         </nav>
 
         <!-- MOBILE BACKDROP — menutup more-menu saat klik di luar -->
@@ -4228,23 +4214,9 @@
         <!-- MOBILE "LAINNYA" MENU — grid modul -->
         <div class="more-menu" id="more-menu">
           <div class="more-menu-drag"></div>
-          <div class="more-menu-title">Menu Lainnya</div>
-          <div class="more-menu-grid">
-            <div class="more-item" data-perm="pengadaan" onclick="go('pengadaan');closeMoreMenu()"><div class="more-item-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/></svg></div><span>Pengadaan</span></div>
-            <div class="more-item" data-perm="database" onclick="go('opname');closeMoreMenu()"><div class="more-item-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect width="6" height="4" x="9" y="3" rx="1"/><path d="m9 14 2 2 4-4"/></svg></div><span>Stok Opname</span></div>
-            <div class="more-item" data-perm="keuangan" onclick="go('keuangan');closeMoreMenu()"><div class="more-item-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg></div><span>Keuangan</span></div>
-            <div class="more-item" data-perm="keuangan:closing_harian" onclick="go('closing');closeMoreMenu()"><div class="more-item-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 7v10"/><path d="M15.5 9.5c0-1.1-1.6-2-3.5-2s-3.5.9-3.5 2 1.6 2 3.5 2 3.5.9 3.5 2-1.6 2-3.5 2-3.5-.9-3.5-2"/><circle cx="12" cy="12" r="10"/></svg></div><span>Closing Harian</span></div>
-            <div class="more-item" data-perm="produk" onclick="go('produk');closeMoreMenu()"><div class="more-item-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/></svg></div><span>Produk</span></div>
-            <div class="more-item" data-perm="settings" onclick="go('settings');closeMoreMenu()"><div class="more-item-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg></div><span>Settings</span></div>
-            <div class="more-item" data-perm="pelanggan" onclick="go('pelanggan');closeMoreMenu()"><div class="more-item-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg></div><span>Pelanggan</span></div>
-            <div class="more-item" data-perm="supplier" onclick="go('supplier');closeMoreMenu()"><div class="more-item-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div><span>Supplier</span></div>
-            <div class="more-item" data-perm="katalog" onclick="go('katalog');closeMoreMenu()"><div class="more-item-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg></div><span>Katalog</span></div>
-            <div class="more-item" data-perm="calc" onclick="go('calc');closeMoreMenu()"><div class="more-item-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg></div><span>Calculator</span></div>
-            <div class="more-item" data-perm="absensi" onclick="go('absensi');closeMoreMenu()"><div class="more-item-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg></div><span>Absensi</span></div>
-            <div class="more-item" data-perm="self_service" onclick="go('hr');closeMoreMenu()"><div class="more-item-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="14" x="2" y="7" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></div><span>HR &amp; SDM</span></div>
-            <div class="more-item" data-perm="marketing" onclick="go('leads');closeMoreMenu()"><div class="more-item-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/></svg></div><span>Leads</span></div>
-            <div class="more-item" data-perm="marketing" onclick="go('cms');closeMoreMenu()"><div class="more-item-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></div><span>CMS Konten</span></div>
-          </div>
+          <div class="more-menu-title">Semua menu</div>
+          <!-- Diisi beranda-hp.js: seluruh modul yang diizinkan, per kelompok -->
+          <div id="more-menu-isi"></div>
         </div>
 
         <!-- MODAL ONBOARDING SPLASH (First-Time Approved User) -->
@@ -4315,8 +4287,8 @@
           </div>
         </div>
 
-        <script src="./modules/module-manifest.js?v=20261126-absen-selfie"></script>
-        <script src="./modules/module-loader.js?v=20261126-absen-selfie"></script>
+        <script src="./modules/module-manifest.js?v=20261126-hp-cangkang"></script>
+        <script src="./modules/module-loader.js?v=20261126-hp-cangkang"></script>
 
 </body>
 

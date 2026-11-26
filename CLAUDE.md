@@ -1418,6 +1418,33 @@ id-less — cocokkan sisanya lewat gaya + kotak yang identik sebelum menyebutnya
 property baru yang hanya diwarisi (mis. `--tl-cal-label-w`) muncul di computed style semua turunan;
 itu bukan perubahan tampilan.
 
+## Rombak tampilan HP (pemilik 26 Nov 2026)
+
+Arah disetujui pemilik lewat prototipe artifact **"Lacos ERP Mobile"** (merah Lacos, Beranda bergrid,
+tanpa menu ☰): kartu pembuka + tombol pil, KPI geser, kartu bagian dengan ↗, baris daftar ringkas, detail
+meluncur, bottom sheet. Dikerjakan **bertahap, satu PR per tahap**; tiap tahap membuktikan tablet/desktop
+tidak berubah (`erp-style-dump` 1440 & 820). CSS rombakan di `frontend/styles/_hp.css` (mobile-first,
+diimpor sesudah `_closing.css`).
+
+**Tahap 1 — cangkang** (`frontend/modules/core/beranda-hp.js`):
+- **Tab bawah per peran, tanpa "Lainnya"** — Beranda + 3: Admin (`isAdmin`) Penjualan·Timeline·Keuangan;
+  izin `penjualan` (CS) Penjualan·Timeline·Pelanggan; lainnya Absen (HR)·Timeline·Bahan. Modul tanpa izin
+  diganti cadangan (`TAB_CADANGAN`). Dirender ulang tiap `rSidebarPermissions()` (login, ganti peran DEV).
+- **Beranda = pusat menu**: sapaan (WIB) + tanggal + aksi utama (Buat Order → Penjualan + `openAddOrder`;
+  peran operasional: Absen Hari Ini → HR) + **grid 7 modul per peran + "Semua"**. "Semua" = sheet
+  `#more-menu` berisi SELURUH modul yang diizinkan, per kelompok (`MODUL`; izin dibaca dari
+  `PAGE_PERM_MAP` — satu sumber dengan penjaga `go()`). Cuti & Izin / Lembur / Slip Gaji membuka HR di tab
+  itu (`window.__hrTabAwal`, dibaca `initHr`).
+- Beranda pemegang izin `dashboard` = halaman Dashboard dengan kartu Beranda di atasnya (`#m-hub-dash`,
+  HP saja; judul "Dashboard" + tanggal disembunyikan di HP); tanpa izin itu (Desainer, Marketing) =
+  `#page-beranda` (`self_service`, paling akhir di `PAGE_PERM_MAP` supaya tidak jadi halaman pertama
+  desktop). Di HP tanpa tautan halaman, aplikasi mulai dari Beranda (`berandaHalaman()`).
+- Avatar kanan atas tetap menu akun yang lama. Dashboard di bawah grid, halaman lain, dan modal belum
+  dirombak (tahap 2: halaman harian — Penjualan, Timeline, Absen/HR, Closing; tahap 3: sisanya).
+- Bukti: `erp-style-dump` kelompok baru **`cangkang`** (Dashboard, HR, topbar, sidebar, tab bawah, menu);
+  isi grafik ApexCharts (id acak per render) tidak direkam. Tes: check-erp §2b (`[HP admin]`,
+  `[HP produksi]`, `[HP desainer]`, `[1440]`), `PAGES` memuat `beranda`.
+
 ## Tampilan HP layar harian (2026-10-11)
 
 Penjualan, modal order, dan Timeline di ≤ 767.98px. Alur status tidak berubah; tablet/desktop

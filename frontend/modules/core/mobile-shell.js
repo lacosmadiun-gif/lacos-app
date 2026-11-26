@@ -34,20 +34,18 @@
   // Klik di luar panel menutup (hanya jika backdrop tidak ada di DOM)
   document.addEventListener('click', function (e) {
     if (!_isMobileView()) return;
-    if (!e.target.closest('#more-menu,#bnav-more,#more-menu-backdrop')) {
+    if (!e.target.closest('#more-menu,#bnav-more,#more-menu-backdrop,[data-buka-semua]')) {
       closeMoreMenu();
     }
   });
 
-  // ── Wrapper go — sync tab Lainnya ──
+  // ── Wrapper go — sheet "Semua" ditutup tiap pindah halaman ──
+  // Tab "Lainnya" dihapus (rombak HP tahap 1, beranda-hp.js): tab bawah per peran + Beranda.
   (function initMobileNavSync() {
-    const MAIN_TABS = ['dash', 'penjualan', 'timeline', 'database'];
     const origGo = window.go;
     if (!origGo) return;
     window.go = async function (p, fromPop) {
       await origGo(p, fromPop);
-      const more = document.getElementById('bnav-more');
-      if (more) more.classList.toggle('more-on', !MAIN_TABS.includes(p));
       closeMoreMenu();
     };
   })();

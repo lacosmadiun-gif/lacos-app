@@ -1,6 +1,7 @@
           // ── NAV ──
           const PL = {
             dash: 'Dashboard',
+            beranda: 'Beranda',
             calc: 'Calculator',
             database: 'Bahan Baku',
             supplier: 'Supplier',
@@ -46,6 +47,9 @@
             { perm: 'settings',    page: 'settings' },
             { perm: 'user_manager',page: 'user-manager' },
             { perm: 'template',    page: 'template' },
+            // Beranda HP (beranda-hp.js) untuk akun tanpa izin Dashboard — paling akhir supaya
+            // tidak menjadi halaman pertama di desktop.
+            { perm: 'self_service', page: 'beranda' },
           ];
 
           // Portfolio, Blog & Artikel, dan Media Library pindah ke app CMS terpisah
@@ -103,6 +107,7 @@
             }
             if (p === 'supplier') rSup();
             if (p === 'dash') rDash();
+            if (p === 'dash' || p === 'beranda') window.renderBerandaHp?.();
             if (p === 'produk') rProd();
             if (p === 'settings') lCfg();
             if (p === 'template') loadPdfTemplates();
