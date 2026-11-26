@@ -2346,6 +2346,54 @@ for (const lebarLayar of [1440, 1366]) {
   await ctx.close();
 }
 
+// Rombak HP 3c — modal biasa = lembar dari bawah: menempel di dasar selebar layar, sudut atas 22px,
+// pegangan; geser kepala ke bawah menutup lewat tombol Tutup modal itu sendiri. Sheet layar penuh tetap.
+{
+  const { ctx, page } = await open({ width: 390, touch: true, label: 'hp-3c' });
+  await go(page, 'database', 1300);
+  await page.evaluate(() => openAddMat()); await page.waitForTimeout(800);
+  const geo = await page.evaluate(() => {
+    const m = document.querySelector('#mo-m > .modal'), b = m.getBoundingClientRect(), cs = getComputedStyle(m);
+    return { kiri: Math.round(b.left), lebar: Math.round(b.width), bawah: Math.round(innerHeight - b.bottom), sudut: cs.borderTopLeftRadius, pegangan: getComputedStyle(m, '::before').content, anim: cs.animationName };
+  });
+  check('[HP 3c] form Tambah Material = lembar dari bawah (selebar layar, menempel di dasar, sudut 22px, pegangan)',
+    geo.kiri === 0 && geo.lebar === 390 && geo.bawah === 0 && geo.sudut === '22px' && geo.pegangan === '""' && geo.anim === 'sheet-in', JSON.stringify(geo));
+  // Jari sungguhan: tahan sejenak sebelum diangkat — geser cepat (flick ≥ 0,5 px/ms) memang menutup
+  const geser = async dy => {
+    const titik = await page.evaluate(dy => {
+      const el = document.querySelector('#mo-m > .modal > .mhd'), r = el.getBoundingClientRect(), x = 200, y = r.top + 10;
+      const t = (yy) => new Touch({ identifier: 1, target: el, clientX: x, clientY: yy });
+      el.dispatchEvent(new TouchEvent('touchstart', { touches: [t(y)], changedTouches: [t(y)], bubbles: true, cancelable: true }));
+      el.dispatchEvent(new TouchEvent('touchmove', { touches: [t(y + 20)], changedTouches: [t(y + 20)], bubbles: true, cancelable: true }));
+      el.dispatchEvent(new TouchEvent('touchmove', { touches: [t(y + dy)], changedTouches: [t(y + dy)], bubbles: true, cancelable: true }));
+      return y + dy;
+    }, dy);
+    await page.waitForTimeout(350);
+    await page.evaluate(yy => {
+      const el = document.querySelector('#mo-m > .modal > .mhd');
+      el.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: [new Touch({ identifier: 1, target: el, clientX: 200, clientY: yy })], bubbles: true, cancelable: true }));
+    }, titik);
+  };
+  await geser(40); await page.waitForTimeout(500);
+  check('[HP 3c] geser pendek di kepala tidak menutup lembar', await page.locator('#mo-m.on').count() === 1);
+  await geser(200); await page.waitForTimeout(500);
+  check('[HP 3c] geser kepala ke bawah > 120px menutup lembar', await page.locator('#mo-m.on').count() === 0);
+  await go(page, 'penjualan', 1300);
+  await page.locator('#ord-list .hrow').first().click(); await page.waitForTimeout(900);
+  const ord = await page.evaluate(() => { const m = document.querySelector('#mo-ord > .modal'), b = m.getBoundingClientRect(); return { tinggi: Math.round(b.height), sudut: getComputedStyle(m).borderTopLeftRadius, sheet: document.getElementById('mo-ord').classList.contains('is-sheet') }; });
+  check('[HP 3c] detail order tetap sheet layar penuh (tanpa sudut lembar)', ord.sheet && ord.tinggi >= 840 && ord.sudut === '0px', JSON.stringify(ord));
+  await shot(page, 'hp-3c-order.png');
+  await ctx.close();
+}
+{
+  const { ctx, page } = await open({ width: 1440, label: 'hp-3c-desktop' });
+  await go(page, 'database', 1300);
+  await page.evaluate(() => openAddMat()); await page.waitForTimeout(800);
+  const d = await page.evaluate(() => { const m = document.querySelector('#mo-m > .modal'), b = m.getBoundingClientRect(); return { tengah: Math.abs((b.left + b.width / 2) - innerWidth / 2) < 2, bawah: Math.round(innerHeight - b.bottom), pegangan: getComputedStyle(m, '::before').content }; });
+  check('[1440] modal tetap dialog di tengah tanpa pegangan', d.tengah && d.bawah > 20 && d.pegangan === 'none', JSON.stringify(d));
+  await ctx.close();
+}
+
 // 17. Izin data penjualan: nilai order, harga item, pembayaran, SPH, dan akun kas hanya untuk
 // izin penjualan/keuangan. Mock harness menyensor dengan modul Worker yang sama
 // (worker/modules/order-money.js); di sini dibuktikan UI peran lain tidak lagi memintanya,

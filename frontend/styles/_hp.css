@@ -1072,3 +1072,42 @@
   #view-transaksi > .card:has(> #pb-list) { padding: 0; background: none; border: 0; box-shadow: none; overflow: visible; }
   #pb-list.has-mcards .mcard-list { padding: 0; }
 }
+
+/* ── Tahap 3c — modal biasa = lembar dari bawah ───────────────────────────────────────────
+   Form & konfirmasi di HP menempel di dasar layar selebar layar (sudut atas 22px, pegangan),
+   meluncur naik, dan bisa ditutup dengan menggeser kepala/pegangannya ke bawah (mobile-shell.js
+   memakai tombol Tutup modal itu sendiri). Lebar inline modal (420–680px) dikalahkan `min-width:
+   100%` — tanpa !important baru. Sheet layar penuh (.is-sheet: detail order, PO, karyawan, …) tidak
+   berubah. */
+@media (--sampai-hp) {
+  .overlay.on:not(.is-sheet) {
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0;
+  }
+  .overlay:not(.is-sheet) > .modal {
+    min-width: 100%;
+    max-height: 92dvh;
+    margin: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-width: 1px 0 0;
+    border-radius: 22px 22px 0 0;
+    animation: sheet-in var(--dur-280) var(--ease-pop);
+  }
+  /* Pegangan dipaku di tepi atas (bukan elemen alir): modal berpadding (dialog konfirmasi) dulu
+     menaruhnya di atas ikonnya. Kepala modal sendiri berpadding ≥ 14px, jadi tidak tertimpa. */
+  .overlay:not(.is-sheet) > .modal { position: relative; }
+  .overlay:not(.is-sheet) > .modal::before {
+    content: '';
+    position: absolute;
+    top: var(--space-6);
+    left: 50%;
+    width: 38px;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--border2);
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+  .fin-sheet { margin-bottom: 0; }
+}

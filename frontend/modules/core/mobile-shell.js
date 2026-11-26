@@ -101,11 +101,30 @@
     var modal = null, overlayId = null, startY = 0, startX = 0, startT = 0,
         dragging = false, decided = false;
 
+    // Penutup lembar dari bawah (modal biasa, rombak HP 3c): tombol Tutup di kepalanya sendiri — modal
+    // yang dibuat dinamis membereskan dirinya lewat tombol itu, bukan lewat cModal.
+    function penutup(m) {
+      return m.querySelector(':scope > .mhd [aria-label="Tutup"], :scope > .mhd [title="Tutup"], :scope > .mhd .btn-icon:last-child');
+    }
+    var tutupLewat = null;
+
     document.addEventListener('touchstart', function (e) {
       if (!_isMobileView()) return;
       // Swipe-down-to-close HANYA dipicu dari header modal sheet (.mhd, topbar, atau drag handle)
       var header = e.target.closest('.overlay.is-sheet.on .modal .mhd, .overlay.is-sheet.on .modal .sheet-topbar, .overlay.is-sheet.on .modal .sheet-back-btn, .overlay.is-sheet.on .modal .more-menu-drag');
-      if (!header) return;
+      tutupLewat = null;
+      if (!header) {
+        // Lembar dari bawah: kepala (.mhd) atau pegangan di tepi atas modal (::before, ±24px)
+        var lembar = e.target.closest('.overlay.on:not(.is-sheet) > .modal');
+        if (!lembar || lembar.scrollTop > 0) return;
+        var diKepala = e.target.closest('.overlay.on:not(.is-sheet) > .modal > .mhd');
+        if (!diKepala && e.touches[0].clientY - lembar.getBoundingClientRect().top > 24) return;
+        if (e.target.closest('button, a, input, select, textarea')) return;
+        var btn = penutup(lembar);
+        if (!btn) return;
+        tutupLewat = btn;
+        header = lembar;
+      }
       var m = header.closest('.modal');
       if (!m) return;
       // Detail order meluncur dari kanan (rombak HP 2a) → ditutup geser dari tepi kiri, bukan ke bawah.
@@ -114,7 +133,7 @@
       overlayId = m.closest('.overlay').id;
       startY = e.touches[0].clientY;
       startX = e.touches[0].clientX;
-      startT = Date.now();
+      startT = performance.now(); // monoton — Date.now() bisa melompat (jam sistem) atau dipaku (harness uji)
       dragging = true; decided = false;
     }, { passive: true });
 
@@ -136,14 +155,14 @@
       dragging = false;
       if (!decided) { modal = null; return; }
       var dy = e.changedTouches[0].clientY - startY;
-      var dt = Math.max(1, Date.now() - startT);
+      var dt = Math.max(1, performance.now() - startT);
       var shouldClose = dy >= 120 || (dy >= 30 && dy / dt >= 0.5);
-      var m = modal, id = overlayId;
+      var m = modal, id = overlayId, btn = tutupLewat;
       m.style.transition = 'transform .2s var(--ease-standard)';
       if (shouldClose) {
         m.style.transform = 'translateY(100%)';
         setTimeout(function () {
-          cModal(id);
+          if (btn) btn.click(); else cModal(id);
           m.style.transition = ''; m.style.transform = '';
         }, 220);
       } else {

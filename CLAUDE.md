@@ -1563,6 +1563,19 @@ Pelanggan, Bahan, Supplier, Produk, Kalkulator, Katalog, Leads, Pengaturan, Peng
   dicocokkan per gaya + kotak: 9 elemen identik + 1 pembungkus tanpa kotak per keadaan. Tes: check-erp
   `[HP 3b]` + `[1440]` (cari tetap 11px/200px, pembungkus `contents`). Anggaran inline style turun (451/1077).
 
+**Tahap 3c — modal biasa = lembar dari bawah** (`_hp.css`, `_core.css`, `mobile-shell.js`):
+- Semua modal yang BUKAN sheet layar penuh (form, konfirmasi, Bayar Gaji, Selesaikan, …) di HP menempel di
+  dasar selebar layar: sudut atas 22px, pegangan (`::before` dipaku absolut — dialog berpadding dulu
+  menaruhnya di atas ikon), meluncur naik (`sheet-in`), `padding-bottom: env(safe-area-inset-bottom)`.
+  Lebar inline modal dikalahkan `min-width: 100%`; batas `.overlay .modal` di blok HP `_core.css` jadi
+  `max-width: 100vw !important` (dulu 92vw — jumlah `!important` tetap). Sheet `.is-sheet` tidak berubah.
+- **Geser ke bawah menutup** dari kepala (`.mhd`) atau pegangan (±24px teratas): `initSheetSwipe` menekan
+  tombol Tutup modal itu sendiri (`[aria-label/title="Tutup"]` / `.btn-icon` terakhir di `.mhd`) supaya
+  modal dinamis membereskan dirinya; tanpa tombol itu tidak bisa digeser. Waktu gestur pakai
+  `performance.now()` (dulu `Date.now()` — dipaku harness, setiap geser terbaca flick).
+- Bukti: dump `order,produk` 1440/820 — 0 selisih. Tes: check-erp `[HP 3c]` (geometri lembar, geser pendek
+  kembali / panjang menutup, detail order tetap layar penuh) + `[1440]` (dialog tetap di tengah).
+
 ## Tampilan HP layar harian (2026-10-11)
 
 Penjualan, modal order, dan Timeline di ≤ 767.98px. Alur status tidak berubah; tablet/desktop
