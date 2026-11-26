@@ -68,5 +68,5 @@ Platform yang berlaku (lewat Dualhook).
 | `GET /hr/slip-media/:id?exp&sig` | publik, bertanda tangan | PDF untuk Meta |
 
 Kode: `worker/modules/slip-wa.js` (alur), `slip-gaji.js` (PDF), `slip-wa-status.js` (webhook),
-`crm/dualhook.js` (`sendDualhookTemplate`). Migrasi `20261126114414_slip_gaji_wa`.
+`crm/dualhook.js` (`sendDualhookTemplate`). Migrasi `20261126121839_slip_gaji_wa`.
 Tes: `npm --prefix worker run test:hr` (`slip-gaji-wa*.test.mjs`), check-erp §12b2b.

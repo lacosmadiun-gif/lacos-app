@@ -234,7 +234,7 @@ Panduan & pembuatan template: `docs/SLIP_GAJI_WA.md`.
   dengan Cetak Slip (`slipParts`/`slipSummary` = `hrSlipParts`/`hrSlipSummary`, tes membandingkan langsung
   dengan hr.js). Ubah salah satu → ubah keduanya. Disimpan di `CRM_PRIVATE_BUCKET` `hr-slip/…`, diunduh Meta
   lewat `GET /hr/slip-media/:id?exp&sig` (publik, HMAC `APP_SECRET` awalan `hr-slip-link:v1`, 1 jam).
-- Riwayat `payroll_slip_sends` (migrasi `20261126114414_slip_gaji_wa`, expand; service_role saja):
+- Riwayat `payroll_slip_sends` (migrasi `20261126121839_slip_gaji_wa`, expand, sudah diterapkan 26 Nov; service_role saja):
   `queued` (indeks unik per slip = kunci klik ganda) → `sent`/`failed`/`uncertain`; webhook Meta →
   `delivered`/`read`/`failed` (`slip-wa-status.js`, dipanggil `applyMetaStatus` kalau wamid bukan pesan
   CRM). **Slip tidak masuk `crm_messages`** — Inbox CRM dibaca CS & Desainer. Slip yang sudah terkirim

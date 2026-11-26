@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 
-const SQL = await readFile(new URL('../../supabase/migrations/20261126114414_slip_gaji_wa.sql', import.meta.url), 'utf8');
+const SQL = await readFile(new URL('../../supabase/migrations/20261126121839_slip_gaji_wa.sql', import.meta.url), 'utf8');
 const one = async (d, s) => (await d.query(s)).rows[0];
 
 async function db() {
