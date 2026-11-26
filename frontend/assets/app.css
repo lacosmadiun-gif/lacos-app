@@ -8157,6 +8157,21 @@
    inline, dengan alasan yang sama. */
 .keu-export-btn,
 .keu-act-btn { font-size: 11px; padding: 6px 12px; }
+/* Dulu inline style di index.html (rombak HP 3b: dipindah supaya blok HP di _hp.css bisa menimpanya,
+   dan supaya input sentuh mendapat 16px — font 11px inline membuat iPhone memperbesar layar).
+   Nilainya persis sama dengan inline lamanya; input memakai .inp.x supaya padding/font-nya tetap
+   mengalahkan .inp seperti inline dulu. */
+.keu-nav-tabs { display: contents; }
+.keu-fchips,
+.prod-kat-chips { display: flex; gap: 3px; flex-wrap: wrap; }
+.keu-filter-spacer { flex: 1; min-width: 8px; }
+.peng-filter-spacer,
+.prod-filter-spacer { flex: 1; min-width: 12px; }
+.peng-srch-box { position: relative; }
+.prod-srch-box { position: relative; flex-shrink: 0; }
+.inp.keu-srch-inp { width: 200px; margin: 0; font-size: 11px; }
+.inp.peng-srch-inp { font-size: 11px; padding: 6px 10px 6px 30px; width: 200px; }
+.inp.prod-srch-inp { font-size: 11px; padding: 6px 10px 6px 30px; width: 210px; }
 
 /* ── Langganan (Keuangan → tab Langganan) ──
    Pengeluaran berulang: daftar langganan, tagihan yang menunggu konfirmasi,
@@ -13645,6 +13660,148 @@ body:has(#page-closing.on #clo-bar) .dev-panel {
 
   /* Pengaturan: dua kartu berdampingan terjepit (±165px) → satu kolom */
   #page-settings > .g2 { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ── Tahap 3b — tab & filter halaman sisanya ──────────────────────────────────────────────
+   Tab (Keuangan, Pengadaan, Alat) = chip ber-hitungan yang digeser, aktif merah Lacos — sama dengan
+   Penjualan/HR/Timeline. Bilah filter tanpa kartu: grid dua kolom, label kecil di kiri dan chip
+   SATU baris yang digeser di kanan (label sengaja tetap ada: dua grup sama-sama punya "Semua"),
+   pemisah & pengisi disembunyikan, kotak cari 44px selebar sisa baris. Inline style yang dulu
+   menghalangi sudah jadi kelas bernilai sama (_core.css, cari "rombak HP 3b"). */
+@media (max-width: 767.98px) {
+  /* Tab */
+  .keu-nav { gap: var(--space-8); padding: 0; background: none; border: 0; }
+  .keu-nav-tabs,
+  .peng-sectabs,
+  .tools-tabs {
+    display: flex;
+    flex: 1 1 100%;
+    gap: var(--space-8);
+    margin: 0 -12px;
+    padding: 0 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .peng-sectabs,
+  .tools-tabs { margin-bottom: var(--space-10); }
+  .keu-nav-tabs::-webkit-scrollbar,
+  .peng-sectabs::-webkit-scrollbar,
+  .tools-tabs::-webkit-scrollbar { display: none; }
+  .keu-nav-sep,
+  .keu-nav-spacer { display: none; }
+  .keu-tab,
+  .peng-sectab,
+  .tools-tab {
+    flex: none;
+    min-height: 40px;
+    padding: 0 var(--space-14);
+    border: 1px solid var(--border);
+    border-radius: var(--r-pill);
+    background: var(--card);
+    color: var(--text2);
+    font-size: var(--fs-13);
+    font-weight: 600;
+    box-shadow: none;
+  }
+  .keu-tab.on,
+  .peng-sectab.on,
+  .tools-tab.on { background: var(--accent); border-color: var(--accent); color: #ffffff; box-shadow: none; }
+  .peng-sectab.on .peng-sectab-count,
+  .tools-tab.on .tools-tab-count { background: rgba(255, 255, 255, .22); color: #ffffff; }
+  .keu-nav-actions { gap: var(--space-8); margin-top: 0; flex-wrap: nowrap; }
+  .keu-nav-actions .btn {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 40px;
+    padding: 0 var(--space-10);
+    justify-content: center;
+    border-radius: var(--r-pill);
+    font-size: var(--fs-13);
+    white-space: nowrap;
+  }
+
+  /* Bilah filter */
+  #keu-filter-transaksi,
+  .peng-filter-bar,
+  .prod-filter-bar,
+  .tools-filter-bar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-8) var(--space-10);
+    margin-bottom: var(--space-10);
+    padding: 0;
+    background: none;
+    border: 0;
+  }
+  #keu-filter-transaksi { padding: var(--space-4) 0 var(--space-10); }
+  /* Keuangan & Pengadaan: pilihan akun/bulan (±140px) berbagi baris dengan kotak cari. Tiga kolom
+     supaya kolom label tetap selebar labelnya — dulu chip ikut mulai sesudah 140px. */
+  #keu-filter-transaksi,
+  .peng-filter-bar { grid-template-columns: auto auto minmax(0, 1fr); }
+  :is(#keu-filter-transaksi, .peng-filter-bar) > :is(.keu-filter-label, .peng-filter-label) { grid-column: 1; }
+  :is(#keu-filter-transaksi, .peng-filter-bar) > :is(.keu-fchips, #peng-status-chips) { grid-column: 2 / -1; }
+  :is(#keu-filter-transaksi > .csel, .peng-filter-bar > #peng-month-wrap) { grid-column: 1 / span 2; }
+  :is(#keu-filter-transaksi > .keu-srch-inp, .peng-filter-bar > .peng-srch-box) { grid-column: 3; }
+  :is(#keu-filter-transaksi, .peng-filter-bar, .prod-filter-bar, .tools-filter-bar)
+    > :is(.keu-filter-sep, .peng-filter-sep, .prod-filter-sep, .keu-filter-spacer, .peng-filter-spacer, .prod-filter-spacer, .prod-view-toggle, .u-f1) { display: none; }
+  .keu-filter-label,
+  .peng-filter-label,
+  .prod-filter-label,
+  .tools-filter-label { font-size: var(--fs-12); font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--text3); }
+  .keu-fchips,
+  #peng-status-chips,
+  .prod-kat-chips,
+  #tools-cat-chips,
+  #tools-status-chips {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: var(--space-6);
+    min-width: 0;
+    margin-right: -12px;
+    padding-right: 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .keu-fchips::-webkit-scrollbar,
+  #peng-status-chips::-webkit-scrollbar,
+  .prod-kat-chips::-webkit-scrollbar,
+  #tools-cat-chips::-webkit-scrollbar,
+  #tools-status-chips::-webkit-scrollbar { display: none; }
+  :is(#keu-filter-transaksi, .peng-filter-bar, .prod-filter-bar, .tools-filter-bar) :is(.keu-fchip, .peng-fchip, .prod-fchip, .tools-fchip) {
+    flex: none;
+    min-height: 34px;
+    padding: 0 var(--space-12);
+    border: 1px solid var(--border);
+    border-radius: var(--r-pill);
+    background: var(--card);
+    color: var(--text2);
+    font-size: var(--fs-12);
+  }
+  :is(#keu-filter-transaksi, .peng-filter-bar, .prod-filter-bar, .tools-filter-bar) :is(.keu-fchip, .peng-fchip, .prod-fchip, .tools-fchip).on {
+    background: var(--text);
+    border-color: var(--text);
+    color: var(--bg);
+  }
+  .prod-fchip.on .prod-fchip-count { background: color-mix(in srgb, var(--bg) 22%, transparent); color: var(--bg); }
+  /* Cari: selebar sisa baris (Keuangan: di samping pilihan akun; Pengadaan: di samping bulan) */
+  .prod-srch-box,
+  .tool-srch-box { grid-column: 1 / -1; }
+  #keu-filter-transaksi .keu-srch-inp,
+  .peng-srch-inp,
+  .prod-srch-inp,
+  .tool-srch-inp { height: 44px; border-radius: 14px; background: var(--card); }
+  .peng-srch-inp,
+  .prod-srch-inp,
+  .tool-srch-inp { padding-left: 32px; }
+  #keu-filter-transaksi .keu-srch-inp { padding: 0 var(--space-14); }
+  #keu-filter-transaksi .csel-trigger,
+  #peng-month-trigger { min-height: 44px; border-radius: 14px; }
+  .tool-srch-inp { width: 100%; }
+
+  /* Keuangan → Transaksi: filter + daftar tanpa kartu pembungkus (dulu kartu di dalam kartu) */
+  #view-transaksi > .card:has(> #pb-list) { padding: 0; background: none; border: 0; box-shadow: none; overflow: visible; }
+  #pb-list.has-mcards .mcard-list { padding: 0; }
 }
 /* ══════════════════════════════════════════════════════════════
    LAPISAN UTILITY

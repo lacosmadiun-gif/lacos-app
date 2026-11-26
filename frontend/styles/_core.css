@@ -7766,6 +7766,21 @@
    inline, dengan alasan yang sama. */
 .keu-export-btn,
 .keu-act-btn { font-size: 11px; padding: 6px 12px; }
+/* Dulu inline style di index.html (rombak HP 3b: dipindah supaya blok HP di _hp.css bisa menimpanya,
+   dan supaya input sentuh mendapat 16px — font 11px inline membuat iPhone memperbesar layar).
+   Nilainya persis sama dengan inline lamanya; input memakai .inp.x supaya padding/font-nya tetap
+   mengalahkan .inp seperti inline dulu. */
+.keu-nav-tabs { display: contents; }
+.keu-fchips,
+.prod-kat-chips { display: flex; gap: 3px; flex-wrap: wrap; }
+.keu-filter-spacer { flex: 1; min-width: 8px; }
+.peng-filter-spacer,
+.prod-filter-spacer { flex: 1; min-width: 12px; }
+.peng-srch-box { position: relative; }
+.prod-srch-box { position: relative; flex-shrink: 0; }
+.inp.keu-srch-inp { width: 200px; margin: 0; font-size: 11px; }
+.inp.peng-srch-inp { font-size: 11px; padding: 6px 10px 6px 30px; width: 200px; }
+.inp.prod-srch-inp { font-size: 11px; padding: 6px 10px 6px 30px; width: 210px; }
 
 /* ── Langganan (Keuangan → tab Langganan) ──
    Pengeluaran berulang: daftar langganan, tagihan yang menunggu konfirmasi,

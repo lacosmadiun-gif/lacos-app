@@ -2304,6 +2304,48 @@ for (const lebarLayar of [1440, 1366]) {
   await ctx.close();
 }
 
+// Rombak HP 3b — tab & filter: tab chip satu baris (aktif merah), filter tanpa kartu dengan chip satu
+// baris digeser, kotak cari 16px di layar sentuh (dulu inline 11px → iPhone memperbesar layar).
+{
+  const { ctx, page } = await open({ width: 390, touch: true, label: 'hp-3b' });
+  const ukur = (tabSel, chipSel, cariSel) => page.evaluate(([tabSel, chipSel, cariSel]) => {
+    const atas = sel => new Set([...document.querySelectorAll(sel)].filter(e => e.getClientRects().length).map(e => Math.round(e.getBoundingClientRect().top))).size;
+    const on = document.querySelector(`${tabSel}.on`), cari = document.querySelector(cariSel);
+    const chip = document.querySelector(chipSel);
+    return {
+      tabSebaris: atas(tabSel) === 1, tabOn: on && getComputedStyle(on).backgroundColor,
+      chipSebaris: atas(chipSel) === 1, chipKiri: chip ? Math.round(chip.getBoundingClientRect().left) : null,
+      cariFont: cari && getComputedStyle(cari).fontSize, cariLebar: cari ? Math.round(cari.getBoundingClientRect().width) : 0,
+    };
+  }, [tabSel, chipSel, cariSel]);
+  await go(page, 'keuangan', 1500);
+  const keu = await ukur('#keu-tabs .keu-tab', '#keu-filter-transaksi .keu-fchips:first-of-type .keu-fchip', '#pb-search');
+  check('[HP 3b] Keuangan: tab chip sebaris (aktif merah), chip Periode sebaris mulai dekat label, cari 16px',
+    keu.tabSebaris && keu.tabOn === 'rgb(232, 41, 58)' && keu.chipSebaris && keu.chipKiri < 100 && keu.cariFont === '16px', JSON.stringify(keu));
+  const pbWadah = await page.evaluate(() => getComputedStyle(document.querySelector('#view-transaksi > .card:has(> #pb-list)')).backgroundColor);
+  check('[HP 3b] Keuangan: daftar transaksi tanpa kartu pembungkus', pbWadah === 'rgba(0, 0, 0, 0)', pbWadah);
+  await go(page, 'pengadaan', 1500);
+  const peng = await ukur('#peng-sectabs .peng-sectab', '#peng-status-chips .peng-fchip', '#peng-srch');
+  check('[HP 3b] Pengadaan: tab chip (aktif merah), chip status sebaris, cari 16px', peng.tabSebaris && peng.tabOn === 'rgb(232, 41, 58)' && peng.chipSebaris && peng.chipKiri < 100 && peng.cariFont === '16px', JSON.stringify(peng));
+  await go(page, 'produk', 1500);
+  const prod = await ukur('#prod-kat-chips .prod-fchip', '#prod-kat-chips .prod-fchip', '#prod-srch');
+  check('[HP 3b] Produk: chip kategori sebaris, cari selebar layar 16px', prod.chipSebaris && prod.cariFont === '16px' && prod.cariLebar >= 340, JSON.stringify(prod));
+  await go(page, 'tools', 1500);
+  const alat = await ukur('#tools-tabs .tools-tab', '#tools-cat-chips .tools-fchip', '#tools-srch');
+  check('[HP 3b] Alat: tab chip (aktif merah), chip kategori sebaris, cari selebar layar', alat.tabSebaris && alat.tabOn === 'rgb(232, 41, 58)' && alat.chipSebaris && alat.cariLebar >= 340, JSON.stringify(alat));
+  check('[HP 3b] tanpa scroll samping', (await overflowX(page)) <= 0);
+  await shot(page, 'hp-3b-alat.png');
+  await ctx.close();
+}
+{
+  // Desktop: kotak cari tetap 11px selebar dulu (inline lama → kelas bernilai sama)
+  const { ctx, page } = await open({ width: 1440, label: 'hp-3b-desktop' });
+  await go(page, 'keuangan', 1500);
+  const d = await page.evaluate(() => { const c = document.getElementById('pb-search'), cs = getComputedStyle(c); return { font: cs.fontSize, lebar: Math.round(c.getBoundingClientRect().width), tab: getComputedStyle(document.querySelector('.keu-nav-tabs')).display }; });
+  check('[1440] Keuangan: cari 11px 200px, pembungkus tab display:contents', d.font === '11px' && d.lebar === 200 && d.tab === 'contents', JSON.stringify(d));
+  await ctx.close();
+}
+
 // 17. Izin data penjualan: nilai order, harga item, pembayaran, SPH, dan akun kas hanya untuk
 // izin penjualan/keuangan. Mock harness menyensor dengan modul Worker yang sama
 // (worker/modules/order-money.js); di sini dibuktikan UI peran lain tidak lagi memintanya,
