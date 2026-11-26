@@ -1491,6 +1491,19 @@ diimpor sesudah `_closing.css`).
   Tes: check-erp `[HP 2c]` (kepala kartu, chip aktif merah & terlihat, kolom tanpa bingkai, urutan kartu &
   lebar tombol, tombol Selesaikan → sheet Selesaikan).
 
+**Tahap 2d — HR & Absensi** (`_hp.css`, `hr.js`):
+- Kepala HR & Absensi = kartu pembuka; teks panjang di bawah judul disembunyikan. HR: Refresh = tombol ikon
+  40px di samping judul (`#hr-action-area` = `display: contents`), aksi tab selebar kartu di baris kedua.
+  Absensi: tujuh aksi sebaris digeser (dulu bertumpuk tiga baris).
+- KPI HR & Absensi = ubin berdua-dua yang digeser (seperti Penjualan), label kalimat biasa, angka tanpa mono.
+- HR: kartu pembungkus tab & daftar dilepas — tab chip (tab aktif digeser masuk layar, `renderHrTabs`), cari
+  44px, chip filter satu baris digeser (aktif = warna teks terbalik, bukan merah — merah sudah dipakai tab),
+  kartu karyawan/payroll/kasbon berdiri sendiri; tombol kartu payroll sebaris.
+- Kartu **Absen Hari Ini** = kartu fitur merah (gradasi `--accent`): jam Masuk/Pulang besar berdampingan,
+  tombol absen utama putih, tombol lain transparan.
+- Bukti: dump kelompok baru **`hr`** (tiap tab HR & Absensi) + `cangkang` 1440/820 — 9.160 elemen, 0 selisih
+  (selain titik simpan yang beranimasi). Tes: check-erp `[HP 2d]` (9 cek).
+
 ## Tampilan HP layar harian (2026-10-11)
 
 Penjualan, modal order, dan Timeline di ≤ 767.98px. Alur status tidak berubah; tablet/desktop

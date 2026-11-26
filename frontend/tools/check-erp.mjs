@@ -2190,6 +2190,62 @@ for (const lebarLayar of [1440, 1366]) {
   await ctx.close();
 }
 
+// Rombak HP 2d — HR & Absensi: kepala kartu (Refresh = ikon), KPI berdua-dua digeser, tab chip
+// (tab aktif digeser masuk layar), chip filter satu baris, kartu payroll dengan tombol sebaris,
+// kartu "Absen Hari Ini" = kartu fitur merah, Absensi: aksi sebaris digeser.
+{
+  const { ctx, page } = await open({ width: 390, touch: true, label: 'hp-2d-hr' });
+  await go(page, 'hr', 1500);
+  const hr = await page.evaluate(() => {
+    const ph = document.querySelector('#page-hr > .ph'), ref = document.querySelector('#hr-action-area > .btn');
+    const aksi = document.querySelector('#hr-tab-actions .btn').getBoundingClientRect();
+    const grid = document.querySelector('.hr-kpi-grid'), ubin = grid.querySelector('.hr-kpi-tile').getBoundingClientRect();
+    const chips = [...document.querySelectorAll('.hr-chips .keu-fchip')].map(c => Math.round(c.getBoundingClientRect().top));
+    return {
+      judul: ph.querySelector('.ptitle').textContent, judulTampil: ph.querySelector('.ptitle').getClientRects().length > 0,
+      refresh: Math.round(ref.getBoundingClientRect().width), aksiLebar: Math.round(aksi.width), phLebar: Math.round(ph.getBoundingClientRect().width),
+      ubin: Math.round(ubin.width), geser: grid.scrollWidth > grid.clientWidth, label: getComputedStyle(grid.querySelector('.hr-kpi-lbl')).textTransform,
+      wadah: getComputedStyle(document.querySelector('#page-hr > .card')).backgroundColor, chipSebaris: new Set(chips).size === 1,
+    };
+  });
+  check('[HP 2d] HR: kepala kartu "HR & SDM", Refresh = tombol ikon 40px, aksi tab selebar kartu',
+    hr.judul === 'HR & SDM' && hr.judulTampil && hr.refresh === 40 && hr.aksiLebar >= hr.phLebar - 40, JSON.stringify(hr));
+  check('[HP 2d] HR: KPI berdua-dua digeser, label kalimat biasa', hr.ubin >= 148 && hr.ubin <= 190 && hr.geser && hr.label === 'none', JSON.stringify(hr));
+  check('[HP 2d] HR: tanpa kartu pembungkus tab, chip filter satu baris', hr.wadah === 'rgba(0, 0, 0, 0)' && hr.chipSebaris, JSON.stringify(hr));
+  await page.evaluate(() => switchHrTab('loans')); await page.waitForTimeout(500);
+  const tab = await page.evaluate(() => { const b = document.getElementById('hr-tabs'), on = b.querySelector('.ord-tab.on').getBoundingClientRect(), r = b.getBoundingClientRect(); return { kiri: on.left >= r.left - 1, kanan: on.right <= r.right + 1 }; });
+  check('[HP 2d] HR: tab aktif paling kanan (Kasbon) digeser masuk layar', tab.kiri && tab.kanan, JSON.stringify(tab));
+  await page.evaluate(() => switchHrTab('payroll')); await page.waitForTimeout(500);
+  const bayar = await page.evaluate(() => [...document.querySelector('.hr-pay-card .hr-pay-actions').querySelectorAll('.btn')].map(b => Math.round(b.getBoundingClientRect().top)));
+  check('[HP 2d] HR: tombol kartu payroll sebaris', bayar.length >= 2 && new Set(bayar).size === 1, JSON.stringify(bayar));
+  check('[HP 2d] HR: tanpa scroll samping', (await overflowX(page)) <= 0);
+  await shot(page, 'hp-2d-hr-payroll.png');
+  await go(page, 'absensi', 1500);
+  const att = await page.evaluate(() => {
+    const ph = document.querySelector('#page-absensi > .ph'), t = ph.querySelector('.ptitle').getBoundingClientRect();
+    const aksi = [...ph.querySelectorAll('.att-actions > .btn')].map(b => Math.round(b.getBoundingClientRect().top));
+    return { judulTinggi: Math.round(t.height), aksiSebaris: new Set(aksi).size === 1, n: aksi.length };
+  });
+  check('[HP 2d] Absensi: judul satu baris, tujuh aksi sebaris digeser (dulu tiga baris)', att.judulTinggi <= 30 && att.aksiSebaris && att.n >= 6, JSON.stringify(att));
+  check('[HP 2d] Absensi: tanpa scroll samping', (await overflowX(page)) <= 0);
+  await shot(page, 'hp-2d-absensi.png');
+  await ctx.close();
+}
+{
+  const selfie = { aktif: true, wifi: true, taps: [{ jenis: 'masuk', waktu: '2026-10-08T01:09:00Z', peringatan: [] }] };
+  const { ctx, page } = await open({ width: 390, touch: true, user: USERS.staf, selfie, label: 'hp-2d-selfie' });
+  await go(page, 'hr', 1500);
+  const k = await page.evaluate(() => {
+    const c = document.querySelector('#hr-selfie .selfie-card'), taps = [...c.querySelectorAll('.selfie-tap')].map(t => Math.round(t.getBoundingClientRect().top));
+    const utama = c.querySelector('.selfie-actions .btn-acc');
+    return { latar: getComputedStyle(c).backgroundImage.includes('gradient'), sebaris: new Set(taps).size === 1, utama: utama?.textContent.trim(), utamaBg: utama && getComputedStyle(utama).backgroundColor };
+  });
+  check('[HP 2d] Absen Hari Ini: kartu fitur merah, Masuk/Pulang berdampingan, tombol utama putih "Absen Pulang"',
+    k.latar && k.sebaris && k.utama === 'Absen Pulang' && k.utamaBg === 'rgb(255, 255, 255)', JSON.stringify(k));
+  await shot(page, 'hp-2d-absen-hari-ini.png');
+  await ctx.close();
+}
+
 // 17. Izin data penjualan: nilai order, harga item, pembayaran, SPH, dan akun kas hanya untuk
 // izin penjualan/keuangan. Mock harness menyensor dengan modul Worker yang sama
 // (worker/modules/order-money.js); di sini dibuktikan UI peran lain tidak lagi memintanya,
