@@ -757,3 +757,44 @@
   .selfie-actions .btn-ghost { background: rgba(255, 255, 255, .14); border-color: transparent; color: #ffffff; }
   .selfie-note { color: rgba(255, 255, 255, .88); }
 }
+
+/* ── Tahap 2e — Closing Harian di HP ─────────────────────────────────────────────────────
+   Kepala halaman (judul) + baris tanggal/status (closing-harian.js .clo-head) = satu kartu pembuka.
+   Seksi bersudut kartu Beranda. Seksi "Uang" tanpa bingkai: kartu akun kas/bank berdiri sendiri
+   (dulu kartu di dalam kartu). Logika, bilah simpan, dan hitung per lembar tidak berubah. */
+@media (--sampai-hp) {
+  #page-closing:has(.clo-head) > .ph {
+    margin-bottom: 0;
+    padding: var(--space-14) var(--space-16) var(--space-6);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-bottom: 0;
+    border-radius: var(--r2) var(--r2) 0 0;
+  }
+  #page-closing > .ph .ptitle {
+    display: block;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -.015em;
+    line-height: 1.2;
+  }
+  #page-closing > .ph .psub { display: none; }
+  #page-closing .clo-head {
+    margin-bottom: var(--space-10);
+    padding: var(--space-6) var(--space-16) var(--space-14);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-top: 0;
+    border-radius: 0 0 var(--r2) var(--r2);
+  }
+  #page-closing .clo-geser { min-width: 40px; min-height: 40px; border-radius: 12px; }
+  #page-closing .clo-dp .dp-trigger { min-height: 40px; border-radius: 12px; }
+
+  #page-closing .clo-sec { margin-bottom: var(--space-10); padding: var(--space-14) var(--space-16); border-radius: var(--r2); }
+  #page-closing .clo-sec-judul { font-size: 15px; }
+  #page-closing .clo-sec:has(> .clo-akun-list) { padding: 0; background: none; border: 0; }
+  #page-closing .clo-sec:has(> .clo-akun-list) > .clo-sec-judul,
+  #page-closing .clo-sec:has(> .clo-akun-list) > .clo-info { padding: 0 var(--space-4); }
+  #page-closing .clo-akun { padding: var(--space-14) var(--space-16); background: var(--card); border-radius: var(--r2); }
+  #page-closing .clo-akun-nama { font-size: 15px; }
+}

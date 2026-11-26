@@ -1504,6 +1504,12 @@ diimpor sesudah `_closing.css`).
 - Bukti: dump kelompok baru **`hr`** (tiap tab HR & Absensi) + `cangkang` 1440/820 — 9.160 elemen, 0 selisih
   (selain titik simpan yang beranimasi). Tes: check-erp `[HP 2d]` (9 cek).
 
+**Tahap 2e — Closing Harian** (`_hp.css` saja; logika, bilah simpan, hitung per lembar tidak berubah):
+- Judul halaman + baris tanggal/status (`.clo-head`) = satu kartu pembuka (`#page-closing:has(.clo-head) > .ph`
+  bersudut atas, `.clo-head` bersudut bawah). Tombol ‹ › dan tanggal 40px.
+- Seksi bersudut 18px; seksi "Uang" tanpa bingkai, kartu akun kas/bank berdiri sendiri (dulu kartu di dalam kartu).
+- Bukti: dump kelompok baru **`closing`** 1440/820 — 0 selisih. Tes: check-erp `[HP 2e]`.
+
 ## Tampilan HP layar harian (2026-10-11)
 
 Penjualan, modal order, dan Timeline di ≤ 767.98px. Alur status tidak berubah; tablet/desktop
