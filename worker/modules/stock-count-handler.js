@@ -1,5 +1,5 @@
 import { validateDeps } from './contracts.js';
-import { sbRpc, sbFetchAll } from './hr-common.js';
+import { sbRpc, sbFetchAll, hasExactPerm } from './hr-common.js';
 import { getHppMethod, isBebanOn } from './hpp-method.js';
 import { isJasaMaterial } from './bom-cost.js';
 
@@ -124,7 +124,7 @@ export function createStockCountHandler({ sbFetch, ok, err, respond, hasPermissi
         }
       }
       if (method === 'PUT') {
-        if (!hasPermission(user, 'database:edit')) return err('Butuh izin ubah Database', 403, origin);
+        if (!hasExactPerm(user, 'database:edit')) return err('Butuh izin ubah Database', 403, origin);
         const body = await request.json().catch(() => ({}));
         const ikut = (Array.isArray(body.ikut) ? body.ikut : []).filter(x => UUID.test(x));
         const lepas = (Array.isArray(body.lepas) ? body.lepas : []).filter(x => UUID.test(x));
@@ -192,14 +192,14 @@ export function createStockCountHandler({ sbFetch, ok, err, respond, hasPermissi
       }
 
       if (method === 'POST') {
-        if (!hasPermission(user, 'database:stock_adjust')) return err('Butuh izin penyesuaian stok', 403, origin);
+        if (!hasExactPerm(user, 'database:stock_adjust')) return err('Butuh izin penyesuaian stok', 403, origin);
         const body = await request.json().catch(() => ({}));
         const periodEnd = String(body.period_end || '');
         const mode = body.mode === 'transisi' ? 'transisi' : 'rutin';
         if (!ISO_DATE.test(periodEnd)) return err('Tanggal opname wajib (YYYY-MM-DD)', 400, origin);
         if (mode === 'transisi') {
           // Ke mana selisih transisi dibukukan adalah keputusan keuangan.
-          if (!hasPermission(user, 'keuangan:journal_post')) return err('Opname transisi hanya bisa dibuat Keuangan', 403, origin);
+          if (!hasExactPerm(user, 'keuangan:journal_post')) return err('Opname transisi hanya bisa dibuat Keuangan', 403, origin);
           if (!/^\d-\d{4}$/.test(String(body.lawan_kode || ''))) return err('Opname transisi butuh akun lawan selisih', 400, origin);
         }
         const { data: matD, ok: mOk } = await sbFetch(env, '/materials?ikut_opname=is.true&select=id&limit=1000');
@@ -287,7 +287,7 @@ export function createStockCountHandler({ sbFetch, ok, err, respond, hasPermissi
 
     // ── PUT /stock-counts/:id/lines ──────────────────────────────────────────
     if (sub === 'lines' && method === 'PUT') {
-      if (!hasPermission(user, 'database:stock_adjust')) return err('Butuh izin penyesuaian stok', 403, origin);
+      if (!hasExactPerm(user, 'database:stock_adjust')) return err('Butuh izin penyesuaian stok', 403, origin);
       const header = await bacaHeader(env, id);
       if (!header) return err('Opname tidak ditemukan', 404, origin);
       if (header.status !== 'draft') return err('Opname sudah diposting atau dibatalkan', 422, origin);
@@ -339,7 +339,7 @@ export function createStockCountHandler({ sbFetch, ok, err, respond, hasPermissi
 
     // ── POST /stock-counts/:id/post ──────────────────────────────────────────
     if (sub === 'post' && method === 'POST') {
-      if (!hasPermission(user, 'keuangan:journal_post')) return err('Posting opname butuh izin posting jurnal', 403, origin);
+      if (!hasExactPerm(user, 'keuangan:journal_post')) return err('Posting opname butuh izin posting jurnal', 403, origin);
       // Metode beban (buku baru 1 Nov 2026): bahan sudah jadi beban saat dibeli, persediaan di buku 0.
       // post_stock_count menjurnal selisih ke 1-1300 — itu menghidupkan lagi persediaan yang sengaja
       // dinolkan. Jumlah stok dikoreksi lewat koreksi stok di menu Bahan.
@@ -361,7 +361,7 @@ export function createStockCountHandler({ sbFetch, ok, err, respond, hasPermissi
 
     // ── POST /stock-counts/:id/void ──────────────────────────────────────────
     if (sub === 'void' && method === 'POST') {
-      if (!hasPermission(user, 'keuangan:period_closing')) return err('Membatalkan opname butuh izin tutup buku', 403, origin);
+      if (!hasExactPerm(user, 'keuangan:period_closing')) return err('Membatalkan opname butuh izin tutup buku', 403, origin);
       try {
         const hasil = await sbRpc(sbFetch, env, 'void_stock_count', { p_id: id, p_actor: user?.userId || null });
         return ok(hasil, origin);

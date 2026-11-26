@@ -3,7 +3,9 @@ import { validateDeps } from './contracts.js';
 export function createMediaHandler({ ok, err }) {
   validateDeps('createMediaHandler', { ok, err }, ['ok', 'err']);
 
-  async function handleMediaUpload(request, env, origin, ctx) {
+  // opsi.bolehSitus = izin media situs/produk/pengaturan (index.js). Tanpa itu hanya foto profil
+  // (folder avatars, gambar raster) — dulu akun mana pun bisa mengunggah apa saja ke domain media publik.
+  async function handleMediaUpload(request, env, origin, ctx, opsi = { bolehSitus: true }) {
     if (!env.MEDIA_BUCKET) return err('R2 bucket tidak tersedia', 500, origin);
     const R2_PUBLIC_URL = (env.R2_PUBLIC_URL || '').replace(/\/$/, '');
     if (!R2_PUBLIC_URL) return err('R2_PUBLIC_URL belum di-set', 500, origin);
@@ -26,7 +28,13 @@ export function createMediaHandler({ ok, err }) {
       mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', avi: 'video/x-msvideo', mkv: 'video/x-matroska',
     };
 
-    const folder = formData.get('folder') || 'uploads';
+    const folder = String(formData.get('folder') || 'uploads');
+    if (!/^[a-z0-9][a-z0-9_-]{0,39}$/.test(folder)) return err('Folder tidak valid', 400, origin);
+    if (folder === 'avatars') {
+      if (!['jpg', 'jpeg', 'png', 'webp'].includes(ext)) return err('Foto profil harus JPG, PNG, atau WebP', 400, origin);
+    } else if (!opsi.bolehSitus) {
+      return err('Forbidden — mengunggah media situs butuh izin media:upload', 403, origin);
+    }
     const baseName = (file.name || 'file')
       .replace(/\.[^.]+$/, '')                // hapus ekstensi
       .toLowerCase()
@@ -36,7 +44,9 @@ export function createMediaHandler({ ok, err }) {
     const hash = crypto.randomUUID().replace(/-/g, '').slice(0, 6);
     const key = `${folder}/${baseName}-${hash}.${ext}`;
     const buffer = await file.arrayBuffer();
-    const contentType = file.type || mimeMap[ext] || 'application/octet-stream';
+    // Dari ekstensi yang sudah diizinkan, bukan `file.type` kiriman browser (dulu `x.svg` bisa disimpan
+    // sebagai text/html di domain media).
+    const contentType = mimeMap[ext] || 'application/octet-stream';
     // Nama berkas selalu unik (hash acak) → aman di-cache setahun. Dulu tanpa Cache-Control, sehingga
     // media.lacosindonesia.com menyajikan max-age 4 jam dan video beranda (±19–33 MB) diunduh ulang
     // (audit SEO/PageSpeed 25 Nov 2026). Berkas lama tetap 4 jam sampai diunggah ulang / Cache Rule.

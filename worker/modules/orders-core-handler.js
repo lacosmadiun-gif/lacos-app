@@ -1098,24 +1098,34 @@ export function createOrdersCoreHandler({
       return ok({ ...updated, warnings }, origin);
     }
     if (method === 'DELETE' && id) {
+      // Hanya order yang belum menyentuh buku: draft/penawaran/batal, tanpa pembayaran, tanpa potong
+      // stok (audit 26 Nov 2026). Dulu order SELESAI pun bisa dihapus — jurnal pendapatan, PPN, dan
+      // pembayarannya ikut terhapus, termasuk di periode tutup buku. Order selesai dikoreksi lewat
+      // Refund/jurnal; order berpembayaran dibatalkan (refund dulu), tidak dihapus. Gagal membaca
+      // salah satu penjaga = ditolak, bukan diloloskan.
       const oldRes = await sbFetch(env, `/orders?id=eq.${id}&select=trello_card_id,status`);
-      const oldOrder = oldRes.ok && Array.isArray(oldRes.data) ? oldRes.data[0] : null;
-      const trelloCardId = oldOrder?.trello_card_id || null;
-      // Larang hapus jika stok sudah pernah dipotong untuk order ini
-      const mutCheck = await sbFetch(env, `/stok_mutasi?ref_id=eq.${id}&select=id&limit=1`);
-      if (mutCheck.ok && Array.isArray(mutCheck.data) && mutCheck.data.length > 0) {
+      if (!oldRes.ok) return err('Gagal membaca order — coba lagi', 503, origin);
+      const oldOrder = Array.isArray(oldRes.data) ? oldRes.data[0] : null;
+      if (!oldOrder) return err('Order tidak ditemukan', 404, origin);
+      if (!['draft', 'negotiation', 'cancelled'].includes(oldOrder.status)) {
+        return err(oldOrder.status === 'done'
+          ? 'Order selesai tidak bisa dihapus: pendapatan & pembayarannya sudah dijurnal. Koreksi lewat Refund atau jurnal.'
+          : 'Hanya order draft, penawaran, atau batal yang bisa dihapus. Batalkan order dulu.', 422, origin);
+      }
+      const trelloCardId = oldOrder.trello_card_id || null;
+      const [mutCheck, payCheck] = await Promise.all([
+        sbFetch(env, `/stok_mutasi?ref_id=eq.${id}&select=id&limit=1`),
+        sbFetch(env, `/order_payments?order_id=eq.${id}&select=id&limit=1`),
+      ]);
+      if (!mutCheck.ok || !payCheck.ok) return err('Gagal memeriksa stok/pembayaran order — coba lagi', 503, origin);
+      if (Array.isArray(mutCheck.data) && mutCheck.data.length > 0) {
         return err('Order tidak bisa dihapus karena stok material sudah dipotong. Hubungi admin untuk koreksi manual.', 422, origin);
       }
-      // Hapus journal payment (source_id = payment_id, bukan order_id)
-      const { data: paysD } = await sbFetch(env, `/order_payments?order_id=eq.${id}&select=id`);
-      const payIds = Array.isArray(paysD) ? paysD.map(p => p.id) : [];
-      if (payIds.length) {
-        await sbFetch(env,
-          `/journal_entries?source_type=eq.order_payment&source_id=in.(${payIds.join(',')})`,
-          { method: 'DELETE' },
-        ).catch(() => {});
+      if (Array.isArray(payCheck.data) && payCheck.data.length > 0) {
+        return err('Order ini punya riwayat pembayaran (jurnal kas). Biarkan berstatus batal — jangan dihapus.', 422, origin);
       }
-      // Hapus journal order-level (order_done, order_ppn, order_pph, order_vendor_jasa)
+      // Jurnal order-level (order_done, order_ppn, order_pph, order_vendor_jasa) — tidak ada untuk
+      // order yang belum selesai; dihapus untuk jaga-jaga data lama.
       await sbFetch(env,
         `/journal_entries?source_id=eq.${id}&source_type=in.(order_done,order_ppn,order_pph,order_vendor_jasa)`,
         { method: 'DELETE' },

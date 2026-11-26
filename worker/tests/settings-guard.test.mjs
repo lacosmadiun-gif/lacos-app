@@ -9,9 +9,9 @@ const as = (...perms) => (perm) => perms.includes('all') || perms.includes(perm)
 
 test('each UI writer keeps working with its own permission',()=>{
   assert.deepEqual(settingsPatch({ margin:35, pembulatan:500, margin1:0 },current,as('settings:manage')),{ patch:{ margin:35, pembulatan:500, margin1:0 } });
-  assert.deepEqual(settingsPatch({ neon_font_divisors:{ Arial:1.25, Pacifico:0.9 } },current,as('katalog')),{ patch:{ neon_font_divisors:{ Arial:1.25, Pacifico:0.9 } } });
-  assert.deepEqual(settingsPatch({ hero_poster_url:'https://cdn.lacosindonesia.com/p.jpg' },current,as('marketing')),{ patch:{ hero_poster_url:'https://cdn.lacosindonesia.com/p.jpg' } });
-  assert.deepEqual(settingsPatch({ hero_video_url:null },{ ...current, hero_video_url:'https://x.test/v.mp4' },as('marketing')).patch,{ hero_video_url:null },'clearing the hero video is allowed');
+  assert.deepEqual(settingsPatch({ neon_font_divisors:{ Arial:1.25, Pacifico:0.9 } },current,as('katalog:edit_price')),{ patch:{ neon_font_divisors:{ Arial:1.25, Pacifico:0.9 } } });
+  assert.deepEqual(settingsPatch({ hero_poster_url:'https://cdn.lacosindonesia.com/p.jpg' },current,as('media:upload')),{ patch:{ hero_poster_url:'https://cdn.lacosindonesia.com/p.jpg' } });
+  assert.deepEqual(settingsPatch({ hero_video_url:null },{ ...current, hero_video_url:'https://x.test/v.mp4' },as('media:upload')).patch,{ hero_video_url:null },'clearing the hero video is allowed');
   assert.deepEqual(settingsPatch({ margin:40, hero_video_url:'' },current,as('all')).patch,{ margin:40, hero_video_url:'' });
 });
 
@@ -21,8 +21,13 @@ test('logged in is no longer enough: other roles get 403 per column',()=>{
     const r = settingsPatch(body,current,cs);
     assert.equal(r.status,403,JSON.stringify(body)); assert.equal(r.patch,undefined);
   }
-  const mixed = settingsPatch({ hero_poster_url:'https://x.test/p.jpg', margin:5 },current,as('marketing'));
+  const mixed = settingsPatch({ hero_poster_url:'https://x.test/p.jpg', margin:5 },current,as('media:upload'));
   assert.equal(mixed.status,403,'one forbidden column refuses the whole request'); assert.match(mixed.error,/settings:manage.*margin/);
+  // Audit 26 Nov 2026: izin eksak — kunci lain dari modul yang sama tidak cukup (dulu `leads:view`
+  // lolos sebagai `marketing` dan bisa mengganti video beranda).
+  for (const [body, perm] of [[{ hero_video_url:'https://x.test/v.mp4' },'leads:view'],[{ neon_font_divisors:{ Arial:9 } },'katalog:view']]) {
+    assert.equal(settingsPatch(body,current,as(perm)).status,403,`${perm} → ${Object.keys(body)[0]}`);
+  }
 });
 
 test('columns with their own endpoint are refused even for admins, with a pointer',()=>{

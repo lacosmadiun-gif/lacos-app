@@ -1,7 +1,7 @@
 import { validateDeps } from './contracts.js';
 import { createJournalEntry } from './journal-helper.js';
 import { postPurchaseJournal } from './journal-repost.js';
-import { todayWib } from './hr-common.js';
+import { todayWib, hasExactPerm } from './hr-common.js';
 
 async function resolveAccountCoa(sbFetch, env, accountId) {
   if (!accountId) return '1-1101';
@@ -195,7 +195,7 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
     });
   }
 
-  return async function handlePurchases(request, env, origin, segments, ctx) {
+  return async function handlePurchases(request, env, origin, segments, ctx, user = null) {
     const method = request.method;
     // segments: ['purchases'] | ['purchases', id] | ['purchases', id, sub] | ['purchases', id, sub, subId]
     const purchaseId = segments[1] || null;
@@ -721,6 +721,10 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
       if (!items.length) return err('Purchase wajib punya minimal 1 item', 400, origin);
       if (totalAmount <= 0) return err('Total purchase harus lebih dari 0', 400, origin);
       if (oldPurchase.tipe === 'cash' && !accountId) return err('Akun sumber wajib untuk PO cash', 400, origin);
+      // PO tunai = uang keluar dari kas/bank saat dikonfirmasi: butuh izin kas keluar seperti Kas
+      // Keluar (izin pengadaan saja cukup untuk PO kredit). Tanpa `user` (tes lama) tidak dicek.
+      if (oldPurchase.tipe === 'cash' && user && !['keuangan:cash_out', 'keuangan:transactions_create'].some((k) => hasExactPerm(user, k)))
+        return err('Konfirmasi PO tunai butuh izin kas keluar (Keuangan)', 403, origin);
 
       // Klaim draft → confirmed secara atomik SEBELUM hutang & jurnal dibentuk.
       // Dulu statusnya baru ditulis di akhir: dua PUT yang tiba bersamaan sama-sama

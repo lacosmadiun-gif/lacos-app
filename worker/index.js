@@ -42,11 +42,12 @@ import { runPenyusutan } from './modules/aset-tetap.js';
 import { createClosingHarianHandler, runClosingReminders } from './modules/closing-harian-handler.js';
 import { runAutoPost, autoPostPerluJalan } from './modules/auto-post.js';
 import { runIndexNow, indexNowPerluJalan } from './modules/indexnow.js';
-import { runLeaveQuotaReset, isUuid } from './modules/hr-common.js';
+import { runLeaveQuotaReset, isUuid, hasExactPerm } from './modules/hr-common.js';
 import { runSelfieRetensi } from './modules/absen-selfie.js';
 import { createStokMutasiHandler } from './modules/stok-mutasi-handler.js';
 import { guardRequest } from './modules/input-guard.js';
 import { createTrelloProxyImage } from './modules/trello-proxy.js';
+import { periksaIzinTulis } from './modules/izin-tulis.js';
 
 /**
  * Database App — Cloudflare Worker v2
@@ -1255,7 +1256,7 @@ async function handleSettings(request, env, origin, user) {
     const { ok: got, data: rows } = await sbFetch(env, '/settings?id=eq.1');
     if (!got) return err('Gagal ambil settings', 500, origin);
     const current = Array.isArray(rows) ? rows[0] : rows;
-    const { patch, status, error } = settingsPatch(body, current, (perm) => hasPermission(user, perm));
+    const { patch, status, error } = settingsPatch(body, current, (perm) => hasExactPerm(user, perm));
     if (error) return err(error, status, origin);
     if (!Object.keys(patch).length) return ok(current, origin);
     const { ok: o, data } = await sbFetch(env, '/settings?id=eq.1', {
@@ -2956,22 +2957,31 @@ ${portfolioUrls}
     // GET tetap login-only. /media/* dan /settings sengaja TIDAK digerbang di
     // sini: dipakai juga oleh Produk dan Pengaturan ERP. PUT /settings dijaga per
     // kolom di handleSettings (settings-guard.js).
+    // Izin EKSAK per jenis konten (audit 26 Nov 2026): dulu `marketing` hierarkis, sehingga kunci
+    // `leads:view` saja cukup untuk menghapus artikel atau logo klien.
     if (request.method !== 'GET' && request.method !== 'OPTIONS'
         && (/^\/(portfolio|articles|brand-logos)(\/|$)/.test(path) || path.startsWith('/ai/generate-'))) {
       const u = await requireAuth(request, env);
       if (!u) return err('Unauthorized', 401, origin);
-      if (!hasPermission(u, 'marketing')) return err('Forbidden — butuh izin Marketing untuk mengubah konten situs', 403, origin);
+      const kunci = /^\/articles(\/|$)/.test(path) || path.startsWith('/ai/generate-') ? 'blog:manage' : 'portfolio:manage';
+      if (!hasExactPerm(u, kunci)) return err(`Forbidden — butuh izin ${kunci} untuk mengubah konten situs`, 403, origin);
     }
 
     // ── MEDIA UPLOAD / DELETE (protected) ────────────────────────────────────
     if (path === '/media/upload' && request.method === 'POST') {
       const u = await requireAuth(request, env);
       if (!u) return err('Unauthorized', 401, origin);
-      return handleMediaUpload(request, env, origin, ctx);
+      // Foto profil (folder avatars) untuk semua akun; selain itu media situs/produk/pengaturan —
+      // dulu siapa pun yang login bisa mengunggah ke media.lacosindonesia.com (audit 26 Nov 2026).
+      return handleMediaUpload(request, env, origin, ctx, {
+        bolehSitus: ['media:upload', 'produk:create', 'produk:edit', 'settings:manage'].some((k) => hasExactPerm(u, k)),
+      });
     }
     if (path === '/media/delete' && request.method === 'POST') {
       const u = await requireAuth(request, env);
       if (!u) return err('Unauthorized', 401, origin);
+      // Menghapus berkas publik (video beranda, foto portfolio): hanya CMS / izin media.
+      if (!hasExactPerm(u, 'media:upload')) return err('Forbidden — butuh izin media:upload', 403, origin);
       return handleMediaDelete(request, env, origin);
     }
     if (path === '/media/list' && request.method === 'GET') {
@@ -2982,6 +2992,7 @@ ${portfolioUrls}
     if (path === '/media/reindex-ocr' && request.method === 'POST') {
       const u = await requireAuth(request, env);
       if (!u) return err('Unauthorized', 401, origin);
+      if (!hasExactPerm(u, 'media:upload')) return err('Forbidden — butuh izin media:upload', 403, origin);
       return handleMediaReindexOcr(request, env, origin, ctx);
     }
     if (path === '/users/profile' && request.method === 'POST') {
@@ -3213,6 +3224,12 @@ ATURAN:
     }
 
     if (path.startsWith('/crm/')) return handleCrm(request, env, origin, user, ctx);
+
+    // Izin per rute untuk data yang dulu cukup "sudah login" (modules/izin-tulis.js).
+    {
+      const tolak = await periksaIzinTulis({ path, request, user, hasPermission });
+      if (tolak) return err(tolak.error, tolak.status, origin);
+    }
 
     const routed = composeProtectedRoutes({
       path,

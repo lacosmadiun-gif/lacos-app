@@ -505,8 +505,9 @@
               </div>`;
             const dangerActionHtml = canShowDangerAction && CAN_CANCEL.includes(o.status)
               ? _bahayaHtml('Batalkan order', 'Hanya jika order memang tidak lanjut. Sistem menolak kalau stok produksi sudah dipotong.', 'cancelOrder()', 'Batalkan')
-              : canShowDangerAction && (o.status === 'done' || o.status === 'cancelled')
-                ? _bahayaHtml('Hapus order', 'Hanya untuk koreksi data. Sistem menolak kalau stok produksi sudah dipotong.', 'delOrder()', 'Hapus')
+              // Order selesai tidak bisa dihapus (jurnalnya sudah terbentuk) — Worker menolak juga.
+              : canShowDangerAction && o.status === 'cancelled'
+                ? _bahayaHtml('Hapus order', 'Hanya order batal tanpa pembayaran dan tanpa potong stok.', 'delOrder()', 'Hapus')
                 : '';
             // ── SVGs ──
             const dotS = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>`;
