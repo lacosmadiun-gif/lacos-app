@@ -827,6 +827,42 @@ itu: 0 karyawan, 0 payroll, 0 log absensi):
   bernama sama). Koreksi: status `leave` dihapus (cuti lewat menu Cuti & Izin); jam pulang
   sebelum 06.00 yang lebih awal dari jam masuk = besok paginya.
 
+### Absen selfie — HP karyawan + Wi-Fi kantor (pemilik 26 Nov 2026)
+
+Sensor sidik jari mesin kantor sering tidak merespons (layar normal). Karyawan absen dari HP-nya: kartu
+**Absen Hari Ini** di atas halaman HR (`frontend/modules/pages/absen-selfie.js`, tampil kalau aktif & akun
+tertaut profil — tanpa izin absensi) → kamera depan (`getUserMedia`, cadangan `<input capture="user">`) +
+lokasi → `POST /attendance/selfie` multipart `{jenis: masuk|pulang|lembur, foto, lat, lng, akurasi, client_ref}`.
+Worker `worker/modules/absen-selfie.js` (dirangkai di `attendance-handler.js` rute `selfie*`).
+- **Tap = `attendance_logs`** biasa: `agent_device_id 'selfie'`, `device_user_id` = id profil, `employee_id`
+  terisi, `verify_type 'selfie'`, status ZKTeco `0` masuk / `1` pulang / `5` lembur (dibaca aturan lembur
+  mesin). Jam = jam SERVER. Buku absensi, telat, tunjangan, payroll tidak berubah; payroll final yang kena
+  ditandai basi (`Absen selfie masuk sesudah finalisasi`).
+- **Wi-Fi kantor wajib** (bawaan): IP permintaan (`CF-Connecting-IP`; IPv4 utuh, IPv6 prefiks /64,
+  `normalisasiJaringan`) harus ada di `attendance_office_networks`. Jaringan dipelajari otomatis dari PC agent
+  absensi tiap melapor (`catatJaringanAgent` di sync & device-users, `agent_seen_at`, berlaku 3 hari — IP
+  IndiHome bisa berubah) atau didaftarkan admin dari HP di kantor (`admin_at`, 30 hari). Belum ada jaringan
+  dikenal sama sekali → diterima hanya kalau GPS di area (peringatan). Fake GPS tidak menembus ini.
+- **Lokasi** dicatat & ditandai (`jarak_m`, `lokasi_ok`, toleransi = akurasi GPS maks 200 m; akurasi > 1 km =
+  "nyalakan Lokasi Tepat"); memblokir hanya kalau `lokasi_wajib`. Ditolak → 403/503 + `hr_audit_log`
+  `attendance_selfie/ditolak` (tanpa foto).
+- **Foto** di bucket R2 PRIVAT `CRM_PRIVATE_BUCKET` (`absensi-selfie/YYYY-MM/<id>.jpg`, jenis dicek dari byte
+  awal, 3 KB–2 MB), dibaca lewat `GET /attendance/selfie/:id/foto` (pengelola absensi atau pemiliknya), dihapus
+  sesudah 60 hari oleh cron `runSelfieRetensi` (03.00 WIB; baris absen tetap, `foto_key` NULL).
+- Tekan dobel: `client_ref` unik + jenis sama < 2 menit → absen yang sama (`duplicate: true`). Gagal simpan
+  baris selfie → log & foto dibatalkan.
+- **Pengelola** (`absensi:manage_all`): Absensi → tab **Selfie** (per tanggal: foto, Wi-Fi, jarak, peringatan) →
+  **Atur Absen Selfie**: aktif, Wi-Fi wajib, lokasi wajib, titik kantor ("Pakai lokasi saya sekarang"), radius
+  (bawaan 150 m), daftar jaringan kantor + "Daftarkan jaringan perangkat ini". `settings.attendance_selfie`
+  (`GET/PUT /attendance/selfie/config`, `POST/DELETE /attendance/selfie/networks`); `PUT /settings` tetap menolak
+  kolomnya.
+- Migrasi `…_absen_selfie` (expand): `attendance_selfies`, `attendance_office_networks` (RLS, service_role),
+  `settings.attendance_selfie` (bawaan `{"aktif": false}`).
+- **UU PDP:** foto wajah = data pribadi (biometrik kalau diproses pengenalan wajah — fitur ini tidak). Minta
+  persetujuan tertulis karyawan (tujuan, masa simpan 60 hari).
+- Tes: `npm --prefix worker run test:hr` (`absen-selfie.test.mjs`, `absen-selfie-migration.test.mjs`),
+  check-erp §12b3 (kamera & GPS palsu Chromium: `launch()` memakai `--use-fake-device-for-media-stream`).
+
 ### Kalender Libur — libur nasional & cuti bersama (2026-10-29)
 
 `attendance_calendar` (holiday/workday) menimpa hari kerja rutin untuk SEMUA karyawan (`workDates`):
