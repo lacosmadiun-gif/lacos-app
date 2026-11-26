@@ -987,6 +987,8 @@
             // dibikin (termasuk yang lewat await ensureLib async).
             requestAnimationFrame(_dashRefitCharts);
             setTimeout(_dashRefitCharts, 500);
+            // Beranda HP (kartu "Perlu perhatian" membaca ORDERS terbaru) — beranda-hp.js
+            window.renderBerandaHp?.();
           }
 
           function rDashMiniStages(role = getDashRole()) {
@@ -1089,6 +1091,11 @@
             }
           }
 
+          const _dashPipeHp = window.matchMedia('(max-width: 767.98px)');
+          _dashPipeHp.addEventListener?.('change', () => {
+            if (document.getElementById('page-dash')?.classList.contains('on')) rDashPipeline();
+          });
+
           function rDashPipeline(role = getDashRole()) {
             const el = document.getElementById('d-pipeline');
             const chartWrap = document.getElementById('d-pipeline-chart-wrap');
@@ -1120,7 +1127,9 @@
             const counts = {};
             dashOrdersByRole(role).forEach(o=>{ counts[o.status]=(counts[o.status]||0)+1; });
 
-            if (role === 'cs' || role === 'admin') {
+            // HP (rombak tahap 2b): daftar, bukan grafik batang — 14 status di grafik setinggi kartu
+            // HP saling tumpuk labelnya. Tablet/desktop tetap grafik.
+            if ((role === 'cs' || role === 'admin') && !_dashPipeHp.matches) {
               el.style.display = 'none';
               if (chartWrap) chartWrap.style.display = '';
               drawDashPipelineChart(statusDef, counts);
