@@ -120,12 +120,12 @@ test('deploy siang hari: postingan hari itu langsung terbit; ikon kecil & video 
   assert.equal(r.posted?.foto_cover, `${R2}/uploads/huruf-timbul-madiun-dddddd.jpg`);
 });
 
-test('ronde kedua 13.00 WIB: pagi gagal 6x → siang dicoba lagi (maks 3x) dan bisa terbit', async () => {
+test('ronde kedua 11.40 WIB: pagi gagal 6x → siang dicoba lagi (maks 3x) dan bisa terbit', async () => {
   let gagal = true;
   const h = harness({ objek: [OBJ('uploads/neon-box-a1b2c3.jpg')], tulis: async () => (gagal ? { raw: null, galat: ['Too many subrequests by single Worker invocation'] } : { raw: artikelAi(), penulis: 'claude' }) });
   for (let i = 0; i < MAKS_PERCOBAAN; i++) await h.jalan(new Date(JAM9.getTime() + i * 5 * 60e3));
-  assert.equal((await h.jalan(new Date('2026-11-25T05:55:00Z'))).skipped, 'batas percobaan hari ini', '12.55 WIB masih ditahan');
-  const siang = new Date('2026-11-25T06:00:00Z'); // 13.00 WIB
+  assert.equal((await h.jalan(new Date('2026-11-25T04:35:00Z'))).skipped, 'batas percobaan hari ini', '11.35 WIB masih ditahan');
+  const siang = new Date('2026-11-25T04:40:00Z'); // 11.40 WIB
   assert.equal((await h.jalan(siang)).errors.length, 1, 'percobaan ke-7');
   gagal = false;
   const r = await h.jalan(new Date(siang.getTime() + 5 * 60e3));
@@ -137,7 +137,7 @@ test('ronde kedua 13.00 WIB: pagi gagal 6x → siang dicoba lagi (maks 3x) dan b
 test('ronde kedua juga gagal: berhenti di 9 percobaan', async () => {
   const h = harness({ objek: [OBJ('uploads/neon-box-a1b2c3.jpg')], tulis: async () => ({ raw: null, galat: ['claude: 529'] }) });
   for (let i = 0; i < MAKS_PERCOBAAN; i++) await h.jalan(new Date(JAM9.getTime() + i * 5 * 60e3));
-  for (let i = 0; i < 5; i++) await h.jalan(new Date(Date.parse('2026-11-25T06:00:00Z') + i * 5 * 60e3));
+  for (let i = 0; i < 5; i++) await h.jalan(new Date(Date.parse('2026-11-25T04:40:00Z') + i * 5 * 60e3));
   assert.equal(h.panggilan.length, MAKS_PERCOBAAN + 3);
   assert.equal(JSON.parse(h.simpanan.get('autopost:2026-11-25')).percobaan, MAKS_PERCOBAAN + 3);
 });
@@ -333,7 +333,7 @@ test('autoPostPerluJalan: putaran khusus SEO hanya saat artikel hari ini masih p
   assert.equal(await autoPostPerluJalan({ env: {}, kv, now: JAM9 }), false, 'tanpa kunci AI → jangan tahan tugas lain');
   isi.set('autopost:2026-11-25', JSON.stringify({ percobaan: MAKS_PERCOBAAN }));
   assert.equal(await autoPostPerluJalan({ env, kv, now: new Date('2026-11-25T03:00:00Z') }), false, '10.00 jatah pagi habis');
-  assert.equal(await autoPostPerluJalan({ env, kv, now: new Date('2026-11-25T06:00:00Z') }), true, '13.00 ronde kedua');
+  assert.equal(await autoPostPerluJalan({ env, kv, now: new Date('2026-11-25T06:00:00Z') }), true, '13.00 masih dalam ronde kedua');
   isi.set('autopost:2026-11-25', JSON.stringify({ percobaan: 1, selesai: true }));
   assert.equal(await autoPostPerluJalan({ env, kv, now: new Date('2026-11-25T06:00:00Z') }), false, 'sudah terbit');
 });
