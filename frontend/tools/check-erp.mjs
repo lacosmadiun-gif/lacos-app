@@ -2121,6 +2121,29 @@ for (const who of ['desain', 'kasir']) {
   check('[HP] Timeline CS: tab bawaan Finalisasi, satu kolom selebar layar', t.tab === 'serah' && t.kolom === 'serah' && t.lebar >= 340 && t.tabH >= 40, JSON.stringify(t));
   check('[HP] Timeline: tombol cepat kartu ≥ 40px', t.qbtn >= 40, String(t.qbtn));
   check('[HP] Timeline: tanpa scroll samping', (await overflowX(page)) <= 0);
+  // Rombak HP 2c: kepala = kartu, tab = chip merah (chip aktif Final terlihat walau paling kanan),
+  // kolom tanpa bingkai & judul, kartu: pelanggan di atas nomor, tombol aksi selebar kartu
+  const c2 = await page.evaluate(() => {
+    const ph = document.querySelector('#page-timeline > .ph'), bar = document.getElementById('tl-col-tabs');
+    const on = bar.querySelector('[aria-selected="true"]'), rOn = on.getBoundingClientRect(), rBar = bar.getBoundingClientRect();
+    const col = [...document.querySelectorAll('#kanban-board > .kanban-col')].find(k => k.getClientRects().length);
+    const kartu = col.querySelector('.kcard'), rK = kartu.getBoundingClientRect();
+    const btn = kartu.querySelector('.kcard-qbtn').getBoundingClientRect();
+    return {
+      judul: ph.querySelector('.ptitle').getClientRects().length > 0, phBg: getComputedStyle(ph).backgroundColor,
+      chipBg: getComputedStyle(on).backgroundColor, chipTerlihat: rOn.left >= rBar.left - 1 && rOn.right <= rBar.right + 1,
+      kolomHd: !!col.querySelector('.kanban-col-hd').getClientRects().length, kolomBorder: getComputedStyle(col).borderTopWidth,
+      urut: kartu.querySelector('.kcard-customer').getBoundingClientRect().top < kartu.querySelector('.kcard-nomor').getBoundingClientRect().top,
+      tombol: Math.round(btn.width), isiKartu: Math.round(rK.width - 28),
+    };
+  });
+  check('[HP 2c] Timeline: kepala jadi kartu berjudul "Timeline"', c2.judul && c2.phBg !== 'rgba(0, 0, 0, 0)', JSON.stringify(c2));
+  check('[HP 2c] tab kolom = chip, aktif merah Lacos dan terlihat (Final digeser masuk)', c2.chipBg === 'rgb(232, 41, 58)' && c2.chipTerlihat, JSON.stringify(c2));
+  check('[HP 2c] kolom tanpa bingkai & judul kolom (judul sudah di chip)', !c2.kolomHd && c2.kolomBorder === '0px', JSON.stringify(c2));
+  check('[HP 2c] kartu: pelanggan di atas nomor, tombol aksi selebar kartu', c2.urut && Math.abs(c2.tombol - c2.isiKartu) <= 2, JSON.stringify(c2));
+  await page.locator('#kanban-board .kanban-col[data-kolom="serah"] .kcard-qbtn').first().click(); await page.waitForTimeout(700);
+  check('[HP 2c] tombol "Selesaikan" di kartu membuka sheet Selesaikan (alur tidak berubah)', await page.locator('#mo-finalisasi.on').count() === 1);
+  await page.evaluate(() => cModal('mo-finalisasi')); await page.waitForTimeout(300);
   await shot(page, 'hp-timeline-390.png');
   await page.locator('#tl-col-tabs .tl-col-tab[data-kolom="produksi"]').click(); await page.waitForTimeout(400);
   t = await tl();

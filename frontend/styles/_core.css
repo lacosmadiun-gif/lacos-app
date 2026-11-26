@@ -1560,6 +1560,10 @@
     .kcard-stripe { position:absolute;left:0;top:0;bottom:0;width:3px; }
     .kcard-top { display:flex;align-items:flex-start;justify-content:space-between;gap:var(--space-8);margin-bottom:var(--space-5); }
     .kcard-nomor { font-family:var(--mono);font-size:var(--fs-11-5);font-weight:700;color:var(--accent); }
+    /* Baris status + label di kartu, dan pengisi 2px kartu tanpa catatan (dulu inline style;
+       nilainya persis sama — blok HP rombak 2c, _hp.css, menimpanya) */
+    .kcard-meta { display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:4px 0 2px; }
+    .kcard-gap { height:2px; }
     .kcard-type { font-size:var(--fs-10);font-weight:800;padding:2px 7px;border-radius:5px;white-space:nowrap;flex-shrink:0;border:1px solid rgba(255,255,255,.08); }
     .kcard-customer {font-size: var(--fs-14);color:var(--text);font-weight: bold;margin-bottom:var(--space-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
     .kcard-note { font-size:var(--fs-11);color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:var(--space-8); }
