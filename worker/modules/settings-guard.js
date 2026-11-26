@@ -22,11 +22,12 @@ export const SETTINGS_WRITABLE = {
   margin3:    { perm: 'settings:manage', valid: (v) => number(v) && v >= 0 },
   pembulatan: { perm: 'settings:manage', valid: (v) => number(v) && v > 0 },
   // Katalog Publik → Neon Fonts (kalibrasi panjang LED per font, ikut menentukan harga neon)
-  neon_font_divisors: { perm: 'katalog', valid: divisors },
-  // CMS → hero lacosindonesia.com (gerbang CMS = izin marketing)
-  hero_video_url:        { perm: 'marketing', valid: url },
-  hero_video_mobile_url: { perm: 'marketing', valid: url },
-  hero_poster_url:       { perm: 'marketing', valid: url },
+  neon_font_divisors: { perm: 'katalog:edit_price', valid: divisors },
+  // CMS → hero lacosindonesia.com. Izin eksak (index.js): dulu `marketing` hierarkis — kunci
+  // `leads:view` pun cukup untuk mengganti video beranda.
+  hero_video_url:        { perm: 'media:upload', valid: url },
+  hero_video_mobile_url: { perm: 'media:upload', valid: url },
+  hero_poster_url:       { perm: 'media:upload', valid: url },
 };
 
 // Untuk pesan galat: kolom ini diubah di mana.

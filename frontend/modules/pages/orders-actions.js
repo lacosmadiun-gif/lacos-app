@@ -200,7 +200,7 @@
           async function delOrder() {
             showConfirm(
               'Hapus Order',
-              `Hapus permanen ${_oj.nomor_order}? Item, pembayaran, dan transaksi kas terkait ikut dihapus. Jika stok produksi sudah dipotong, sistem akan menolak penghapusan.`,
+              `Hapus permanen ${_oj.nomor_order}? Item dan riwayatnya ikut dihapus. Order yang punya pembayaran atau sudah memotong stok ditolak — biarkan berstatus batal.`,
               async () => {
                 try {
                   await api('DELETE', `/orders/${_oj.id}`);

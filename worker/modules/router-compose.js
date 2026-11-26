@@ -201,7 +201,7 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
   }
 
   const purchaseMatch = path.match(/^\/purchases(?:\/([^/]+)(?:\/(items|receipts|void)(?:\/([^/]+))?)?)?$/);
-  if (purchaseMatch) return handlePurchases(request, env, origin, ['purchases', purchaseMatch[1], purchaseMatch[2], purchaseMatch[3]].filter((v, i) => i === 0 || v != null), ctx);
+  if (purchaseMatch) return handlePurchases(request, env, origin, ['purchases', purchaseMatch[1], purchaseMatch[2], purchaseMatch[3]].filter((v, i) => i === 0 || v != null), ctx, user);
 
   // Hutang supplier: dibaca Keuangan dan Pengadaan (halaman PO). Peran lain tidak memanggilnya.
   if (/^\/hutang(?:\/|$)/.test(path) && method === 'GET' && !hasPermission(user, 'keuangan') && !hasPermission(user, 'pengadaan')) {

@@ -660,6 +660,46 @@ atau `encodeURIComponent`. Tes: `tests/keamanan-input.test.mjs` (di `test:akses`
   Di User Manager, "Setujui" membuka form Edit untuk memilih peran.
 - `/public/estimate`: `product_id`/`finishing_ids` wajib UUID, `variant_id` UUID atau `default:<uuid>`;
   `/public/portfolio?brand=` hanya `A-Za-z0-9_-`.
+
+**Izin tulis per rute (audit 26 Nov 2026, PR 2)** — `worker/modules/izin-tulis.js`, dipanggil `index.js`
+sebelum `composeProtectedRoutes`. Dulu rute ini cukup "sudah login": Desainer/Produksi bisa mengonfirmasi
+PO tunai, membayar/menghapus pembayaran hutang (kas keluar), mengubah stok & harga bahan, menghapus order
+selesai beserta jurnalnya, mengubah harga katalog publik & rekening di template invoice. Tulis = izin
+EKSAK (`hasExactPerm`: `all`, modul utuh, atau kuncinya); baca = `hasPermission` (kunci `:view` cukup).
+
+| Rute (selain GET kecuali disebut) | Izin |
+|---|---|
+| `/purchases` buat/ubah draft/item/terima barang | `pengadaan:create` |
+| `/purchases` konfirmasi (`status: confirmed`), `/void`, batal penerimaan | `pengadaan:approve`; PO **tunai** + `keuangan:cash_out`/`transactions_create` (di `purchase-handler`) |
+| `GET /purchases` | `pengadaan` atau `keuangan` |
+| `/hutang/:id/payments` bayar & hapus | `keuangan:cash_out` / `transactions_create` |
+| `/stok-mutasi` POST · GET | `database:stock_adjust` · `database`/`produk`/`keuangan` |
+| `/materials` POST · PUT/DELETE · `/materials/:id/suppliers` | `database:create` · `database:edit` · `database:edit`/`supplier:prices` |
+| `/suppliers` | `supplier:manage` |
+| `/data-dump` (jenis bahan) | `database:edit` |
+| `/templates` (template kalkulator) | modul `calc` (hierarkis — tidak ada kunci tulis) |
+| `/products` POST · PUT · DELETE | `produk:create` · `produk:edit`/`katalog:edit_price` · `produk:delete` |
+| `/product-variants`, `/finishing-options` | `katalog:edit_price` / `produk:edit` |
+| `/customers` POST/PUT · DELETE | `pelanggan:manage`/`penjualan:create`/`penjualan:edit` · `pelanggan:manage` |
+| `/leads` tulis · GET | `marketing:leads_manage` · `marketing` |
+| `/pdf-templates` | `settings:print_format` |
+| `/tools`, `/tool-loans`, `/tool-maintenances` (baca juga) | `tools` |
+| `/orders/:id/material-audit` | `timeline:material_audit` |
+| `DELETE /orders/:id` | `penjualan:delete` + hanya draft/penawaran/batal **tanpa pembayaran & tanpa potong stok** (422; order selesai = koreksi lewat Refund/jurnal). UI: tombol Hapus hanya di order batal |
+| `PUT /orders/:id {repost_journals}` | `keuangan:journal_manage` |
+| `/subscriptions`, `/subscription-charges` | `keuangan:cash_out` / `transactions_create` |
+| `/portfolio`, `/brand-logos` · `/articles`, `/ai/generate-*` | `portfolio:manage` · `blog:manage` (dulu `marketing` hierarkis: `leads:view` cukup) |
+| `/media/upload` | folder `avatars` (JPG/PNG/WebP) semua akun; folder lain `media:upload`/`produk:create`/`produk:edit`/`settings:manage`; folder `[a-z0-9_-]`; Content-Type dari ekstensi |
+| `/media/delete`, `/media/reindex-ocr` | `media:upload` |
+| `PUT /settings` | `settings-guard.js` kini eksak: `neon_font_divisors` = `katalog:edit_price`, hero = `media:upload` |
+| `/stock-counts` tulis | eksak (`database:edit`/`stock_adjust`, `keuangan:journal_post`/`period_closing`) |
+
+Peran produksi 26 Nov 2026 tetap lolos untuk pekerjaannya (CS memegang modul pengadaan/supplier/database/
+produk/pelanggan/penjualan/keuangan; Produksi & Cetak modul `database`; Desainer `timeline:material_audit`
++ kunci calc; Marketing `marketing:leads_manage`, `portfolio:manage`, `blog:manage`, `media:upload`).
+Tes: `tests/izin-tulis.test.mjs` (di `test:akses`) — izin peran disalin dari tabel `roles` produksi.
+Belum dijaga (usul berikutnya): `GET /settings` mengirim baris utuh (termasuk titik kantor absen selfie),
+izin tulis status order, `/tasks`.
 - Tabel order & keuangan hanya bisa dibaca `service_role` (anon/authenticated tanpa SELECT) —
   **Worker satu-satunya pintu**, jadi izin baca ditegakkan di sana, bukan di layar.
 - **Membaca** (sejak 2026-10-11; dulu semua yang login), lewat `hasPermission` modul Worker:
