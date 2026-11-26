@@ -1,0 +1,165 @@
+/* ── Rombak tampilan HP (pemilik 26 Nov 2026) ─────────────────────────────────
+   Tahap 1 — cangkang: Beranda sebagai pusat menu (modules/core/beranda-hp.js), tab bawah per
+   peran tanpa "Lainnya", sheet "Semua". Acuan: prototipe "Lacos ERP Mobile" (merah Lacos).
+   Mobile-first. Tablet/desktop dibuktikan tidak berubah dengan erp-style-dump (1440 & 820,
+   kelompok cangkang): #m-hub-dash disembunyikan mulai tablet, tab bawah & sheet memang hanya
+   tampil di HP (_core.css). */
+
+/* Kartu Beranda — #m-hub-dash (di atas Dashboard, HP saja) dan #page-beranda (semua lebar) */
+.mhub-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  margin-bottom: var(--space-14);
+}
+.mhub-solo { max-width: 640px; }
+
+.mhub-hero,
+.mhub-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  padding: var(--space-16);
+}
+.mhub-hi {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -.015em;
+  color: var(--text);
+  text-wrap: balance;
+}
+.mhub-date {
+  margin-top: var(--space-3);
+  font-size: var(--fs-13);
+  color: var(--text2);
+}
+.mhub-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  width: 100%;
+  min-height: 46px;
+  margin-top: var(--space-14);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: #ffffff;
+  font: inherit;
+  font-size: var(--fs-14);
+  font-weight: 700;
+  cursor: pointer;
+}
+.mhub-cta:active { filter: brightness(.92); }
+
+.mhub-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-16) var(--space-6);
+}
+.mhub-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-7);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-11-5);
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+}
+.mhub-ico {
+  width: 54px;
+  height: 54px;
+  border-radius: 17px;
+  background: var(--accent-dim);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  transition: transform var(--dur-120);
+}
+.mhub-item:active .mhub-ico { transform: scale(.93); }
+.mhub-semua .mhub-ico { background: var(--card2); color: var(--text2); }
+.mhub-lbl { overflow-wrap: anywhere; }
+
+/* Dashboard di tablet/desktop tidak berubah: kartu Beranda hanya untuk HP */
+@media (--dari-tablet) {
+  #m-hub-dash { display: none; }
+}
+
+@media (--sampai-hp) {
+  /* Sapaan + tanggal sudah di kartu Beranda — judul "Dashboard" + tanggal tidak diulang */
+  #page-dash > .ph { display: none; }
+
+  /* Tab bawah: indikator pil di belakang ikon (aktif), label 11px, tanpa tab "Lainnya" */
+  .bottom-nav .bnav-item {
+    border: 0;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    gap: var(--space-3);
+    padding: var(--space-2) 0;
+  }
+  .bottom-nav .bnav-item .bnav-label { font-size: 11px; }
+  .bnav-ind {
+    width: 56px;
+    height: 30px;
+    border-radius: var(--r-pill);
+    display: grid;
+    place-items: center;
+    transition: background var(--dur-160);
+  }
+  .bottom-nav .bnav-item.on { color: var(--accent); }
+  .bottom-nav .bnav-item.on .bnav-ind { background: var(--accent-dim); }
+  .bottom-nav .bnav-item.on svg { color: var(--accent); }
+
+  /* Sheet "Semua menu" — kelompok modul, ikon besar seperti grid Beranda */
+  .more-menu.open {
+    max-height: calc(100dvh - 120px - env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: var(--space-20);
+  }
+  .more-menu-title {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -.01em;
+    text-transform: none;
+    color: var(--text);
+    margin-bottom: var(--space-4);
+  }
+  .more-menu-grp {
+    font-size: var(--fs-11);
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin: var(--space-14) 0 var(--space-10);
+  }
+  .more-menu-grid { gap: var(--space-14) var(--space-6); }
+  .more-item {
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: var(--fs-11-5);
+    padding: 0;
+    color: var(--text);
+  }
+  .more-item span:last-child { color: var(--text); }
+  .more-item-icon {
+    width: 54px;
+    height: 54px;
+    border: 0;
+    border-radius: 17px;
+    background: var(--accent-dim);
+    color: var(--accent);
+  }
+  .more-item-icon svg { width: 22px; height: 22px; }
+}

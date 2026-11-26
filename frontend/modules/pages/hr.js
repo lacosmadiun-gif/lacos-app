@@ -341,6 +341,11 @@ async function initHr() {
   const container = document.getElementById('page-hr');
   if (!container) return;
   const tabs = hrTabs();
+  // Tab yang diminta dari luar halaman (grid Beranda HP: Cuti & Izin, Lembur, Slip Gaji).
+  if (window.__hrTabAwal) {
+    _hrActiveTab = window.__hrTabAwal;
+    window.__hrTabAwal = null;
+  }
   if (!tabs.some(([id]) => id === _hrActiveTab)) {
     _hrActiveTab = tabs[0][0];
     _hrSearch = '';

@@ -182,9 +182,11 @@
             const firstAllowed = PAGE_PERM_MAP.find(({ perm }) => hasPermission(perm));
             const _hashPage = location.hash.slice(1);
             const _hashPerm = PAGE_PERM_MAP.find(m => m.page === _hashPage);
+            // HP: tanpa tautan halaman, mulai dari Beranda (pusat menu, beranda-hp.js).
+            const _hpBeranda = window.matchMedia('(max-width: 767.98px)').matches && window.berandaHalaman?.();
             const _startPage = (_hashPage && _hashPerm && hasPermission(_hashPerm.perm))
               ? _hashPage
-              : (firstAllowed ? firstAllowed.page : 'dash');
+              : (_hpBeranda || (firstAllowed ? firstAllowed.page : 'dash'));
             Promise.resolve(go(_startPage)).then(openDeepLinkedOrder).then(openDeepLinkedKeuangan).then(openDeepLinkedClosing).catch(() => {});
             initTimelineRealtime(); // mulai realtime notifikasi sejak login
             initPushSubscription().catch(() => {});
@@ -436,6 +438,8 @@
           }
 
           function rSidebarPermissions() {
+            // Tab bawah & menu "Semua" HP per peran (beranda-hp.js)
+            window.renderBottomNavHp?.();
             // Show/hide items berdasarkan permission
             document.querySelectorAll('[data-perm]').forEach((el) => {
               const perm = el.getAttribute('data-perm');

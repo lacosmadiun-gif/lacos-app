@@ -61,6 +61,72 @@ for (const width of [1440, 390]) for (const theme of ['dark', 'light']) {
   await ctx.close();
 }
 
+// 2b. Rombak HP tahap 1 — cangkang (pemilik 26 Nov 2026, beranda-hp.js): tab bawah per peran tanpa
+// "Lainnya", Beranda = sapaan + aksi + grid 7 modul + "Semua" (sheet seluruh modul yang diizinkan).
+// Tablet/desktop tidak berubah (kartu Beranda & tab bawah tersembunyi; bukti piksel: erp-style-dump cangkang).
+{
+  const tabsOf = page => page.locator('#bottom-nav .bnav-item').allTextContents().then(a => a.map(t => t.replace(/\s+/g, ' ').trim()));
+  const gridOf = page => page.locator('.page.on .mhub-item').allTextContents().then(a => a.map(t => t.replace(/\s+/g, ' ').trim()));
+  {
+    const { ctx, page, log } = await open({ width: 390, touch: true, label: 'hp-cangkang-admin' });
+    check('[HP admin] mulai di Beranda (Dashboard) — tab Beranda aktif',
+      await page.locator('#page-dash.on').count() === 1 && (await text(page, '#bottom-nav .bnav-item.on')) === 'Beranda');
+    check('[HP admin] tab bawah: Beranda · Penjualan · Timeline · Keuangan, tanpa "Lainnya"',
+      JSON.stringify(await tabsOf(page)) === JSON.stringify(['Beranda', 'Penjualan', 'Timeline', 'Keuangan']), JSON.stringify(await tabsOf(page)));
+    const hero = await text(page, '#m-hub-dash .mhub-hero');
+    check('[HP admin] kartu sapaan: "Selamat pagi, Admin" + tanggal WIB + Buat Order', hero.includes('Selamat pagi, Admin') && hero.includes('Kamis, 8 Oktober 2026') && hero.includes('Buat Order'), hero);
+    check('[HP admin] grid 7 modul + Semua sesuai prototipe',
+      JSON.stringify(await gridOf(page)) === JSON.stringify(['Penjualan', 'Timeline', 'Keuangan', 'Closing Harian', 'Pengadaan', 'Bahan', 'HR & Payroll', 'Semua']), JSON.stringify(await gridOf(page)));
+    check('[HP admin] judul "Dashboard" + tanggal tidak diulang di bawah kartu', !(await page.locator('#page-dash > .ph').isVisible()));
+    const ikon = await page.locator('#m-hub-dash .mhub-item').first().boundingBox();
+    check('[HP admin] ikon grid ≥ 54 px, tanpa scroll samping', ikon && ikon.height >= 54 && (await overflowX(page)) <= 0, JSON.stringify(ikon));
+    await shot(page, 'hp-beranda-admin.png');
+    await page.locator('#m-hub-dash [data-buka-semua]').click(); await page.waitForTimeout(400);
+    const semua = await text(page, '#more-menu');
+    check('[HP admin] "Semua" membuka sheet berkelompok (Penjualan, Produksi & Stok, Keuangan, SDM, Lainnya), tanpa Dashboard',
+      await page.locator('#more-menu.open').count() === 1 && ['Semua menu', 'PENJUALAN', 'PRODUKSI & STOK', 'KEUANGAN', 'SDM', 'LAINNYA', 'Supplier', 'Stok Opname', 'Pengguna'].every(t => semua.toUpperCase().includes(t.toUpperCase())) && !semua.includes('Dashboard'), semua.slice(0, 200));
+    await shot(page, 'hp-semua-admin.png');
+    await page.locator('#more-menu [data-modul="supplier"]').click(); await page.waitForTimeout(700);
+    check('[HP admin] modul dari "Semua" → halamannya, sheet tertutup', await page.locator('#page-supplier.on').count() === 1 && await page.locator('#more-menu.open').count() === 0);
+    await page.locator('#bottom-nav .bnav-item', { hasText: 'Beranda' }).click(); await page.waitForTimeout(800);
+    await page.locator('#m-hub-dash [data-modul="closing"]').click(); await page.waitForTimeout(900);
+    check('[HP admin] grid Closing Harian → halaman Closing', await page.locator('#page-closing.on').count() === 1);
+    await page.locator('#bottom-nav .bnav-item', { hasText: 'Keuangan' }).click(); await page.waitForTimeout(900);
+    check('[HP admin] tab Keuangan → halaman Keuangan, tab menyala', await page.locator('#page-keuangan.on').count() === 1 && (await text(page, '#bottom-nav .bnav-item.on')) === 'Keuangan');
+    await page.locator('#bottom-nav .bnav-item', { hasText: 'Beranda' }).click(); await page.waitForTimeout(800);
+    log.length = 0;
+    await page.locator('#m-hub-dash .mhub-cta').click(); await page.waitForTimeout(1500);
+    check('[HP admin] Buat Order → Penjualan + order baru', await page.locator('#page-penjualan.on').count() === 1 && log.some(l => l === 'POST /orders'), log.join(' | '));
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await open({ width: 390, touch: true, user: USERS.staf, label: 'hp-cangkang-staf' });
+    check('[HP produksi] tab bawah: Beranda · Absen · Timeline', JSON.stringify(await tabsOf(page)) === JSON.stringify(['Beranda', 'Absen', 'Timeline']), JSON.stringify(await tabsOf(page)));
+    check('[HP produksi] aksi utama "Absen Hari Ini", grid Absen/Timeline/Cuti & Izin/Lembur/Slip Gaji',
+      (await text(page, '#m-hub-dash .mhub-cta')) === 'Absen Hari Ini' && JSON.stringify(await gridOf(page)) === JSON.stringify(['Absen', 'Timeline', 'Cuti & Izin', 'Lembur', 'Slip Gaji', 'Semua']), JSON.stringify(await gridOf(page)));
+    await page.locator('#m-hub-dash [data-modul="cuti"]').click(); await page.waitForTimeout(1500);
+    check('[HP produksi] grid Cuti & Izin → HR tab Cuti & Izin', await page.locator('#page-hr.on').count() === 1 && (await page.evaluate(() => _hrActiveTab)) === 'leaves' && (await text(page, '#hr-tabs .ord-tab.on')).startsWith('Cuti & Izin'));
+    check('[HP produksi] tab Absen menyala di halaman HR', (await text(page, '#bottom-nav .bnav-item.on')) === 'Absen');
+    await shot(page, 'hp-beranda-produksi-hr.png');
+    await ctx.close();
+  }
+  {
+    // Desainer tanpa izin Dashboard: Beranda = #page-beranda (bukan halaman kosong)
+    const { ctx, page } = await open({ width: 390, touch: true, user: USERS.desainer, label: 'hp-cangkang-desainer' });
+    check('[HP desainer] mulai di #page-beranda: sapaan + grid', await page.locator('#page-beranda.on').count() === 1 && (await text(page, '#page-beranda')).includes('Selamat pagi, Dara') && (await gridOf(page)).includes('Timeline'));
+    check('[HP desainer] tab Beranda menunjuk #page-beranda', (await page.locator('#bottom-nav [data-beranda]').getAttribute('onclick')) === "go('beranda')");
+    await shot(page, 'hp-beranda-desainer.png');
+    await ctx.close();
+  }
+  {
+    // Desktop tidak berubah: tanpa kartu Beranda, judul Dashboard tetap, tab bawah tersembunyi
+    const { ctx, page } = await open({ width: 1440, label: 'hp-cangkang-desktop' });
+    check('[1440] Dashboard tanpa kartu Beranda HP, judul tetap, tab bawah tersembunyi',
+      !(await page.locator('#m-hub-dash').isVisible()) && await page.locator('#page-dash > .ph').isVisible() && !(await page.locator('#bottom-nav').isVisible()));
+    await ctx.close();
+  }
+}
+
 // 3. Penjualan: daftar order + penjaga nomor WA saat konfirmasi
 {
   const { ctx, page } = await open({ label: 'order' });

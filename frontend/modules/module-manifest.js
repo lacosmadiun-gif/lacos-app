@@ -1,5 +1,5 @@
 (function attachModuleManifest(globalScope) {
-  globalScope.APP_MODULE_VERSION = '20261126-absen-selfie';
+  globalScope.APP_MODULE_VERSION = '20261126-hp-cangkang';
 
   globalScope.APP_CDN_LIBS = {
     XLSX:       'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
@@ -69,6 +69,7 @@
     'core/app-bootstrap.js',
     'pages/calculator.js',
     'pages/user-manager.js',
+    'core/beranda-hp.js',
     'core/mobile-shell.js',
     'core/app-init.js',
   ];
