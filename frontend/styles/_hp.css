@@ -407,3 +407,121 @@
   #d-pipeline .ps-name { font-size: var(--fs-13); font-weight: 500; color: var(--text); }
   #d-pipeline .ps-count { font-size: 15px; font-variant-numeric: tabular-nums; }
 }
+
+/* ── Tahap 2c — Timeline di HP ────────────────────────────────────────────────────────────
+   Kepala = kartu pembuka (judul + jumlah + penanda Telat/Diam, lalu Kanban/Kalender + Arsip).
+   Tab kolom = chip merah Lacos yang menempel di bawah topbar. Satu kolom selebar layar tanpa
+   bingkai kolom (judul kolom sudah di chip): kartu order langsung di halaman — pelanggan +
+   penanda di atas, nomor di bawahnya, status, tombol aksi selebar kartu. Alur status tidak
+   berubah; tablet/desktop tidak tersentuh (semua di bawah --sampai-hp). */
+@media (--sampai-hp) {
+  #page-timeline > .ph {
+    gap: var(--space-12);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--r2);
+    padding: var(--space-14) var(--space-14) var(--space-12) var(--space-16);
+    margin-bottom: var(--space-4);
+  }
+  #page-timeline > .ph .ptitle {
+    display: block;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -.015em;
+    line-height: 1.2;
+  }
+  #page-timeline > .ph .psub { font-size: var(--fs-12-5); margin-top: var(--space-2); }
+  #page-timeline .tl-chip { min-height: 32px; padding: 0 var(--space-12); font-size: var(--fs-12); }
+  #page-timeline #tl-view-seg button { min-height: 38px; }
+  #page-timeline .ph .btn-ghost { min-height: 40px; border-radius: 12px; }
+
+  /* Tab kolom → chip; bilah menempel selebar layar (latar halaman, bukan kartu) */
+  .tl-col-tabs {
+    gap: var(--space-8);
+    margin: 0 -12px var(--space-4);
+    padding: var(--space-8) 12px;
+    background: var(--bg);
+    border: 0;
+    border-radius: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tl-col-tabs::-webkit-scrollbar { display: none; }
+  .tl-col-tab {
+    flex: none;
+    min-height: 40px;
+    gap: var(--space-6);
+    padding: 0 var(--space-14);
+    border: 1px solid var(--border);
+    border-radius: var(--r-pill);
+    background: var(--card);
+    color: var(--text2);
+    font-size: var(--fs-13);
+    font-weight: 600;
+  }
+  .tl-col-tab b { background: var(--card2); color: var(--text2); font-size: var(--fs-11); }
+  .tl-col-tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #ffffff; box-shadow: none; }
+  .tl-col-tab[aria-selected="true"] b { background: rgba(255, 255, 255, .22); color: #ffffff; }
+
+  /* Satu kolom tanpa bingkai — kartu sejajar kartu pembuka */
+  #kanban-board[data-kolom-hp] { padding: 0 0 var(--space-16); }
+  #kanban-board[data-kolom-hp] > .kanban-col { padding: 0; background: none; border: 0; border-radius: 0; }
+  #kanban-board[data-kolom-hp] .kanban-col-hd,
+  #kanban-board[data-kolom-hp] .kanban-col-ft { display: none; }
+  #kanban-board[data-kolom-hp] .kanban-col-body { gap: var(--space-10); padding-right: 0; }
+  #kanban-board[data-kolom-hp] .kanban-col-empty {
+    padding: var(--space-24) var(--space-16);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--r2);
+    font-size: var(--fs-13);
+    color: var(--text2);
+  }
+
+  /* Kartu order */
+  #kanban-board .kcard {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-10);
+    padding: var(--space-14);
+    border-radius: var(--r2);
+  }
+  #kanban-board .kcard:hover { transform: none; box-shadow: none; }
+  #kanban-board .kcard-stripe { display: none; }
+  #kanban-board .kcard-top { display: contents; }
+  #kanban-board .kcard-customer { grid-column: 1; grid-row: 1; margin: 0; font-size: 15px; font-weight: 700; }
+  #kanban-board .kcard-nomor {
+    grid-column: 1;
+    grid-row: 2;
+    margin-top: var(--space-2);
+    font-family: var(--font);
+    font-size: var(--fs-12-5);
+    font-weight: 500;
+    color: var(--text2);
+  }
+  #kanban-board .kcard-marks { grid-column: 2; grid-row: 1 / span 2; align-self: start; }
+  #kanban-board .kcard-mark { padding: var(--space-2) var(--space-8); border-radius: var(--r-pill); font-size: var(--fs-11); }
+  #kanban-board .kcard > :not(.kcard-top):not(.kcard-customer):not(.kcard-stripe) { grid-column: 1 / -1; }
+  #kanban-board .kcard-meta { margin: var(--space-10) 0 0; gap: var(--space-6); }
+  #kanban-board .kcard-type { border-radius: var(--r-pill); }
+  #kanban-board .kcard-gap { display: none; }
+  #kanban-board .kcard-thumb { margin: var(--space-10) 0 0; border-radius: 12px; }
+  #kanban-board .kcard-note { margin: var(--space-8) 0 0; font-size: var(--fs-12); }
+  #kanban-board .kcard-footer { display: grid; grid-template-columns: minmax(0, 1fr); justify-content: stretch; gap: var(--space-8); margin-top: var(--space-12); }
+  #kanban-board .kcard-qbtn {
+    width: 100%;
+    min-height: 42px;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: var(--accent-dim);
+    color: var(--accent2);
+    font-size: var(--fs-13);
+    font-weight: 700;
+  }
+  #kanban-board .kcard-qbtn--alt { background: none; border: 1px solid var(--border2); color: var(--text2); }
+  #kanban-board .kcard-flags { margin-left: 0; justify-content: flex-start; }
+  #kanban-board .kcard-flags:empty { display: none; }
+  #kanban-board .kcard-dl { margin-top: var(--space-12); padding-top: var(--space-10); }
+  #kanban-board .kcard-dl-label { font-size: var(--fs-11-5); letter-spacing: 0; text-transform: none; }
+  #kanban-board .kcard-dl-date { font-size: var(--fs-11-5); }
+}

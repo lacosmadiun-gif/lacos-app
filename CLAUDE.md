@@ -1478,6 +1478,19 @@ diimpor sesudah `_closing.css`).
   nominal admin vs produksi tanpa nominal, ketuk baris → detail, panah → Penjualan/Timeline, label KPI,
   pipeline daftar di HP / grafik di 1440).
 
+**Tahap 2c — Timeline** (`timeline.js`, `_hp.css`; alur status tidak berubah):
+- Kepala halaman = kartu pembuka (judul "Timeline", jumlah order, chip Telat/Diam, Kanban/Kalender + Arsip).
+- Tab kolom = chip ber-hitungan (aktif = merah Lacos) dalam bilah selebar layar yang menempel; chip aktif
+  digeser masuk layar (`_tlRenderKolomTabs` — Final paling kanan dulu terpotong). Tinggi chip tetap ≥ 40px.
+- Satu kolom tanpa bingkai & tanpa judul kolom (sudah di chip); kartu order sejajar kartu pembuka.
+- Kartu (grid HP, `.kcard-top` = `display: contents`): pelanggan + penanda Telat/Diam di atas, nomor di
+  bawahnya (bukan mono merah), status, tombol aksi selebar kartu (pil lembut `--accent-dim` / `--accent2`;
+  tombol kedua bergaris), label tenggat kalimat biasa. Strip warna kolom disembunyikan di HP.
+- Dua inline style kartu jadi kelas bernilai persis (`.kcard-meta`, `.kcard-gap` di `_core.css`) supaya bisa
+  ditimpa di HP. Bukti: dump `timeline,penjualan,order` 1440/820 — 12.456 elemen, 0 selisih, 0 baru.
+  Tes: check-erp `[HP 2c]` (kepala kartu, chip aktif merah & terlihat, kolom tanpa bingkai, urutan kartu &
+  lebar tombol, tombol Selesaikan → sheet Selesaikan).
+
 ## Tampilan HP layar harian (2026-10-11)
 
 Penjualan, modal order, dan Timeline di ≤ 767.98px. Alur status tidak berubah; tablet/desktop

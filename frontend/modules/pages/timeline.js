@@ -485,6 +485,12 @@
               const n = perCol ? (perCol.find(p => p.col.key === col.key)?.items.length ?? 0) : '';
               return `<button type="button" role="tab" class="tl-col-tab" data-kolom="${col.key}" aria-selected="${col.key === aktif}" title="${col.label}" style="--tl-col:${col.color}" onclick="tlPilihKolom('${col.key}')">${col.tab || col.label}<b>${n}</b></button>`;
             }).join('');
+            // Chip HP digeser: chip aktif (mis. Final, paling kanan) selalu terlihat. Dari tablet
+            // bilahnya tersembunyi (scrollWidth = clientWidth = 0) → tidak berbuat apa-apa.
+            const on = el.querySelector('[aria-selected="true"]');
+            if (on && el.scrollWidth > el.clientWidth) {
+              el.scrollLeft = Math.max(0, on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2);
+            }
           }
           function tlPilihKolom(key) {
             if (!TL_COLS.some(c => c.key === key)) return;
@@ -623,13 +629,13 @@
                 ${marksHtml}
               </div>
               <div class="kcard-customer">${esc(o.customer_nama || 'Walk-in')}</div>
-              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:4px 0 2px">
+              <div class="kcard-meta">
                 <span class="kcard-type" style="font-size:11px;padding:3px 8px;color:${sm.color};background:${sm.bg};border:1px solid color-mix(in srgb, ${sm.color} 20%, transparent)">${esc(TL_STEP[o.status] || sm.label)}</span>
                 ${Array.isArray(o.labels) && o.labels.length ? o.labels.map(l=>`<span style="font-size:10px;padding:2px 7px;border-radius:20px;background:${esc(l.color)}22;color:${esc(l.color)};border:1px solid ${esc(l.color)}44;font-weight:600;white-space:nowrap">${esc(l.text)}</span>`).join('') : ''}
               </div>
               ${thumbHtml}
               ${showRevisionBrief ? `<div class="kcard-note kcard-revision-brief"><strong>Brief Revisi</strong>${mdLiteInline(revisionBrief)}</div>` : ''}
-              ${o.catatan ? `<div class="kcard-note">${mdLiteInline(o.catatan)}</div>` : '<div style="height:2px"></div>'}
+              ${o.catatan ? `<div class="kcard-note">${mdLiteInline(o.catatan)}</div>` : '<div class="kcard-gap"></div>'}
               <div class="kcard-footer" ondragstart="event.stopPropagation()">
                 ${nxt ? `<button class="kcard-qbtn" onclick="event.stopPropagation();${nxt.finalisasi ? `bukaFinalisasi('${o.id}')` : `tlQuickAction('${o.id}','${nxt.next}',this)`}">${esc(nxt.label)}</button>` : ''}
                 ${nxt?.alt ? `<button class="kcard-qbtn kcard-qbtn--alt" onclick="event.stopPropagation();tlQuickAction('${o.id}','${nxt.alt.next}',this)">${esc(nxt.alt.label)}</button>` : ''}
