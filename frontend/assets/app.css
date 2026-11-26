@@ -8849,9 +8849,59 @@
   font-weight: 800;
   font-size: var(--fs-14);
   color: var(--accent);
+  white-space: nowrap;
 }
 
 .hr-quota-num.low { color: var(--danger); }
+
+/* Modal Bayar Gaji: centang karyawan yang dibayar sekarang (bayar sebagian, 26 Nov 2026) */
+.hr-pay-pick-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.hr-pay-pick-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.hr-pay-pick {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-10);
+  min-height: 40px;
+  padding: var(--space-6) var(--space-12);
+  border-bottom: 1px solid var(--border);
+  font-size: var(--fs-12-5);
+  cursor: pointer;
+}
+
+.hr-pay-pick:last-child { border-bottom: 0; }
+
+.hr-pay-pick.is-paid {
+  cursor: default;
+  color: var(--text3);
+}
+
+.hr-pay-pick-nama {
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.hr-pay-pick-nama .hr-cell-sub { font-weight: 400; }
+
+.hr-pay-pick-rp {
+  font-family: var(--mono);
+  white-space: nowrap;
+}
 
 .hr-warn {
   border: 1px solid var(--danger);

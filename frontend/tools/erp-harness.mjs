@@ -167,6 +167,19 @@ const PAYROLLS = [{
     id: 'pi-1', payroll_id: 'pr-sep', employee_id: 'emp-sintetis', nama: 'Karyawan Sintetis A', basic_salary: 3000000,
     allowance: 0, net_salary: 3000000, expected_workdays: 26, present_days: 26, notes: null,
   }],
+}, {
+  // Bayar sebagian (pemilik 26 Nov 2026): payroll mingguan final, belum dibayar, tiga slip
+  id: 'pr-w40', pay_cycle: 'weekly', period_start: '2026-09-27', period_end: '2026-10-03',
+  att_start: '2026-09-27', att_end: '2026-10-03', status: 'finalized', total_amount: 1950000,
+  je_id: 'je-pr-w40', paid_je_id: null, paid_at: null, warnings: [], stale_since: null, mulai_dibayar_at: null,
+  payroll_items: [
+    ['pi-w1', 'emp-w1', 'Karyawan Sintetis C', 600000],
+    ['pi-w2', 'emp-w2', 'Karyawan Sintetis B', 750000],
+    ['pi-w3', 'emp-w3', 'Karyawan Sintetis D', 600000],
+  ].map(([iid, eid, nama, net]) => ({
+    id: iid, payroll_id: 'pr-w40', employee_id: eid, nama, basic_salary: net, allowance: 0, net_salary: net,
+    expected_workdays: 6, present_days: 6, notes: null, paid_at: null, paid_je_id: null,
+  })),
 }];
 
 // GET /pembukuan — bentuk respons pembukuan-handler.js; akun dari fixture /finance/accounts.
@@ -229,6 +242,7 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs, closing = {}
   closing.jam ??= FINANCE['/closing-harian/pengaturan']?.jam_pengingat || '16:30';
   closing.modal ??= { ...(FINANCE['/closing-harian/pengaturan']?.modal_laci || {}) };
   const gajiManual = structuredClone(GAJI_MANUAL);
+  const payrolls = structuredClone(PAYROLLS);
   // Kalender Libur (attendance-handler.js): satu hari kerja tambahan yang sudah ada
   const kalender = [{ calendar_date: '2026-12-24', day_type: 'workday', name: 'Masuk stok opname' }];
   let session = loggedIn;
@@ -415,7 +429,25 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs, closing = {}
       return json({ rows: baris });
     }
     if (p === '/hr/payroll/settings' && m === 'GET') return json(PAYROLL_SETTINGS);
-    if (p === '/hr/payroll' && m === 'GET') return json(PAYROLLS);
+    if (p === '/hr/payroll' && m === 'GET') return json(payrolls);
+    // Bayar (payroll-handler.js): item_ids = slip terpilih; payroll yang mulai dibayar → sisa slip.
+    // Status 'paid' baru saat semua slip terbayar; sebelumnya mulai_dibayar_at mengunci.
+    const prPay = p.match(/^\/hr\/payroll\/([^/]+)\/pay$/);
+    if (prPay && m === 'POST') {
+      const pr = payrolls.find(x => x.id === prPay[1]);
+      if (!pr) return json({ error: 'Payroll tidak ditemukan' }, 404);
+      if (pr.stale_since) return json({ error: 'Ada perubahan sesudah finalisasi — hitung ulang dulu' }, 409);
+      let b = {}; try { b = JSON.parse(req.postData() || '{}'); } catch { }
+      const paidAt = `${b.tanggal}T05:00:00.000Z`;
+      const belum = pr.payroll_items.filter(i => !i.paid_at);
+      const pilih = b.item_ids === undefined ? belum : belum.filter(i => b.item_ids.includes(i.id));
+      if (b.item_ids !== undefined && pilih.length !== b.item_ids.length) return json({ error: 'Sebagian karyawan terpilih sudah dibayar' }, 409);
+      pilih.forEach(i => { i.paid_at = paidAt; i.paid_je_id = `je-pay-${i.id}`; });
+      const sisa = pr.payroll_items.filter(i => !i.paid_at).length;
+      pr.mulai_dibayar_at = sisa ? (pr.mulai_dibayar_at || paidAt) : (pr.mulai_dibayar_at || null);
+      if (!sisa) Object.assign(pr, { status: 'paid', paid_at: paidAt });
+      return json({ payroll: pr, paid_items: pilih.map(i => i.id), nominal: pilih.reduce((t, i) => t + i.net_salary, 0), sisa_slip: sisa, lunas: !sisa, warnings: [] });
+    }
     if (p.startsWith('/hr/')) return json([]);
     // ── Kalender Libur: daftar SKB dari modul Worker yang sama; massal = upsert, yang sama dilewati ──
     const kelolaAbsensi = ['all', 'absensi:manage_all', 'absensi:edit_clock'].some(k => user.permissions.includes(k));

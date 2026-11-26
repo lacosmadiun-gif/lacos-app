@@ -1012,9 +1012,15 @@ function hrPayrollCard(p, c) {
   // Basi = ada perubahan (cuti, SPKL, koreksi, log mesin, data karyawan) sesudah finalisasi.
   // Server menolak pembayarannya sampai difinalisasi ulang.
   const stale = p.status === 'finalized' && Boolean(p.stale_since);
+  // Bayar sebagian: sebagian karyawan sudah dibayar — terkunci seperti "Sudah Dibayar" (tidak bisa
+  // dihitung ulang/dihapus) sampai pembayarannya dibatalkan; sisa slip dibayar lewat "Bayar Sisa".
+  const sebagian = p.status === 'finalized' && Boolean(p.mulai_dibayar_at);
+  const bayar = sebagian ? hrPayrollPaidInfo(p) : null;
   const actions = [];
   if (c.payrollProcess) {
-    if (p.status === 'finalized' && stale) {
+    if (sebagian && !stale) {
+      actions.push(`<button class="btn btn-sm btn-acc" onclick="event.stopPropagation();openPayPayrollModal('${id}')">Bayar Sisa</button>`);
+    } else if (p.status === 'finalized' && stale) {
       actions.push(`<button class="btn btn-sm btn-acc" onclick="event.stopPropagation();recalcPayroll('${id}', this)">Hitung Ulang</button>`);
       actions.push(`<button class="btn btn-sm btn-ghost" disabled title="Ada perubahan sesudah finalisasi — hitung ulang dulu">Bayar</button>`);
     } else if (p.status === 'finalized') {
@@ -1024,7 +1030,7 @@ function hrPayrollCard(p, c) {
     if (p.status === 'draft') {
       actions.push(`<button class="btn btn-sm btn-acc" onclick="event.stopPropagation();recalcPayroll('${id}', this)">Hitung &amp; Finalisasi</button>`);
     }
-    if (p.status === 'paid') {
+    if (p.status === 'paid' || sebagian) {
       actions.push(`<button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();unpayPayroll('${id}')">Batalkan Pembayaran</button>`);
     } else {
       actions.push(`<button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();deletePayroll('${id}')">Hapus</button>`);
@@ -1043,7 +1049,8 @@ function hrPayrollCard(p, c) {
         <div class="u-min0">
           <div class="hr-pay-title">${esc(hrPayrollLabel(p))}</div>
           <div class="hr-pay-meta">
-            ${hrStatusBadge(p.status)} ${jurnal}
+            ${sebagian ? `<span class="badge hr-badge-warn">Dibayar sebagian ${bayar.dibayar}/${bayar.total}</span>` : hrStatusBadge(p.status)} ${jurnal}
+            ${sebagian ? `<span>sisa ${esc(idr(bayar.sisa))}</span>` : ''}
             ${stale ? `<span class="hr-jurnal-none">${hrIcon('alert', 12)} Perlu dihitung ulang${p.stale_reason ? ` — ${esc(p.stale_reason)}` : ''}</span>` : ''}
             ${hrAttDiffers(p) ? `<span>absensi ${esc(hrRangeText(p.att_start, p.att_end))}</span>` : ''}
             ${p.paid_at ? `<span>dibayar ${esc(hrDate(hrWibDay(p.paid_at)))}</span>` : ''}
@@ -1076,6 +1083,28 @@ function hrWibDay(ts) {
 function toggleHrPayroll(id) {
   _hrOpenPayroll = _hrOpenPayroll === id ? null : id;
   renderHrList();
+}
+
+/**
+ * Slip sudah dibayar? `payroll_items.paid_at` (sejak bayar sebagian, 26 Nov 2026); payroll lama yang
+ * lunas sebelum kolom itu ada hanya punya `payrolls.paid_at`.
+ */
+function hrSlipPaidAt(it, p) {
+  return it?.paid_at || (p?.status === 'paid' ? p.paid_at : null) || null;
+}
+
+/** Ringkasan pembayaran per slip: jumlah slip & rupiah yang sudah/belum dibayar */
+function hrPayrollPaidInfo(p) {
+  const items = Array.isArray(p?.payroll_items) ? p.payroll_items : [];
+  const rp = it => Math.round(Number(it.net_salary) || 0);
+  const paid = items.filter(it => hrSlipPaidAt(it, p));
+  const nominalDibayar = paid.reduce((t, it) => t + rp(it), 0);
+  return {
+    dibayar: paid.length,
+    total: items.length,
+    nominalDibayar,
+    sisa: items.reduce((t, it) => t + rp(it), 0) - nominalDibayar,
+  };
 }
 
 function renderPayrollSlips(p) {
@@ -1130,6 +1159,13 @@ function hrSlipBox(it, p, source) {
   const { earnings, deductions } = hrSlipParts(it);
   const summary = hrSlipSummary(it);
   const notes = it.notes ? String(it.notes).split('\n').filter(Boolean) : [];
+  const paidAt = hrSlipPaidAt(it, p);
+  let bayarTag = '';
+  if (paidAt && (it.paid_at || p?.mulai_dibayar_at)) {
+    bayarTag = `<div class="hr-cell-sub"><span class="hr-jurnal-ok">${hrIcon('check', 12)} dibayar ${esc(hrDate(hrWibDay(paidAt)))}</span></div>`;
+  } else if (!paidAt && p?.mulai_dibayar_at) {
+    bayarTag = '<div class="hr-cell-sub">Belum dibayar</div>';
+  }
   const row = ([label, value], neg) => `
     <div class="hr-slip-row">
       <span class="hr-slip-lbl">${esc(label)}</span>
@@ -1142,6 +1178,7 @@ function hrSlipBox(it, p, source) {
           <div class="hr-slip-name">${esc(it.nama || it.app_users?.nama || 'Karyawan')}</div>
           ${summary ? `<div class="hr-cell-sub">${esc(summary)}</div>` : ''}
           ${hrAttDiffers(p) ? `<div class="hr-cell-sub">Absensi ${esc(hrRangeText(p.att_start, p.att_end))}</div>` : ''}
+          ${bayarTag}
         </div>
         <div class="hr-slip-actions">
           <div class="hr-slip-net">${idr(it.net_salary)}</div>
@@ -1176,7 +1213,8 @@ function hrSlipBox(it, p, source) {
 function hrSlipPrintHtml(it, p, emp) {
   const { earnings, deductions, gross, totalDeduction } = hrSlipParts(it);
   const row = ([label, value], neg) => `<tr><td>${esc(label)}</td><td class="n">${neg ? '-' : ''}${idr(value)}</td></tr>`;
-  const status = p.status === 'paid' ? `Dibayar ${hrDate(hrWibDay(p.paid_at))}` : 'Belum dibayar';
+  const paidAt = hrSlipPaidAt(it, p);
+  const status = paidAt ? `Dibayar ${hrDate(hrWibDay(paidAt))}` : 'Belum dibayar';
   const notes = it.notes ? String(it.notes).split('\n').filter(Boolean) : [];
   const meta = [['Nama', it.nama || emp?.nama || 'Karyawan']];
   if (emp?.nik) meta.push(['NIK', emp.nik]);
@@ -1262,8 +1300,8 @@ function renderMySlips(list) {
             <div class="u-min0">
               <div class="hr-pay-title">${esc(hrPeriodText(s.payrolls))}</div>
               <div class="hr-pay-meta">
-                ${hrStatusBadge(s.payrolls?.status)}
-                ${s.payrolls?.paid_at ? `<span>dibayar ${esc(hrDate(hrWibDay(s.payrolls.paid_at)))}</span>` : ''}
+                ${hrStatusBadge(hrSlipPaidAt(s, s.payrolls) ? 'paid' : s.payrolls?.status)}
+                ${hrSlipPaidAt(s, s.payrolls) ? `<span>dibayar ${esc(hrDate(hrWibDay(hrSlipPaidAt(s, s.payrolls))))}</span>` : ''}
                 ${hrAttDiffers(s.payrolls) ? `<span>absensi ${esc(hrRangeText(s.payrolls.att_start, s.payrolls.att_end))}</span>` : ''}
               </div>
             </div>
@@ -1630,16 +1668,48 @@ async function openPayPayrollModal(id) {
   const accOpts = await hrCashAccountOptions();
   if (!accOpts.length) return toast('Belum ada akun kas/bank — buat dulu di Keuangan', 'error');
   const today = hrTodayWib();
+  // Bayar sebagian (pemilik 26 Nov 2026): kas belum cukup untuk semua → centang karyawan yang dibayar
+  // sekarang; sisanya dibayar belakangan lewat "Bayar Sisa". Bawaan = semua yang belum dibayar.
+  const items = (Array.isArray(p.payroll_items) ? p.payroll_items : [])
+    .slice().sort((a, b) => String(a.nama || '').localeCompare(String(b.nama || ''), 'id'));
+  const belum = items.filter(it => !hrSlipPaidAt(it, p));
+  const sudah = items.filter(it => hrSlipPaidAt(it, p));
+  const info = hrPayrollPaidInfo(p);
+  const total = items.length ? info.sisa : Math.round(Number(p.total_amount) || 0);
+  const rows = [
+    ...belum.map(it => `
+      <label class="hr-pay-pick">
+        <input type="checkbox" data-pay-item="${hrArg(it.id)}" data-nominal="${Math.round(Number(it.net_salary) || 0)}" checked>
+        <span class="hr-pay-pick-nama">${esc(it.nama || 'Karyawan')}</span>
+        <span class="hr-pay-pick-rp">${idr(it.net_salary)}</span>
+      </label>`),
+    ...sudah.map(it => `
+      <label class="hr-pay-pick is-paid">
+        <input type="checkbox" checked disabled>
+        <span class="hr-pay-pick-nama">${esc(it.nama || 'Karyawan')}<span class="hr-cell-sub">dibayar ${esc(hrDate(hrWibDay(hrSlipPaidAt(it, p))))}</span></span>
+        <span class="hr-pay-pick-rp">${idr(it.net_salary)}</span>
+      </label>`),
+  ].join('');
+  const pickHtml = belum.length ? `
+      <div class="hr-form-row">
+        <div class="hr-pay-pick-hd">
+          <label class="lbl">Karyawan yang dibayar</label>
+          <button type="button" class="btn btn-sm btn-ghost" onclick="hrPayPilihSemua(this)">Kosongkan</button>
+        </div>
+        <div class="hr-pay-pick-list" id="hr-pay-pick" onchange="hrPayPilihBerubah()">${rows}</div>
+        <div class="hr-hint">Kas belum cukup untuk semua? Hapus centang karyawan yang dibayar belakangan — sisanya dibayar lewat tombol "Bayar Sisa".</div>
+      </div>` : '';
   const html = `
     <div class="mhd">
-      <div class="mtitle">Bayar Gaji</div>
+      <div class="mtitle">${sudah.length ? 'Bayar Sisa Gaji' : 'Bayar Gaji'}</div>
       ${hrCloseBtn('m-hr-pay')}
     </div>
     <form class="hr-form" onsubmit="submitPayPayroll(event,'${hrArg(id)}')">
       <div class="hr-quota">
         <span>${esc(hrPayrollLabel(p))}</span>
-        <span class="hr-quota-num">${idr(p.total_amount)}</span>
+        <span class="hr-quota-num" id="hr-pay-total">${idr(total)}</span>
       </div>
+      ${pickHtml}
       <div class="hr-form-row">
         <label class="lbl">Dibayar dari akun</label>
         ${hrCsel('hr-pay-account', accOpts, '', '— Pilih akun kas/bank —')}
@@ -1649,14 +1719,49 @@ async function openPayPayrollModal(id) {
         <label class="lbl">Tanggal bayar</label>
         ${hrDpHtml('hr-pay-date', today, 'Pilih tanggal bayar')}
       </div>
-      <div class="hr-note">Jurnal: Dr 2-1004 Hutang Gaji / Cr akun yang dipilih. Pembayaran yang salah bisa dibatalkan selama periode bukunya belum ditutup.</div>
+      <div class="hr-note">Jurnal: Dr 2-1004 Hutang Gaji / Cr akun yang dipilih, sebesar gaji karyawan yang dicentang. Pembayaran yang salah bisa dibatalkan selama periode bukunya belum ditutup.</div>
       <div class="hr-foot">
         <button type="button" class="btn btn-ghost" onclick="cModal('m-hr-pay')">Batal</button>
-        <button type="submit" class="btn btn-acc">Bayar ${idr(p.total_amount)}</button>
+        <button type="submit" class="btn btn-acc" id="hr-pay-submit">Bayar ${idr(total)}</button>
       </div>
     </form>`;
   createOrShowModal('m-hr-pay', html);
   dpInitFromEl('hr-pay-date', { ph: 'Pilih tanggal bayar' });
+  hrPayPilihBerubah();
+}
+
+/** Karyawan yang dicentang di modal Bayar → total & teks tombol */
+function hrPayPilih() {
+  const boxes = [...document.querySelectorAll('#hr-pay-pick input[data-pay-item]')];
+  const pilih = boxes.filter(b => b.checked);
+  return {
+    boxes,
+    ids: pilih.map(b => b.dataset.payItem),
+    nominal: pilih.reduce((t, b) => t + (Number(b.dataset.nominal) || 0), 0),
+  };
+}
+
+function hrPayPilihBerubah() {
+  const { boxes, ids, nominal } = hrPayPilih();
+  if (!boxes.length) return;
+  const totalEl = document.getElementById('hr-pay-total');
+  const btn = document.getElementById('hr-pay-submit');
+  if (totalEl) totalEl.textContent = idr(nominal);
+  if (btn) {
+    btn.textContent = ids.length === boxes.length
+      ? `Bayar ${idr(nominal)}`
+      : `Bayar ${idr(nominal)} (${ids.length} dari ${boxes.length} karyawan)`;
+    btn.disabled = !ids.length;
+  }
+  const semua = document.querySelector('.hr-pay-pick-hd .btn');
+  if (semua) semua.textContent = ids.length ? 'Kosongkan' : 'Pilih semua';
+}
+
+function hrPayPilihSemua() {
+  const { boxes, ids } = hrPayPilih();
+  const centang = !ids.length;
+  boxes.forEach(b => { b.checked = centang; });
+  hrPayPilihBerubah();
 }
 
 async function submitPayPayroll(ev, id) {
@@ -1670,9 +1775,18 @@ async function submitPayPayroll(ev, id) {
     if (period?.period_start && tanggal < String(period.period_start).slice(0, 10)) {
       throw hrFail('Tanggal bayar tidak boleh sebelum awal periode payroll');
     }
-    const res = await hrApi('POST', `/hr/payroll/${encodeURIComponent(id)}/pay`, { account_id: accountId, tanggal });
+    const { boxes, ids } = hrPayPilih();
+    if (boxes.length && !ids.length) throw hrFail('Centang minimal satu karyawan yang dibayar');
+    const body = { account_id: accountId, tanggal };
+    // Semua dicentang dan belum ada yang dibayar = pembayaran penuh seperti dulu; selain itu per slip.
+    const sebagian = boxes.length && (ids.length < boxes.length || period?.mulai_dibayar_at);
+    if (sebagian) body.item_ids = ids;
+    const res = await hrApi('POST', `/hr/payroll/${encodeURIComponent(id)}/pay`, body);
     cModal('m-hr-pay');
-    hrToastWarnings(res?.warnings, 'Gaji dibayar & terjurnal');
+    let okMsg = 'Gaji dibayar & terjurnal';
+    if (sebagian && res && !res.lunas) okMsg = `${ids.length} karyawan dibayar & terjurnal — ${res.sisa_slip} belum dibayar`;
+    else if (sebagian) okMsg = 'Sisa gaji dibayar — payroll lunas';
+    hrToastWarnings(res?.warnings, okMsg);
     await loadHrData();
   });
 }
@@ -1680,9 +1794,13 @@ async function submitPayPayroll(ev, id) {
 function unpayPayroll(id) {
   const p = _hrPayrolls.find(x => x.id === id);
   if (!p) return;
+  const info = hrPayrollPaidInfo(p);
+  const pesan = p.mulai_dibayar_at && info.total
+    ? `Semua pembayaran ${hrPayrollLabel(p)} — ${info.dibayar} dari ${info.total} karyawan, ${idr(info.nominalDibayar)} — dibatalkan: jurnalnya dihapus dan statusnya kembali "Menunggu Pembayaran". Lakukan hanya kalau pembayaran tercatat salah — akun, tanggal, nominal, atau karyawannya.`
+    : `Jurnal pembayaran ${hrPayrollLabel(p)} (${idr(p.total_amount)}) akan dihapus dan statusnya kembali "Menunggu Pembayaran". Lakukan hanya kalau pembayaran tercatat salah — akun, tanggal, atau nominal.`;
   showConfirm(
     'Batalkan Pembayaran',
-    `Jurnal pembayaran ${hrPayrollLabel(p)} (${idr(p.total_amount)}) akan dihapus dan statusnya kembali "Menunggu Pembayaran". Lakukan hanya kalau pembayaran tercatat salah — akun, tanggal, atau nominal.`,
+    pesan,
     () => hrRun(`unpay:${id}`, null, async () => {
       const res = await hrApi('POST', `/hr/payroll/${encodeURIComponent(id)}/unpay`, {});
       hrToastWarnings(res?.warnings, 'Pembayaran dibatalkan');
@@ -3348,7 +3466,7 @@ Object.assign(window, {
   onHrLoanEmpPick, onHrLoanCaraPick, hrLoanRenderAturan,
   openLoanRepayModal, submitLoanRepay, cancelLoan,
   openPayrollCalcModal, setPayrollQuickRange, onPayrollCycleChange, submitPayrollCalc,
-  recalcPayroll, finalizePayroll, openPayPayrollModal, submitPayPayroll,
+  recalcPayroll, finalizePayroll, openPayPayrollModal, submitPayPayroll, hrPayPilihBerubah, hrPayPilihSemua,
   unpayPayroll, deletePayroll, openPayrollSettingsModal, submitPayrollSettings, printHrSlip,
   approveLeave, approveOvertime, openRejectModal, submitReject,
   openGajiManualLink, submitGajiManualLink, unlinkGajiManual,

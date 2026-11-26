@@ -44,7 +44,7 @@ const ITEM_COLUMNS = [
   'overtime_hours', 'overtime_pay', 'spk_incentives', 'attendance_deduction', 'absence_deduction',
   'late_deduction', 'loan_deduction', 'net_salary', 'expected_workdays', 'present_days', 'absent_days',
   'leave_quota_used', 'unpaid_absent_days', 'unpaid_leave_days', 'late_minutes', 'attendance_reward',
-  'prorate_ratio', 'deduction_cap_waived', 'notes', 'created_at',
+  'prorate_ratio', 'deduction_cap_waived', 'notes', 'created_at', 'paid_at', 'paid_je_id',
 ].join(',');
 
 const DB_ITEM_FIELDS = [
@@ -90,10 +90,40 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
     const { ok: found, data } = await sbFetch(
       env,
       `/payrolls?pay_cycle=eq.${period.pay_cycle}&period_start=eq.${period.period_start}&period_end=eq.${period.period_end}`
-        + '&select=id,status,je_id,paid_je_id,updated_at,att_start,att_end,snapshot,stale_since&limit=1',
+        + '&select=id,status,je_id,paid_je_id,updated_at,att_start,att_end,snapshot,stale_since,mulai_dibayar_at&limit=1',
     );
     if (!found) throw fail('Gagal memeriksa payroll periode ini');
     return asArray(data)[0] || null;
+  }
+
+  /**
+   * Status payroll mengikuti slip-slipnya (bayar sebagian, 26 Nov 2026): semua slip terbayar → 'paid';
+   * sebagian → 'finalized' + mulai_dibayar_at (terkunci seperti paid); tidak ada → 'finalized' biasa.
+   */
+  async function sinkronStatusBayar(env, pr, { paidAt = null, accountId = null, jeId = null, actor = null } = {}) {
+    const r = await sbFetch(env, `/payroll_items?payroll_id=eq.${pr.id}&select=id,paid_at&order=id.asc`);
+    if (!r.ok) return { ok: false, payroll: null, lunas: false, sisa: null };
+    const items = asArray(r.data);
+    const dibayar = items.filter(i => i.paid_at);
+    const nowIso = new Date().toISOString();
+    const kosong = { paid_at: null, paid_by: null, paid_account_id: null, paid_je_id: null };
+    let patch;
+    if (items.length && dibayar.length === items.length) {
+      const terakhir = dibayar.map(i => i.paid_at).sort().at(-1);
+      patch = {
+        status: 'paid', paid_at: paidAt || terakhir, ...(actor ? { paid_by: actor } : {}),
+        ...(accountId ? { paid_account_id: accountId } : {}), ...(jeId ? { paid_je_id: jeId } : {}),
+        mulai_dibayar_at: pr.mulai_dibayar_at || nowIso,
+      };
+    } else if (dibayar.length) {
+      patch = { status: 'finalized', ...kosong, mulai_dibayar_at: pr.mulai_dibayar_at || nowIso };
+    } else {
+      patch = { status: 'finalized', ...kosong, mulai_dibayar_at: null };
+    }
+    const u = await sbFetch(env, `/payrolls?id=eq.${pr.id}`, {
+      method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ ...patch, updated_at: nowIso }),
+    });
+    return { ok: u.ok, payroll: asArray(u.data)[0] || null, lunas: patch.status === 'paid', sisa: items.length - dibayar.length };
   }
 
   /**
@@ -479,6 +509,7 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
           settings: current, attendance, snapshot: prev?.snapshot || null,
         });
         if (prev?.status === 'paid') warnings.unshift('Periode ini sudah dibayar — angka di bawah hanya pembanding, tidak bisa difinalisasi ulang.');
+        else if (prev?.mulai_dibayar_at) warnings.unshift('Sebagian karyawan periode ini sudah dibayar — angka di bawah hanya pembanding, tidak bisa difinalisasi ulang.');
         if (prev?.stale_since) warnings.unshift('Ada perubahan sesudah finalisasi — finalisasi ulang supaya gajinya benar sebelum dibayar.');
         return ok({
           ...period,
@@ -528,6 +559,7 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
       const closed = await findClosedPeriod(sbFetch, env, tanggalJurnal);
       if (closed) return err(closedPeriodMessage(closed, 'posting payroll'), 422, origin);
       if (prev?.status === 'paid') return err('Periode payroll ini sudah dibayar — batalkan pembayarannya dulu kalau perlu dihitung ulang.', 422, origin);
+      if (prev?.mulai_dibayar_at) return err('Sebagian karyawan periode ini sudah dibayar — batalkan pembayarannya dulu kalau perlu dihitung ulang.', 422, origin);
 
       let header;
       let isNew;
@@ -718,7 +750,7 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
 
     const prRes = await sbFetch(
       env,
-      `/payrolls?id=eq.${payrollId}&select=id,status,total_amount,period_start,period_end,pay_cycle,je_id,paid_je_id,paid_at,updated_at,stale_since,stale_reason&limit=1`,
+      `/payrolls?id=eq.${payrollId}&select=id,status,total_amount,period_start,period_end,pay_cycle,je_id,paid_je_id,paid_at,updated_at,stale_since,stale_reason,mulai_dibayar_at&limit=1`,
     );
     if (!prRes.ok) return err('Gagal memuat payroll — coba lagi', 503, origin);
     const pr = asArray(prRes.data)[0];
@@ -743,10 +775,109 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
       const closed = await findClosedPeriod(sbFetch, env, tanggal);
       if (closed) return err(closedPeriodMessage(closed, 'posting pembayaran gaji'), 422, origin);
 
-      const nominal = Number(pr.total_amount) || 0;
       // Tanggal bayar yang dipilih (bukan waktu klik) — itu yang tercetak di slip.
       const paidAt = new Date(`${tanggal}T12:00:00+07:00`).toISOString();
       const nowIso = new Date().toISOString();
+
+      // ── Bayar sebagian (26 Nov 2026): karyawan terpilih (item_ids), atau sisa slip payroll yang
+      // sudah mulai dibayar. Satu jurnal Dr 2-1004 / Cr kas per pembayaran; payroll baru 'paid'
+      // saat semua slip terbayar.
+      if (body.item_ids !== undefined || pr.mulai_dibayar_at) {
+        if (body.item_ids !== undefined && (!Array.isArray(body.item_ids) || !body.item_ids.length || body.item_ids.some(x => !isUuid(x)))) {
+          return err('Pilih karyawan yang dibayar', 400, origin);
+        }
+        const itemsRes = await sbFetch(env, `/payroll_items?payroll_id=eq.${pr.id}&select=id,employee_id,net_salary,paid_at&order=id.asc`);
+        if (!itemsRes.ok) return err('Gagal memuat slip payroll — coba lagi', 503, origin);
+        const semua = asArray(itemsRes.data);
+        const belum = semua.filter(i => !i.paid_at);
+        let pilih = belum;
+        if (body.item_ids !== undefined) {
+          const ids = new Set(body.item_ids);
+          pilih = belum.filter(i => ids.has(i.id));
+          if (pilih.length !== ids.size) return err('Sebagian karyawan yang dipilih sudah dibayar atau bukan bagian payroll ini — muat ulang', 409, origin);
+        }
+        if (!pilih.length) return err('Semua karyawan di payroll ini sudah dibayar', 422, origin);
+        const nominalBayar = pilih.reduce((s, i) => s + Math.round(Number(i.net_salary) || 0), 0);
+        if (nominalBayar > 0 && !pr.je_id) return err('Payroll ini belum terjurnal — finalisasi ulang dulu supaya beban gajinya tercatat', 422, origin);
+        let kasKode = null;
+        if (nominalBayar > 0) {
+          try { kasKode = await resolveCashCoa(sbFetch, env, body.account_id); } catch (e) { return err(e.message, 400, origin); }
+        }
+
+        // Klaim per slip (atomik): slip yang sudah dibayar request lain tidak ikut.
+        const ids = pilih.map(i => i.id);
+        const klaim = await sbFetch(env, `/payroll_items?id=in.(${ids.join(',')})&payroll_id=eq.${pr.id}&paid_at=is.null`, {
+          method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ paid_at: paidAt }),
+        });
+        const diklaim = klaim.ok ? asArray(klaim.data).map(r => r.id) : [];
+        const lepas = async (daftar) => {
+          if (!daftar.length) return;
+          await sbFetch(env, `/payroll_items?id=in.(${daftar.join(',')})`, {
+            method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ paid_at: null, paid_je_id: null }),
+          });
+        };
+        if (diklaim.length !== ids.length) {
+          await lepas(diklaim);
+          return err('Sebagian slip baru saja dibayar oleh request lain — muat ulang', 409, origin);
+        }
+        // Mulai dibayar → terkunci seperti 'paid' (findPayrollsCovering) sebelum kas keluar dicatat.
+        if (!pr.mulai_dibayar_at) {
+          const kunci = await sbFetch(env, `/payrolls?id=eq.${pr.id}&status=eq.finalized&mulai_dibayar_at=is.null`, {
+            method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ mulai_dibayar_at: nowIso, updated_at: nowIso }),
+          });
+          if (!kunci.ok) { await lepas(ids); return err('Gagal mengunci payroll — coba lagi', 500, origin); }
+          if (!asArray(kunci.data).length) {
+            // 0 baris: pembayaran sebagian lain baru saja mengunci (boleh), atau statusnya berpindah
+            // (finalisasi ulang sedang berjalan → 'draft') — yang kedua tidak boleh dibayar.
+            const cek = await sbFetch(env, `/payrolls?id=eq.${pr.id}&select=status,mulai_dibayar_at&limit=1`);
+            const kini = cek.ok ? asArray(cek.data)[0] : null;
+            if (!kini || kini.status !== 'finalized' || !kini.mulai_dibayar_at) {
+              await lepas(ids);
+              return err('Payroll ini baru saja berubah — muat ulang lalu bayar lagi', 409, origin);
+            }
+          }
+        }
+
+        let jeIdSebagian = null;
+        if (nominalBayar > 0) {
+          const semuaSekaligus = pilih.length === semua.length;
+          try {
+            jeIdSebagian = await createJournalEntry(sbFetch, env, {
+              tanggal,
+              memo: semuaSekaligus
+                ? `Pembayaran gaji ${pr.period_start} s/d ${pr.period_end}`
+                : `Pembayaran gaji ${pr.period_start} s/d ${pr.period_end} (${pilih.length} dari ${semua.length} karyawan)`,
+              source_type: 'payroll',
+              source_id: pr.id,
+              created_by: actor,
+              lines: [
+                { coa_kode: '2-1004', debit: nominalBayar, kredit: 0, keterangan: 'Pelunasan hutang gaji' },
+                { coa_kode: kasKode, debit: 0, kredit: nominalBayar, keterangan: `Pembayaran gaji ${pr.period_start}..${pr.period_end}` },
+              ],
+            });
+          } catch (e) {
+            await lepas(ids);
+            await sinkronStatusBayar(env, pr);
+            return err(`Jurnal pembayaran gaji gagal: ${e.message}`, 500, origin);
+          }
+        }
+        const warnings = [];
+        if (jeIdSebagian) {
+          const tautan = await sbFetch(env, `/payroll_items?id=in.(${ids.join(',')})`, {
+            method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ paid_je_id: jeIdSebagian }),
+          });
+          if (!tautan.ok) warnings.push('Jurnal pembayaran terbentuk tetapi belum tertaut ke slip — batal bayar mencarinya lewat memo');
+        }
+        const sync = await sinkronStatusBayar(env, pr, { paidAt, accountId: body.account_id || null, jeId: jeIdSebagian, actor });
+        if (!sync.ok) warnings.push('Status payroll gagal diperbarui — muat ulang halaman');
+        await logHrAudit(sbFetch, env, {
+          entity: 'payroll', entityId: pr.id, action: sync.lunas ? 'pay' : 'pay_partial', actorId: actor,
+          after: { tanggal, account_id: body.account_id || null, coa: kasKode, nominal: nominalBayar, je_id: jeIdSebagian, items: ids, employees: pilih.map(i => i.employee_id), sisa_slip: sync.sisa },
+        });
+        return ok({ payroll: sync.payroll, journal_entry_id: jeIdSebagian, paid_items: ids, nominal: nominalBayar, sisa_slip: sync.sisa, lunas: sync.lunas, warnings }, origin);
+      }
+
+      const nominal = Number(pr.total_amount) || 0;
       if (nominal <= 0) {
         // Total nol (semua terpotong): tidak ada kas keluar dan tidak ada jurnal, tapi periodenya
         // harus bisa ditutup — dulu tertahan "Menunggu Pembayaran" selamanya.
@@ -797,6 +928,11 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
         method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ paid_je_id: jeId }),
       });
       if (!link.ok) warnings.push('Jurnal pembayaran terbentuk tetapi belum tertaut ke payroll');
+      // Semua slip ikut ditandai dibayar (status per slip di layar & cetak).
+      const tandai = await sbFetch(env, `/payroll_items?payroll_id=eq.${pr.id}&paid_at=is.null`, {
+        method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ paid_at: paidAt, paid_je_id: jeId }),
+      });
+      if (!tandai.ok) warnings.push('Status dibayar per slip gagal disimpan — payroll tetap tercatat lunas');
       await logHrAudit(sbFetch, env, {
         entity: 'payroll', entityId: pr.id, action: 'pay', actorId: actor,
         after: { tanggal, account_id: body.account_id, coa: coaKode, nominal, je_id: jeId },
@@ -806,6 +942,51 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
 
     // ── BATAL BAYAR — hapus jurnal pembayaran, kembali ke 'finalized' ─────────
     if (method === 'POST' && action === 'unpay') {
+      // Payroll yang dibayar bertahap: semua pembayarannya dibatalkan (jurnal per pembayaran dihapus).
+      if (pr.mulai_dibayar_at) {
+        const itemsRes = await sbFetch(env, `/payroll_items?payroll_id=eq.${pr.id}&select=id,paid_at,paid_je_id&order=id.asc`);
+        if (!itemsRes.ok) return err('Gagal memuat slip payroll — pembayaran tidak dibatalkan, coba lagi', 503, origin);
+        const items = asArray(itemsRes.data).filter(i => i.paid_at);
+        const jurnal = [...new Set([...items.map(i => i.paid_je_id), pr.paid_je_id].filter(Boolean))];
+        if (items.some(i => !i.paid_je_id)) {
+          // Slip dibayar tanpa tautan jurnal: bisa slip bernilai nol (tanpa jurnal), bisa tautan yang gagal
+          // disimpan — cari lewat memo supaya kas keluar tidak tertinggal.
+          const found = await sbFetch(env, `/journal_entries?source_type=eq.payroll&source_id=eq.${pr.id}&memo=like.Pembayaran%20gaji*&select=id&order=created_at.asc`);
+          if (!found.ok) return err('Gagal mencari jurnal pembayaran — pembayaran tidak dibatalkan, coba lagi', 500, origin);
+          for (const j of asArray(found.data)) if (!jurnal.includes(j.id)) jurnal.push(j.id);
+        }
+        if (jurnal.length) {
+          const jeRes = await sbFetch(env, `/journal_entries?id=in.(${jurnal.join(',')})&select=id,tanggal`);
+          if (!jeRes.ok) return err('Gagal membaca jurnal pembayaran — pembayaran tidak dibatalkan, coba lagi', 500, origin);
+          for (const j of asArray(jeRes.data)) {
+            const closed = await findClosedPeriod(sbFetch, env, String(j.tanggal).slice(0, 10));
+            if (closed) return err(closedPeriodMessage(closed, 'membatalkan pembayaran'), 422, origin);
+          }
+        }
+        const gagal = [];
+        const terhapus = new Set();
+        for (const je of jurnal) {
+          if (await deleteJournal(env, je)) terhapus.add(je); else gagal.push(je);
+        }
+        // Slip yang jurnalnya sudah terhapus (atau tanpa jurnal) dikembalikan ke belum dibayar.
+        const dibuka = items.filter(i => !i.paid_je_id || terhapus.has(i.paid_je_id)).map(i => i.id);
+        if (dibuka.length && !gagal.length) {
+          await sbFetch(env, `/payroll_items?payroll_id=eq.${pr.id}`, {
+            method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ paid_at: null, paid_je_id: null }),
+          });
+        } else if (dibuka.length) {
+          await sbFetch(env, `/payroll_items?id=in.(${dibuka.join(',')})`, {
+            method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ paid_at: null, paid_je_id: null }),
+          });
+        }
+        const sync = await sinkronStatusBayar(env, { ...pr, mulai_dibayar_at: gagal.length ? pr.mulai_dibayar_at : null });
+        await logHrAudit(sbFetch, env, {
+          entity: 'payroll', entityId: pr.id, action: 'unpay', actorId: actor,
+          before: { paid_at: pr.paid_at, jurnal, slip_dibayar: items.length }, after: { terhapus: [...terhapus], gagal },
+        });
+        if (gagal.length) return err(`Sebagian pembayaran gagal dibatalkan (${gagal.length} jurnal) — ulangi Batalkan Pembayaran`, 500, origin);
+        return ok({ payroll: sync.payroll, warnings: jurnal.length ? [] : ['Jurnal pembayaran tidak ditemukan — periksa manual di Keuangan'] }, origin);
+      }
       if (pr.status !== 'paid') return err('Payroll ini belum dibayar', 422, origin);
       let paidJe = pr.paid_je_id;
       if (!paidJe) {
@@ -837,6 +1018,9 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
         });
         return err('Gagal menghapus jurnal pembayaran — pembayaran tidak dibatalkan', 500, origin);
       }
+      await sbFetch(env, `/payroll_items?payroll_id=eq.${pr.id}`, {
+        method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ paid_at: null, paid_je_id: null }),
+      });
       await logHrAudit(sbFetch, env, {
         entity: 'payroll', entityId: pr.id, action: 'unpay', actorId: actor,
         before: { paid_at: pr.paid_at, paid_je_id: paidJe },
@@ -847,6 +1031,7 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
     // ── HAPUS / BATALKAN FINALISASI ───────────────────────────────────────────
     if (method === 'DELETE' && !action) {
       if (pr.status === 'paid') return err('Payroll yang sudah dibayar tidak bisa dihapus — batalkan pembayarannya dulu', 422, origin);
+      if (pr.mulai_dibayar_at) return err('Sebagian karyawan payroll ini sudah dibayar — batalkan pembayarannya dulu', 422, origin);
       // 'draft' yang masih segar = finalisasi sedang berjalan. Menghapusnya
       // sekarang berarti memulihkan potongan yang sedang diterapkan request itu.
       const lockFresh = pr.status === 'draft' && Date.now() - new Date(pr.updated_at || 0).getTime() < LOCK_STALE_MS;
