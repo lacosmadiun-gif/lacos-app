@@ -12875,6 +12875,200 @@ body:has(#page-closing.on #clo-bar) .dev-panel {
   }
   .more-item-icon svg { width: 22px; height: 22px; }
 }
+
+/* ── Komponen baris ala aplikasi (.hrow) — dipakai daftar HP mulai tahap 2a ─────────────────
+   Inisial/ikon berwarna di kiri, judul + subjudul (satu baris, terpotong rapi), nominal + tag di
+   kanan. Warna lead & tag dari status (inline: warna ORDER_STATUS_META). Hanya dirender di wadah
+   khusus HP (.mcard-list), jadi aturan dasar ini tidak menyentuh tablet/desktop. */
+/* .hrow-list sengaja tanpa `display`: wadahnya .mcard-list (display:none di tablet/desktop,
+   block di HP — _core.css). `display:flex` di sini dulu mengalahkan none-nya dan memunculkan
+   daftar HP di bawah tabel desktop (tertangkap erp-style-dump). Baris .hrow tetap bertumpuk. */
+.hrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  width: 100%;
+  min-height: 66px;
+  padding: var(--space-11) 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.hrow:last-child { border-bottom: 0; }
+.hrow:active { opacity: .7; }
+.hrow-lead {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  font-weight: 700;
+  font-size: var(--fs-13);
+}
+.hrow-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.hrow-title,
+.hrow-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hrow-title { font-weight: 600; font-size: 14.5px; color: var(--text); }
+.hrow-sub { font-size: var(--fs-12); color: var(--text2); }
+.hrow-end { display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-4); flex: none; max-width: 46%; }
+.hrow-amt { font-size: var(--fs-14); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hrow-tag {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: var(--r-pill);
+  padding: var(--space-3) var(--space-8);
+  font-size: var(--fs-11);
+  font-weight: 700;
+}
+.hrow-tag--bad { color: var(--danger); background: var(--danger-dim); }
+
+/* ── Tahap 2a — Penjualan di HP ───────────────────────────────────────────────────────────
+   Kartu pembuka (judul + tombol pil sebaris — order pertama tetap < 45% tinggi layar), KPI
+   berdua-dua yang digeser, cari + tombol Filter, status sebagai chip, daftar dalam satu kartu,
+   detail order meluncur dari kanan. Menimpa blok HP di _orders.css (diimpor lebih dulu). */
+@media (max-width: 767.98px) {
+  #page-penjualan > .ph {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: var(--space-12);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--r2);
+    padding: var(--space-12) var(--space-12) var(--space-12) var(--space-16);
+    margin-bottom: var(--space-10);
+  }
+  #page-penjualan > .ph .ptitle {
+    display: block;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -.015em;
+    line-height: 1.2;
+  }
+  #page-penjualan > .ph .psub { font-size: var(--fs-12-5); margin-top: var(--space-2); }
+  #page-penjualan .po-btn-wrap .btn-acc {
+    min-height: 42px;
+    padding: 0 var(--space-16);
+    border-radius: var(--r-pill);
+    font-size: var(--fs-13);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  /* KPI: kartu kecil berdua-dua, digeser; label + ikon di atas, angka besar di bawah */
+  .ord-summary {
+    gap: var(--space-10);
+    margin: 0 -12px var(--space-10);
+    padding: 0 12px;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 12px;
+  }
+  .ord-sum-chip {
+    flex: 0 0 calc(50% - 5px);
+    min-width: 148px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-6);
+    padding: var(--space-10) var(--space-14);
+    border-radius: 16px;
+    scroll-snap-align: start;
+  }
+  .ord-sum-chip > .u-min0 { display: contents; }
+  .ord-sum-label {
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0;
+    font-size: var(--fs-12);
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--text2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ord-sum-icon {
+    display: flex;
+    grid-column: 2;
+    grid-row: 1;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+  }
+  .ord-sum-icon svg { width: 14px; height: 14px; }
+  .ord-sum-val { grid-column: 1 / -1; grid-row: 2; font-size: 20px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+
+  /* Cari + Filter: tanpa bingkai bar, kotak cari & tombol setinggi 44px */
+  .ord-filter-bar {
+    flex-wrap: nowrap;
+    gap: var(--space-8);
+    margin-bottom: var(--space-10);
+    padding: 0;
+    background: none;
+    border: 0;
+  }
+  .ord-srch-box { flex: 1; min-width: 0; }
+  .ord-srch-inp {
+    width: 100%;
+    min-height: 44px;
+    padding-left: 38px;
+    border-radius: 14px;
+    background: var(--card);
+    font-size: var(--fs-14);
+  }
+  .ord-srch-ico { left: 14px; width: 15px; height: 15px; }
+  .ord-filter-btn {
+    min-height: 44px;
+    padding: 0 var(--space-14);
+    border-color: var(--border);
+    border-radius: 14px;
+    background: var(--card);
+  }
+
+  /* Status = chip ber-hitungan; kartu luar tanpa bingkai, daftar sendiri dalam kartu */
+  .card:has(> #ord-tabs) { background: none; border: 0; box-shadow: none; padding: 0; overflow: visible; }
+  .ord-tabs-bar {
+    gap: var(--space-8);
+    margin: 0 -12px var(--space-10);
+    padding: 0 12px;
+    border-bottom: 0;
+  }
+  .ord-tab {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-6);
+    margin: 0;
+    padding: var(--space-8) var(--space-14);
+    border: 1px solid var(--border);
+    border-radius: var(--r-pill);
+    background: var(--card);
+    color: var(--text2);
+    font-size: var(--fs-13);
+  }
+  .ord-tab.on { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+  .ord-tab.on .ord-tab-count { background: rgba(255, 255, 255, .22); color: #ffffff; }
+  .ord-row-count-bar { padding: 0 var(--space-4) var(--space-6); border-bottom: 0; }
+  #ord-list.has-mcards { background: var(--card); border: 1px solid var(--border); border-radius: var(--r2); }
+  #ord-list .hrow-list { padding: var(--space-2) var(--space-14); }
+  .ord-pagination-bar { padding: var(--space-10) var(--space-2); border-top: 0; }
+
+  /* Detail order: meluncur dari kanan seperti halaman baru (tutup: ‹ atau geser dari tepi kiri,
+     mobile-shell.js). Animasi sheet lain tetap naik dari bawah. */
+  .overlay.is-sheet#mo-ord > .modal,
+  .overlay.is-sheet#mo-ord.timeline-card-mode .od-modal-split { animation-name: hp-push-in; }
+}
+@keyframes hp-push-in {
+  from { transform: translateX(100%); }
+  to { transform: none; }
+}
 /* ══════════════════════════════════════════════════════════════
    LAPISAN UTILITY
    ══════════════════════════════════════════════════════════════

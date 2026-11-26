@@ -1942,7 +1942,7 @@ for (const who of ['desain', 'kasir']) {
   const { ctx, page } = await open({ width: 390, touch: true, label: 'hp-penjualan' });
   await go(page, 'penjualan', 1800);
   const st = () => page.evaluate(() => {
-    const kartu = document.querySelector('#ord-list .mcard')?.getBoundingClientRect();
+    const kartu = document.querySelector('#ord-list .hrow')?.getBoundingClientRect();
     const btn = document.getElementById('ord-filter-btn');
     return {
       kartuTop: kartu ? kartu.top / innerHeight : 1,
@@ -1956,6 +1956,31 @@ for (const who of ['desain', 'kasir']) {
   check('[HP] Penjualan: kartu order pertama mulai < 45% tinggi layar', s0.kartuTop < 0.45, s0.kartuTop.toFixed(2));
   check('[HP] Penjualan: DARI/SAMPAI tersembunyi, filter pindah ke sheet, tombol "Filter" ≥ 40px', !s0.dari && s0.diSheet === 2 && s0.btn === 'Filter' && s0.btnH >= 40 && s0.tab >= 40, JSON.stringify(s0));
   check('[HP] Penjualan: tanpa scroll samping', (await overflowX(page)) <= 0);
+  // Rombak HP tahap 2a (pemilik 26 Nov 2026): kartu pembuka, KPI berdua-dua, chip status, baris ringkas
+  const p2a = await page.evaluate(() => {
+    const ph = document.querySelector('#page-penjualan > .ph');
+    const chips = [...document.querySelectorAll('#ord-summary .ord-sum-chip')].map(c => c.getBoundingClientRect());
+    const tabOn = document.querySelector('#ord-tabs .ord-tab.on');
+    const rows = [...document.querySelectorAll('#ord-list .hrow')];
+    const r0 = rows[0];
+    return {
+      judul: getComputedStyle(ph.querySelector('.ptitle')).display !== 'none' && ph.querySelector('.ptitle').textContent.trim(),
+      kartu: getComputedStyle(ph).backgroundColor !== 'rgba(0, 0, 0, 0)',
+      kpiLebar: chips[0] ? Math.round(chips[0].width) : 0,
+      tabOnBg: tabOn ? getComputedStyle(tabOn).backgroundColor : '',
+      accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
+      baris: rows.length,
+      r0: r0 ? { judul: r0.querySelector('.hrow-title').textContent.trim(), sub: r0.querySelector('.hrow-sub').textContent.trim(), amt: r0.querySelector('.hrow-amt').textContent.trim(), tag: r0.querySelector('.hrow-tag').textContent.trim(), h: Math.round(r0.getBoundingClientRect().height) } : null,
+      telat: rows.filter(r => r.querySelector('.hrow-tag--bad')?.textContent.startsWith('Telat')).length,
+      tabelSembunyi: getComputedStyle(document.querySelector('#ord-list .tw')).display === 'none',
+    };
+  });
+  check('[HP 2a] Penjualan: kartu pembuka berjudul "Penjualan" + tombol pil Buat Order',
+    p2a.judul === 'Penjualan' && p2a.kartu && (await page.locator('#page-penjualan .po-btn-wrap .btn-acc').evaluate(b => parseFloat(getComputedStyle(b).borderTopLeftRadius) > 100)), JSON.stringify(p2a));
+  check('[HP 2a] KPI berdua-dua (±175 px), chip status aktif = merah Lacos', p2a.kpiLebar >= 150 && p2a.kpiLebar <= 190 && p2a.tabOnBg === 'rgb(232, 41, 58)', JSON.stringify(p2a));
+  check('[HP 2a] baris ringkas: pelanggan, nomor · deadline/bayar, nominal, status; tabel tersembunyi',
+    p2a.baris === 10 && p2a.r0?.judul === 'Toko Kopi Senja' && p2a.r0.sub.startsWith('LCS-2610-0042') && p2a.r0.amt.startsWith('Rp') && p2a.r0.tag.length > 0 && p2a.r0.h >= 60 && p2a.tabelSembunyi, JSON.stringify(p2a));
+  check('[HP 2a] order lewat deadline → tag "Telat · tanggal"', p2a.telat >= 1, JSON.stringify(p2a));
   await shot(page, 'hp-penjualan-390.png');
   await page.locator('#ord-filter-btn').click(); await page.waitForTimeout(500);
   check('[HP] Filter: sheet terbuka', await page.locator('#mo-ord-filter').evaluate(el => el.classList.contains('on')));
@@ -1984,6 +2009,32 @@ for (const who of ['desain', 'kasir']) {
   check('[HP→1024] filter kembali ke bar, tombol Filter tersembunyi', bar.diBar && bar.btn === 'none', JSON.stringify(bar));
   await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(500);
   check('[1024→HP] filter pindah lagi ke sheet', (await st()).diSheet === 2);
+
+  // Rombak HP 2a: detail order meluncur dari kanan; geser dari tepi kiri menutupnya
+  await page.locator('#ord-list .hrow').first().click(); await page.waitForTimeout(900);
+  const anim = await page.evaluate(() => getComputedStyle(document.querySelector('#mo-ord > .modal')).animationName);
+  check('[HP 2a] detail order: animasi meluncur dari kanan (hp-push-in)', anim === 'hp-push-in', anim);
+  await page.evaluate(() => {
+    const el = document.querySelector('#mo-ord > .modal');
+    const t = (x, y) => new Touch({ identifier: 1, target: el, clientX: x, clientY: y });
+    el.dispatchEvent(new TouchEvent('touchstart', { touches: [t(6, 400)], changedTouches: [t(6, 400)], bubbles: true, cancelable: true }));
+    el.dispatchEvent(new TouchEvent('touchmove', { touches: [t(60, 404)], changedTouches: [t(60, 404)], bubbles: true, cancelable: true }));
+    el.dispatchEvent(new TouchEvent('touchmove', { touches: [t(250, 406)], changedTouches: [t(250, 406)], bubbles: true, cancelable: true }));
+    el.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: [t(250, 406)], bubbles: true, cancelable: true }));
+  });
+  await page.waitForTimeout(500);
+  check('[HP 2a] geser dari tepi kiri > ⅓ layar menutup detail order', !(await page.locator('#mo-ord').evaluate(el => el.classList.contains('on'))));
+  await page.locator('#ord-list .hrow').first().click(); await page.waitForTimeout(900);
+  await page.evaluate(() => {
+    const el = document.querySelector('#mo-ord > .modal');
+    const t = (x, y) => new Touch({ identifier: 2, target: el, clientX: x, clientY: y });
+    el.dispatchEvent(new TouchEvent('touchstart', { touches: [t(6, 400)], changedTouches: [t(6, 400)], bubbles: true, cancelable: true }));
+    el.dispatchEvent(new TouchEvent('touchmove', { touches: [t(70, 402)], changedTouches: [t(70, 402)], bubbles: true, cancelable: true }));
+    el.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: [t(70, 402)], bubbles: true, cancelable: true }));
+  });
+  await page.waitForTimeout(500);
+  check('[HP 2a] geser pendek tidak menutup detail (kembali ke tempat)', await page.locator('#mo-ord').evaluate(el => el.classList.contains('on')));
+  await page.evaluate(() => cModal('mo-ord')); await page.waitForTimeout(300);
 
   // Modal order mode Penjualan: sheet selebar layar, bilah aksi terlihat tanpa gulir,
   // nama item tidak terpotong, input 16px (Safari iPhone tidak memperbesar layar).

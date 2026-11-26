@@ -108,6 +108,8 @@
       if (!header) return;
       var m = header.closest('.modal');
       if (!m) return;
+      // Detail order meluncur dari kanan (rombak HP 2a) → ditutup geser dari tepi kiri, bukan ke bawah.
+      if (m.closest('.overlay').id === 'mo-ord') return;
       modal = m;
       overlayId = m.closest('.overlay').id;
       startY = e.touches[0].clientY;
@@ -149,6 +151,51 @@
         setTimeout(function () { m.style.transition = ''; }, 220);
       }
       modal = null;
+    });
+  })();
+
+  // ── Geser dari tepi kiri untuk kembali — detail order (#mo-ord) ──
+  // Rombak HP tahap 2a: detail order meluncur dari kanan seperti halaman baru, jadi kembalinya
+  // juga seperti aplikasi: sentuh ≤ 24px dari tepi kiri lalu geser ke kanan (> ⅓ lebar = tutup).
+  // Hanya kalau #mo-ord overlay paling atas; gerak vertikal lebih dulu = gulir biasa.
+  (function initEdgeSwipeBack() {
+    var TEPI = 24;
+    var modal = null, x0 = 0, y0 = 0, dx = 0, aktif = false;
+    document.addEventListener('touchstart', function (e) {
+      modal = null;
+      if (!_isMobileView()) return;
+      var t = e.touches[0];
+      if (t.clientX > TEPI) return;
+      var atas = Array.prototype.slice.call(document.querySelectorAll('.overlay.on')).pop();
+      if (!atas || atas.id !== 'mo-ord' || !atas.classList.contains('is-sheet')) return;
+      modal = atas.querySelector(':scope > .modal');
+      x0 = t.clientX; y0 = t.clientY; dx = 0; aktif = false;
+    }, { passive: true });
+    document.addEventListener('touchmove', function (e) {
+      if (!modal) return;
+      var t = e.touches[0];
+      dx = t.clientX - x0;
+      var dy = Math.abs(t.clientY - y0);
+      if (!aktif) {
+        if (dx > 10 && dx > dy) { aktif = true; modal.style.transition = 'none'; }
+        else if (dy > 10 || dx < -10) { modal = null; return; }
+        else return;
+      }
+      e.preventDefault();
+      modal.style.transform = 'translateX(' + Math.max(0, dx) + 'px)';
+    }, { passive: false });
+    document.addEventListener('touchend', function () {
+      if (!modal || !aktif) { modal = null; return; }
+      var m = modal;
+      modal = null;
+      m.style.transition = 'transform .2s var(--ease-standard)';
+      if (dx > window.innerWidth / 3) {
+        m.style.transform = 'translateX(100%)';
+        setTimeout(function () { cModal('mo-ord'); m.style.transition = ''; m.style.transform = ''; }, 200);
+      } else {
+        m.style.transform = '';
+        setTimeout(function () { m.style.transition = ''; }, 220);
+      }
     });
   })();
 

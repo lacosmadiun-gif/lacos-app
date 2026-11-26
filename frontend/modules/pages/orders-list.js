@@ -179,29 +179,35 @@
               </div>
             `;
 
-            // 2. Mobile Cards
+            // 2. HP: baris ringkas ala aplikasi (rombak HP tahap 2a, pemilik 26 Nov 2026) — inisial
+            // berwarna status, pelanggan, nomor · deadline · bayar, nominal + status (telat = merah).
+            // Hanya tampil di HP (.mcard-list); tabel di atas tetap untuk tablet/desktop.
+            const inisial = nama => String(nama || 'Walk-in').split(/\s+/).filter(w => /^[A-Za-z0-9]/.test(w)).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
             const mcardsHtml = `
-              <div class="mcard-list">
+              <div class="mcard-list hrow-list">
                 ${list.map((o) => {
-                  const overdueTag = window.AppWorkflow.isOrderOverdue(o) ? ' <span class="ord-dl-tag" style="color:var(--danger);background:rgba(220,38,38,.12);border:1px solid rgba(220,38,38,.25)">OVERDUE</span>' : '';
                   const stMeta = window.AppWorkflow?.ORDER_STATUS_META?.[o.status] || {};
-                  const accentColor = stMeta.color || 'var(--border2)';
-                  const deadlineStr = o.deadline ? new Date(o.deadline).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : null;
                   const isOverdue = window.AppWorkflow.isOrderOverdue(o);
+                  const dl = o.deadline ? new Date(o.deadline).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) : '';
+                  const total = Number(o._total) || 0;
+                  const paid = Number(o._paid) || 0;
+                  const bayar = total <= 0 ? '' : paid >= total ? 'Lunas' : paid > 0 ? `DP ${Math.round(paid / total * 100)}%` : 'Belum bayar';
+                  const sub = [o.nomor_order, !isOverdue && dl ? `DL ${dl}` : '', bayar].filter(Boolean).map(esc).join(' · ');
+                  const tag = isOverdue
+                    ? `<span class="hrow-tag hrow-tag--bad">Telat${dl ? ` · ${esc(dl)}` : ''}</span>`
+                    : `<span class="hrow-tag" style="color:${stMeta.color || 'var(--text2)'};background:${stMeta.bg || 'var(--card2)'}">${esc(stMeta.label || o.status || '')}</span>`;
                   return `
-                    <div class="mcard" style="--mcard-accent:${accentColor}" onclick="openOrd('${o.id}')">
-                      <div class="mcard-row1">
-                        <div class="mcard-cust">${esc(o.customer_nama || 'Walk-in')}<span class="mcard-ono">${esc(o.nomor_order)}</span></div>
-                        ${ordBadge(o.status)}${overdueTag}
-                      </div>
-                      <div class="mcard-kv"><span class="k">Tipe</span><span class="v">${o.order_type === 'direct' ? 'Direct' : 'Produksi'}</span></div>
-                      ${deadlineStr ? `<div class="mcard-kv"><span class="k">Deadline</span><span class="v ${isOverdue ? 'u-danger u-fw700' : ''}">${deadlineStr}</span></div>` : ''}
-                      <div class="mcard-kv"><span class="k">Bayar</span><span class="v">${paymentBadge(o._paid, o._total)}</span></div>
-                      <div class="mcard-foot">
-                        <div class="mcard-total">${o._total != null ? idr(o._total) : '&mdash;'}<small>Total order</small></div>
-                        <span class="mcard-chev">&rsaquo;</span>
-                      </div>
-                    </div>
+                    <button type="button" class="hrow" onclick="openOrd('${o.id}')">
+                      <span class="hrow-lead" style="color:${stMeta.color || 'var(--text2)'};background:${stMeta.bg || 'var(--card2)'}">${esc(inisial(o.customer_nama))}</span>
+                      <span class="hrow-main">
+                        <span class="hrow-title">${esc(o.customer_nama || 'Walk-in')}</span>
+                        <span class="hrow-sub">${sub}</span>
+                      </span>
+                      <span class="hrow-end">
+                        <b class="hrow-amt">${o._total != null ? idr(o._total) : '&mdash;'}</b>
+                        ${tag}
+                      </span>
+                    </button>
                   `;
                 }).join('')}
               </div>
