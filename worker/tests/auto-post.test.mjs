@@ -322,3 +322,18 @@ test('buatPenulis: Claude Opus 5.5 dengan fallback server & JSON terstruktur; pe
   assert.equal(tolak.raw, null, 'tanpa GROQ_API_KEY tidak ada cadangan');
   assert.match(tolak.galat[0], /claude: Claude menolak \(cyber\)/);
 });
+
+test('autoPostPerluJalan: putaran khusus SEO hanya saat artikel hari ini masih perlu dikerjakan', async () => {
+  const { autoPostPerluJalan } = await import('../modules/auto-post.js');
+  const isi = new Map();
+  const kv = { get: async (k) => isi.get(k) ?? null };
+  const env = { GROQ_API_KEY: 'x' };
+  assert.equal(await autoPostPerluJalan({ env, kv, now: new Date('2026-11-25T01:55:00Z') }), false, '08.55 WIB');
+  assert.equal(await autoPostPerluJalan({ env, kv, now: JAM9 }), true, '09.00 belum ada status');
+  assert.equal(await autoPostPerluJalan({ env: {}, kv, now: JAM9 }), false, 'tanpa kunci AI → jangan tahan tugas lain');
+  isi.set('autopost:2026-11-25', JSON.stringify({ percobaan: MAKS_PERCOBAAN }));
+  assert.equal(await autoPostPerluJalan({ env, kv, now: new Date('2026-11-25T03:00:00Z') }), false, '10.00 jatah pagi habis');
+  assert.equal(await autoPostPerluJalan({ env, kv, now: new Date('2026-11-25T06:00:00Z') }), true, '13.00 ronde kedua');
+  isi.set('autopost:2026-11-25', JSON.stringify({ percobaan: 1, selesai: true }));
+  assert.equal(await autoPostPerluJalan({ env, kv, now: new Date('2026-11-25T06:00:00Z') }), false, 'sudah terbit');
+});
