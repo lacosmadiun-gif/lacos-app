@@ -20,9 +20,9 @@
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./assets/app.css?v=20261126-hp-kerangka">
-  <script src="./modules/order-workflow.js?v=20261126-hp-kerangka"></script>
-  <script src="./modules/core/app-state.js?v=20261126-hp-kerangka"></script>
+  <link rel="stylesheet" href="./assets/app.css?v=20261126-hp-filter">
+  <script src="./modules/order-workflow.js?v=20261126-hp-filter"></script>
+  <script src="./modules/core/app-state.js?v=20261126-hp-filter"></script>
 </head>
 
 <body>
@@ -684,6 +684,7 @@
 
           <!-- Tab bar -->
           <div class="keu-nav stagger" id="keu-tabs">
+            <div class="keu-nav-tabs">
             <button class="keu-tab on" data-view="transaksi" onclick="switchKeuTab('transaksi',this)">Transaksi</button>
             <button class="keu-tab" data-view="akun" onclick="switchKeuTab('akun',this)">Akun</button>
             <button class="keu-tab" data-view="langganan" onclick="switchKeuTab('langganan',this)">Langganan</button>
@@ -691,27 +692,28 @@
             <button class="keu-tab" data-view="coa" onclick="switchKeuTab('coa',this)">COA</button>
             <div class="keu-nav-sep"></div>
             <button class="keu-tab" data-view="laporan" onclick="switchKeuTab('laporan',this)">Laporan</button>
+            </div>
             <div class="keu-nav-spacer"></div>
             <div class="keu-nav-actions" id="nav-act-transaksi">
               <button class="btn btn-ghost keu-export-btn" id="pb-btn-xls" onclick="_finTab='transaksi';exportLaporanExcel()" title="Baris yang sedang tampil (sesuai filter) ke Excel">Export Excel</button>
-              <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px" onclick="openAddInflow()">+ Pemasukan</button>
-              <button class="btn btn-acc" style="font-size:11px;padding:6px 12px" onclick="openAddOutflow()">+ Pengeluaran</button>
+              <button class="btn btn-ghost keu-act-btn" onclick="openAddInflow()">+ Pemasukan</button>
+              <button class="btn btn-acc keu-act-btn" onclick="openAddOutflow()">+ Pengeluaran</button>
             </div>
             <div class="keu-nav-actions" id="nav-act-akun" style="display:none">
-              <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px" onclick="openTransfer()">Transfer</button>
+              <button class="btn btn-ghost keu-act-btn" onclick="openTransfer()">Transfer</button>
             </div>
             <div class="keu-nav-actions" id="nav-act-langganan" hidden>
               <button class="btn btn-acc keu-act-btn" onclick="openLanggananForm()">+ Langganan</button>
             </div>
             <div class="keu-nav-actions" id="nav-act-jurnal" style="display:none">
               <button class="btn btn-ghost keu-export-btn" onclick="_finTab='jurnal';exportLaporanExcel()">Export Excel</button>
-              <button class="btn btn-acc" style="font-size:11px;padding:6px 12px" onclick="openManualJournal()">+ Jurnal Manual</button>
+              <button class="btn btn-acc keu-act-btn" onclick="openManualJournal()">+ Jurnal Manual</button>
             </div>
             <div class="keu-nav-actions" id="nav-act-coa" style="display:none">
-              <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px" onclick="openAddCoa()">+ Akun COA</button>
+              <button class="btn btn-ghost keu-act-btn" onclick="openAddCoa()">+ Akun COA</button>
             </div>
             <div class="keu-nav-actions" id="nav-act-laporan" style="display:none">
-              <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px;display:none" id="keu-btn-pdf" onclick="exportLaporanPDF()">Export PDF</button>
+              <button class="btn btn-ghost keu-act-btn" style="display:none" id="keu-btn-pdf" onclick="exportLaporanPDF()">Export PDF</button>
               <button class="btn btn-ghost keu-export-btn" id="keu-btn-xls" hidden onclick="exportLaporanExcel()">Export Excel</button>
             </div>
           </div>
@@ -746,7 +748,7 @@
             <div class="card stagger">
               <div class="keu-filter-bar" id="keu-filter-transaksi">
                 <span class="keu-filter-label">Periode</span>
-                <div style="display:flex;gap:3px;flex-wrap:wrap">
+                <div class="keu-fchips">
                   <button class="keu-fchip on" data-mode="thisMonth" onclick="setKeuPeriod(this)">Bulan Ini</button>
                   <button class="keu-fchip" data-mode="lastMonth" onclick="setKeuPeriod(this)">Bulan Lalu</button>
                   <button class="keu-fchip" data-mode="last30" onclick="setKeuPeriod(this)">30 Hari</button>
@@ -754,12 +756,12 @@
                 </div>
                 <div class="keu-filter-sep"></div>
                 <span class="keu-filter-label">Tipe</span>
-                <div id="pb-tabs" style="display:flex;gap:3px;flex-wrap:wrap">
+                <div id="pb-tabs" class="keu-fchips">
                   <button class="keu-fchip on" data-filter="semua" onclick="setPbFilter('semua',this)">Semua</button>
                   <button class="keu-fchip" data-filter="inflow" onclick="setPbFilter('inflow',this)">Inflow</button>
                   <button class="keu-fchip" data-filter="outflow" onclick="setPbFilter('outflow',this)">Outflow</button>
                 </div>
-                <div style="flex:1;min-width:8px"></div>
+                <div class="keu-filter-spacer"></div>
                 <div class="csel" style="width:auto;min-width:140px">
                   <input type="hidden" id="pb-account-filter" value="semua" onchange="setPbAccountFilter(this.value)">
                   <div class="csel-trigger" onclick="csToggle(this)">
@@ -770,8 +772,8 @@
                     <div class="csel-item active" data-val="semua" onclick="csPick(this)">Semua Akun</div>
                   </div>
                 </div>
-                <input class="inp" id="pb-search" type="text" placeholder="Cari keterangan / nomor order..."
-                  oninput="setPbQ(this.value)" style="width:200px;margin:0;font-size:11px">
+                <input class="inp keu-srch-inp" id="pb-search" type="text" placeholder="Cari keterangan / nomor order..."
+                  oninput="setPbQ(this.value)">
               </div>
               <div id="pb-kategori-tabs"
                 style="display:flex;gap:0;border-bottom:1px solid var(--border);flex-wrap:wrap;background:color-mix(in srgb, var(--text) 2%, transparent)">
@@ -1464,12 +1466,11 @@
             <div id="peng-status-chips"></div>
             <div class="peng-filter-sep"></div>
             <div class="dp-wrap" id="peng-month-wrap"><div class="dp-trigger" id="peng-month-trigger" onclick="dpToggle('peng-month')" style="min-width:120px;height:32px;font-size:11px;padding:0 9px"><svg class="dp-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val ph" id="peng-month-label">Semua Bulan</span></div><input type="hidden" id="peng-month"></div>
-            <div style="flex:1;min-width:12px"></div>
-            <div style="position:relative">
+            <div class="peng-filter-spacer"></div>
+            <div class="peng-srch-box">
               <svg style="position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none"
                 width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
-              <input class="inp" id="peng-srch" placeholder="Cari No. PO / supplier..."
-                style="font-size:11px;padding:6px 10px 6px 30px;width:200px"
+              <input class="inp peng-srch-inp" id="peng-srch" placeholder="Cari No. PO / supplier..."
                 oninput="_poQ=this.value;_hutangQ=this.value;rPengadaan();rHutang()">
             </div>
           </div>
@@ -1729,7 +1730,7 @@
           <div class="prod-summary stagger" id="prod-summary"></div>
           <div class="prod-filter-bar stagger">
             <span class="prod-filter-label">Kategori</span>
-            <div id="prod-kat-chips" style="display:flex;gap:3px;flex-wrap:wrap"></div>
+            <div id="prod-kat-chips" class="prod-kat-chips"></div>
             <div class="prod-filter-sep"></div>
             <div class="prod-view-toggle">
               <button id="prod-view-grid" class="prod-view-btn" onclick="setProdView('grid')" title="Grid">
@@ -1739,12 +1740,11 @@
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 5h18"/><path d="M3 12h18"/><path d="M3 19h18"/></svg>
               </button>
             </div>
-            <div style="flex:1;min-width:12px"></div>
-            <div style="position:relative;flex-shrink:0">
+            <div class="prod-filter-spacer"></div>
+            <div class="prod-srch-box">
               <svg style="position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none"
                 width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
-              <input id="prod-srch" class="inp" placeholder="Cari produk atau kode..."
-                style="font-size:11px;padding:6px 10px 6px 30px;width:210px"
+              <input id="prod-srch" class="inp prod-srch-inp" placeholder="Cari produk atau kode..."
                 oninput="_prodQ=this.value;rProd()" />
             </div>
           </div>
@@ -4276,8 +4276,8 @@
           </div>
         </div>
 
-        <script src="./modules/module-manifest.js?v=20261126-hp-kerangka"></script>
-        <script src="./modules/module-loader.js?v=20261126-hp-kerangka"></script>
+        <script src="./modules/module-manifest.js?v=20261126-hp-filter"></script>
+        <script src="./modules/module-loader.js?v=20261126-hp-filter"></script>
 
 </body>
 

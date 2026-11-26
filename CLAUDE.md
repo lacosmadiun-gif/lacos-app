@@ -1547,6 +1547,22 @@ Pelanggan, Bahan, Supplier, Produk, Kalkulator, Katalog, Leads, Pengaturan, Peng
 - Bukti: dump kelompok baru **`halaman`** (keadaan awal 13 halaman) 1440/820 — 9.860 elemen, 0 selisih.
   Tes: check-erp `[HP 3a]`. Berikutnya: tab & filter per halaman (3b), isi detail order (3c), modal/form (3d).
 
+**Tahap 3b — tab & filter** (`_hp.css`, `index.html`, `_core.css`):
+- Tab Keuangan (`.keu-nav-tabs`, pembungkus baru — `display: contents` dari tablet, jadi desktop identik),
+  Pengadaan (`.peng-sectab`), Alat (`.tools-tab`) = chip satu baris digeser, aktif merah Lacos; aksi tab
+  Keuangan sebaris selebar layar.
+- Bilah filter (`#keu-filter-transaksi`, `.peng-filter-bar`, `.prod-filter-bar`, `.tools-filter-bar`) tanpa
+  kartu: grid — label kecil di kiri (sengaja tetap ada, dua grup sama-sama punya "Semua"), chip SATU baris
+  digeser di kanan, pemisah/pengisi disembunyikan, cari 44px. Keuangan & Pengadaan memakai tiga kolom supaya
+  pilihan akun/bulan (±140px) tidak melebarkan kolom label. Daftar transaksi Keuangan tanpa kartu pembungkus.
+- **Inline style → kelas bernilai sama** (`_core.css`, "rombak HP 3b"): grup chip, pengisi, kotak cari
+  (`.inp.keu-srch-inp`/`.peng-srch-inp`/`.prod-srch-inp` — `.inp.x` supaya tetap mengalahkan `.inp` seperti
+  inline dulu), tombol aksi Keuangan → `.keu-act-btn`. Efek samping yang disengaja: kotak cari itu kini 16px di
+  layar sentuh (inline 11px dulu mengalahkan aturan 16px → iPhone memperbesar layar saat disentuh).
+- Bukti: dump `halaman` 1440/820 — 0 selisih; 68 "hilang/baru" = jalur `#keu-tabs` bergeser karena pembungkus,
+  dicocokkan per gaya + kotak: 9 elemen identik + 1 pembungkus tanpa kotak per keadaan. Tes: check-erp
+  `[HP 3b]` + `[1440]` (cari tetap 11px/200px, pembungkus `contents`). Anggaran inline style turun (451/1077).
+
 ## Tampilan HP layar harian (2026-10-11)
 
 Penjualan, modal order, dan Timeline di ≤ 767.98px. Alur status tidak berubah; tablet/desktop
