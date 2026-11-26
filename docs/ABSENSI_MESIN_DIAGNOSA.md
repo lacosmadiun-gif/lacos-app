@@ -10,7 +10,7 @@ perintah baca).
 |---|---|
 | Model | ZKTeco **WL20** (`~Platform=AK3750WIFI_TFT`, `~SSR=1`) |
 | Firmware | `Ver 6.60 Feb 04 2017` |
-| Jaringan | 192.168.1.10:4370, **TCP saja** — UDP tidak menjawab (timeout) |
+| Jaringan | 192.168.1.10:4370 (sejak 23 Nov 2026 pindah ke **192.168.1.20** — agent kini mencarinya lewat nomor seri), **TCP saja** — UDP tidak menjawab (timeout) |
 | Comm Key | tidak diminta (connect tanpa AUTH) |
 | Jam mesin | WIB, selisih +4 detik dari PC |
 | Isi | 15 user, **17.449 tap** (10 Agu 2021 → hari diagnosa), kapasitas `~MaxAttLogCount=5` (×10.000) |
