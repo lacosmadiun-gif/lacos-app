@@ -370,6 +370,8 @@ function renderHrLayout(container) {
       </div>
     </div>
 
+    <div id="hr-selfie"></div>
+
     <div id="hr-kpis" class="stagger"></div>
 
     <div class="card stagger u-mb12">
@@ -418,6 +420,8 @@ async function loadHrData() {
   renderHrTabs();
   renderHrKPIs();
   renderHrActiveContent();
+  // Kartu "Absen Hari Ini" (absen-selfie.js) — tampil hanya kalau absen selfie aktif & profil tertaut.
+  window.selfieRenderCard?.(document.getElementById('hr-selfie'));
 }
 
 // ── KPI ───────────────────────────────────────────────────────────────────

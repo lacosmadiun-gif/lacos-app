@@ -9,6 +9,7 @@ import {
   sbErrorMessage, logHrAudit, findPayrollsCovering, markPayrollsStale, payrollPeriodLabel,
 } from './hr-common.js';
 import { liburNasional, TAHUN_LIBUR_NASIONAL } from './libur-nasional.js';
+import { createSelfieRoutes, catatJaringanAgent } from './absen-selfie.js';
 
 /** Namespace device untuk import XLS. Yang pertama dikirim frontend saat ini. */
 const XLS_DEVICE_IDS = new Set(['zkteco-xls-import', 'xls-import']);
@@ -228,6 +229,7 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
   validateDeps('createAttendanceHandler', { sbFetch, ok, err, respond }, ['sbFetch', 'ok', 'err', 'respond']);
 
   const deny = (origin, what) => err(`Forbidden — butuh izin ${what}`, 403, origin);
+  const handleSelfie = createSelfieRoutes({ sbFetch, ok, err, respond });
 
   // ── AGENT (secret bersama) ───────────────────────────────────────────────
 
@@ -304,6 +306,8 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
     const auth = await ensureAgent(request, env, origin);
     if (auth) return auth;
     if (request.method !== 'POST') return err('Method tidak diizinkan', 405, origin);
+    // PC agent ada di jaringan kantor → jaringan itu sah untuk absen selfie (absen-selfie.js).
+    await catatJaringanAgent(sbFetch, env, request);
 
     const body = await safeJson(request);
     let device;
@@ -334,6 +338,8 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
     const auth = await ensureAgent(request, env, origin);
     if (auth) return auth;
     if (request.method !== 'POST') return err('Method tidak diizinkan', 405, origin);
+    // PC agent ada di jaringan kantor → jaringan itu sah untuk absen selfie (absen-selfie.js).
+    await catatJaringanAgent(sbFetch, env, request);
 
     const body = await safeJson(request);
     const rawLogs = asArray(body.logs);
@@ -515,6 +521,9 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
     const hr = hrCaps(user);
     const method = request.method;
     const url = new URL(request.url);
+
+    // ── Absen selfie: karyawan dengan profil tertaut (tanpa izin absensi), pengelolaan = manage_all
+    if (sub === 'selfie' || sub.startsWith('selfie/')) return handleSelfie(request, env, origin, sub, user, caps);
 
     // ── Absensi Saya (self-service) ─────────────────────────────────────────
     if (sub === 'me') {

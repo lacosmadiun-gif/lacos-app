@@ -953,6 +953,98 @@ for (const [who, adminSaja] of [['admin', true], ['gaji', false]]) {
   await shot(page, 'payroll-bayar-sebagian-390.png');
   await ctx.close();
 }
+// 12b3. Absen selfie (pemilik 26 Nov 2026): kartu "Absen Hari Ini" di HR (karyawan), kamera + lokasi →
+// multipart ke Worker; bukan Wi-Fi kantor → ditolak di modal; pengelola: tab Selfie + modal aturan.
+{
+  const selfie = { aktif: true, wifi: true, taps: [] };
+  const { ctx, page, log } = await open({ label: 'selfie-hp', width: 390, touch: true, user: USERS.staf, selfie });
+  await ctx.grantPermissions(['geolocation', 'camera'], { origin: 'https://erp.test' });
+  await ctx.setGeolocation({ latitude: -7.6299, longitude: 111.524, accuracy: 18 });
+  await go(page, 'hr', 1500);
+  const kartu = await text(page, '#hr-selfie');
+  check('selfie: kartu "Absen Hari Ini" + Wi-Fi kantor untuk karyawan bertaut profil', kartu.includes('Absen Hari Ini') && kartu.includes('Wi-Fi kantor') && kartu.includes('Masuk'), kartu);
+  check('selfie: belum absen → Absen Masuk tombol utama', await page.locator('#hr-selfie [data-selfie-jenis="masuk"].btn-acc').count() === 1);
+  check('selfie: sebelum 17.00 tombol Selesai Lembur tidak tampil', await page.locator('#hr-selfie [data-selfie-jenis="lembur"]').count() === 0);
+  const tombol = await page.locator('#hr-selfie [data-selfie-jenis="masuk"]').boundingBox();
+  check('[390] selfie: tombol absen ≥ 44px, tanpa scroll samping', tombol && tombol.height >= 44 && await overflowX(page) <= 0, JSON.stringify(tombol));
+  await shot(page, 'selfie-kartu-390.png');
+  await page.locator('#hr-selfie [data-selfie-jenis="masuk"]').click();
+  await page.waitForFunction(() => !document.getElementById('selfie-ambil')?.disabled, null, { timeout: 8000 }).catch(() => {});
+  check('selfie: kamera depan menyala (tombol Ambil Foto aktif)', await page.locator('#selfie-ambil').isEnabled().catch(() => false));
+  await page.waitForFunction(() => /didapat/.test(document.getElementById('selfie-lokasi')?.textContent || ''), null, { timeout: 8000 }).catch(() => {});
+  check('selfie: lokasi didapat (±18 m)', (await text(page, '#selfie-lokasi')).includes('±18 m'), await text(page, '#selfie-lokasi'));
+  await shot(page, 'selfie-kamera-390.png');
+  await page.locator('#selfie-ambil').click(); await page.waitForTimeout(400);
+  check('selfie: pratinjau foto + Kirim Absen Masuk / Ulangi', await page.locator('#selfie-preview:not([hidden])').count() === 1 && (await text(page, '#selfie-cam-actions')).includes('Kirim Absen Masuk') && (await text(page, '#selfie-cam-actions')).includes('Ulangi'));
+  await page.locator('#selfie-kirim').click(); await page.waitForTimeout(900);
+  const k1 = selfie.kiriman?.[0] || {};
+  check('selfie: multipart jenis=masuk + foto JPEG + lat/lng/akurasi + client_ref', k1.jenis === 'masuk' && k1.jpeg && Number(k1.lat) === -7.6299 && Number(k1.lng) === 111.524 && Number(k1.akurasi) === 18 && /^[0-9a-f-]{36}$/.test(k1.client_ref || ''), JSON.stringify(k1));
+  check('selfie: hasil "Masuk tercatat 10.00" + Wi-Fi kantor & di area', /Masuk tercatat 10\.00/.test(await text(page, '#selfie-result')) && (await text(page, '#selfie-result')).includes('Di area kantor (12 m)'), await text(page, '#selfie-result'));
+  check('selfie: kamera dimatikan sesudah terkirim', await page.evaluate(() => !_selfieCam?.stream));
+  await page.locator('#selfie-cam-actions .btn', { hasText: 'Selesai' }).click(); await page.waitForTimeout(500);
+  const kartu2 = await text(page, '#hr-selfie');
+  check('selfie: kartu memperbarui jam masuk, tombol utama pindah ke Pulang', kartu2.includes('10.00') && await page.locator('#hr-selfie [data-selfie-jenis="pulang"].btn-acc').count() === 1, kartu2);
+  // Bukan Wi-Fi kantor: kartu memberi tahu, kiriman ditolak dengan pesan di modal (bukan hilang)
+  selfie.wifi = false;
+  await page.evaluate(() => selfieRenderCard(document.getElementById('hr-selfie'))); await page.waitForTimeout(400);
+  check('selfie: bukan Wi-Fi kantor → lencana + petunjuk matikan data seluler', (await text(page, '#hr-selfie')).includes('Bukan Wi-Fi kantor') && (await text(page, '#hr-selfie')).includes('matikan data seluler'));
+  await page.locator('#hr-selfie [data-selfie-jenis="pulang"]').click();
+  await page.waitForFunction(() => !document.getElementById('selfie-ambil')?.disabled, null, { timeout: 8000 }).catch(() => {});
+  await page.locator('#selfie-ambil').click(); await page.waitForTimeout(300);
+  await page.locator('#selfie-kirim').click(); await page.waitForTimeout(800);
+  check('selfie: ditolak server → pesan Wi-Fi kantor di modal + "Coba Kirim Lagi"', (await text(page, '#selfie-result')).includes('Wi-Fi kantor') && (await text(page, '#selfie-kirim')).includes('Coba Kirim Lagi'), await text(page, '#selfie-result'));
+  await page.evaluate(() => cModal('mo-selfie')); await page.waitForTimeout(200);
+  check('selfie: tutup modal → kamera mati', await page.evaluate(() => !_selfieCam?.stream));
+  check('selfie: karyawan tidak memanggil rute pengelola', !log.some(l => /selfie\/(list|config|networks)/.test(l)));
+  await ctx.close();
+}
+{
+  // Belum diaktifkan HR → kartu tidak tampil sama sekali
+  const { ctx, page } = await open({ label: 'selfie-nonaktif', width: 390, touch: true, user: USERS.staf, selfie: { aktif: false, wifi: true, taps: [] } });
+  await go(page, 'hr', 1500);
+  check('selfie nonaktif: kartu tidak tampil', (await page.locator('#hr-selfie').innerHTML()).trim() === '');
+  await ctx.close();
+}
+{
+  // Pengelola absensi: tab Selfie (foto lewat Worker), modal aturan + jaringan kantor
+  const selfie = {
+    aktif: true, wifi: true, taps: [],
+    aturan: { aktif: true, lat: -7.6298, lng: 111.5239, radius_m: 150, wifi_wajib: true, lokasi_wajib: false },
+    jaringan: [{ jaringan: '203.0.113.7', agent_seen_at: '2026-10-08T02:50:00Z', admin_at: null, catatan: null, berlaku: true }],
+    list: [
+      { id: id(801), employee_id: id(302), nama: 'Dewi Produksi', jenis: 'masuk', waktu: '2026-10-08T01:03:00Z', wifi_ok: true, lokasi_ok: true, jarak_m: 12, akurasi_m: 15, peringatan: [], ada_foto: true },
+      { id: id(802), employee_id: id(303), nama: 'Rudi Harian', jenis: 'masuk', waktu: '2026-10-08T01:20:00Z', wifi_ok: true, lokasi_ok: false, jarak_m: 640, akurasi_m: 30, peringatan: ['Di luar area kantor (640 m, batas 150 m)'], ada_foto: false },
+    ],
+  };
+  const { ctx, page, bodies } = await open({ label: 'selfie-admin', selfie });
+  await go(page, 'absensi', 1500);
+  check('selfie admin: tab Selfie tampil', await page.locator('#att-tabs [data-tab="selfie"]:not([hidden])').count() === 1);
+  await page.locator('#att-tabs [data-tab="selfie"]').click(); await page.waitForTimeout(900);
+  const daftar = await text(page, '#att-body');
+  check('selfie admin: daftar per tap (nama, jam, Wi-Fi, jarak, peringatan, foto dihapus)',
+    daftar.includes('Dewi Produksi') && daftar.includes('Masuk 08.03') && daftar.includes('Wi-Fi kantor') && daftar.includes('12 m') && daftar.includes('640 m') && daftar.includes('Di luar area kantor') && daftar.includes('Foto dihapus'), daftar);
+  await page.waitForTimeout(300);
+  check('selfie admin: thumbnail dimuat lewat Worker (blob)', /^blob:/.test(await page.locator('[data-selfie-foto] img').first().getAttribute('src').catch(() => '') || ''));
+  await page.fill('#att-search', 'rudi'); await page.waitForTimeout(200);
+  check('selfie admin: cari nama menyaring daftar', (await text(page, '#att-body')).includes('Rudi Harian') && !(await text(page, '#att-body')).includes('Dewi Produksi'));
+  await page.fill('#att-search', ''); await page.evaluate(() => onAttendanceSearch('')); await page.waitForTimeout(300);
+  await page.locator('[data-selfie-foto]').first().click(); await page.waitForTimeout(400);
+  check('selfie admin: klik thumbnail → foto besar', await page.locator('#mo-selfie-foto.on .selfie-foto-besar').count() === 1);
+  await page.evaluate(() => cModal('mo-selfie-foto'));
+  await shot(page, 'selfie-tab-admin.png');
+  check('selfie admin: tombol "Atur Absen Selfie" di dalam tab', await page.locator('#att-body button', { hasText: 'Atur Absen Selfie' }).isVisible());
+  await page.locator('#att-body button', { hasText: 'Atur Absen Selfie' }).click(); await page.waitForTimeout(700);
+  const cfg = await text(page, '#selfie-config-body');
+  check('selfie aturan: centang sesuai, jaringan agent "perangkat ini", tombol daftar nonaktif', await page.locator('#sc-aktif').isChecked() && await page.locator('#sc-wifi').isChecked() && !(await page.locator('#sc-lokasi').isChecked())
+    && cfg.includes('203.0.113.7') && cfg.includes('perangkat ini') && cfg.includes('PC agent absensi') && cfg.includes('sudah terdaftar'), cfg);
+  await page.fill('#sc-radius', '200');
+  await shot(page, 'selfie-aturan.png');
+  bodies.length = 0;
+  await page.locator('#mo-selfie-config button[type="submit"]').click(); await page.waitForTimeout(600);
+  const put = bodies.find(b => b.m === 'PUT' && b.p === '/attendance/selfie/config')?.body || {};
+  check('selfie aturan: Simpan → PUT {aktif, wifi_wajib, lokasi_wajib, lat, lng, radius_m}', put.aktif === true && put.wifi_wajib === true && put.lokasi_wajib === false && put.lat === -7.6298 && put.lng === 111.5239 && put.radius_m === 200, JSON.stringify(put));
+  await ctx.close();
+}
 // Tarif harian (keputusan pemilik 28 Okt 2026): daftar "Rp 75.000/hari", form Dasar Gaji → daily_rate,
 // no work no pay di modal cuti, kuota cuti profil baru otomatis
 {

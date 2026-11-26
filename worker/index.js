@@ -43,6 +43,7 @@ import { createClosingHarianHandler, runClosingReminders } from './modules/closi
 import { runAutoPost, autoPostPerluJalan } from './modules/auto-post.js';
 import { runIndexNow, indexNowPerluJalan } from './modules/indexnow.js';
 import { runLeaveQuotaReset } from './modules/hr-common.js';
+import { runSelfieRetensi } from './modules/absen-selfie.js';
 import { createStokMutasiHandler } from './modules/stok-mutasi-handler.js';
 
 /**
@@ -3345,5 +3346,7 @@ ATURAN:
     ctx.waitUntil(runClosingReminders({ sbFetch, env }).catch((e) => console.warn('[closing-harian]', e?.message || e)));
     // Kuota cuti tahunan: sepanjang Januari (mulai 2027) isi ulang 12, sisa tahun lalu hangus — sekali per tahun.
     ctx.waitUntil(runLeaveQuotaReset({ sbFetch, env }));
+    // Foto absen selfie > 60 hari dihapus (sekali sehari 03.00 WIB; runSelfieRetensi tidak melempar).
+    ctx.waitUntil(runSelfieRetensi({ sbFetch, env }));
   },
 };

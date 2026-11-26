@@ -49,6 +49,8 @@ const ALLOWED_ERRORS = [
   /status of 500 .*\/notifications$/,
   // skenario Closing Harian: POST pertama sengaja dijawab 409 (saldo berubah sejak dibuka)
   /status of 409 .*\/closing-harian$/,
+  // skenario absen selfie: kiriman dari luar Wi-Fi kantor sengaja dijawab 403 (pesan tampil di modal)
+  /status of 403 .*\/attendance\/selfie$/,
 ];
 const ALLOWED_HOSTS = /^(erp\.test|api\.lacosindonesia\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|fonts\.(googleapis|gstatic)\.com)$/;
 
@@ -218,7 +220,11 @@ export const USERS = {
   marketing: { userId: 'u-marketing', email: 'mira@lacos.test', nama: 'Mira Marketing', role: 'Digital Marketing', roleCategory: null, permissions: ['on', 'marketing:view', 'marketing:see_budget', 'marketing:leads_manage', 'portfolio:view', 'portfolio:manage', 'blog:view', 'blog:manage', 'media:view', 'media:upload'] },
 };
 
-export const launch = () => chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
+// Kamera & izin palsu Chromium: absen selfie (getUserMedia) bisa diuji tanpa perangkat.
+export const launch = () => chromium.launch({
+  ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}),
+  args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'],
+});
 
 function serve(route) {
   const u = decodeURIComponent(new URL(route.request().url()).pathname);
@@ -228,10 +234,13 @@ function serve(route) {
 }
 
 // `notifs` = { rows, fail } milik skenario (bisa diubah di tengah uji); tanpa itu bell kosong.
+// `selfie` = keadaan absen selfie milik skenario (bentuk respons worker/modules/absen-selfie.js):
+// { aktif, wifi, taps[], list[], aturan, jaringan[], kiriman[] } — bisa diubah di tengah uji;
+// tanpa itu rute selfie jatuh ke GET → [] (kartu tidak tampil), seperti sebelum fitur ini.
 // `closing` = { konflik, keadaan, jam } milik skenario Closing Harian: konflik = jumlah POST
 // pertama yang dijawab 409 (saldo berubah sejak dibuka); keadaan hari ini 'belum' | 'sudah' |
 // 'berubah' (POST berhasil → 'sudah'); jam = jam pengingat.
-function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs, closing = {} }) {
+function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs, closing = {}, selfie = null }) {
   const db = fixtures();
   // Modul seperti hasPermission Worker (index.js): 'all', modulnya, atau kunci modul:*.
   const punya = (u, m) => { const p = u?.permissions || []; return p.includes('all') || p.includes(m) || p.some(k => k.startsWith(`${m}:`)); };
@@ -428,6 +437,53 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs, closing = {}
       gajiManual.splice(gajiManual.indexOf(asal), 1, ...baris);
       return json({ rows: baris });
     }
+    // ── Absen selfie (absen-selfie.js) — hanya kalau skenario membawa `selfie` ──
+    if (selfie && p.startsWith('/attendance/selfie')) {
+      const emp = db.employees.find(e => e.user_id === user.userId) || null;
+      const pengelola = ['all', 'absensi:manage_all', 'absensi:edit_clock'].some(k => user.permissions.includes(k));
+      if (p === '/attendance/selfie/me' && m === 'GET') {
+        return json({
+          aktif: selfie.aktif, aturan: { wifi_wajib: true, lokasi_wajib: false, radius_m: 150, lokasi_diatur: true },
+          karyawan: emp ? { id: emp.id, nama: emp.nama } : null,
+          masalah: emp ? null : 'Akun kamu belum terhubung ke profil karyawan. Hubungi HR.',
+          tanggal: '2026-10-08', wifi_kantor: selfie.wifi, jaringan_dikenal: true, hari_ini: selfie.taps || [],
+        });
+      }
+      if (p === '/attendance/selfie' && m === 'POST') {
+        const raw = req.postDataBuffer() || Buffer.alloc(0);
+        const isi = raw.toString('latin1');
+        const field = n => (isi.match(new RegExp(`name="${n}"\r\n\r\n([^\r]*)`)) || [])[1] ?? null;
+        const fotoAt = isi.indexOf('name="foto"');
+        const mulai = fotoAt >= 0 ? isi.indexOf('\r\n\r\n', fotoAt) + 4 : -1;
+        const kiriman = {
+          jenis: field('jenis'), client_ref: field('client_ref'), lat: field('lat'), lng: field('lng'), akurasi: field('akurasi'),
+          jpeg: mulai > 3 && raw[mulai] === 0xff && raw[mulai + 1] === 0xd8 && raw[mulai + 2] === 0xff,
+        };
+        (selfie.kiriman ||= []).push(kiriman);
+        if (!selfie.wifi) return json({ error: 'Absen harus lewat Wi-Fi kantor — sambungkan HP ke Wi-Fi kantor (matikan data seluler) lalu coba lagi' }, 403);
+        const row = { id: id(700 + selfie.kiriman.length), jenis: kiriman.jenis, waktu: NOW.toISOString(), wifi_ok: true, lokasi_ok: true, jarak_m: 12, peringatan: [], ada_foto: true };
+        (selfie.taps ||= []).push(row);
+        return json({ selfie: row, duplicate: false, peringatan: [], warnings: [] });
+      }
+      if (!pengelola) return json({ error: 'Forbidden — butuh izin absensi:manage_all' }, 403);
+      if (p === '/attendance/selfie/list' && m === 'GET') return json({ date: q.get('date'), rows: selfie.list || [] });
+      if (/^\/attendance\/selfie\/[^/]+\/foto$/.test(p) && m === 'GET') {
+        // PNG 1×1 — foto asli dibaca lewat Worker dari bucket privat
+        return route.fulfill({ status: 200, contentType: 'image/png', headers: cors, body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64') });
+      }
+      if (p === '/attendance/selfie/config' && m === 'GET') {
+        return json({ aturan: selfie.aturan, retensi_hari: 60, jaringan_ini: '203.0.113.7', jaringan: selfie.jaringan || [] });
+      }
+      if (p === '/attendance/selfie/config' && m === 'PUT') {
+        let b = {}; try { b = JSON.parse(req.postData() || '{}'); } catch { }
+        selfie.aturan = { ...selfie.aturan, ...b };
+        return json({ aturan: selfie.aturan });
+      }
+      if (p === '/attendance/selfie/networks' && m === 'POST') {
+        (selfie.jaringan ||= []).push({ jaringan: '203.0.113.7', agent_seen_at: null, admin_at: NOW.toISOString(), catatan: null, berlaku: true });
+        return json({ jaringan: '203.0.113.7' });
+      }
+    }
     if (p === '/hr/payroll/settings' && m === 'GET') return json(PAYROLL_SETTINGS);
     if (p === '/hr/payroll' && m === 'GET') return json(payrolls);
     // Bayar (payroll-handler.js): item_ids = slip terpilih; payroll yang mulai dibayar → sisa slip.
@@ -579,7 +635,7 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs, closing = {}
 // tanpa PushManager, atau izin notifikasi yang sudah diberikan (SW di-stub, karena diblok).
 // `touch` = layar sentuh (hasTouch + isMobile): `pointer: coarse` aktif, seperti HP sungguhan —
 // aturan input 16px & tombol 40px hanya berlaku di sana.
-export async function open(browser, errors, { width = 1440, theme = 'dark', user = USERS.admin, loggedIn = true, label, notifs, closing, path: startPath = '/', userAgent, init, touch = false } = {}) {
+export async function open(browser, errors, { width = 1440, theme = 'dark', user = USERS.admin, loggedIn = true, label, notifs, closing, selfie, path: startPath = '/', userAgent, init, touch = false } = {}) {
   label = label || `${width}/${theme}${touch ? '/sentuh' : ''}`;
   const ctx = await browser.newContext({ viewport: { width, height: width < 500 ? 844 : 900 }, deviceScaleFactor: 1, serviceWorkers: 'block', locale: 'id-ID', timezoneId: 'Asia/Jakarta', ...(touch ? { hasTouch: true, isMobile: true } : {}), ...(userAgent ? { userAgent } : {}) });
   if (init) await ctx.addInitScript(init);
@@ -588,7 +644,7 @@ export async function open(browser, errors, { width = 1440, theme = 'dark', user
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
   await ctx.addInitScript(t => { try { localStorage.setItem('theme', t); } catch { } }, theme);
   const log = [], bodies = [];
-  await mockApi(ctx, { user, loggedIn, log, bodies, notifs, closing });
+  await mockApi(ctx, { user, loggedIn, log, bodies, notifs, closing, selfie });
   const page = await ctx.newPage();
   await page.clock.setFixedTime(NOW);
   page.on('console', msg => { if (msg.type() !== 'error') return; const line = `${msg.text()} ${msg.location().url}`; if (!ALLOWED_ERRORS.some(re => re.test(line))) errors.push(`${label}: ${line.slice(0, 300)}`); });
