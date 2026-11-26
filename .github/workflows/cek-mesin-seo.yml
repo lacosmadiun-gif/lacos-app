@@ -1,0 +1,47 @@
+name: Cek mesin SEO
+
+# Membaca status mesin otomatis di KV Worker (SESSIONS) — supaya penyebab gagal terlihat tanpa login ERP:
+#   autopost:YYYY-MM-DD  artikel otomatis (percobaan, galat, slug, penulis)
+#   indexnow:YYYY-MM-DD  kiriman IndexNow (status HTTP, jumlah URL)
+# Dijalankan manual (Actions → Cek mesin SEO → Run workflow) atau oleh agent penjaga harian
+# (gh workflow run cek-mesin-seo.yml -f tanggal=YYYY-MM-DD). Hanya membaca.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tanggal:
+        description: 'Tanggal WIB (YYYY-MM-DD), kosong = hari ini'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+env:
+  WRANGLER_VERSION: '4.87.0'
+  KV_SESSIONS: ea37716123ac4393a8267968fd42c27f
+  CLOUDFLARE_ACCOUNT_ID: 922532e958b28e467bd68aae79ad6829
+
+jobs:
+  cek:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Baca status dari KV
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          TANGGAL: ${{ inputs.tanggal }}
+        run: |
+          tgl=${TANGGAL:-$(TZ=Asia/Jakarta date +%F)}
+          {
+            echo "## Mesin SEO — $tgl (WIB)"
+            for k in "autopost:$tgl" "indexnow:$tgl" "indexnow:terakhir"; do
+              v=$(npx --yes "wrangler@$WRANGLER_VERSION" kv key get "$k" --namespace-id "$KV_SESSIONS" --remote 2>/dev/null || true)
+              echo ""
+              echo "**$k**"
+              echo '```'
+              echo "${v:-(kosong)}" | head -c 3000
+              echo ''
+              echo '```'
+            done
+          } | tee -a "$GITHUB_STEP_SUMMARY"
