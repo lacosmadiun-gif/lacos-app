@@ -1445,6 +1445,22 @@ diimpor sesudah `_closing.css`).
   isi grafik ApexCharts (id acak per render) tidak direkam. Tes: check-erp §2b (`[HP admin]`,
   `[HP produksi]`, `[HP desainer]`, `[1440]`), `PAGES` memuat `beranda`.
 
+**Tahap 2a — Penjualan** (`orders-list.js` + `_hp.css`):
+- Komponen baris HP **`.hrow`** (dipakai ulang di tahap berikutnya): inisial berwarna status
+  (`ORDER_STATUS_META` color/bg), judul + subjudul satu baris, nominal + tag di kanan. Penjualan: pelanggan;
+  `nomor · DL tgl · Lunas/DP n%/Belum bayar`; tag status, atau **"Telat · tgl"** merah kalau lewat deadline.
+  Hanya di dalam `.mcard-list` (HP). **`.hrow-list` sengaja tanpa `display`** — `display:flex` mengalahkan
+  `.mcard-list { display:none }` dan memunculkan daftar HP di bawah tabel desktop (tertangkap dump).
+- Kartu pembuka: judul + subjudul + tombol pil "+ Buat Order" SEBARIS (bukan selebar kartu) supaya order
+  pertama tetap < 45% tinggi layar (terukur 42%). KPI berdua-dua digeser (label + ikon di atas, angka besar),
+  cari 44px + tombol Filter, status jadi chip (aktif = merah Lacos), daftar dalam satu kartu.
+- **Detail order meluncur dari kanan** (`hp-push-in`), tutup lewat ‹ atau **geser dari tepi kiri**
+  (`initEdgeSwipeBack`, `mobile-shell.js`: sentuhan ≤ 24px dari tepi, > ⅓ lebar = tutup; #mo-ord tidak lagi
+  ikut geser-ke-bawah). Isi modal belum dirombak.
+- Bukti: dump `penjualan,order` 1440/820 — 0 selisih gaya; 2.160 elemen HP yang diganti semuanya tanpa
+  kotak di wadah `display:none`. Tes: check-erp §16 `[HP 2a]` (judul, KPI, chip, baris, Telat, animasi,
+  geser panjang menutup / pendek kembali).
+
 ## Tampilan HP layar harian (2026-10-11)
 
 Penjualan, modal order, dan Timeline di ≤ 767.98px. Alur status tidak berubah; tablet/desktop
