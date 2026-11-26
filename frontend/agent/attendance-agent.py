@@ -28,6 +28,8 @@ import os
 import socket
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from datetime import date, datetime, timedelta, timezone
 from struct import pack, unpack
 
@@ -102,6 +104,14 @@ DEVICE_IP = OPSI.ip or setting('device_ip', '192.168.1.10')
 DEVICE_PORT = int(setting('device_port', '4370'))
 # Comm Key (Komunikasi → Kunci/Comm Key di mesin). 0 = tanpa kunci, bawaan pabrik.
 COMM_KEY = int(setting('comm_key', '0'))
+# Alamat mesin bisa berubah (DHCP ruter): 23 Nov 2026 mesin kantor pindah dari .10 ke .20 karena
+# alamat lamanya dipakai HP, dan agent putus 3 hari. Alamat terakhir yang berhasil disimpan di
+# LOKASI_FILE; kalau alamat terakhir & DEVICE_IP tidak menjawab, agent memindai subnet yang sama
+# (port 4370) dan memakai perangkat yang NOMOR SERINYA cocok — bukan sembarang mesin ZKTeco.
+SERI_MESIN = setting('device_serial', '')   # kosong = dipelajari dari koneksi pertama yang berhasil
+CARI_OTOMATIS = setting('cari_otomatis', '1').lower() not in ('0', 'false', 'tidak')
+LOKASI_FILE = setting('lokasi_file', os.path.join(HERE, '.lokasi-mesin.json'))
+ip_aktif = DEVICE_IP                         # alamat sesi terakhir — dilaporkan ke ERP
 DEVICE_SN = setting('device_sn', 'ZKT-LOCAL-01')
 DEVICE_NAME = setting('device_name', 'ZKTeco Wi-Fi Kantor')
 SERVER_URL = setting('server_url', 'https://api.lacosindonesia.com').rstrip('/')
@@ -419,8 +429,116 @@ def to_wib_iso(ts):
     return ts.replace(tzinfo=WIB).isoformat()
 
 
+def _baca_lokasi():
+    try:
+        with open(LOKASI_FILE, 'r', encoding='utf-8') as fh:
+            data = json.load(fh)
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def _simpan_lokasi(ip, serial):
+    try:
+        with open(LOKASI_FILE, 'w', encoding='utf-8') as fh:
+            json.dump({'ip': ip, 'serial': serial, 'sejak': datetime.now(WIB).isoformat(timespec='seconds')}, fh)
+    except Exception as e:
+        print(f"⚠️ Gagal menyimpan lokasi mesin: {e}")
+
+
+def _sambung(ip, seri):
+    """ZKMesin tersambung di `ip` + nomor serinya; ZKError kalau tak menjawab / seri lain."""
+    m = ZKMesin(ip, DEVICE_PORT, COMM_KEY)
+    try:
+        m.__enter__()
+        s = m.option('~SerialNumber') or ''
+        if seri and s != seri:
+            raise ZKError(f'nomor seri {s or "?"} bukan {seri}')
+        return m, s
+    except Exception:
+        m.__exit__(None, None, None)
+        raise
+
+
+def _port_terbuka(ip, timeout):
+    try:
+        socket.create_connection((ip, DEVICE_PORT), timeout=timeout).close()
+        return True
+    except OSError:
+        return False
+
+
+def cari_mesin(dasar_ip, seri):
+    """
+    Pindai /24 tempat PC ini menuju `dasar_ip` untuk port mesin, lalu cocokkan nomor seri.
+    Tanpa seri yang diketahui, hanya diterima kalau tepat satu mesin ZKTeco yang menjawab.
+    → (ZKMesin yang sudah tersambung, seri) — sesinya diteruskan, tidak dibuka ulang: mesin bisa
+    menolak sesi yang menyusul terlalu cepat.
+    """
+    sk = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        sk.connect((dasar_ip, 9))  # UDP connect tidak mengirim paket — hanya memilih antarmuka
+        lokal = sk.getsockname()[0]
+    finally:
+        sk.close()
+    prefix = lokal.rsplit('.', 1)[0]
+    kandidat = [f'{prefix}.{i}' for i in range(1, 255) if f'{prefix}.{i}' != lokal]
+    # Alamat yang belum pernah dihubungi PC butuh ARP dulu, dan mesin Wi-Fi lambat menjawab:
+    # 0,6 dtk terbukti melewatkan mesin yang baru pindah. Putaran kedua lebih sabar.
+    terbuka = []
+    for batas in (1.5, 3.0):
+        with ThreadPoolExecutor(max_workers=64) as ex:
+            terbuka = [ip for ip, ok in zip(kandidat, ex.map(lambda ip: _port_terbuka(ip, batas), kandidat)) if ok]
+        if terbuka:
+            break
+    temu = []
+    for ip in terbuka:
+        try:
+            m, s_ip = _sambung(ip, seri)
+        except Exception:
+            continue
+        if seri:
+            return m, s_ip
+        m.__exit__(None, None, None)
+        temu.append((ip, s_ip))
+    if len(temu) == 1:
+        time.sleep(3)
+        return _sambung(temu[0][0], temu[0][1])
+    rincian = ', '.join(f'{ip} ({s or "?"})' for ip, s in temu) if temu else (', '.join(terbuka) or 'tidak ada')
+    raise ZKError(f'mesin{" ber-seri " + seri if seri else ""} tidak ditemukan di {prefix}.x '
+                  f'(port {DEVICE_PORT} terbuka: {rincian})')
+
+
+@contextmanager
 def buka_mesin():
-    return ZKMesin(DEVICE_IP, DEVICE_PORT, COMM_KEY)
+    """
+    Sesi ke mesin yang nomor serinya cocok: alamat terakhir yang berhasil → DEVICE_IP →
+    pindai subnet. Alamat yang ditemukan disimpan dan dipakai lebih dulu di siklus berikutnya.
+    """
+    global ip_aktif
+    lokasi = _baca_lokasi()
+    seri = SERI_MESIN or lokasi.get('serial') or ''
+    urutan = list(dict.fromkeys(ip for ip in (lokasi.get('ip'), DEVICE_IP) if ip))
+    galat = []
+    m = None
+    for ip in urutan:
+        try:
+            m, s = _sambung(ip, seri)
+            break
+        except Exception as e:
+            galat.append(f'{ip}: {e}')
+    if m is None:
+        if not CARI_OTOMATIS:
+            raise ZKError('; '.join(galat))
+        m, s = cari_mesin(urutan[-1], seri)
+        print(f"🔎 Mesin pindah alamat: ditemukan di {m.addr[0]} ({'; '.join(galat)})")
+    ip_aktif = m.addr[0]
+    if (lokasi.get('ip'), lokasi.get('serial')) != (ip_aktif, s):
+        _simpan_lokasi(ip_aktif, s)
+    try:
+        yield m
+    finally:
+        m.__exit__(None, None, None)
 
 
 # ── KIRIM KE ERP ─────────────────────────────────────────────────────────────
@@ -468,7 +586,7 @@ def kirim_users(users, headers, state):
     if not users or state.get('usersSent') == sidik:
         return
     payload = {
-        "device": {"agent_device_id": DEVICE_SN, "name": DEVICE_NAME, "connection_type": "wlan", "ip": DEVICE_IP, "port": DEVICE_PORT},
+        "device": {"agent_device_id": DEVICE_SN, "name": DEVICE_NAME, "connection_type": "wlan", "ip": ip_aktif, "port": DEVICE_PORT},
         "users": [{**u, "uid": str(u["uid"]), "role": str(u["role"]), "card_no": str(u["card_no"] or '')} for u in users],
     }
     try:
@@ -510,7 +628,7 @@ def sync_logs():
                 except Exception as e:
                     print(f"⚠️ Daftar user mesin tidak terbaca: {e}")
     except Exception as e:
-        error = f"Mesin {DEVICE_IP}:{DEVICE_PORT} tidak terbaca: {e}"
+        error = f"Mesin tidak terbaca: {e}"
         print(f"⚠️ {error}")
     reachable = rows is not None
     logs, skipped = siapkan_kiriman(rows or [])
@@ -535,7 +653,7 @@ def sync_logs():
                 "agent_device_id": DEVICE_SN,
                 "name": DEVICE_NAME,
                 "connection_type": "wlan",
-                "ip": DEVICE_IP,
+                "ip": ip_aktif,
                 "port": DEVICE_PORT,
                 # 'offline' = agent jalan tapi mesin tidak terbaca — ERP menampilkannya
                 # di tab Device, bukan "online, baru sinkron".
@@ -585,7 +703,7 @@ def uji():
         users = m.users()
     rows = parse_attlog(data)
     logs, skipped = siapkan_kiriman(rows)
-    print(f"Mesin {DEVICE_IP}: jam {jam:%Y-%m-%d %H:%M:%S} (PC {jam_pc:%H:%M:%S} WIB), "
+    print(f"Mesin {ip_aktif}: jam {jam:%Y-%m-%d %H:%M:%S} (PC {jam_pc:%H:%M:%S} WIB), "
           f"{len(users)} user, {len(rows)} tap ({ukuran} byte, {time.monotonic() - t0:.1f} dtk)")
     if rows:
         print(f"  tap pertama {rows[0]['time']}, terakhir {rows[-1]['time']}")
@@ -677,7 +795,7 @@ def arsip(folder):
     # Nama hanya untuk slot mesin yang PIN-nya masih sama. PIN pernah dipindah antar slot
     # (lihat docs/ABSENSI_MESIN_DIAGNOSA.md); tap PIN lama tidak ditebak pemiliknya.
     slot = {u['uid']: u for u in users}
-    mesin = {'sn': sn, 'model': model, 'ip': DEVICE_IP}
+    mesin = {'sn': sn, 'model': model, 'ip': ip_aktif}
     keterangan = ('waktu = jam mesin (WIB). status: 0 masuk, 1 pulang, 4 lembur masuk, 5 lembur pulang. '
                   'nama kosong = PIN itu sekarang tidak dipegang slot mesin yang sama (PIN pernah dipindah).')
     periode = {}
@@ -745,7 +863,9 @@ def main():
 
     print("====================================================")
     print(f"🚀 LACOS ERP - Agent Absensi ({datetime.now(WIB):%Y-%m-%d %H:%M} WIB)")
-    print(f"📡 IP Mesin      : {DEVICE_IP}:{DEVICE_PORT}")
+    lokasi = _baca_lokasi()
+    print(f"📡 IP Mesin      : {lokasi.get('ip') or DEVICE_IP}:{DEVICE_PORT}"
+          f"{' (dicari otomatis kalau pindah)' if CARI_OTOMATIS else ''}")
     print(f"🌐 ERP Server   : {SERVER_URL}")
     print(f"📅 Kirim sejak   : {KIRIM_SEJAK}")
     jadwal = ', '.join(f':{m:02d}' for m in MENIT_BACA)

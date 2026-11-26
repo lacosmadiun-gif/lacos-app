@@ -64,6 +64,7 @@ scripts/.attendance-agent-state.json
 frontend/agent/.attendance-agent-state.json
 frontend/agent/agent-config.json
 frontend/agent/agent.log*
+frontend/agent/.lokasi-mesin.json
 # Tarikan mentah mesin absensi: nama karyawan + jam kerja (data pribadi). Hanya kode dan
 # ringkasan tanpa nama (docs/) yang di-commit.
 data/absensi-mesin/

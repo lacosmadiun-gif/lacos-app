@@ -766,6 +766,15 @@ itu: 0 karyawan, 0 payroll, 0 log absensi):
   SESUDAH antrean terpadat (08.05–08.15, 17.00–17.10); agent yang baru menyala menunggu jadwal, tidak
   langsung membaca. `STALE_MS` tab Device ("Agent tidak terdengar") = 70 menit — wajib lebih besar dari
   selang terlama `menit_baca`. Daftar user dibaca maks sejam sekali. Tugas arsip: 12.35 & 18.35.
+- **Mesin dicari lewat nomor seri kalau alamatnya pindah (26 Nov 2026).** IP mesin dari DHCP ruter:
+  23 Nov mesin pindah .10 → .20 (alamat lamanya dipakai HP), agent putus 3 hari ("actively refused").
+  `buka_mesin()` kini: alamat terakhir yang berhasil (`.lokasi-mesin.json` di samping agent,
+  gitignored) → `device_ip` → pindai /24 PC (port 4370, batas 1,5 lalu 3 dtk — 0,6 dtk terbukti
+  melewatkan mesin Wi-Fi) dan pakai perangkat yang `~SerialNumber`-nya cocok. Seri = `device_serial`
+  di config, atau dipelajari dari koneksi pertama yang berhasil; tanpa seri hanya diterima kalau tepat
+  satu mesin ZKTeco menjawab. Tiap sesi memverifikasi seri. IP yang dikirim ke ERP = alamat sesi
+  sebenarnya. `cari_otomatis=0` mematikan pemindaian. Tetap disarankan: DHCP binding MAC mesin
+  (`60:01:94:0D:51:21`, modul Wi-Fi) → 192.168.1.20 di ruter ZTE F670L.
 - **Agent hanya Python** (`frontend/agent/attendance-agent.py`): kirim per 5.000 log, tap > 10 menit
   di masa depan / > 400 hari lalu dilewati, **tap sebelum `kirim_sejak` (bawaan 2026-09-26) tidak
   dikirim** — mesin menyimpan riwayat sejak 2021 dan PIN 13/15 pernah dipakai dua orang. Agent Node
