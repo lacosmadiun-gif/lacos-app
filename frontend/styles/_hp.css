@@ -1111,3 +1111,35 @@
   }
   .fin-sheet { margin-bottom: 0; }
 }
+
+/* ── Tahap 3d — isi detail order di HP ────────────────────────────────────────────────────
+   Judul seksi kalimat biasa (dulu kapital kecil berjarak). Mode Penjualan: seksi kolom kiri jadi
+   kartu bersudut 16px seperti kartu info di atasnya (mode Timeline sudah berkartu). Baris
+   Batalkan/Hapus order pindah ke ujung — salinannya di ujung rail (orders-detail-modal.js); yang di
+   kolom kiri disembunyikan. */
+@media (--sampai-hp) {
+  #mo-ord .od-section-title,
+  #mo-ord .od-acc > summary {
+    font-size: var(--fs-13);
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--text);
+  }
+  #mo-ord .od-kpi-label,
+  #mo-ord .od-snapshot-label,
+  #mo-ord .od-snapshot-eyebrow { font-size: var(--fs-11-5); font-weight: 600; letter-spacing: 0; text-transform: none; }
+
+  #mo-ord:not(.timeline-card-mode) .od-info-group { margin-bottom: var(--space-10); border-radius: 16px; }
+  #mo-ord:not(.timeline-card-mode) #mo-ord-main > .od-section {
+    margin-bottom: var(--space-10);
+    padding: var(--space-12) var(--space-14);
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+  }
+  #mo-ord:not(.timeline-card-mode) #mo-ord-main > .od-acc { border-radius: 16px; background: var(--bg2); }
+
+  #mo-ord:not(.timeline-card-mode) #mo-ord-main > .od-bahaya { display: none; }
+  #mo-ord:not(.timeline-card-mode) .od-bahaya.od-bahaya--hp { display: flex; }
+}

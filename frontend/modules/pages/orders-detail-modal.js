@@ -509,6 +509,10 @@
               : canShowDangerAction && o.status === 'cancelled'
                 ? _bahayaHtml('Hapus order', 'Hanya order batal tanpa pembayaran dan tanpa potong stok.', 'delOrder()', 'Hapus')
                 : '';
+            // HP (rombak 3d): baris bahaya juga dirender di ujung rail — di HP rail ditumpuk SESUDAH kolom
+            // kiri, jadi "Batalkan order" dulu terselip di antara Lampiran dan Pembayaran. CSS memilih salah
+            // satu: tablet+ / mode Timeline = yang di kolom kiri, HP mode Penjualan = yang di ujung rail.
+            const dangerHpHtml = dangerActionHtml.replace('<div class="od-bahaya">', '<div class="od-bahaya od-bahaya--hp">');
             // ── SVGs ──
             const dotS = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>`;
             const xS = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`;
@@ -955,7 +959,8 @@
               railHtml = `
                 ${payBlockHtml}
                 ${payFormHtml}
-                ${railFooterHtml}`;
+                ${railFooterHtml}
+                ${dangerHpHtml}`;
             } else {
               if (isTimelineSnapshot) {
                 railHtml = `
@@ -990,7 +995,8 @@
                   <div class="od-section-title" style="margin-bottom:6px">Aktivitas</div>
                   <div id="ord-activity-list">${riwayatHtml}</div>
                 </div>
-                ${railFooterHtml}`;
+                ${railFooterHtml}
+                ${dangerHpHtml}`;
               }
             }
             // ── SET innerHTML ──

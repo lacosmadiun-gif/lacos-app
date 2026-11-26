@@ -194,7 +194,8 @@ for (const width of [1440, 390]) for (const theme of ['dark', 'light']) {
   // Batalkan order: baris kalem (bukan kotak merah "Area Risiko"), tetap lewat dialog konfirmasi
   check('modal order: "Batalkan order" kalem, tanpa "Area Risiko"', !det.includes('Area Risiko')
     && (await text(page, '#mo-ord .od-bahaya')).startsWith('Batalkan order') && (await page.locator('#mo-ord .btn-danger').count()) === 0, await text(page, '#mo-ord .od-bahaya'));
-  await page.locator('#mo-ord .od-bahaya-btn').click(); await page.waitForTimeout(300);
+  // Rombak HP 3d: ada salinan baris ini di ujung rail khusus HP — di desktop tersembunyi
+  await page.locator('#mo-ord .od-bahaya-btn:visible').click(); await page.waitForTimeout(300);
   check('modal order: tombol Batalkan membuka konfirmasi dulu', await page.locator('#mo-confirm').evaluate(el => el.classList.contains('on'))
     && (await text(page, '#conf-title')) === 'Batalkan Order');
   await page.locator('#mo-confirm .btn-ghost').click(); await page.waitForTimeout(300);
@@ -2391,6 +2392,36 @@ for (const lebarLayar of [1440, 1366]) {
   await page.evaluate(() => openAddMat()); await page.waitForTimeout(800);
   const d = await page.evaluate(() => { const m = document.querySelector('#mo-m > .modal'), b = m.getBoundingClientRect(); return { tengah: Math.abs((b.left + b.width / 2) - innerWidth / 2) < 2, bawah: Math.round(innerHeight - b.bottom), pegangan: getComputedStyle(m, '::before').content }; });
   check('[1440] modal tetap dialog di tengah tanpa pegangan', d.tengah && d.bawah > 20 && d.pegangan === 'none', JSON.stringify(d));
+  await ctx.close();
+}
+
+// Rombak HP 3d — isi detail order: judul seksi kalimat biasa, seksi kolom kiri berkartu (mode
+// Penjualan), baris Batalkan order di ujung (sesudah Pembayaran & Dokumen), bukan di tengah.
+{
+  const { ctx, page } = await open({ width: 390, touch: true, label: 'hp-3d' });
+  await go(page, 'penjualan', 1300);
+  await page.evaluate(i => openOrd(i), id(901)); await page.waitForTimeout(1300);
+  const d = await page.evaluate(() => {
+    const tampil = [...document.querySelectorAll('#mo-ord .od-bahaya')].filter(e => e.getClientRects().length);
+    const dok = [...document.querySelectorAll('#mo-ord-rail .od-section-title, #mo-ord-rail .od-rail-card')].filter(e => e.getClientRects().length).pop();
+    const sek = document.querySelector('#mo-ord-main > .od-section'), cs = getComputedStyle(sek);
+    return {
+      bahaya: tampil.length, diRail: tampil[0]?.closest('#mo-ord-rail') ? true : false,
+      sesudahDokumen: tampil[0] && dok ? tampil[0].getBoundingClientRect().top > dok.getBoundingClientRect().top : false,
+      judul: getComputedStyle(document.querySelector('#mo-ord .od-section-title')).textTransform,
+      kartu: cs.borderTopLeftRadius, latar: cs.backgroundColor !== 'rgba(0, 0, 0, 0)',
+    };
+  });
+  check('[HP 3d] detail order: satu baris Batalkan, di ujung rail sesudah Dokumen', d.bahaya === 1 && d.diRail && d.sesudahDokumen, JSON.stringify(d));
+  check('[HP 3d] detail order: judul seksi kalimat biasa, seksi kolom kiri berkartu 16px', d.judul === 'none' && d.kartu === '16px' && d.latar, JSON.stringify(d));
+  await ctx.close();
+}
+{
+  const { ctx, page } = await open({ width: 1440, label: 'hp-3d-desktop' });
+  await go(page, 'penjualan', 1300);
+  await page.evaluate(i => openOrd(i), id(901)); await page.waitForTimeout(1300);
+  const d = await page.evaluate(() => [...document.querySelectorAll('#mo-ord .od-bahaya')].filter(e => e.getClientRects().length).map(e => e.closest('#mo-ord-main') ? 'kiri' : 'rail'));
+  check('[1440] detail order: baris Batalkan tetap di dasar kolom kiri (salinan HP tersembunyi)', JSON.stringify(d) === '["kiri"]', JSON.stringify(d));
   await ctx.close();
 }
 

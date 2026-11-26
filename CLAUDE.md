@@ -1616,6 +1616,18 @@ Pelanggan, Bahan, Supplier, Produk, Kalkulator, Katalog, Leads, Pengaturan, Peng
 - Bukti: dump `order,produk` 1440/820 — 0 selisih. Tes: check-erp `[HP 3c]` (geometri lembar, geser pendek
   kembali / panjang menutup, detail order tetap layar penuh) + `[1440]` (dialog tetap di tengah).
 
+**Tahap 3d — isi detail order** (`_hp.css`, `orders-detail-modal.js`):
+- Judul seksi (`.od-section-title`, ringkasan akordeon, label kartu Timeline) kalimat biasa di HP.
+- Mode Penjualan: seksi kolom kiri berkartu 16px (`var(--bg2)`), seperti kartu info di atasnya.
+- **Baris Batalkan/Hapus order di ujung**: di HP rail ditumpuk SESUDAH kolom kiri, jadi baris itu dulu
+  terselip di antara Lampiran dan Pembayaran. `dangerHpHtml` = salinan `.od-bahaya--hp` di ujung rail
+  (draft & berjalan); CSS memilih: HP mode Penjualan = salinan, tablet+/mode Timeline = baris kolom kiri
+  (`.od-bahaya--hp { display: none }` di `_core.css`). Tes yang mengklik tombolnya memakai `:visible`.
+- Bukti: dump `order` 1440/820 — 0 selisih; 100 elemen baru = salinan tersembunyi tanpa kotak.
+  Tes: check-erp `[HP 3d]` + `[1440]`.
+- Catatan tes: `scripts/test-attachment-performance.mjs` membaca `frontend/…` relatif terhadap cwd —
+  jalankan dari root repo (dari folder lain: ENOENT, bukan kegagalan kode).
+
 ## Tampilan HP layar harian (2026-10-11)
 
 Penjualan, modal order, dan Timeline di ≤ 767.98px. Alur status tidak berubah; tablet/desktop
