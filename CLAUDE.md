@@ -1485,6 +1485,23 @@ diimpor sesudah `_closing.css`).
   kotak di wadah `display:none`. Tes: check-erp §16 `[HP 2a]` (judul, KPI, chip, baris, Telat, animasi,
   geser panjang menutup / pendek kembali).
 
+**Tahap 2b — Dashboard di bawah grid** (`beranda-hp.js`, `dashboard.js`, `_hp.css`):
+- Kartu **"Perlu perhatian"** sesudah grid Beranda: order bukan draft/selesai/batal yang telat
+  (`AppWorkflow.isOrderOverdue`) atau tenggatnya ≤ 2 hari (WIB), telat dulu lalu tenggat terdekat, maks 4
+  `.hrow` — tag merah "Telat · tgl", kuning "Hari ini"/"Besok"/tgl. Dari `ORDERS` yang sudah dimuat (tanpa
+  request baru); `rDash` memanggil `renderBerandaHp()` di akhir supaya kartunya membaca order terbaru.
+  Nominal hanya untuk `bolehLihatUangOrder()`; ketuk baris = `openOrd`, panah ↗ = Penjualan (atau
+  Timeline tanpa izin penjualan). Hanya untuk izin `penjualan`/`timeline`.
+- Ubin KPI & kesehatan: label kalimat biasa (bukan kapital semua), angka tabular, lencana tidak patah.
+- **Order Pipeline di HP = daftar status** (`.ps` bergaris tipis), bukan grafik batang: 14 status di
+  grafik setinggi kartu saling tumpuk labelnya. `rDashPipeline` memilih lewat `matchMedia` (dan menggambar
+  ulang saat lebar melewati batas); tablet/desktop tetap grafik (labelnya juga bertumpuk di sana — belum
+  disentuh, di luar tahap ini).
+- Bukti: dump `cangkang` 1440/820 — 0 selisih gaya (selain titik simpan yang beranimasi); 40 elemen baru per
+  keadaan semuanya di `#m-hub-dash` tersembunyi tanpa kotak. Tes: check-erp §2b `[HP 2b]` (urutan & tag,
+  nominal admin vs produksi tanpa nominal, ketuk baris → detail, panah → Penjualan/Timeline, label KPI,
+  pipeline daftar di HP / grafik di 1440).
+
 ## Tampilan HP layar harian (2026-10-11)
 
 Penjualan, modal order, dan Timeline di ≤ 767.98px. Alur status tidak berubah; tablet/desktop
