@@ -7206,10 +7206,11 @@
   #tb-dd-user-mobile { position: fixed; top: 52px; right: 12px; width: 210px; z-index: 9999; }
 
 
-  /* Modal biasa (konfirmasi, form kecil) — tetap dialog terpusat, sekadar
-     dikecilkan agar muat layar HP. BUKAN full-screen. */
+  /* Modal biasa (konfirmasi, form kecil) — BUKAN full-screen. Sejak rombak HP 3c jadi lembar dari
+     bawah selebar layar (_hp.css); batas lebarnya karena itu 100vw, bukan 92vw. !important-nya tetap:
+     banyak modal punya `max-width` inline. */
   .overlay .modal {
-    max-width: 92vw !important;
+    max-width: 100vw !important;
     max-height: 88dvh;
   }
 
