@@ -22,7 +22,7 @@ bertindak, dan tulis temuan baru di sana (bukan di file ini) kecuali itu menguba
 
 | Apa | Kapan (WIB) | Jalan di | Kalau gagal |
 |---|---|---|---|
-| Artikel otomatis | tiap hari 09.00, coba ulang tiap 5 menit sampai 6× (±09.30); semua gagal → ronde kedua mulai 13.00 (+3×) | cron SEO Cloudflare Worker `2-59/5 * * * *` (invocation sendiri, terpisah dari CRM dll.) → `runAutoPost`, status di KV `autopost:YYYY-MM-DD` (`galat`) | lonceng ERP `type='auto_post'` ke Admin + `marketing`; agent penjaga 10.30 mengirim notifikasi |
+| Artikel otomatis | tiap hari 09.00, coba ulang tiap 5 menit sampai 6× (±09.30); semua gagal → ronde kedua mulai 13.00 (+3×) | cron Cloudflare Worker `*/5` — putaran yang punya pekerjaan SEO dijalankan KHUSUS SEO (`autoPostPerluJalan`/`indexNowPerluJalan` di `scheduled()`), tugas lain menunggu 5 menit → `runAutoPost`, status di KV `autopost:YYYY-MM-DD` (`galat`) | lonceng ERP `type='auto_post'` ke Admin + `marketing`; agent penjaga 10.30 mengirim notifikasi |
 | Laporan SEO | Sabtu 08.17, cadangan 11.17 | GitHub Actions `seo-mingguan.yml` → issue label `laporan-seo` + **PDF** di Google Drive "Laporan SEO Lacos" (komentar di issue) | skrip menolak laporan ganda; agent penjaga Sabtu 13.00 menjalankan ulang sekali |
 | IndexNow (Bing, Yandex, dll.) | tiap hari mulai 09.40 | cron Cloudflare Worker `runIndexNow` (`worker/modules/indexnow.js`), status KV `indexnow:YYYY-MM-DD` | coba lagi ≤3× hari itu; kunci publik di `landing/<kunci>.txt` |
 | Crawl SEO | tiap hari 10.30 (bersama penjaga artikel) | `node scripts/seo/crawl.mjs --json` oleh agent penjaga harian | masalah baru → komentar #89 (+ notifikasi kalau 4xx/5xx) |
@@ -61,8 +61,9 @@ lalu `gh run view <id> --repo lacosmadiun-gif/lacos-app --log` dan cari baris `a
 ## Penyebab gagal yang sudah diketahui
 - **26 Nov 2026 — "Too many subrequests by single Worker invocation"**: artikel sudah ditulis AI tapi gagal
   disimpan karena satu invocation cron menjalankan 9 tugas (ringkasan pagi CRM dll.) dan kehabisan anggaran
-  subrequest. Diperbaiki: cron SEO terpisah + ronde kedua 13.00. Kalau muncul lagi, berarti tugas SEO sendiri
-  terlalu banyak subrequest.
+  subrequest (paket Cloudflare **Free**: 50 subrequest per invocation; cron tambahan tidak bisa — 5 per akun
+  sudah dipakai Worker lain, dijaga tes `crm-avatars.test.mjs`). Diperbaiki: putaran khusus SEO + ronde kedua
+  13.00. Kalau muncul lagi, berarti tugas SEO sendiri terlalu banyak subrequest.
 - **IndexNow 429** saat kunci baru diverifikasi (25–26 Nov). Sekarang jeda coba lagi ≥2 jam, maks 3× sehari.
 - **Artikel:** kunci AI produksi kosong/habis (Anthropic & Groq), foto CMS tidak cocok, atau AI menolak →
   `galat` di KV + lonceng ERP. Agent tidak bisa membaca keduanya (butuh login) — cukup beri tahu pemilik.
