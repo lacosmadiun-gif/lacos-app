@@ -311,14 +311,20 @@ export async function findPayrollsCovering(sbFetch, env, { from, to, employeeId 
   const overlap = by === 'any'
     ? `or=(and(${period}),and(att_start.lte.${to},att_end.gte.${from}))`
     : `or=(and(att_start.is.null,${period}),and(att_start.lte.${to},att_end.gte.${from}))`;
-  const path = `/payrolls?status=in.(${statuses.join(',')})&${overlap}`
-    + `&select=id,status,pay_cycle,period_start,period_end,att_start,att_end,stale_since${inner}`;
+  // Payroll yang mulai dibayar sebagian (status DB masih 'finalized', mulai_dibayar_at terisi)
+  // diperlakukan 'paid': perubahan di rentangnya ditolak, tidak ditandai basi (26 Nov 2026).
+  const dbStatuses = statuses.includes('paid') && !statuses.includes('finalized') ? [...statuses, 'finalized'] : statuses;
+  const path = `/payrolls?status=in.(${dbStatuses.join(',')})&${overlap}`
+    + `&select=id,status,pay_cycle,period_start,period_end,att_start,att_end,stale_since,mulai_dibayar_at${inner}`;
+  const rapikan = (rows) => asArray(rows)
+    .map(p => (p.status === 'finalized' && p.mulai_dibayar_at ? { ...p, status: 'paid', dibayar_sebagian: true } : p))
+    .filter(p => statuses.includes(p.status));
   if (semua) {
     const all = await sbFetchAll(sbFetch, env, `${path}&order=period_start.asc,id.asc`);
-    return { ok: all.ok && !all.truncated, rows: all.ok ? asArray(all.data) : [] };
+    return { ok: all.ok && !all.truncated, rows: all.ok ? rapikan(all.data) : [] };
   }
   const res = await sbFetch(env, `${path}&order=period_start.asc&limit=50`);
-  return { ok: res.ok, rows: res.ok ? asArray(res.data) : [] };
+  return { ok: res.ok, rows: res.ok ? rapikan(res.data) : [] };
 }
 
 /**

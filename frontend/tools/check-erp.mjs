@@ -856,7 +856,7 @@ for (const [who, adminSaja] of [['admin', true], ['gaji', false]]) {
   check('payroll basi: lencana "Perlu dihitung ulang" + alasannya', kartu.includes('Perlu dihitung ulang') && kartu.includes('Cuti disetujui'), kartu.slice(0, 200));
   check('payroll: "Payroll Bulanan September 2026 · 26 Agu – 25 Sep", tanpa rentang absensi terpisah',
     kartu.includes('Payroll Bulanan September 2026 · 26 Agu 2026 – 25 Sep 2026') && !kartu.includes('absensi 26 Agu'), kartu.slice(0, 200));
-  const bayar = page.locator('.hr-pay-actions button', { hasText: 'Bayar' });
+  const bayar = page.locator('.hr-pay-card', { hasText: 'Perlu dihitung ulang' }).locator('.hr-pay-actions button', { hasText: 'Bayar' });
   check('payroll basi: tombol Bayar nonaktif', await bayar.count() === 1 && await bayar.isDisabled());
   await page.evaluate(() => openPayrollCalcModal()); await page.waitForTimeout(700);
   check('modal Hitung: memuat tanggal tutup dari /hr/payroll/settings', log.some(l => l === 'GET /hr/payroll/settings'));
@@ -885,6 +885,72 @@ for (const [who, adminSaja] of [['admin', true], ['gaji', false]]) {
   const put = bodies.find(b => b.m === 'PUT' && b.p === '/hr/payroll/settings')?.body || {};
   check('Parameter Payroll: jam lembur dikosongkan → null (kembali ke SPKL), jam kerja ikut terkirim',
     put.overtime_start_time === null && put.payroll_hours_per_day === 8, JSON.stringify(put));
+  await ctx.close();
+}
+// 12b2. Bayar gaji sebagian (pemilik 26 Nov 2026): kas belum cukup untuk semua → modal Bayar
+// mencentang karyawan; sisanya lewat "Bayar Sisa". Payroll yang mulai dibayar terkunci (tanpa Hitung
+// Ulang/Hapus), slip menyebut siapa yang sudah dibayar.
+{
+  const { ctx, page, log, bodies } = await open({ label: 'payroll-sebagian' });
+  await go(page, 'hr', 1500);
+  await page.evaluate(() => switchHrTab('payroll')); await page.waitForTimeout(500);
+  const kartuMinggu = () => page.locator('.hr-pay-card', { hasText: 'Payroll Mingguan' });
+  check('bayar sebagian: payroll mingguan final tampil dengan tombol Bayar', await kartuMinggu().locator('.hr-pay-actions button', { hasText: /^Bayar$/ }).count() === 1);
+  await kartuMinggu().locator('.hr-pay-actions button', { hasText: /^Bayar$/ }).click(); await page.waitForTimeout(700);
+  const kotak = page.locator('#hr-pay-pick input[data-pay-item]');
+  check('modal Bayar: tiga karyawan, semua dicentang bawaan, urut nama',
+    await kotak.count() === 3 && (await kotak.evaluateAll(b => b.every(x => x.checked)))
+    && (await text(page, '#hr-pay-pick')).indexOf('Sintetis B') < (await text(page, '#hr-pay-pick')).indexOf('Sintetis D'), await text(page, '#hr-pay-pick'));
+  check('modal Bayar: total & tombol = semua slip', (await text(page, '#hr-pay-total')) === 'Rp 1.950.000' && (await text(page, '#hr-pay-submit')) === 'Bayar Rp 1.950.000', await text(page, '#hr-pay-submit'));
+  await page.locator('.hr-pay-pick', { hasText: 'Sintetis D' }).locator('input').uncheck(); await page.waitForTimeout(200);
+  check('modal Bayar: hapus centang satu → total & tombol "2 dari 3 karyawan"',
+    (await text(page, '#hr-pay-total')) === 'Rp 1.350.000' && (await text(page, '#hr-pay-submit')) === 'Bayar Rp 1.350.000 (2 dari 3 karyawan)', await text(page, '#hr-pay-submit'));
+  await page.locator('.hr-pay-pick-hd .btn').click(); await page.waitForTimeout(150);
+  check('modal Bayar: Kosongkan → tombol nonaktif, label jadi "Pilih semua"',
+    await page.locator('#hr-pay-submit').isDisabled() && (await text(page, '.hr-pay-pick-hd .btn')) === 'Pilih semua');
+  await page.locator('.hr-pay-pick-hd .btn').click(); await page.waitForTimeout(150);
+  await page.locator('.hr-pay-pick', { hasText: 'Sintetis D' }).locator('input').uncheck(); await page.waitForTimeout(150);
+  await page.evaluate(() => { const box = document.getElementById('hr-pay-account').closest('.csel'); box.querySelector('.csel-item').click(); });
+  await shot(page, 'payroll-bayar-sebagian.png');
+  bodies.length = 0;
+  await page.locator('#hr-pay-submit').click(); await page.waitForTimeout(900);
+  const bayar1 = bodies.find(b => b.m === 'POST' && b.p === '/hr/payroll/pr-w40/pay')?.body || {};
+  check('Bayar sebagian: POST membawa item_ids karyawan yang dicentang saja',
+    JSON.stringify([...(bayar1.item_ids || [])].sort()) === '["pi-w1","pi-w2"]' && Boolean(bayar1.account_id), JSON.stringify(bayar1));
+  const kartu1 = await text(page, '.hr-pay-card:has-text("Payroll Mingguan")');
+  check('kartu sesudah bayar sebagian: "Dibayar sebagian 2/3" + sisa Rp 600.000',
+    kartu1.includes('Dibayar sebagian 2/3') && kartu1.includes('sisa Rp 600.000') && !kartu1.includes('Menunggu Pembayaran'), kartu1.slice(0, 240));
+  const aksi1 = await kartuMinggu().locator('.hr-pay-actions button').allTextContents();
+  check('kartu dibayar sebagian: Bayar Sisa + Batalkan Pembayaran, tanpa Hitung Ulang/Hapus',
+    aksi1.includes('Bayar Sisa') && aksi1.includes('Batalkan Pembayaran') && !aksi1.includes('Hitung Ulang') && !aksi1.includes('Hapus'), aksi1.join(' | '));
+  await kartuMinggu().locator('.hr-pay-head').click(); await page.waitForTimeout(300);
+  const slipD = await text(page, '.hr-slip-box:has-text("Sintetis D")');
+  const slipB = await text(page, '.hr-slip-box:has-text("Sintetis B")');
+  check('slip: yang dibayar "dibayar 7 Okt 2026", yang belum "Belum dibayar"',
+    /dibayar \d+ Okt 2026/.test(slipB) && slipD.includes('Belum dibayar'), `${slipB.slice(0, 90)} || ${slipD.slice(0, 90)}`);
+  await kartuMinggu().locator('.hr-pay-actions button', { hasText: 'Bayar Sisa' }).click(); await page.waitForTimeout(700);
+  check('modal Bayar Sisa: judul, satu karyawan bisa dicentang, dua sudah dibayar (nonaktif)',
+    (await text(page, '#m-hr-pay .mtitle')) === 'Bayar Sisa Gaji' && await page.locator('#hr-pay-pick input[data-pay-item]').count() === 1
+    && await page.locator('#hr-pay-pick .is-paid input:disabled').count() === 2 && (await text(page, '#hr-pay-submit')) === 'Bayar Rp 600.000', await text(page, '#m-hr-pay'));
+  await page.evaluate(() => { const box = document.getElementById('hr-pay-account').closest('.csel'); box.querySelector('.csel-item').click(); });
+  bodies.length = 0;
+  await page.locator('#hr-pay-submit').click(); await page.waitForTimeout(900);
+  const bayar2 = bodies.find(b => b.m === 'POST' && b.p === '/hr/payroll/pr-w40/pay')?.body || {};
+  check('Bayar Sisa: item_ids = slip yang tersisa', JSON.stringify(bayar2.item_ids) === '["pi-w3"]', JSON.stringify(bayar2));
+  const kartu2 = await text(page, '.hr-pay-card:has-text("Payroll Mingguan")');
+  check('sesudah Bayar Sisa: "Sudah Dibayar", tanpa lencana sebagian', kartu2.includes('Sudah Dibayar') && !kartu2.includes('Dibayar sebagian'), kartu2.slice(0, 200));
+  check('bayar sebagian: tanpa request selain GET + dua POST pay', !log.some(l => /^(PUT|DELETE) \/hr\/payroll/.test(l)) && log.filter(l => l === 'POST /hr/payroll/pr-w40/pay').length === 2);
+  await ctx.close();
+}
+{
+  // HP: modal Bayar dengan daftar centang tidak menggulir ke samping
+  const { ctx, page } = await open({ label: 'payroll-sebagian-hp', width: 390, touch: true });
+  await go(page, 'hr', 1500);
+  await page.evaluate(() => switchHrTab('payroll')); await page.waitForTimeout(500);
+  await page.evaluate(() => openPayPayrollModal('pr-w40')); await page.waitForTimeout(700);
+  const baris = await page.locator('.hr-pay-pick').first().boundingBox();
+  check('[390] modal Bayar: baris karyawan ≥ 40px, tanpa scroll samping', baris && baris.height >= 40 && await overflowX(page) <= 0, JSON.stringify(baris));
+  await shot(page, 'payroll-bayar-sebagian-390.png');
   await ctx.close();
 }
 // Tarif harian (keputusan pemilik 28 Okt 2026): daftar "Rp 75.000/hari", form Dasar Gaji → daily_rate,

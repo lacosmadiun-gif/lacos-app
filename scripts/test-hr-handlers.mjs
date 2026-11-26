@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { createPayrollHandler } from '../worker/modules/payroll-handler.js';
 import { createHrHandler } from '../worker/modules/hr-handler.js';
 import { createAttendanceHandler, createAdmsPushHandler } from '../worker/modules/attendance-handler.js';
-import { runLeaveQuotaReset } from '../worker/modules/hr-common.js';
+import { runLeaveQuotaReset, findPayrollsCovering } from '../worker/modules/hr-common.js';
 import { liburNasional, TAHUN_LIBUR_NASIONAL } from '../worker/modules/libur-nasional.js';
 
 // ── Perlengkapan ─────────────────────────────────────────────────────────
@@ -390,6 +390,161 @@ const PAY_BODY = { account_id: ACC, tanggal: '2020-02-05' };
   const claim = db.find('PATCH', `/payrolls?id=eq.${P}&status=eq.finalized`)[0].body;
   assert.equal(claim.status, 'paid');
   assert.equal(claim.paid_at, '2020-02-05T05:00:00.000Z');
+}
+
+// ── Payroll: bayar sebagian per karyawan (pemilik 26 Nov 2026) ───────────
+
+/** Slip palsu yang bisa ditulis: klaim paid_at, tautan jurnal, dan pembacaan ulang memakai satu state. */
+function slipDb(slips, payrollRow, extra = []) {
+  const items = slips.map(s => ({ paid_at: null, paid_je_id: null, ...s }));
+  let pr = { ...payrollRow };
+  let jeCount = 0;
+  const idsOf = (path) => ((path.match(/id=in\.\(([^)]*)\)/) || [])[1] || '').split(',').filter(Boolean);
+  const db = fakeDb([
+    ...extra,
+    ['GET', `/payrolls?id=eq.${P}&select=`, () => ({ data: [pr] })],
+    ['GET', `/payroll_items?payroll_id=eq.${P}`, () => ({ data: items.map(i => ({ ...i })) })],
+    ['PATCH', '/payroll_items?', ({ path, body }) => {
+      const ids = idsOf(path);
+      let rows = path.includes('payroll_id=eq.') && !ids.length ? items : items.filter(i => ids.includes(i.id));
+      if (path.includes('paid_at=is.null')) rows = rows.filter(i => !i.paid_at);
+      rows.forEach(i => Object.assign(i, body));
+      return { data: rows.map(i => ({ ...i })) };
+    }],
+    ['PATCH', `/payrolls?id=eq.${P}`, ({ path, body }) => {
+      if (path.includes('mulai_dibayar_at=is.null') && pr.mulai_dibayar_at) return { data: [] };
+      pr = { ...pr, ...body };
+      return { data: [pr] };
+    }],
+    ['GET', `/chart_of_accounts?linked_account_id=eq.${ACC}`, { data: [{ id: COA['1-1002'], kode: '1-1002' }] }],
+    ['GET', '/chart_of_accounts?kode=in.', coaByKode],
+    ['POST', '/journal_entries', () => ({ data: [{ id: uid(950 + ++jeCount) }] })],
+  ]);
+  return { db, items, payroll: () => pr };
+}
+const S1 = uid(901 + 60), S2 = uid(902 + 60), S3 = uid(903 + 60);
+const SLIPS = [
+  { id: S1, employee_id: uid(311), net_salary: 1872778 },
+  { id: S2, employee_id: uid(312), net_salary: 1800000 },
+  { id: S3, employee_id: uid(313), net_salary: 8147124 },
+];
+
+{
+  // Bayar 2 dari 3 slip → satu jurnal sebesar dua slip itu, payroll tetap menunggu + terkunci
+  const { db, items, payroll } = slipDb(SLIPS, FINALIZED_ROW);
+  const res = await createPayrollHandler(deps(db.sbFetch)).handlePayroll(req('POST', { ...PAY_BODY, item_ids: [S1, S2] }), ENV, ORIGIN, `${P}/pay`, PAYROLL_MGR);
+  assert.equal(res.status, 200, res.message);
+  assert.equal(res.data.nominal, 3672778);
+  assert.equal(res.data.sisa_slip, 1);
+  assert.equal(res.data.lunas, false);
+  const je = db.exact('POST', '/journal_entries')[0].body;
+  assert.match(je.memo, /\(2 dari 3 karyawan\)$/);
+  assert.equal(je.tanggal, '2020-02-05');
+  assert.deepEqual(db.find('POST', '/journal_lines')[0].body.map(l => [l.coa_id, l.debit, l.kredit]), [
+    [COA['2-1004'], 3672778, 0], [COA['1-1002'], 0, 3672778],
+  ]);
+  assert.deepEqual(items.map(i => Boolean(i.paid_at)), [true, true, false]);
+  assert.equal(items[0].paid_je_id, uid(951));
+  assert.equal(items[0].paid_at, '2020-02-05T05:00:00.000Z');
+  assert.equal(payroll().status, 'finalized', 'belum lunas semua');
+  assert.ok(payroll().mulai_dibayar_at, 'terkunci seperti paid');
+  assert.equal(db.find('POST', '/hr_audit_log')[0].body.action, 'pay_partial');
+
+  // Bayar sisanya (tanpa item_ids) → jurnal kedua sebesar sisa, payroll lunas
+  const res2 = await createPayrollHandler(deps(db.sbFetch)).handlePayroll(req('POST', PAY_BODY), ENV, ORIGIN, `${P}/pay`, PAYROLL_MGR);
+  assert.equal(res2.status, 200, res2.message);
+  assert.equal(res2.data.nominal, 8147124);
+  assert.equal(res2.data.lunas, true);
+  assert.match(db.exact('POST', '/journal_entries')[1].body.memo, /\(1 dari 3 karyawan\)$/);
+  assert.equal(payroll().status, 'paid');
+  assert.equal(payroll().paid_je_id, uid(952));
+  assert.equal(payroll().paid_account_id, ACC);
+  assert.ok(items.every(i => i.paid_at));
+  assert.equal(db.find('POST', '/hr_audit_log')[1].body.action, 'pay');
+
+  // Batal bayar → kedua jurnal dihapus, slip kembali belum dibayar, kunci dilepas
+  const res3 = await createPayrollHandler(deps(db.sbFetch)).handlePayroll(req('POST', {}), ENV, ORIGIN, `${P}/unpay`, PAYROLL_MGR);
+  assert.equal(res3.status, 200, res3.message);
+  assert.deepEqual(db.find('DELETE', '/journal_entries?id=eq.').map(c => c.path).sort(), [`/journal_entries?id=eq.${uid(951)}`, `/journal_entries?id=eq.${uid(952)}`]);
+  assert.ok(items.every(i => !i.paid_at && !i.paid_je_id));
+  assert.equal(payroll().status, 'finalized');
+  assert.equal(payroll().mulai_dibayar_at, null);
+  assert.equal(payroll().paid_je_id, null);
+}
+
+{
+  // Item tidak valid / sudah dibayar / balapan klaim
+  const bad = slipDb(SLIPS, FINALIZED_ROW);
+  const r1 = await createPayrollHandler(deps(bad.db.sbFetch)).handlePayroll(req('POST', { ...PAY_BODY, item_ids: [] }), ENV, ORIGIN, `${P}/pay`, PAYROLL_MGR);
+  assert.equal(r1.status, 400);
+  const r2 = await createPayrollHandler(deps(bad.db.sbFetch)).handlePayroll(req('POST', { ...PAY_BODY, item_ids: ['bukan-uuid'] }), ENV, ORIGIN, `${P}/pay`, PAYROLL_MGR);
+  assert.equal(r2.status, 400);
+  const sudah = slipDb([{ ...SLIPS[0], paid_at: '2020-02-04T05:00:00.000Z' }, SLIPS[1], SLIPS[2]], { ...FINALIZED_ROW, mulai_dibayar_at: '2020-02-04T05:00:00.000Z' });
+  const r3 = await createPayrollHandler(deps(sudah.db.sbFetch)).handlePayroll(req('POST', { ...PAY_BODY, item_ids: [S1] }), ENV, ORIGIN, `${P}/pay`, PAYROLL_MGR);
+  assert.equal(r3.status, 409);
+  assert.equal(sudah.db.find('POST', '/journal_entries').length, 0);
+
+  // Klaim hanya dapat sebagian (request lain lebih dulu) → dilepas lagi, tanpa jurnal
+  const race = slipDb(SLIPS, FINALIZED_ROW, [
+    ['PATCH', '/payroll_items?id=in.', ({ path, body }) => (body.paid_at ? { data: [{ id: S1 }] } : undefined)],
+  ]);
+  const r4 = await createPayrollHandler(deps(race.db.sbFetch)).handlePayroll(req('POST', { ...PAY_BODY, item_ids: [S1, S2] }), ENV, ORIGIN, `${P}/pay`, PAYROLL_MGR);
+  assert.equal(r4.status, 409);
+  assert.equal(race.db.find('POST', '/journal_entries').length, 0);
+  const lepas = race.db.find('PATCH', '/payroll_items?id=in.').map(c => c.body).find(b => b.paid_at === null);
+  assert.ok(lepas, 'slip yang terlanjur diklaim dilepas lagi');
+}
+
+{
+  // Finalisasi ulang sedang berjalan (status jadi 'draft') saat slip diklaim → kunci 0 baris → 409, slip dilepas
+  const drafting = slipDb(SLIPS, FINALIZED_ROW, [
+    ['PATCH', `/payrolls?id=eq.${P}&status=eq.finalized&mulai_dibayar_at=is.null`, { data: [] }],
+    ['GET', `/payrolls?id=eq.${P}&select=status`, { data: [{ status: 'draft', mulai_dibayar_at: null }] }],
+  ]);
+  const res = await createPayrollHandler(deps(drafting.db.sbFetch)).handlePayroll(req('POST', { ...PAY_BODY, item_ids: [S1] }), ENV, ORIGIN, `${P}/pay`, PAYROLL_MGR);
+  assert.equal(res.status, 409);
+  assert.ok(drafting.items.every(i => !i.paid_at), 'slip dilepas');
+  assert.equal(drafting.db.find('POST', '/journal_entries').length, 0);
+}
+
+{
+  // Jurnal gagal → slip dilepas, payroll kembali tanpa kunci
+  const fails = slipDb(SLIPS, FINALIZED_ROW, [['POST', '/journal_entries', fail()]]);
+  const res = await createPayrollHandler(deps(fails.db.sbFetch)).handlePayroll(req('POST', { ...PAY_BODY, item_ids: [S1] }), ENV, ORIGIN, `${P}/pay`, PAYROLL_MGR);
+  assert.equal(res.status, 500);
+  assert.ok(fails.items.every(i => !i.paid_at));
+  assert.equal(fails.payroll().mulai_dibayar_at, null);
+  assert.equal(fails.payroll().status, 'finalized');
+}
+
+{
+  // Payroll yang mulai dibayar: finalisasi ulang & hapus ditolak
+  const LOCKED = { ...FINALIZED_ROW, mulai_dibayar_at: '2020-02-04T05:00:00.000Z' };
+  const del = fakeDb([['GET', `/payrolls?id=eq.${P}&select=`, { data: [LOCKED] }]]);
+  const rd = await createPayrollHandler(deps(del.sbFetch)).handlePayroll(req('DELETE'), ENV, ORIGIN, P, PAYROLL_MGR);
+  assert.equal(rd.status, 422);
+  assert.match(rd.message, /sudah dibayar/);
+  const fin = fakeDb([
+    ['GET', '/settings?id=eq.1', { data: [SETTINGS_ROW] }],
+    ['GET', '/payrolls?pay_cycle=', { data: [{ ...PREV_FINALIZED, mulai_dibayar_at: '2020-02-04T05:00:00.000Z' }] }],
+  ]);
+  const rf = await createPayrollHandler(deps(fin.sbFetch)).handlePayroll(req('POST', JAN_2020), ENV, ORIGIN, 'finalize', PAYROLL_MGR);
+  assert.equal(rf.status, 422);
+  assert.match(rf.message, /Sebagian karyawan/);
+  assert.equal(fin.calls.filter(c => c.method !== 'GET').length, 0);
+}
+
+{
+  // Penguncian: payroll finalized yang mulai dibayar terbaca 'paid' (koreksi/cuti ditolak, tidak dibasikan)
+  const ROW = { id: P, status: 'finalized', pay_cycle: 'monthly', period_start: '2020-01-01', period_end: '2020-01-31', mulai_dibayar_at: '2020-02-04T05:00:00.000Z' };
+  const db = fakeDb([['GET', '/payrolls?status=in.', { data: [ROW, { ...ROW, id: uid(101), mulai_dibayar_at: null }] }]]);
+  const both = await findPayrollsCovering(db.sbFetch, ENV, { from: '2020-01-10', to: '2020-01-10', statuses: ['paid', 'finalized'] });
+  assert.deepEqual(both.rows.map(r => r.status), ['paid', 'finalized']);
+  const onlyPaid = await findPayrollsCovering(db.sbFetch, ENV, { from: '2020-01-10', to: '2020-01-10' });
+  assert.deepEqual(onlyPaid.rows.map(r => r.id), [P], 'pencarian "paid" ikut menemukan yang dibayar sebagian');
+  assert.match(db.calls[1].path, /status=in\.\(paid,finalized\)/);
+  const onlyFinal = await findPayrollsCovering(db.sbFetch, ENV, { from: '2020-01-10', to: '2020-01-10', statuses: ['finalized'] });
+  assert.deepEqual(onlyFinal.rows.map(r => r.id), [uid(101)], 'log mesin baru tidak membasikan payroll yang mulai dibayar');
 }
 
 // ── Payroll bulanan berperiode 26 bulan lalu – 25 (pemilik 31 Okt 2026) ──

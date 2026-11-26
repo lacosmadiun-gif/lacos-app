@@ -204,6 +204,25 @@ potongan}`:
 - Tes: `test-hr-handlers.mjs` (blok ganti rugi), `test-payroll-compute.mjs` (catatan ganti rugi), `test:hr`
   (`ganti-rugi-migration.test.mjs`), check-erp §6a2 "ganti rugi".
 
+**Bayar gaji sebagian (pemilik 26 Nov 2026)** — kas belum cukup untuk semua karyawan → sebagian dibayar
+dulu. Modal **Bayar Gaji** (`openPayPayrollModal`, `hr.js`) mencentang karyawan (bawaan: semua yang belum
+dibayar) → `POST /hr/payroll/:id/pay {account_id, tanggal, item_ids}`; tanpa `item_ids` pada payroll yang
+belum mulai dibayar = pembayaran penuh seperti dulu.
+- Kolom (migrasi `…_bayar_gaji_sebagian`, expand): `payroll_items.paid_at` + `paid_je_id` (FK jurnal, SET
+  NULL) per slip, `payrolls.mulai_dibayar_at` = pembayaran sebagian pertama. Slip diklaim atomik
+  (`PATCH …paid_at=is.null`, jumlah meleset → dilepas, 409); satu jurnal per pembayaran `Dr 2-1004 / Cr kas`
+  sebesar slip terpilih, memo `Pembayaran gaji … (n dari N karyawan)`; jurnal gagal → slip dilepas (500).
+- Status `paid` baru saat SEMUA slip terbayar (`sinkronStatusBayar`); sebelumnya `finalized` +
+  `mulai_dibayar_at` = **terkunci seperti paid**: `findPayrollsCovering` memetakannya ke `paid` (koreksi
+  absensi/cuti/kalender di rentangnya 409, tidak dibasikan), finalisasi ulang & hapus 422. Kartu: lencana
+  "Dibayar sebagian n/N" + sisa, tombol **Bayar Sisa** (payroll yang mulai dibayar tanpa `item_ids` = semua
+  sisa slip) dan Batalkan Pembayaran. Slip & cetak slip menyebut status bayar per karyawan
+  (`hrSlipPaidAt`: `it.paid_at`, payroll lama = `payrolls.paid_at`).
+- **Batal bayar membatalkan SEMUA pembayaran** periode itu (semua jurnal `paid_je_id` slip dihapus, slip
+  dikosongkan); periode buku tertutup ditolak. Pembayaran penuh juga menandai tiap slip.
+- Tes: `test-hr-handlers.mjs` (blok bayar sebagian), `test:hr` (`bayar-sebagian-migration.test.mjs`),
+  check-erp §12b2.
+
 **Periode fleksibel:** `payrolls.pay_cycle` = `monthly` | `weekly`, dengan
 `period_start`/`period_end`. `UNIQUE(pay_cycle, period_start, period_end)` —
 constraint lama `UNIQUE(period_month, period_year)` sengaja dibuang karena
