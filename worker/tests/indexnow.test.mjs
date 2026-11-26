@@ -82,3 +82,16 @@ test('runIndexNow: kiriman pertama mengirim seluruh sitemap', async () => {
   assert.equal(r.jumlah, 5);
   assert.equal(JSON.parse(panggilan.find((p) => p.url.includes('indexnow')).opt.body).urlList.length, 5);
 });
+
+test('indexNowPerluJalan: hanya sesudah 09.40, belum berhasil, belum 3x, dan sudah lewat jeda', async () => {
+  const { indexNowPerluJalan } = await import('../modules/indexnow.js');
+  const kv = kvPalsu();
+  assert.equal(await indexNowPerluJalan({ env: {}, kv, now: new Date('2026-11-26T02:30:00Z') }), false, '09.30 WIB');
+  assert.equal(await indexNowPerluJalan({ env: {}, kv, now: PAGI }), true);
+  kv.isi.set('indexnow:2026-11-26', JSON.stringify({ ok: false, percobaan: 1, waktu: '2026-11-26T02:55:00Z' }));
+  assert.equal(await indexNowPerluJalan({ env: {}, kv, now: PAGI }), false, 'masih dalam jeda 2 jam');
+  assert.equal(await indexNowPerluJalan({ env: {}, kv, now: new Date('2026-11-26T05:00:00Z') }), true, 'jeda lewat');
+  kv.isi.set('indexnow:2026-11-26', JSON.stringify({ ok: true, percobaan: 1 }));
+  assert.equal(await indexNowPerluJalan({ env: {}, kv, now: new Date('2026-11-26T05:00:00Z') }), false, 'sudah berhasil');
+  assert.equal(await indexNowPerluJalan({ env: {}, now: PAGI }), false, 'tanpa KV');
+});

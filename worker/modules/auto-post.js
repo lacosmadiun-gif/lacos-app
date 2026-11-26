@@ -429,6 +429,16 @@ export function buatPenulis({ makeClient = klienBawaan } = {}) {
 
 export const adaKunciAi = (env) => Boolean(kunciAnthropic(env) || env?.GROQ_API_KEY);
 
+// Apakah putaran cron ini perlu menjalankan postingan otomatis? (dipakai scheduled() untuk menjadikan
+// putaran itu KHUSUS SEO — paket Free = 50 subrequest per invocation, dan 26 Nov 2026 artikel gagal 6x
+// "Too many subrequests" saat berbagi invocation dengan pengingat CRM dll.). Satu baca KV.
+export async function autoPostPerluJalan({ env, now = new Date(), kv = env?.SESSIONS }) {
+  const ms = now.getTime();
+  if (!kv || jamWib(ms) < JAM_TERBIT || !adaKunciAi(env)) return false;
+  const status = await bacaStatus(kv, `autopost:${tanggalWib(ms)}`);
+  return !status.selesai && (status.percobaan || 0) < batasPercobaan(ms);
+}
+
 async function bacaStatus(kv, kunci) {
   try {
     const raw = await kv.get(kunci);
@@ -489,6 +499,17 @@ export async function runAutoPost({
     if (!kv) { hasil.skipped = 'KV tidak tersedia'; return hasil; }
     status = await bacaStatus(kv, kunci);
     if (status.selesai) { hasil.skipped = 'sudah terbit'; return hasil; }
+    if (status.percobaan >= batasPercobaan(ms)) { hasil.skipped = 'batas percobaan hari ini'; return hasil; }
+    if (!adaKunciAi(env)) {
+      hasil.skipped = 'tidak ada AI API key';
+      hasil.notified = await beriTahuGagal(sbFetch, env, hariIni, 'Worker tidak punya ANTHROPIC_API_KEY maupun GROQ_API_KEY');
+      return hasil;
+    }
+
+    // Dicatat PALING AWAL (sebelum Supabase & AI): kegagalan apa pun dihitung satu percobaan, jadi putaran
+    // khusus SEO di scheduled() (autoPostPerluJalan) pasti berhenti sesudah batas — tugas lain tidak tertahan.
+    status = { ...status, percobaan: (status.percobaan || 0) + 1, galat: null, mulai: now.toISOString() };
+    await tulisStatus(kv, kunci, status);
 
     const get = async (path) => {
       const r = await sbFetch(env, path);
@@ -503,16 +524,6 @@ export async function runAutoPost({
       hasil.skipped = 'sudah terbit';
       return hasil;
     }
-    if (status.percobaan >= batasPercobaan(ms)) { hasil.skipped = 'batas percobaan hari ini'; return hasil; }
-    if (!adaKunciAi(env)) {
-      hasil.skipped = 'tidak ada AI API key';
-      hasil.notified = await beriTahuGagal(sbFetch, env, hariIni, 'Worker tidak punya ANTHROPIC_API_KEY maupun GROQ_API_KEY');
-      return hasil;
-    }
-
-    // Dicatat SEBELUM memanggil AI: putaran cron berikutnya (5 menit lagi) melihat percobaan ini.
-    status = { ...status, percobaan: (status.percobaan || 0) + 1, galat: null, mulai: now.toISOString() };
-    await tulisStatus(kv, kunci, status);
 
     const target = pilihKataKunci({ kataKunci, artikel, tanggal: hariIni });
     const portofolio = await get('/portfolio?published=eq.true&select=judul,deskripsi,kategori,foto_url,foto_urls');

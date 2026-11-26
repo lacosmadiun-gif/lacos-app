@@ -45,6 +45,16 @@ export async function kirimIndexNow(urls, fetchFn = fetch) {
   return { status: res.status, jumlah: daftar.length };
 }
 
+// Apakah putaran cron ini perlu mengirim IndexNow? (lihat autoPostPerluJalan di auto-post.js). Satu baca KV.
+export async function indexNowPerluJalan({ env, now = new Date(), kv = env?.SESSIONS }) {
+  const ms = now.getTime();
+  if (!kv || jamWib(ms) < JAM_INDEXNOW) return false;
+  let status = {};
+  try { status = JSON.parse((await kv.get(`indexnow:${tanggalWib(ms)}`)) || '{}'); } catch { status = {}; }
+  if (status.ok || (status.percobaan || 0) >= MAKS_PERCOBAAN) return false;
+  return !(status.waktu && ms - Date.parse(status.waktu) < JEDA_ULANG_MS);
+}
+
 export async function runIndexNow({ env, now = new Date(), kv = env.SESSIONS, fetchFn = fetch }) {
   const ms = now.getTime();
   const hariIni = tanggalWib(ms);

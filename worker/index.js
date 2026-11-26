@@ -40,10 +40,8 @@ import { runCrmReminders } from './modules/crm/reminders.js';
 import { createSubscriptionsHandler, runSubscriptionReminders } from './modules/subscriptions-handler.js';
 import { runPenyusutan } from './modules/aset-tetap.js';
 import { createClosingHarianHandler, runClosingReminders } from './modules/closing-harian-handler.js';
-import { runAutoPost } from './modules/auto-post.js';
-import { runIndexNow } from './modules/indexnow.js';
-
-const CRON_SEO = '2-59/5 * * * *';
+import { runAutoPost, autoPostPerluJalan } from './modules/auto-post.js';
+import { runIndexNow, indexNowPerluJalan } from './modules/indexnow.js';
 import { runLeaveQuotaReset } from './modules/hr-common.js';
 import { createStokMutasiHandler } from './modules/stok-mutasi-handler.js';
 
@@ -3319,14 +3317,20 @@ ATURAN:
   // Cron trigger (lihat [triggers] crons di wrangler.toml) — auto-publish
   // artikel yang jadwalnya (scheduled_at) sudah lewat.
   async scheduled(event, env, ctx) {
-    // Cron SEO (wrangler.toml, "2-59/5 * * * *") jalan di invocation sendiri supaya anggaran subrequest-nya
-    // tidak habis oleh tugas lain — 26 Nov 2026 artikel otomatis gagal 6x "Too many subrequests" saat
-    // berbagi invocation dengan ringkasan pagi CRM.
-    if (event?.cron === CRON_SEO) {
+    // Putaran KHUSUS SEO: paket Free = 50 subrequest per invocation dan cron tambahan tidak tersedia
+    // (5 per akun, dipakai Worker lain). 26 Nov 2026 artikel otomatis gagal 6x "Too many subrequests" saat
+    // berbagi putaran dengan ringkasan pagi CRM. Kalau artikel hari ini belum terbit (mulai 09.00 WIB) atau
+    // IndexNow belum terkirim (mulai 09.40), putaran ini hanya mengerjakan itu; tugas lain menunggu
+    // putaran berikutnya (5 menit). Normalnya hanya 2 putaran sehari.
+    const [seoArtikel, seoIndexNow] = await Promise.all([
+      autoPostPerluJalan({ env }).catch(() => false),
+      indexNowPerluJalan({ env }).catch(() => false),
+    ]);
+    if (seoArtikel || seoIndexNow) {
       // Postingan otomatis: satu artikel blog per hari, terbit mulai 09.00 WIB (modules/auto-post.js).
-      ctx.waitUntil(runAutoPost({ sbFetch, env }).catch((e) => console.warn('[auto-post]', e?.message || e)));
+      if (seoArtikel) ctx.waitUntil(runAutoPost({ sbFetch, env }).catch((e) => console.warn('[auto-post]', e?.message || e)));
       // IndexNow: sekali sehari mulai 09.40 WIB, URL sitemap yang baru/berubah ke Bing dkk. (modules/indexnow.js).
-      ctx.waitUntil(runIndexNow({ env }).catch((e) => console.warn('[indexnow]', e?.message || e)));
+      if (seoIndexNow) ctx.waitUntil(runIndexNow({ env }).catch((e) => console.warn('[indexnow]', e?.message || e)));
       return;
     }
     ctx.waitUntil(publishScheduledArticles(env));
