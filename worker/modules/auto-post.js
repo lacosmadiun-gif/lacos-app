@@ -17,12 +17,17 @@
 // Status per hari disimpan di KV SESSIONS, kunci `autopost:YYYY-MM-DD` (WIB): percobaan,
 // slug yang sedang ditulis, dan hasil. Deploy sesudah 09.00 langsung menerbitkan postingan
 // hari itu di putaran cron berikutnya. AI gagal → dicoba lagi tiap putaran, maksimal
-// MAKS_PERCOBAAN per hari. TIDAK PERNAH melempar — cron yang sama menjalankan tugas lain.
+// MAKS_PERCOBAAN per hari; kalau semuanya gagal, ronde kedua mulai JAM_RONDE_DUA (+PERCOBAAN_RONDE_DUA) —
+// gangguan sesaat pagi hari (26 Nov 2026: "Too many subrequests") pulih hari itu juga.
+// TIDAK PERNAH melempar.
 import Anthropic from '@anthropic-ai/sdk';
 import { KATA_KUNCI, HALAMAN_LAYANAN } from './seo-keywords.js';
 
 export const JAM_TERBIT = '09:00';
 export const MAKS_PERCOBAAN = 6;
+export const JAM_RONDE_DUA = '13:00';
+export const PERCOBAAN_RONDE_DUA = 3;
+export const batasPercobaan = (ms) => (jamWib(ms) >= JAM_RONDE_DUA ? MAKS_PERCOBAAN + PERCOBAAN_RONDE_DUA : MAKS_PERCOBAAN);
 export const FOLDER_FOTO = ['portfolio/', 'articles/', 'uploads/'];
 // Sama dengan BLOG_KATEGORI di cms/pages/blog.js, tanpa "News" (AI tidak boleh mengarang berita).
 export const KATEGORI_OTOMATIS = ['Tips & Trik', 'Inspirasi', 'Behind the Scenes'];
@@ -498,7 +503,7 @@ export async function runAutoPost({
       hasil.skipped = 'sudah terbit';
       return hasil;
     }
-    if (status.percobaan >= MAKS_PERCOBAAN) { hasil.skipped = 'batas percobaan hari ini'; return hasil; }
+    if (status.percobaan >= batasPercobaan(ms)) { hasil.skipped = 'batas percobaan hari ini'; return hasil; }
     if (!adaKunciAi(env)) {
       hasil.skipped = 'tidak ada AI API key';
       hasil.notified = await beriTahuGagal(sbFetch, env, hariIni, 'Worker tidak punya ANTHROPIC_API_KEY maupun GROQ_API_KEY');
