@@ -285,7 +285,66 @@ Tes: `worker/tests/crm-dualhook.test.mjs`; UI: skenario `[dualhook]` di `check-c
 
 Sesudah impor riwayat, "Mulai hitung SLA dari sekarang" di Pengaturan Inbox membuat laporan waktu tangani hanya menghitung percakapan baru.
 
-**Belum:** notifikasi admin untuk event akun dan template.
+**Belum:** notifikasi admin untuk event akun (`account_update`, `phone_number_quality_update` — masih di R2 `pending/`).
+
+### Template WhatsApp untuk chat di luar jendela 24 jam (2026-11-13)
+
+Lewat API, Meta hanya menerima **template yang sudah disetujui** di luar jendela 24 jam. Composer yang dulu
+buntu ("balas dari WA Business di HP") kini menampilkan tombol **Kirim template** → pilih template → isi
+variabel → pratinjau + perkiraan biaya → kirim. Saran membalas dari WA Business di HP kantor tetap ada
+(gratis, tidak terikat 24 jam). Kode: `worker/modules/crm/wa-templates.js`, `dualhook.js`
+(`sendDualhookTemplate`, `templateEvent`), rute di `handler.js`, UI `composerNoteEls` / `waTemplateDialog`
+di `app.js`. Migrasi `20261113093012_crm_template_whatsapp` (expand saja).
+
+- **Template dibuat & diajukan di luar CRM** — dashboard Dualhook (menu Templates) atau WhatsApp Manager
+  (business.facebook.com). Meta yang menyetujui; CRM hanya membaca. WABA tetap milik portofolio Meta Lacos.
+- **Sinkron** (`syncWaTemplates`): `GET https://api.dualhook.com/v25.0/<CRM_WABA_ID>/message_templates`
+  (`fields=id,name,language,status,category,components,rejected_reason`, 100 per halaman, kursor `after`)
+  → upsert `crm_templates` per `provider_template_id`: `wa_name`, `language`, `category`
+  (utility/marketing/authentication), `components` (disaring), `provider_status` (huruf kecil: approved,
+  pending, rejected, paused, disabled, deleted, …), `provider_reason`, `provider_synced_at`. Nama CRM =
+  nama Meta (+ ` (en_US)` kalau bukan `id`; bentrok dengan template lokal → ` · WA`). Template yang hilang
+  dari WABA → `deleted` (baris tidak dihapus). Dipanggil saat pemilih template dibuka kalau sinkron
+  terakhir > 10 menit, tombol "Muat ulang dari WhatsApp", atau `POST /crm/templates/sync` (Campaign →
+  "Sinkron template WhatsApp"; `crm:inbox_manage` atau `crm:campaign_manage`). Dualhook gagal → daftar
+  terakhir tetap tampil + alasannya.
+- **Status lewat webhook:** `message_template_status_update` dan `template_category_update` tidak bisa
+  di-override — Meta mengirimnya ke Dualhook, yang meneruskannya ke endpoint kita dalam envelope Meta
+  (satu change per request). Diproses di `processMetaPayload`: PATCH status/alasan/kategori per
+  `provider_template_id`, `crm_audit` `wa_template_event`, dan bell + push ke admin untuk
+  disetujui/ditolak/dijeda/dinonaktifkan (`type='crm_channel'`). Template yang belum tersinkron
+  dilewati (sinkron berikutnya mengambilnya utuh). `message_template_quality_update` tetap di `pending/`.
+- **Rute** (izin `crm:inbox_manage`, migrasi terpasang, saklar menyala — selain itu 403/503):
+  - `GET /crm/conversations/:id/templates[?refresh=1]` → `{mode, cost, synced_at, sync_error, allow:{marketing,
+    utility}, window:{open, until, blocks}, templates:[{id, wa_name, language, category, sendable, why, header,
+    body, footer, buttons, params:[{key, label, example, max, prefix?}]}]}` — hanya yang `approved`.
+  - `POST /crm/conversations/:id/template {template_id, params:{'header.1'|'body.1'|'body.nama'|'button.0': nilai}}`
+    → dicatat seperti pesan keluar biasa (`sendRecorded`): `kind='template'`, `body` = teks yang dilihat
+    pelanggan (header + isi + footer), `provider_payload.template {id, name, language, category, values}`,
+    `queued → sent` + `wa:<wamid>`; ditolak pasti (4xx) → baris dihapus + alasan Meta; belum pasti →
+    `failed`. Centang terkirim/dibaca/gagal dari webhook `statuses` seperti pesan biasa. Audit
+    `dualhook_message_sent {template, category}`. Chat otomatis keluar dari "Perlu dibalas".
+- **Aturan kirim:**
+  - Jendela 24 jam masih terbuka → 409 (balasan biasa gratis). Mode uji tetap boleh.
+  - **Marketing** hanya ke nomor ber-opt-in (`crm_marketing_consents.status='opted_in'`).
+  - **Utilitas** = lanjutan percakapan/pesanan: pelanggan pernah menulis ke nomor kantor (termasuk riwayat HP).
+  - Autentikasi, header gambar/video/dokumen, tombol selain balasan cepat/telepon/URL, dan karosel
+    belum didukung (tampil dengan alasannya, tidak bisa dipilih).
+  - Variabel: wajib terisi, tanpa baris baru/tab/> 4 spasi beruntun (aturan Meta), judul ≤ 60 dan isi
+    ≤ 1024 karakter sesudah diisi, akhiran link tanpa spasi. Variabel bernama `nama`/`name` diisi nama
+    depan kontak.
+- **Biaya:** tiap template terkirim ditagih Meta ke metode pembayaran akun WhatsApp kantor (Dualhook tidak
+  memungut per pesan). Dialog menampilkan perkiraan `TEMPLATE_COST` di `wa-templates.js` (Juli 2026, dari
+  daftar tarif mitra Meta, belum PPN: marketing ± Rp586, utilitas ± Rp357) — ganti di situ kalau tarif
+  berubah. Tagihan resmi di Meta Business Suite. Tanpa metode pembayaran Meta menolak template (131042).
+- **Saklar** Secret `CRM_TEMPLATES_ENABLED` (butuh kanal Dualhook siap kirim): `test` = hanya ke nomor
+  `CRM_KIRIMI_TEST_RECIPIENT` (tombol "Kirim template (uji)", juga di dalam jendela), `true` = semua chat,
+  selain itu mati (tombol tidak tampil, rute 503). `/crm/health` → `templates:{mode, cost, numbers?}` dan
+  `features.wa_templates` (probe kolom migrasi).
+- Tes: `worker/tests/crm-wa-templates.test.mjs` (spesifikasi variabel, payload Cloud API, sinkron, webhook,
+  rute lewat emulator PostgREST, migrasi di PGlite); UI: skenario `[template]` dan `[template uji]` di
+  `check-crm.mjs`. Emulator `scripts/postgrest-emulator.mjs` kini mendukung upsert `on_conflict` dan kolom
+  JSON `kolom->>kunci`.
 
 ## Nomor kantor: WABA Coexistence lewat Kirimi (12–13 Okt 2026, digantikan Dualhook)
 

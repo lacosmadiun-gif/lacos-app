@@ -455,6 +455,28 @@ body.wa-fullscreen{overflow:hidden}
 .wa-composer-row.note .wa-send{background:var(--bdg-amber);color:var(--bg);box-shadow:none}
 .wa-send:disabled{opacity:.5;cursor:not-allowed}
 .wa-composer-note{font-size:var(--fs-11);color:var(--text3);line-height:1.45;text-align:center}
+/* Di luar jendela 24 jam: tombol template di tengah, saran WA Business HP tetap ada. */
+.wa-template-cta{display:grid;justify-items:center;gap:var(--space-6)}
+.wa-template-btn{min-height:40px}
+.wa-spacer.out.template{width:118px}
+.wa-spacer.out.phone.template{width:140px}
+.tpl-dialog{display:grid;gap:var(--space-10);min-width:0}
+.tpl-dialog .field{margin:0}
+.tpl-dialog .link-button{justify-self:start}
+.tpl-hint{margin-top:calc(var(--space-6) * -1);overflow-wrap:anywhere}
+.tpl-list{display:grid;gap:var(--space-6);max-height:min(52vh,420px);overflow-y:auto}
+.tpl-item{display:grid;gap:var(--space-4);width:100%;padding:var(--space-10) var(--space-12);border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card);color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.tpl-item:hover:not(:disabled){border-color:var(--border2);background:var(--card2)}
+.tpl-item:disabled{opacity:.6;cursor:not-allowed}
+.tpl-item-head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-6)}
+.tpl-item-head strong{font-size:var(--fs-13)}
+.tpl-item-body{font-size:var(--fs-12);color:var(--text2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.tpl-preview{display:grid;gap:var(--space-4);justify-self:end;max-width:min(100%,420px);padding:var(--space-8) var(--space-10);border-radius:var(--r);border-top-right-radius:0;background:color-mix(in srgb,var(--accent) 22%,var(--card));font-size:var(--fs-13);line-height:1.45;overflow-wrap:anywhere}
+.tpl-preview-body{white-space:pre-wrap}
+.tpl-preview-foot{color:var(--text3);font-size:var(--fs-11)}
+.tpl-preview-buttons{display:grid;gap:var(--space-4);margin-top:var(--space-4)}
+.tpl-preview-buttons span{padding:var(--space-6);border-top:1px solid var(--border);text-align:center;color:var(--info);font-weight:600;font-size:var(--fs-12)}
+.tpl-cost{padding:var(--space-8) var(--space-10);border-radius:var(--r-sm);border:1px solid color-mix(in srgb,var(--bdg-amber) 30%,transparent);background:color-mix(in srgb,var(--bdg-amber) 9%,transparent);color:var(--text);font-size:var(--fs-12);line-height:1.5}
 .wa-placeholder{margin:auto;max-width:420px;padding:var(--space-24);display:grid;justify-items:center;gap:var(--space-10);text-align:center;color:var(--text2)}
 .wa-placeholder-icon{display:grid;place-items:center;width:84px;height:84px;border-radius:50%;background:var(--accent-dim);color:var(--accent2);margin-bottom:var(--space-6)}
 .wa-placeholder h3{font-size:20px;color:var(--text)}

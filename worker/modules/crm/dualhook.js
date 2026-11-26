@@ -11,6 +11,7 @@
 import { KirimiSendError } from './kirimi-pilot.js';
 import { attachInboundMedia, rememberWaName, ACK_STATUS, ALLOWED_FROM } from './kirimi-webhook.js';
 import { onInbound } from './inbound.js';
+import { notifyWabaAdmins } from './kirimi-waba-webhook.js';
 import { normalizeWhatsapp } from '../whatsapp-phone.js';
 
 export const DUALHOOK_API = 'https://api.dualhook.com/v25.0';
@@ -35,6 +36,8 @@ const apiKey = (env) => String(env?.CRM_DUALHOOK_API_KEY || '').trim();
 export const dualhookReady = (env) => dualhookInboundReady(env) && /^dh_live_\S{8,}$/.test(apiKey(env)) && Boolean(env.APP_SECRET);
 export const dualhookProviderId = (wamid) => WAMID.test(String(wamid || '')) ? `wa:${wamid}` : null;
 
+export const dualhookKey = apiKey;
+
 // ── Kirim ────────────────────────────────────────────────────────────────
 // message: { text } atau { media:{ url, type:'image'|'document', filename }, text = caption }.
 // Sama dengan Kirimi: 4xx = pasti ditolak (tidak terkirim); 5xx/timeout = belum pasti.
@@ -49,7 +52,21 @@ export async function sendDualhookReply(env, to, { text = '', media = null } = {
   const message = media
     ? { type:media.type, [media.type]:{ link:media.url, ...(body ? { caption:body } : {}), ...(media.type === 'document' ? { filename:media.filename } : {}) } }
     : { type:'text', text:{ body, preview_url:false } };
-  const seconds = media ? 30 : 20;
+  return postMessage(env, to, message, media ? 30 : 20, fetchImpl);
+}
+
+// Template yang disetujui Meta — satu-satunya pesan yang boleh dikirim di luar jendela 24 jam.
+// template: { name, language:{ code }, components? } (disusun wa-templates.js buildTemplateMessage).
+// Berbayar per pesan terkirim (tarif Meta), ditagih ke metode pembayaran akun WhatsApp kantor.
+export async function sendDualhookTemplate(env, to, template, { fetchImpl = fetch } = {}) {
+  if (!dualhookReady(env)) throw new Error('Kanal WhatsApp belum siap');
+  if (!PHONE.test(String(to || '')) || to === env.CRM_WHATSAPP_PRODUCTION_NUMBER) throw new Error('Nomor tujuan tidak valid');
+  if (!/^[a-z0-9_]{1,512}$/.test(String(template?.name || '')) || !/^[a-z]{2,3}(_[A-Z]{2})?$/.test(String(template?.language?.code || '')))
+    throw new Error('Template tidak valid');
+  return postMessage(env, to, { type:'template', template }, 20, fetchImpl);
+}
+
+async function postMessage(env, to, message, seconds, fetchImpl) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), seconds * 1000);
   let response, result;
@@ -136,6 +153,50 @@ export async function applyMetaStatus(env, sbFetch, s) {
   }
   await db(env, sbFetch, `/crm_messages?id=eq.${row.id}&status=in.(${ALLOWED_FROM[status].join(',')})`, { method:'PATCH', body:JSON.stringify(update) });
   return true;
+}
+
+// ── Template: status & kategori dari Meta ────────────────────────────────
+// Event manajemen (message_template_status_update, template_category_update) tidak bisa
+// di-override; Meta mengirimnya ke Dualhook, yang meneruskannya ke endpoint kita dalam
+// envelope Meta yang sama (satu change per request). Status Meta → crm_templates.provider_status.
+const TEMPLATE_STATUS = { APPROVED:'approved', PENDING:'pending', IN_APPEAL:'pending', REINSTATED:'approved', UNARCHIVED:'approved',
+  REJECTED:'rejected', PAUSED:'paused', DISABLED:'disabled', FLAGGED:'flagged', LOCKED:'locked', ARCHIVED:'archived',
+  DELETED:'deleted', PENDING_DELETION:'deleted', LIMIT_EXCEEDED:'limit_exceeded' };
+export const templateStatus = (s) => TEMPLATE_STATUS[String(s || '').toUpperCase()] || (clean(String(s || ''), 30).toLowerCase().replace(/[^a-z_]/g, '') || 'unknown');
+export const templateCategory = (c) => ({ MARKETING:'marketing', UTILITY:'utility', AUTHENTICATION:'authentication' })[String(c || '').toUpperCase()] || null;
+const TEMPLATE_ID = /^\d{5,30}$/;
+// Admin perlu tahu sekarang: template baru bisa dipakai, atau berhenti bisa dipakai.
+const TEMPLATE_ALERT = { approved:'disetujui Meta — sudah bisa dikirim dari Inbox', rejected:'ditolak Meta', paused:'dijeda Meta (kualitas rendah)',
+  disabled:'dinonaktifkan Meta' };
+
+// → { templateId, status?, category?, alert? } untuk satu change, null kalau bukan event template.
+export function templateEvent(field, v) {
+  const templateId = String(v?.message_template_id ?? '');
+  if (!TEMPLATE_ID.test(templateId)) return null;
+  const name = clean(v.message_template_name, 120), language = clean(v.message_template_language, 10);
+  if (field === 'message_template_status_update') {
+    const status = templateStatus(v.event);
+    const reason = clean(v.reason, 200);
+    const why = reason && reason.toUpperCase() !== 'NONE' ? reason : null;
+    return { templateId, name, language, status, reason:why,
+      alert:TEMPLATE_ALERT[status] ? { title:`Template WhatsApp ${TEMPLATE_ALERT[status]}`, body:[name, language, why].filter(Boolean).join(' · ') } : null };
+  }
+  if (field === 'template_category_update') {
+    const category = templateCategory(v.new_category);
+    return category ? { templateId, name, language, category, alert:null } : null;
+  }
+  return null;
+}
+
+// Template yang belum ada di crm_templates (dibuat sesudah sinkron terakhir) tidak disisipkan
+// di sini — event tidak membawa isi template; sinkron berikutnya mengambilnya utuh.
+async function applyTemplateEvent(env, sbFetch, ev, at, later) {
+  const update = { updated_at:new Date().toISOString(),
+    ...(ev.status ? { provider_status:ev.status, provider_reason:ev.reason } : {}), ...(ev.category ? { category:ev.category } : {}) };
+  await db(env, sbFetch, `/crm_templates?provider_template_id=eq.${ev.templateId}`, { method:'PATCH', body:JSON.stringify(update) });
+  later(db(env, sbFetch, '/crm_audit', { method:'POST', body:JSON.stringify({ actor_id:null, action:'wa_template_event', entity_type:'template', entity_id:null,
+    details:{ template_id:ev.templateId, name:ev.name, language:ev.language, ...(ev.status ? { status:ev.status, reason:ev.reason } : { category:ev.category }) } }) }));
+  if (ev.alert) later(notifyWabaAdmins(env, sbFetch, { event:`template:${ev.templateId}:${ev.status}`, details:{ datetime_wib:at }, alert:ev.alert }));
 }
 
 // Media lewat Runtime API (URL CDN Meta tidak pernah dibuka langsung). Gagal → alasannya
@@ -267,6 +328,13 @@ export async function processMetaPayload(env, sbFetch, payload, { later = () => 
       } else if (change.field === 'smb_app_state_sync') {
         const names = contactNames(v);
         if (Object.keys(names).length) await importWaHistory(env, sbFetch, [], names);
+      } else if (change.field === 'message_template_status_update' || change.field === 'template_category_update') {
+        // Gagal (mis. migrasi template belum diterapkan) → disimpan di pending/, BUKAN dilempar:
+        // envelope gagal tetap di karantina dan dicoba ulang tiap webhook, menyumbat antrean.
+        // Statusnya tetap terbaca lewat sinkron template berikutnya.
+        const ev = templateEvent(change.field, v);
+        try { if (ev) await applyTemplateEvent(env, sbFetch, ev, isoAt(entry.time) || new Date().toISOString().slice(0, 16), later); else pending.add(change.field); }
+        catch { pending.add(change.field); }
       } else {
         pending.add(change.field);
       }

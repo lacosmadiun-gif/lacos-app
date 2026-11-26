@@ -7,7 +7,9 @@
   const stages = { prospect:'Prospek',quote:'Penawaran',negotiation:'Negosiasi',deal:'Deal',lost:'Gagal' };
   const campaignStatuses = { draft:'Draft',pending_approval:'Menunggu persetujuan',approved:'Disetujui',scheduled:'Terjadwal',sending:'Mengirim',completed:'Selesai',cancelled:'Dibatalkan',blocked:'Terblokir' };
   const recipientStatuses = { pending:'Menunggu',queued:'Dalam antrean',sent:'Terkirim',delivered:'Diterima',read:'Dibaca',failed:'Gagal',skipped:'Dilewati' };
-  const templateStatuses = { not_submitted:'Belum diajukan',pending:'Menunggu',approved:'Disetujui',rejected:'Ditolak' };
+  const templateStatuses = { not_submitted:'Belum diajukan',pending:'Menunggu Meta',approved:'Disetujui',rejected:'Ditolak',paused:'Dijeda Meta',
+    disabled:'Dinonaktifkan Meta',flagged:'Ditandai Meta',locked:'Dikunci',archived:'Diarsipkan',deleted:'Dihapus di WhatsApp',limit_exceeded:'Batas jumlah template' };
+  const templateCategories = { utility:'Utilitas', marketing:'Marketing', authentication:'Autentikasi' };
   const conversationStatuses = { open:'Terbuka',closed:'Selesai' };
   const messageStatuses = { received:'Diterima',queued:'Dalam antrean',sent:'Terkirim',delivered:'Sampai',read:'Dibaca',failed:'Gagal' };
   const consentLabels = { opted_in:'Opt-in promosi',opted_out:'Opt-out',unknown:'Belum ada izin' };
@@ -190,6 +192,10 @@
   };
   // Kanal resmi nomor kantor (Cloud API): Kirimi WABA, lalu Dualhook sejak 13 Okt 2026.
   const officialVia = (via) => via==='kirimi_waba' || via==='dualhook';
+  // Template WhatsApp (di luar jendela 24 jam) dari Worker: health.templates.mode 'on' = semua chat,
+  // 'test' = hanya nomor uji tim (health.templates.numbers). Worker menolak hal yang sama.
+  const templateOn = (phone) => { const t=state.health?.templates;
+    return allowed('crm:inbox_manage') && Boolean(phone) && (t?.mode==='on' || (t?.mode==='test' && Boolean(t.numbers?.includes(phone)))); };
   // Cloud API (WABA) hanya menerima gambar JPEG/PNG; WebP hanya lewat pilot QR.
   // File apa pun boleh dilampirkan. Yang tidak diterima WhatsApp (CorelDraw, AI, ZIP…, WebP/gambar
   // > 5 MB di nomor kantor) dikirim Worker sebagai link unduhan 7 hari — aturan sama dengan
@@ -825,8 +831,9 @@
       if(m.kind==='media') bubble.append(mediaView(m));
       // Diketik di WA Business HP kantor (echo Dualhook), bukan dari CRM.
       const fromPhone=out && m.via==='wa_app';
-      body.append(ce('span',`wa-spacer${out?' out':''}${fromPhone?' phone':''}`));
+      body.append(ce('span',`wa-spacer${out?' out':''}${fromPhone?' phone':''}${m.kind==='template'?' template':''}`));
       const meta=ce('span','wa-meta'); if(fromPhone){ const v=ce('span','wa-via','HP'); v.title='Dikirim dari WA Business HP kantor'; meta.append(v); }
+      if(m.kind==='template'){ const v=ce('span','wa-via','Template'); v.title='Template WhatsApp yang disetujui Meta (berbayar)'; meta.append(v); }
       meta.append(ce('time','',clock(m.created_at))); if(out){ const t=ticks(m.status,m); if(t) meta.append(t); }
       bubble.append(body,meta); wrap.append(bubble); frag.append(wrap); prev=m;
     }
@@ -953,8 +960,101 @@
     input.addEventListener('blur',()=>setTimeout(()=>{ quick.close(); mention?.close(); },150));
     row.append(emojiBtn,...(canAttach?[iconButton('clip','Lampirkan file',()=>picker.click(),'wa-attach'),picker]:[]),input,send);
     bar.append(quick.el,...(mention?[mention.el]:[]),emoji.el,modes,...(stagedEl?[stagedEl]:[]),row);
-    const note=composerNote(); if(note) bar.append(ce('p','wa-composer-note',note));
+    bar.append(...composerNoteEls(id));
     return bar;
+  }
+  // Di luar jendela 24 jam: jalan keluarnya template yang disetujui Meta (berbayar) — atau balas dari
+  // WA Business di HP kantor (gratis, tidak terikat 24 jam). Mode uji: tombol juga ada di dalam jendela.
+  function composerNoteEls(id) {
+    const r=chatReply(), phone=chatPhone();
+    const closed=officialVia(r?.via) && !r.open, testMode=state.health?.templates?.mode==='test';
+    if(!templateOn(phone) || (!closed && !testMode)) { const note=composerNote(); return note?[ce('p','wa-composer-note',note)]:[]; }
+    const box=ce('div','wa-template-cta');
+    if(closed) box.append(ce('p','wa-composer-note',/24 jam/.test(r.reason||'')
+      ? 'Sudah lewat 24 jam sejak pesan terakhir pelanggan. Dari CRM, WhatsApp hanya mengizinkan template yang disetujui Meta.'
+      : r.reason||'Chat ini belum bisa dibalas biasa dari CRM.'));
+    const send=ce('button','btn btn-acc wa-template-btn'); send.type='button'; send.id='wa-template-btn';
+    send.append(icon('send',16),document.createTextNode(testMode?'Kirim template (uji)':'Kirim template'));
+    send.addEventListener('click',()=>waTemplateDialog(id));
+    box.append(send,ce('p','wa-composer-note',closed?'Atau balas dari WA Business di HP kantor — gratis dan tidak terikat 24 jam.':'Mode uji: hanya untuk nomor uji tim.'));
+    return [box];
+  }
+  // Pilih template → isi variabel → pratinjau (+ perkiraan biaya) → kirim. Semua teks lewat textContent.
+  const TPL_VAR=/\{\{\s*([a-z_][a-z0-9_]*|\d{1,2})\s*\}\}/g;
+  async function waTemplateDialog(id, refresh=false) {
+    const box=ce('div','tpl-dialog'); box.append(ce('p','muted','Memuat template…'));
+    let chosen=null;   // { t, inputs: Map(kunci variabel → input) }
+    const sendBtn=button('Kirim template',async()=>{
+      if(!chosen) return;
+      const params=Object.fromEntries([...chosen.inputs].map(([k,i])=>[k,i.value.trim()]));
+      try {
+        await post(`/crm/conversations/${id}/template`,{template_id:chosen.t.id,params});
+        closeDialog(); notice('Template terkirim'); await refreshChat(true);
+      } catch(e) { notice(e.message,true); refreshChat(true).catch(()=>{}); }
+    },'primary');
+    sendBtn.id='tpl-send'; sendBtn.hidden=true;
+    dialog('Kirim template WhatsApp',box,[button('Batal',closeDialog),sendBtn]);
+    let data;
+    try { data=await api(`/crm/conversations/${id}/templates${refresh?'?refresh=1':''}`); }
+    catch(e) { box.replaceChildren(ce('p','warning',e.message)); return; }
+    if(state.chat?.id!==id || !$('dialog').open) return;
+    const cost=data.cost||state.health?.templates?.cost||{};
+    const label=(t)=>t.wa_name.replace(/_/g,' ');
+    const badge=(t)=>ce('span',`badge ${t.category==='marketing'?'disconnected':'neutral'}`,templateCategories[t.category]||t.category||'?');
+    const firstName=()=>{ const n=state.chat?.contact?.name; return n && !/^\d+$/.test(n) ? n.split(/\s+/)[0] : ''; };
+    const reload=()=>button('Muat ulang dari WhatsApp',()=>waTemplateDialog(id,true));
+    function list() {
+      chosen=null; sendBtn.hidden=true; box.replaceChildren();
+      if(data.sync_error) box.append(ce('p','warning',`Daftar template belum bisa diperbarui dari WhatsApp (${data.sync_error}). Yang tampil = daftar terakhir.`));
+      if(data.window?.blocks) { box.append(ce('p','warning','Jendela balas 24 jam masih terbuka — balas biasa saja (gratis). Template hanya untuk chat yang sudah lewat 24 jam.')); return; }
+      if(!data.templates.length) {
+        box.append(ce('p','','Belum ada template yang disetujui Meta.'),
+          ce('p','muted','Template dibuat dan diajukan di dashboard Dualhook (menu Templates) atau WhatsApp Manager. Setelah disetujui Meta, template muncul di sini.'),reload());
+        return;
+      }
+      box.append(ce('p','muted','Pilih template yang sudah disetujui Meta.'));
+      const ul=ce('div','tpl-list');
+      for(const t of data.templates) {
+        const item=ce('button','tpl-item'); item.type='button'; item.dataset.template=t.wa_name; item.disabled=!t.sendable;
+        const head=ce('span','tpl-item-head'); head.append(ce('strong','',label(t)),badge(t));
+        if(t.language!=='id') head.append(ce('span','badge neutral',t.language));
+        item.append(head,ce('span','tpl-item-body',[t.header,t.body].filter(Boolean).join(' · ')));
+        if(t.why) item.append(ce('small','warning',t.why));
+        item.addEventListener('click',()=>form(t));
+        ul.append(item);
+      }
+      box.append(ul,reload());
+    }
+    function form(t) {
+      box.replaceChildren();
+      const back=ce('button','link-button','‹ Pilih template lain'); back.type='button'; back.addEventListener('click',list);
+      const head=ce('div','tpl-item-head'); head.append(ce('strong','',label(t)),badge(t));
+      box.append(back,head);
+      const inputs=new Map();
+      for(const p of t.params) {
+        const f=field(p.label,'text',/^body\.(nama|name|nama_pelanggan|customer_name)$/.test(p.key)?firstName():'');
+        f.input.maxLength=p.max; f.input.dataset.param=p.key; if(p.example) f.input.placeholder=`contoh: ${p.example}`;
+        f.input.addEventListener('input',render); inputs.set(p.key,f.input); box.append(f.wrap);
+        if(p.prefix) box.append(ce('small','muted tpl-hint',`Ditambahkan di belakang ${p.prefix}`));
+      }
+      const preview=ce('div','tpl-preview'); preview.setAttribute('aria-label','Pratinjau pesan');
+      const each=Number(cost[t.category]), kind=(templateCategories[t.category]||'').toLowerCase();
+      box.append(ce('p','muted','Yang diterima pelanggan:'),preview,
+        ce('p','tpl-cost',`Berbayar: template ${kind} ± ${Number.isFinite(each)?rupiah(each):'—'} per pesan terkirim, ditagih Meta ke akun WhatsApp kantor. ${cost.note||''}`.trim()));
+      if(data.mode==='test') box.append(ce('p','muted','Mode uji: hanya bisa dikirim ke nomor uji tim.'));
+      const fill=(text,part)=>String(text||'').replace(TPL_VAR,(m,n)=>inputs.get(`${part}.${n}`)?.value.trim()||m);
+      function render() {
+        preview.replaceChildren();
+        if(t.header) preview.append(ce('strong','tpl-preview-head',fill(t.header,'header')));
+        preview.append(ce('span','tpl-preview-body',fill(t.body,'body')));
+        if(t.footer) preview.append(ce('small','tpl-preview-foot',t.footer));
+        if(t.buttons?.length) { const b=ce('span','tpl-preview-buttons'); t.buttons.forEach(x=>b.append(ce('span','',x))); preview.append(b); }
+        sendBtn.disabled=[...inputs.values()].some(i=>!i.value.trim());
+      }
+      chosen={ t, inputs }; sendBtn.hidden=false; render();
+      inputs.values().next().value?.focus();
+    }
+    list();
   }
   // Keterangan di bawah composer: jalur uji, jendela 24 jam (WABA), atau kanal mati.
   function composerNote() {
@@ -2111,7 +2211,8 @@
       if(['draft','pending_approval','approved'].includes(c.status) && manage) actions.append(button('Batalkan',()=>action(async()=>{await post(`/crm/campaigns/${c.id}/cancel`);await loadCampaigns();}),'danger'));
       row.append(main,actions); return row;
     }));
-    const tmpl=$('template-list'); if(!state.templates.length) empty(tmpl,'Belum ada template','Template adalah isi pesan yang dipakai campaign.'); else tmpl.replaceChildren(...state.templates.map(t=>{const row=ce('div','row'); const main=ce('div','row-main');main.append(ce('strong','',t.name),ce('small','template-body',t.body),ce('small','',`Provider: ${templateStatuses[t.provider_status]||t.provider_status}`));row.append(main);const locked=state.campaigns.some(c=>c.template_id===t.id&&!['draft','cancelled'].includes(c.status));if(manage&&t.provider_status==='not_submitted'&&!locked){const actions=ce('div','row-actions');actions.append(button('Edit',()=>templateDialog(t)));row.append(actions);}return row;}));
+    // Template dari WhatsApp (provider_template_id) = disinkron dari WABA nomor kantor; sisanya lokal CRM.
+    const tmpl=$('template-list'); if(!state.templates.length) empty(tmpl,'Belum ada template','Template adalah isi pesan yang dipakai campaign.'); else tmpl.replaceChildren(...state.templates.map(t=>{const row=ce('div','row'); const main=ce('div','row-main');const wa=Boolean(t.provider_template_id);main.append(ce('strong','',t.name),ce('small','template-body',t.body),ce('small','',wa?`WhatsApp · ${templateCategories[t.category]||t.category||'kategori ?'} · ${templateStatuses[t.provider_status]||t.provider_status}${t.provider_reason?` (${t.provider_reason})`:''}`:`Provider: ${templateStatuses[t.provider_status]||t.provider_status}`));row.append(main);const locked=state.campaigns.some(c=>c.template_id===t.id&&!['draft','cancelled'].includes(c.status));if(manage&&t.provider_status==='not_submitted'&&!locked){const actions=ce('div','row-actions');actions.append(button('Edit',()=>templateDialog(t)));row.append(actions);}return row;}));
   }
   async function previewCampaign(c) { const data=await api(`/crm/campaigns/${c.id}/preview`);const box=ce('div');box.append(ce('p','',`${data.count} kontak dengan izin promosi aktif.`),ce('p','warning',data.cost_note));if(data.recipients.length){const ul=ce('ul');data.recipients.slice(0,20).forEach(r=>ul.append(ce('li','',`${r.name} · ${r.phone_norm}`)));box.append(ul);}box.append(ce('p','muted','Tidak ada pengiriman atau antrean yang dibuat.'));dialog(`Pratinjau: ${c.name}`,box,[button('Tutup',closeDialog)]); }
   async function recipientDialog(c) { const rows=await api(`/crm/campaigns/${c.id}/recipients`);const box=ce('div');if(!rows.length) box.append(ce('p','muted','Belum ada penerima. Channel belum terhubung dan tidak ada antrean pengiriman.'));else rows.forEach(r=>{const item=ce('div','row');const main=ce('div','row-main');main.append(ce('strong','',r.phone_norm),ce('small','',`${recipientStatuses[r.status]||r.status} · ${fmtDate(r.updated_at)}`));if(r.error)main.append(ce('small','warning',r.error));item.append(main);box.append(item);});dialog(`Status penerima: ${c.name}`,box,[button('Tutup',closeDialog)]); }
@@ -2124,6 +2225,11 @@
     }),'primary')]);
   }
   $('new-template').addEventListener('click',()=>templateDialog());
+  // Baca ulang template dari WABA nomor kantor (Dualhook); hanya-baca di sisi Meta.
+  $('sync-templates').addEventListener('click',()=>action(async()=>{
+    const r=await post('/crm/templates/sync'); await loadCampaigns();
+    notice(`${r.synced} template dari WhatsApp (${r.approved} disetujui)${r.removed?` · ${r.removed} sudah dihapus di WhatsApp`:''}`);
+  }));
   const segmentOptions=[['all','Semua kontak opt-in'],['customer','Pelanggan opt-in'],['lead','Leads opt-in'],['lead_new','Leads baru opt-in'],['lead_contacted','Leads dihubungi opt-in']];
   const segmentValue=(f)=>f?.lead_status?`lead_${f.lead_status}`:f?.source?.length===1?f.source[0]:'all';
   const segmentFilter=(value)=>value==='all'?{source:['customer','lead']}:value.startsWith('lead_')?{source:['lead'],lead_status:value.slice(5)}:{source:[value]};
@@ -2557,6 +2663,7 @@
       if(fromHash?.[1].filter && contactFilters[fromHash[1].filter]) state.contactFilter=fromHash[1].filter;
       const start=fromHash?fromHash[0]:'inbox';
       $('new-template').hidden=!allowed('crm:campaign_manage');
+      $('sync-templates').hidden=!(health.features?.wa_templates && health.provider==='dualhook' && (allowed('crm:campaign_manage')||allowed('crm:inbox_manage')));
       $('new-campaign').hidden=!allowed('crm:campaign_manage');
       const chatId=fromHash?.[0]==='inbox' && isUuid(fromHash[1].c) ? fromHash[1].c : null;
       if(history.state?.crm) {

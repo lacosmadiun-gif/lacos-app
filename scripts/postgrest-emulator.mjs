@@ -6,6 +6,9 @@
 //   filter eq/neq/gt/gte/lt/lte/like/ilike/in/is + `not.`, `or=(...)`,
 //   filter sematan `rel.kolom=...`, order (asc/desc/nullslast), limit/offset,
 //   `Prefer: count=exact` → header content-range, dan POST/PATCH/DELETE.
+//   POST `?on_conflict=kolom` + `Prefer: resolution=merge-duplicates|ignore-duplicates` = upsert
+//   (tanpa resolution = insert biasa, seperti sebelumnya). Kolom JSON `kolom->>kunci` di select
+//   (boleh beralias `a:kolom->>kunci`) dan di filter.
 //
 // `maxRows` meniru max_rows PostgREST (Supabase: 1000): hasil top-level dipotong
 // DIAM-DIAM berapa pun `limit` yang diminta — persis kegagalan yang membuat
@@ -31,10 +34,23 @@ function splitTop(s) {
   return out;
 }
 
+// `kolom->>kunci` → nilai teks dari kolom JSON (PostgREST: NULL kalau tidak ada).
+const jsonPath = (key) => { const i = key.indexOf('->>'); return i < 0 ? null : { col: key.slice(0, i), key: key.slice(i + 3) }; };
+const fieldOf = (row, key) => {
+  const j = jsonPath(key);
+  if (!j) return row[key];
+  const v = row[j.col]?.[j.key];
+  return v === null || v === undefined ? null : typeof v === 'object' ? JSON.stringify(v) : String(v);
+};
+
 function parseSelect(s) {
   return splitTop(s).map(tok => {
     const m = tok.match(/^([^()]+)\((.*)\)$/);
-    if (!m) return { name: tok };
+    if (!m) {
+      const [alias, col] = tok.includes(':') ? tok.split(':') : [null, tok];
+      const j = jsonPath(col);
+      return j ? { name: col, out: alias || j.key, json: true } : { name: tok };
+    }
     // alias:rel!hint(...) — alias diabaikan kecuali dipakai sebagai nama keluaran
     let head = m[1];
     let alias = null;
@@ -125,6 +141,7 @@ export function createPostgrestEmulator({
         }
         continue;
       }
+      if (f.json) { out[f.out] = fieldOf(row, f.name); continue; }
       out[f.name] = row[f.name] ?? null;
     }
     return out;
@@ -133,7 +150,7 @@ export function createPostgrestEmulator({
   function parse(path) {
     const [tpath, qs = ''] = path.split('?');
     const table = tpath.replace(/^\//, '');
-    let select = [{ name: '*' }], order = null, limit = Infinity, offset = 0;
+    let select = [{ name: '*' }], order = null, limit = Infinity, offset = 0, onConflict = null;
     const filters = [], emb = [], ors = [];
     for (const part of qs ? qs.split('&') : []) {
       if (!part) continue;
@@ -149,13 +166,15 @@ export function createPostgrestEmulator({
       else if (k === 'limit') limit = Number(v);
       else if (k === 'offset') offset = Number(v);
       else if (k === 'or') ors.push(orFilter(v));
+      else if (k === 'on_conflict') onConflict = decodeURIComponent(v).split(',');
+      else if (jsonPath(k)) filters.push([k, v]);
       else if (k.includes('.')) { const i = k.lastIndexOf('.'); emb.push(Object.assign([k.slice(i + 1), v], { path: k.slice(0, i) })); }
       else filters.push([k, v]);
     }
-    return { table, select, order, limit, offset, filters, emb, ors };
+    return { table, select, order, limit, offset, filters, emb, ors, onConflict };
   }
 
-  const where = (q) => (r) => q.filters.every(([c, expr]) => match(r[c], expr)) && q.ors.every(f => f(r));
+  const where = (q) => (r) => q.filters.every(([c, expr]) => match(fieldOf(r, c), expr)) && q.ors.every(f => f(r));
   const resp = (status, data, extraHeaders = {}) => ({
     ok: status >= 200 && status < 300,
     status,
@@ -209,7 +228,23 @@ export function createPostgrestEmulator({
     try {
       if (method === 'POST') {
         const body = JSON.parse(opts.body || '[]');
-        const baru = (Array.isArray(body) ? body : [body]).map(r => ({ id: genId(), created_at: new Date().toISOString(), ...r }));
+        const masuk = Array.isArray(body) ? body : [body];
+        const resolution = /resolution=(merge|ignore)-duplicates/.exec(prefer)?.[1];
+        if (q.onConflict && resolution) {
+          // Upsert: baris yang kunci konfliknya sudah ada digabung (merge) atau dilewati (ignore).
+          const sama = (a, b) => q.onConflict.every(c => a[c] !== null && a[c] !== undefined && String(a[c]) === String(b[c]));
+          const hasil = [];
+          for (const r of masuk) {
+            const lama = rows.find(x => sama(x, r));
+            if (lama && resolution === 'ignore') continue;
+            if (lama) { beforeWrite?.({ method, table: q.table, row: { ...lama, ...r } }); Object.assign(lama, r); hasil.push(lama); continue; }
+            const row = { id: genId(), created_at: new Date().toISOString(), ...r };
+            beforeWrite?.({ method, table: q.table, row });
+            rows.push(row); hasil.push(row);
+          }
+          return resp(201, minimal ? null : JSON.parse(JSON.stringify(hasil)));
+        }
+        const baru = masuk.map(r => ({ id: genId(), created_at: new Date().toISOString(), ...r }));
         for (const row of baru) beforeWrite?.({ method, table: q.table, row });
         rows.push(...baru);
         return resp(201, minimal ? null : JSON.parse(JSON.stringify(baru)));
