@@ -12,6 +12,7 @@ import { KirimiSendError } from './kirimi-pilot.js';
 import { attachInboundMedia, rememberWaName, ACK_STATUS, ALLOWED_FROM } from './kirimi-webhook.js';
 import { onInbound } from './inbound.js';
 import { normalizeWhatsapp } from '../whatsapp-phone.js';
+import { applySlipStatus } from '../slip-wa-status.js';
 
 export const DUALHOOK_API = 'https://api.dualhook.com/v25.0';
 const PHONE = /^62\d{8,13}$/;
@@ -49,7 +50,34 @@ export async function sendDualhookReply(env, to, { text = '', media = null } = {
   const message = media
     ? { type:media.type, [media.type]:{ link:media.url, ...(body ? { caption:body } : {}), ...(media.type === 'document' ? { filename:media.filename } : {}) } }
     : { type:'text', text:{ body, preview_url:false } };
-  const seconds = media ? 30 : 20;
+  return postCloudMessage(env, to, message, media ? 30 : 20, fetchImpl);
+}
+
+// Template Meta yang sudah disetujui — satu-satunya pesan yang boleh dikirim di luar jendela
+// 24 jam (slip gaji, slip-wa.js). document = header dokumen { url, filename }; bodyParams =
+// isi {{1}}, {{2}}, … berurutan. Meta menolak parameter berisi baris baru, tab, atau > 4 spasi.
+const TEMPLATE_NAME = /^[a-z0-9_]{1,512}$/;
+const TEMPLATE_LANG = /^[a-z]{2,3}(_[A-Z]{2})?$/;
+export const templateParam = (v) => String(v ?? '').replace(/[\n\r\t]+/g, ' ').replace(/ {4,}/g, '   ').trim().slice(0, 1024);
+export async function sendDualhookTemplate(env, to, { name, language = 'id', document = null, bodyParams = [] } = {}, { fetchImpl = fetch } = {}) {
+  if (!dualhookReady(env)) throw new Error('Kanal WhatsApp belum siap');
+  if (!PHONE.test(String(to || '')) || to === env.CRM_WHATSAPP_PRODUCTION_NUMBER) throw new Error('Nomor tujuan tidak valid');
+  if (!TEMPLATE_NAME.test(String(name || ''))) throw new Error('Nama template tidak valid');
+  if (!TEMPLATE_LANG.test(String(language || ''))) throw new Error('Bahasa template tidak valid');
+  const components = [];
+  if (document) {
+    if (!/^https:\/\//.test(String(document.url || ''))) throw new Error('Lampiran tidak valid');
+    components.push({ type:'header', parameters:[{ type:'document', document:{ link:document.url, filename:clean(document.filename, 120) || 'dokumen.pdf' } }] });
+  }
+  const params = bodyParams.map(templateParam);
+  if (params.some(p => !p)) throw new Error('Parameter template tidak boleh kosong');
+  if (params.length) components.push({ type:'body', parameters:params.map(text => ({ type:'text', text })) });
+  return postCloudMessage(env, to, { type:'template', template:{ name, language:{ code:language }, components } }, 30, fetchImpl);
+}
+
+// Kirim satu pesan Cloud API. Sama dengan Kirimi: 4xx = pasti ditolak (tidak terkirim);
+// 5xx/timeout = belum pasti.
+async function postCloudMessage(env, to, message, seconds, fetchImpl) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), seconds * 1000);
   let response, result;
@@ -127,7 +155,9 @@ export async function applyMetaStatus(env, sbFetch, s) {
   const providerId = dualhookProviderId(s?.id);
   if (!status || !providerId) return false;
   const [row] = await db(env, sbFetch, `/crm_messages?provider_message_id=eq.${encodeURIComponent(providerId)}&direction=eq.outbound&select=id,status,provider_payload&limit=1`);
-  if (!row || !ALLOWED_FROM[status].includes(row.status)) return false;
+  // Bukan pesan CRM → mungkin slip gaji (dikirim HR, sengaja tidak masuk Inbox).
+  if (!row) return applySlipStatus(env, sbFetch, s).catch(() => false);
+  if (!ALLOWED_FROM[status].includes(row.status)) return false;
   const update = { status };
   if (status === 'failed') {
     const e = Array.isArray(s.errors) ? s.errors[0] : null;

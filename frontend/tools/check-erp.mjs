@@ -1056,6 +1056,66 @@ for (const [who, adminSaja] of [['admin', true], ['gaji', false]]) {
   await shot(page, 'payroll-bayar-sebagian-390.png');
   await ctx.close();
 }
+// 12b2b. Kirim slip ke WhatsApp (pemilik 26 Nov 2026, slip-wa.js): tombol di payroll final, modal centang
+// (yang sudah terkirim tidak dicentang, tanpa nomor nonaktif), POST item_ids (+ ulang), hasil, status di slip.
+{
+  const { ctx, page, log, bodies } = await open({ label: 'payroll-slip-wa' });
+  await go(page, 'hr', 1500);
+  await page.evaluate(() => switchHrTab('payroll')); await page.waitForTimeout(500);
+  const kartuMinggu = () => page.locator('.hr-pay-card', { hasText: 'Payroll Mingguan' });
+  check('slip WA: tombol "Kirim Slip WA" di payroll final; tidak di payroll yang perlu dihitung ulang',
+    await kartuMinggu().locator('.hr-pay-actions button', { hasText: 'Kirim Slip WA' }).count() === 1
+    && await page.locator('.hr-pay-card', { hasText: 'Perlu dihitung ulang' }).locator('button', { hasText: 'Kirim Slip WA' }).count() === 0);
+  await kartuMinggu().locator('.hr-pay-actions button', { hasText: 'Kirim Slip WA' }).click(); await page.waitForTimeout(700);
+  check('slip WA: modal memuat GET /hr/payroll/pr-w40/slip-wa', log.includes('GET /hr/payroll/pr-w40/slip-wa'));
+  const isi = await text(page, '#hr-slipwa-pick');
+  const kotak = page.locator('#hr-slipwa-pick input[data-slip-item]');
+  check('slip WA: 2 karyawan bernomor bisa dicentang, tanpa nomor nonaktif + alasannya, nomor tampil 08…',
+    await kotak.count() === 2 && await page.locator('#hr-slipwa-pick .is-paid input:disabled').count() === 1
+    && isi.includes('Nomor WhatsApp belum diisi') && isi.includes('081111111111'), isi);
+  check('slip WA: yang sudah dibaca tidak dicentang bawaan; tombol "Kirim 1 slip"',
+    !(await page.locator('.hr-pay-pick', { hasText: 'Sintetis B' }).locator('input').isChecked())
+    && await page.locator('.hr-pay-pick', { hasText: 'Sintetis C' }).locator('input').isChecked()
+    && (await text(page, '#hr-slipwa-submit')) === 'Kirim 1 slip', await text(page, '#hr-slipwa-submit'));
+  await page.locator('.hr-pay-pick', { hasText: 'Sintetis B' }).locator('input').check(); await page.waitForTimeout(150);
+  check('slip WA: centang yang sudah terkirim → "Kirim 2 slip (termasuk kirim ulang)"', (await text(page, '#hr-slipwa-submit')) === 'Kirim 2 slip (termasuk kirim ulang)', await text(page, '#hr-slipwa-submit'));
+  await shot(page, 'payroll-slip-wa.png');
+  bodies.length = 0;
+  await page.locator('#hr-slipwa-submit').click(); await page.waitForTimeout(900);
+  const kirim = bodies.find(b => b.m === 'POST' && b.p === '/hr/payroll/pr-w40/slip-wa')?.body || {};
+  check('slip WA: POST item_ids terpilih + ulang:true', JSON.stringify([...(kirim.item_ids || [])].sort()) === '["pi-w1","pi-w2"]' && kirim.ulang === true, JSON.stringify(kirim));
+  const hasil = await text(page, '#hr-slipwa-hasil');
+  check('slip WA: hasil per karyawan "Terkirim"', (hasil.match(/Terkirim/g) || []).length === 2 && (await text(page, '#m-hr-slipwa .hr-quota')).includes('2 terkirim'), hasil);
+  await page.evaluate(() => cModal('m-hr-slipwa')); await page.waitForTimeout(300);
+  await kartuMinggu().locator('.hr-pay-head').click(); await page.waitForTimeout(300);
+  const slipC = await text(page, '.hr-slip-box:has-text("Sintetis C")');
+  const slipD = await text(page, '.hr-slip-box:has-text("Sintetis D")');
+  check('slip WA: kartu slip menampilkan status WA terakhir, yang belum pernah dikirim tanpa status', slipC.includes('WA terkirim') && !slipD.includes('WA '), `${slipC.slice(0, 120)} || ${slipD.slice(0, 120)}`);
+  check('slip WA: tanpa request tulis lain', !log.some(l => /^(PUT|DELETE) \/hr\//.test(l)) && log.filter(l => l.startsWith('POST /hr/payroll/pr-w40/slip-wa')).length === 1);
+  // Nomor WA di profil karyawan: dikirim apa adanya (Worker menormalkan), salah format → ditolak di form
+  await page.evaluate(() => switchHrTab('employees')); await page.waitForTimeout(400);
+  await page.evaluate(() => openEmployeeModal('00000000-0000-4000-8000-000000000302')); await page.waitForTimeout(500);
+  check('Form karyawan: kolom No. WhatsApp ada', await page.locator('#hr-emp-wa').count() === 1);
+  await page.fill('#hr-emp-wa', '12345');
+  bodies.length = 0;
+  await page.locator('#m-hr-emp button[type="submit"]').click(); await page.waitForTimeout(500);
+  check('Form karyawan: No. WhatsApp salah → ditolak, tidak terkirim', !bodies.some(b => b.m === 'PUT') && (await text(page, '#toast')).includes('WhatsApp tidak valid'), await text(page, '#toast'));
+  await page.fill('#hr-emp-wa', '0812-3456-7890');
+  await page.locator('#m-hr-emp button[type="submit"]').click(); await page.waitForTimeout(600);
+  const simpanWa = bodies.find(b => b.m === 'PUT' && b.p.startsWith('/hr/employees/'))?.body || {};
+  check('Form karyawan: No. WhatsApp ikut tersimpan', simpanWa.whatsapp === '0812-3456-7890', JSON.stringify(simpanWa));
+  await ctx.close();
+}
+{
+  const { ctx, page } = await open({ label: 'payroll-slip-wa-hp', width: 390, touch: true });
+  await go(page, 'hr', 1500);
+  await page.evaluate(() => switchHrTab('payroll')); await page.waitForTimeout(500);
+  await page.evaluate(() => openSlipWaModal('pr-w40')); await page.waitForTimeout(700);
+  const baris = await page.locator('#hr-slipwa-pick .hr-pay-pick').first().boundingBox();
+  check('[390] modal Kirim Slip WA: baris ≥ 40px, tanpa scroll samping', baris && baris.height >= 40 && await overflowX(page) <= 0, JSON.stringify(baris));
+  await shot(page, 'payroll-slip-wa-390.png');
+  await ctx.close();
+}
 // 12b3. Absen selfie (pemilik 26 Nov 2026): kartu "Absen Hari Ini" di HR (karyawan), kamera + lokasi →
 // multipart ke Worker; bukan Wi-Fi kantor → ditolak di modal; pengelola: tab Selfie + modal aturan.
 {

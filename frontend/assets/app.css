@@ -8918,12 +8918,45 @@
   overflow-wrap: anywhere;
 }
 
-.hr-pay-pick-nama .hr-cell-sub { font-weight: 400; }
+/* Keterangan (dibayar…, nomor WA) di baris sendiri — dulu menempel di belakang nama */
+.hr-pay-pick-nama .hr-cell-sub { display: block; font-weight: 400; }
 
 .hr-pay-pick-rp {
   font-family: var(--mono);
   white-space: nowrap;
 }
+
+/* Hasil "Kirim Slip ke WhatsApp" (slip-wa.js, 26 Nov 2026): satu baris per karyawan */
+.hr-slipwa-hasil {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 var(--space-12);
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+}
+
+.hr-slipwa-hasil li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-8) var(--space-12);
+  border-bottom: 1px solid var(--border);
+  font-size: var(--fs-12-5);
+}
+
+.hr-slipwa-hasil li:last-child { border-bottom: 0; }
+
+.hr-slipwa-nama {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.hr-slipwa-status { overflow-wrap: anywhere; }
+.hr-slipwa-hasil .is-ok .hr-slipwa-status   { color: var(--success); }
+.hr-slipwa-hasil .is-fail .hr-slipwa-status { color: var(--danger); }
+.hr-slipwa-hasil .is-skip .hr-slipwa-status { color: var(--text3); }
 
 .hr-warn {
   border: 1px solid var(--danger);

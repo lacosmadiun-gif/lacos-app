@@ -35,6 +35,7 @@ import { handleCrmDualhookWebhook } from './modules/crm/dualhook-webhook.js';
 import { handleCrmKirimiWebhook } from './modules/crm/kirimi-webhook.js';
 import { handleCrmKirimiWabaWebhook } from './modules/crm/kirimi-waba-webhook.js';
 import { handleCrmMediaLink } from './modules/crm/kirimi-waba.js';
+import { handleSlipMediaLink } from './modules/slip-wa.js';
 import { handleCrmShortFile } from './modules/crm/file-links.js';
 import { runCrmReminders } from './modules/crm/reminders.js';
 import { createSubscriptionsHandler, runSubscriptionReminders } from './modules/subscriptions-handler.js';
@@ -2910,6 +2911,8 @@ ${portfolioUrls}
     // Nomor kantor (WABA Coexistence lewat Kirimi) dan link lampiran bertanda tangan yang diunduh Meta.
     if (path.startsWith('/crm/kirimi-waba-webhook/')) return handleCrmKirimiWabaWebhook(request, env, sbFetch, ctx);
     if (path.startsWith('/crm/media/')) return handleCrmMediaLink(request, env, sbFetch);
+    // PDF slip gaji yang diunduh Meta saat mengirim template slip (slip-wa.js), link bertanda tangan 1 jam.
+    if (path.startsWith('/hr/slip-media/')) return handleSlipMediaLink(request, env, sbFetch);
     // Link unduhan pendek untuk pelanggan: file yang tidak diterima WhatsApp resmi (CorelDraw, ZIP…), 7 hari.
     if (path.startsWith('/f/')) return handleCrmShortFile(request, env, sbFetch);
 

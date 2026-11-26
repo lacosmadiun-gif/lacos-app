@@ -223,6 +223,27 @@ belum mulai dibayar = pembayaran penuh seperti dulu.
 - Tes: `test-hr-handlers.mjs` (blok bayar sebagian), `test:hr` (`bayar-sebagian-migration.test.mjs`),
   check-erp §12b2.
 
+**Kirim slip gaji ke WhatsApp (pemilik 26 Nov 2026)** — kartu payroll final/dibayar → **Kirim Slip WA**
+(`openSlipWaModal`, `hr.js`) → `POST /hr/payroll/:id/slip-wa {item_ids, ulang?}` (`hr:payroll_process`).
+Panduan & pembuatan template: `docs/SLIP_GAJI_WA.md`.
+- Dikirim dari nomor kantor (Dualhook) sebagai **template Meta** (bebas jendela 24 jam): bawaan
+  `slip_gaji` bahasa `id` (env `HR_SLIP_WA_TEMPLATE`/`HR_SLIP_WA_LANG`), **header Dokumen + 2 variabel**
+  (`{{1}}` nama, `{{2}}` periode). Template dibuat pemilik di WhatsApp Manager; sebelum disetujui Meta
+  pengiriman gagal dengan alasan jelas (`slipErrorText`, kode 132001). Nominal gaji hanya di PDF.
+- PDF slip dibuat Worker tanpa library (`slip-gaji.js`: Helvetica standar, A5 melintang) — isinya sama
+  dengan Cetak Slip (`slipParts`/`slipSummary` = `hrSlipParts`/`hrSlipSummary`, tes membandingkan langsung
+  dengan hr.js). Ubah salah satu → ubah keduanya. Disimpan di `CRM_PRIVATE_BUCKET` `hr-slip/…`, diunduh Meta
+  lewat `GET /hr/slip-media/:id?exp&sig` (publik, HMAC `APP_SECRET` awalan `hr-slip-link:v1`, 1 jam).
+- Riwayat `payroll_slip_sends` (migrasi `20261126121839_slip_gaji_wa`, expand, sudah diterapkan 26 Nov; service_role saja):
+  `queued` (indeks unik per slip = kunci klik ganda) → `sent`/`failed`/`uncertain`; webhook Meta →
+  `delivered`/`read`/`failed` (`slip-wa-status.js`, dipanggil `applyMetaStatus` kalau wamid bukan pesan
+  CRM). **Slip tidak masuk `crm_messages`** — Inbox CRM dibaca CS & Desainer. Slip yang sudah terkirim
+  dilewati kecuali `ulang`; payroll basi 409, draft 422. Audit `hr_audit_log` action `slip_wa`.
+- Nomor tujuan: `employee_profiles.whatsapp` (62…, `normalizeWhatsapp`; CHECK format), form HR **No.
+  WhatsApp**, kolom sensitif (`SENSITIVE_FIELDS`). Kartu slip menampilkan status WA terakhir (embed
+  `payroll_slip_sends` di daftar payroll; tabel belum ada → daftar tanpa riwayat).
+- Tes: `test:hr` (`slip-gaji-wa.test.mjs`, `slip-gaji-wa-migration.test.mjs`), check-erp §12b2b.
+
 **Periode fleksibel:** `payrolls.pay_cycle` = `monthly` | `weekly`, dengan
 `period_start`/`period_end`. `UNIQUE(pay_cycle, period_start, period_end)` —
 constraint lama `UNIQUE(period_month, period_year)` sengaja dibuang karena
