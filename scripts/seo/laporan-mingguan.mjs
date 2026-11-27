@@ -134,15 +134,31 @@ async function batasPararel(item, n, fn) {
 }
 
 // ── PageSpeed Insights ───────────────────────────────────────────────────────
-async function pageSpeed(url, kunci, token) {
+// PSI untuk beranda kadang > 120 dtk (25 & 27 Nov 2026: "aborted due to timeout"). Dua percobaan @150 dtk;
+// timeout, 429, dan 5xx dicoba ulang, galat lain langsung dikembalikan.
+async function ambilPsi(alamat, headers, { timeout = 150_000, jeda = 5_000 } = {}) {
+  let terakhir;
+  for (let i = 0; i < 2; i++) {
+    try {
+      const r = await ambilJson(alamat, { timeout, headers });
+      if (r.status < 500 && r.status !== 429) return r;
+      terakhir = r;
+    } catch (e) { terakhir = e; }
+    if (i === 0) await new Promise((ok) => setTimeout(ok, jeda));
+  }
+  if (terakhir instanceof Error) throw terakhir;
+  return terakhir;
+}
+
+export async function pageSpeed(url, kunci, token, opsi = {}) {
   const q = new URLSearchParams({ url, strategy: 'mobile' });
   for (const c of ['PERFORMANCE', 'SEO', 'ACCESSIBILITY', 'BEST_PRACTICES']) q.append('category', c);
   if (kunci) q.set('key', kunci);
   const alamat = `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?${q}`;
   // Tanpa kunci API: token service account → kuota project lacos-seo-laporan, bukan kuota anonim
   // bersama yang sering habis. Ditolak → coba tanpa token.
-  let r = await ambilJson(alamat, { timeout: 120_000, headers: !kunci && token ? { Authorization: `Bearer ${token}` } : {} });
-  if (!kunci && token && (r.status === 401 || r.status === 403)) r = await ambilJson(alamat, { timeout: 120_000 });
+  let r = await ambilPsi(alamat, !kunci && token ? { Authorization: `Bearer ${token}` } : {}, opsi);
+  if (!kunci && token && (r.status === 401 || r.status === 403)) r = await ambilPsi(alamat, {}, opsi);
   if (!r.ok) return { url, galat: r.data?.error?.message || `HTTP ${r.status}` };
   const lh = r.data?.lighthouseResult || {};
   const skor = (k) => (lh.categories?.[k]?.score == null ? null : Math.round(lh.categories[k].score * 100));
@@ -221,6 +237,13 @@ async function gscKlien(saJson, situsPilihan) {
   return { situs, kueri, periksaUrl, sitemaps };
 }
 
+// Baris teratas: klik terbanyak, lalu tayangan terbanyak. Search Console mengurutkan per klik dan
+// mengisi sisanya (klik 0) menurut abjad — "advertising agency" (13 tayangan) dulu kalah oleh
+// kueri 1 tayangan. Karena itu diminta banyak baris lalu diurutkan sendiri.
+export function teratas(rows, n) {
+  return [...(rows || [])].sort((a, b) => (b.clicks - a.clicks) || (b.impressions - a.impressions)).slice(0, n);
+}
+
 export function ringkasBaris(rows) {
   const r = rows[0] || {};
   return { klik: r.clicks || 0, tayangan: r.impressions || 0, ctr: r.ctr || 0, posisi: r.position || null };
@@ -232,8 +255,8 @@ async function dataGsc(saJson, situsPilihan, p, artikelBaru) {
   const [kini, lalu, kueri, halaman, semuaKueri, petaSitemap] = await Promise.all([
     g.kueri({ ...rentang(p.gsc) }),
     g.kueri({ ...rentang(p.gscLalu) }),
-    g.kueri({ ...rentang(p.gsc), dimensions: ['query'], rowLimit: 15 }),
-    g.kueri({ ...rentang(p.gsc), dimensions: ['page'], rowLimit: 10 }),
+    g.kueri({ ...rentang(p.gsc), dimensions: ['query'], rowLimit: 250 }),
+    g.kueri({ ...rentang(p.gsc), dimensions: ['page'], rowLimit: 250 }),
     g.kueri({ ...rentang(p.gsc), dimensions: ['query', 'page'], rowLimit: 1000 }),
     g.sitemaps(),
   ]);
@@ -255,8 +278,8 @@ async function dataGsc(saJson, situsPilihan, p, artikelBaru) {
   const indeks = await batasPararel(artikelBaru.slice(0, 10).map((a) => `${SITUS}/media/${a.slug}`), 2, g.periksaUrl);
   return {
     situs: g.situs, kini: ringkasBaris(kini), lalu: ringkasBaris(lalu),
-    kueri: kueri.map((r) => ({ kueri: r.keys[0], klik: r.clicks, tayangan: r.impressions, ctr: r.ctr, posisi: r.position })),
-    halaman: halaman.map((r) => ({ halaman: r.keys[0], klik: r.clicks, tayangan: r.impressions, posisi: r.position })),
+    kueri: teratas(kueri, 15).map((r) => ({ kueri: r.keys[0], klik: r.clicks, tayangan: r.impressions, ctr: r.ctr, posisi: r.position })),
+    halaman: teratas(halaman, 10).map((r) => ({ halaman: r.keys[0], klik: r.clicks, tayangan: r.impressions, posisi: r.position })),
     hampir, target, indeks,
     sitemap: petaSitemap.map((s) => ({ path: s.path, galat: Number(s.errors || 0), peringatan: Number(s.warnings || 0), terakhir: s.lastDownloaded || null })),
   };
@@ -507,10 +530,9 @@ export async function kumpulkan({ now = new Date(), env = process.env } = {}) {
   const c = await crawl({ situs: SITUS });
 
   const terbaru = semua[0] ? `${SITUS}/media/${semua[0].slug}` : null;
-  const psi = [];
-  for (const u of [`${SITUS}/`, `${SITUS}/layanan/neon-box`, terbaru].filter(Boolean)) {
-    psi.push(await pageSpeed(u, env.PSI_API_KEY, env.GOOGLE_ACCESS_TOKEN).catch((e) => ({ url: u, galat: e.message })));
-  }
+  // Paralel: tiap halaman bisa sampai 2× 150 dtk (pageSpeed mencoba ulang), jangan dijumlah berurutan.
+  const psi = await Promise.all([`${SITUS}/`, `${SITUS}/layanan/neon-box`, terbaru].filter(Boolean)
+    .map((u) => pageSpeed(u, env.PSI_API_KEY, env.GOOGLE_ACCESS_TOKEN).catch((e) => ({ url: u, galat: e.message }))));
 
   let gsc = null;
   const kred = kredensialGoogle(env);

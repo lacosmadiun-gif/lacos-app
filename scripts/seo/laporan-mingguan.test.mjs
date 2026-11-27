@@ -140,3 +140,36 @@ test('jwtServiceAccount: RS256 yang bisa diverifikasi dengan kunci publik', () =
   v.update(`${h}.${b}`);
   assert.ok(v.verify(publicKey, Buffer.from(sig.replace(/-/g, '+').replace(/_/g, '/'), 'base64')));
 });
+
+test('teratas: klik terbanyak lalu tayangan terbanyak (bukan abjad untuk klik 0)', async () => {
+  const { teratas } = await import('./laporan-mingguan.mjs');
+  const baris = [
+    { keys: ['advertising'], clicks: 0, impressions: 5 },
+    { keys: ['agency'], clicks: 0, impressions: 1 },
+    { keys: ['akrilik madiun'], clicks: 1, impressions: 8 },
+    { keys: ['advertising agency'], clicks: 0, impressions: 13 },
+  ];
+  assert.deepEqual(teratas(baris, 3).map((r) => r.keys[0]), ['akrilik madiun', 'advertising agency', 'advertising']);
+  assert.deepEqual(teratas(null, 5), []);
+});
+
+test('pageSpeed: timeout pertama dicoba ulang, 4xx tidak', async () => {
+  const { pageSpeed } = await import('./laporan-mingguan.mjs');
+  const asli = globalThis.fetch;
+  try {
+    let n = 0;
+    globalThis.fetch = async () => {
+      n++;
+      if (n === 1) throw new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+      return new Response(JSON.stringify({ lighthouseResult: { categories: { performance: { score: 0.71 }, seo: { score: 1 } }, audits: {} } }), { status: 200 });
+    };
+    const r = await pageSpeed('https://lacosindonesia.com/', 'kunci', null, { jeda: 0 });
+    assert.equal(n, 2);
+    assert.equal(r.performa, 71);
+    n = 0;
+    globalThis.fetch = async () => { n++; return new Response(JSON.stringify({ error: { message: 'API key not valid' } }), { status: 400 }); };
+    const g = await pageSpeed('https://lacosindonesia.com/', 'kunci', null, { jeda: 0 });
+    assert.equal(n, 1);
+    assert.equal(g.galat, 'API key not valid');
+  } finally { globalThis.fetch = asli; }
+});
