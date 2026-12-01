@@ -1,0 +1,34 @@
+name: Dampak SEO ke order
+
+# Corong mingguan dari situs sampai closing (scripts/seo/dampak.sql): lead form situs, chat WhatsApp baru,
+# peluang CRM per sumber, order baru, order selesai, dan pendapatan yang diakui — 4 minggu terakhir.
+# HANYA MEMBACA (transaksi READ ONLY), hanya angka agregat. Manual: Actions → Dampak SEO ke order.
+
+on:
+  workflow_dispatch:
+    inputs:
+      akhir:
+        description: 'Tanggal akhir minggu (WIB, YYYY-MM-DD), kosong = kemarin'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  corong:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Alat (psql)
+        run: command -v psql > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client; }
+      - name: Hitung corong
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          AKHIR: ${{ inputs.akhir }}
+        run: |
+          akhir=${AKHIR:-$(TZ=Asia/Jakarta date -d yesterday +%F)}
+          hasil=$(psql "$SUPABASE_DB_URL" -v akhir="$akhir" -At -f scripts/seo/dampak.sql | grep '^\[')
+          echo "CORONG $hasil"
+          { echo "## Dampak SEO ke order — 4 minggu sampai $akhir"; echo '```json'; echo "$hasil"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
