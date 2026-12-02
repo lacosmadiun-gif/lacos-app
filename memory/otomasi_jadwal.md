@@ -64,7 +64,9 @@ lalu `gh run view <id> --repo lacosmadiun-gif/lacos-app --log` dan cari baris `a
   subrequest (paket Cloudflare **Free**: 50 subrequest per invocation; cron tambahan tidak bisa — 5 per akun
   sudah dipakai Worker lain, dijaga tes `crm-avatars.test.mjs`). Diperbaiki: putaran khusus SEO + ronde kedua
   11.40. Kalau muncul lagi, berarti tugas SEO sendiri terlalu banyak subrequest.
-- **IndexNow 429** saat kunci baru diverifikasi (25–26 Nov). Sekarang jeda coba lagi ≥2 jam, maks 3× sehari.
+- **IndexNow 429 dari Worker** (26 Nov – 2 Dec 2026, tiap hari): kiriman yang sama dari luar Cloudflare diterima 200 —
+  fetch Worker tanpa User-Agent dianggap bot. Diperbaiki 2 Dec: User-Agent + cadangan Bing → Yandex. Jeda coba
+  lagi ≥2 jam, maks 3× sehari. Kalau `indexnow:terakhir` masih kosong berhari-hari, cek `endpoint`/`status` di KV.
 - **Artikel:** kunci AI produksi kosong/habis (Anthropic & Groq), foto CMS tidak cocok, atau AI menolak →
   `galat` di KV + lonceng ERP. Agent tidak bisa membaca keduanya (butuh login) — cukup beri tahu pemilik.
 - **Laporan:** autentikasi Google tanpa kunci (Workload Identity Federation, provider `lacos-app`) gagal,

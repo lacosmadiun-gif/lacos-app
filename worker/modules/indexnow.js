@@ -14,7 +14,7 @@ import { tanggalWib, jamWib } from './auto-post.js';
 export const INDEXNOW_KEY = 'beff8f8d48cae534adcc53a6495afeed';
 export const SITUS = 'https://lacosindonesia.com';
 export const JAM_INDEXNOW = '09:40';
-const ENDPOINT = 'https://api.indexnow.org/indexnow';
+const ENDPOINTS = ['https://api.indexnow.org/indexnow', 'https://www.bing.com/indexnow', 'https://yandex.com/indexnow'];
 const MAKS_PERCOBAAN = 3;
 const JEDA_ULANG_MS = 2 * 3600e3;
 const SELALU = [`${SITUS}/`, `${SITUS}/media`];
@@ -34,15 +34,26 @@ export function pilihUrl(entri, sejak) {
   return berubah.length ? [...new Set([...berubah, ...SELALU])] : [];
 }
 
+// Kiriman dari Worker ke api.indexnow.org selalu 429 (26 Nov – 2 Dec 2026), padahal kiriman yang sama dari
+// luar Cloudflare diterima 200: fetch Worker tidak membawa User-Agent dan dianggap bot. Sekarang memakai
+// User-Agent, dan kalau masih ditolak dicoba langsung ke Bing lalu Yandex — kiriman ke satu mesin pencari
+// peserta dibagikan ke semua peserta IndexNow.
+const UA = 'LacosIndexNow/1.0 (+https://lacosindonesia.com)';
 export async function kirimIndexNow(urls, fetchFn = fetch) {
   const daftar = [...new Set(urls)].filter((u) => u.startsWith(`${SITUS}/`)).slice(0, 10000);
   if (!daftar.length) return { status: 0, jumlah: 0 };
-  const res = await fetchFn(ENDPOINT, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json; charset=utf-8' },
-    body: JSON.stringify({ host: new URL(SITUS).host, key: INDEXNOW_KEY, keyLocation: `${SITUS}/${INDEXNOW_KEY}.txt`, urlList: daftar }),
-  });
-  return { status: res.status, jumlah: daftar.length };
+  const body = JSON.stringify({ host: new URL(SITUS).host, key: INDEXNOW_KEY, keyLocation: `${SITUS}/${INDEXNOW_KEY}.txt`, urlList: daftar });
+  let hasil = { status: 0, jumlah: daftar.length };
+  for (const endpoint of ENDPOINTS) {
+    try {
+      const res = await fetchFn(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8', 'User-Agent': UA }, body });
+      hasil = { status: res.status, jumlah: daftar.length, endpoint };
+      if (res.status === 200 || res.status === 202) return hasil;
+    } catch (e) {
+      hasil = { status: 0, jumlah: daftar.length, endpoint, galat: e?.message || String(e) };
+    }
+  }
+  return hasil;
 }
 
 // Apakah putaran cron ini perlu mengirim IndexNow? (lihat autoPostPerluJalan di auto-post.js). Satu baca KV.
