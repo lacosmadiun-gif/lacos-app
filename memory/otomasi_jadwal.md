@@ -67,6 +67,9 @@ lalu `gh run view <id> --repo lacosmadiun-gif/lacos-app --log` dan cari baris `a
 - **IndexNow 429 dari Worker** (26 Nov – 2 Dec 2026, tiap hari): kiriman yang sama dari luar Cloudflare diterima 200 —
   fetch Worker tanpa User-Agent dianggap bot. Diperbaiki 2 Dec: User-Agent + cadangan Bing → Yandex. Jeda coba
   lagi ≥2 jam, maks 3× sehari. Kalau `indexnow:terakhir` masih kosong berhari-hari, cek `endpoint`/`status` di KV.
+  Hasil pertama (2 Dec 11.45 WIB): diterima **Yandex** (202, 46 URL) — api.indexnow.org dan Bing tetap menolak
+  dari Worker walau ber-User-Agent. Itu cukup (kiriman ke satu peserta dibagikan ke semua), tapi kalau Yandex
+  ikut menolak, ketiganya gagal: `endpoint` di KV = yang terakhir dicoba.
 - **Artikel:** kunci AI produksi kosong/habis (Anthropic & Groq), foto CMS tidak cocok, atau AI menolak →
   `galat` di KV + lonceng ERP. Agent tidak bisa membaca keduanya (butuh login) — cukup beri tahu pemilik.
 - **Laporan:** autentikasi Google tanpa kunci (Workload Identity Federation, provider `lacos-app`) gagal,
