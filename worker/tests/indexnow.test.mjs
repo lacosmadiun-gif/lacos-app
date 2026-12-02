@@ -44,9 +44,10 @@ test('pilihUrl: kiriman pertama = semua; sesudahnya hanya yang berubah + beranda
 test('kirimIndexNow: payload sesuai protokol, URL host lain dibuang', async () => {
   const { fn, panggilan } = fetchPalsu(202);
   const r = await kirimIndexNow([`${SITUS}/a`, `${SITUS}/a`, 'https://lain.example/b'], fn);
-  assert.deepEqual(r, { status: 202, jumlah: 1 });
+  assert.deepEqual(r, { status: 202, jumlah: 1, endpoint: 'https://api.indexnow.org/indexnow' });
   const body = JSON.parse(panggilan[0].opt.body);
   assert.equal(panggilan[0].url, 'https://api.indexnow.org/indexnow');
+  assert.match(panggilan[0].opt.headers['User-Agent'], /LacosIndexNow/);
   assert.deepEqual(body, { host: 'lacosindonesia.com', key: INDEXNOW_KEY, keyLocation: `${SITUS}/${INDEXNOW_KEY}.txt`, urlList: [`${SITUS}/a`] });
 });
 
@@ -70,7 +71,8 @@ test('runIndexNow: ditolak → dicoba lagi paling banyak 3x, berjeda ≥2 jam, t
   const cepat = await runIndexNow({ env: {}, kv, fetchFn: fn, now: new Date(PAGI.getTime() + 5 * 60e3) });
   assert.equal(cepat.skipped, 'menunggu jeda coba lagi');
   for (let i = 1; i <= 4; i++) await runIndexNow({ env: {}, kv, fetchFn: fn, now: new Date(PAGI.getTime() + i * 2.5 * 3600e3) });
-  assert.equal(panggilan.filter((p) => p.url.includes('indexnow')).length, 3);
+  assert.equal(panggilan.filter((p) => p.url.includes('api.indexnow.org')).length, 3, '3 percobaan');
+  assert.equal(panggilan.filter((p) => p.url.includes('indexnow')).length, 9, 'tiap percobaan mencoba 3 endpoint');
   assert.equal(kv.isi.get('indexnow:terakhir'), '2026-11-25');
   assert.equal(JSON.parse(kv.isi.get('indexnow:2026-11-26')).percobaan, 3);
 });
@@ -94,4 +96,15 @@ test('indexNowPerluJalan: hanya sesudah 09.40, belum berhasil, belum 3x, dan sud
   kv.isi.set('indexnow:2026-11-26', JSON.stringify({ ok: true, percobaan: 1 }));
   assert.equal(await indexNowPerluJalan({ env: {}, kv, now: new Date('2026-11-26T05:00:00Z') }), false, 'sudah berhasil');
   assert.equal(await indexNowPerluJalan({ env: {}, now: PAGI }), false, 'tanpa KV');
+});
+
+test('kirimIndexNow: 429 dari api.indexnow.org → dicoba ke Bing, lalu Yandex', async () => {
+  const panggilan = [];
+  const status = { 'https://api.indexnow.org/indexnow': 429, 'https://www.bing.com/indexnow': 429, 'https://yandex.com/indexnow': 202 };
+  const fn = async (url, opt) => { panggilan.push(url); return { ok: status[url] < 300, status: status[url] }; };
+  const r = await kirimIndexNow([`${SITUS}/a`], fn);
+  assert.deepEqual(panggilan, ['https://api.indexnow.org/indexnow', 'https://www.bing.com/indexnow', 'https://yandex.com/indexnow']);
+  assert.deepEqual(r, { status: 202, jumlah: 1, endpoint: 'https://yandex.com/indexnow' });
+  const semuaTolak = await kirimIndexNow([`${SITUS}/a`], async () => ({ ok: false, status: 429 }));
+  assert.equal(semuaTolak.status, 429);
 });
