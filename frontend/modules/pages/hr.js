@@ -1434,6 +1434,7 @@ async function openPayrollCalcModal(mode = '') {
         <div id="hr-pay-period"></div>
         <div class="hr-foot">
           <button type="button" class="btn btn-ghost" onclick="cModal('m-hr-pay-period')">Batal</button>
+          ${_hrPayCustom ? '<button type="button" class="btn btn-ghost" id="hr-pay-sim-btn" onclick="unduhSimulasiPayroll(this)">Unduh Simulasi</button>' : ''}
           <button type="submit" class="btn btn-acc" id="hr-pay-calc-btn">Hitung</button>
         </div>
       </form>
@@ -1491,20 +1492,26 @@ function renderPayrollCustomInputs(box, cycle) {
   const hariIni = hrTodayWib();
   const minggu = hrLastWeekRange();
   const per = cycle === 'weekly' ? { from: minggu.start, to: minggu.end } : hrPayPeriodFor(hrMonthStart(hariIni));
+  const sampai = per.to > hariIni && per.from <= hariIni ? hariIni : per.to;
+  // Satu kalender: klik tanggal mulai, lalu tanggal selesai (pemilik 22 Des 2026).
   box.innerHTML = `
-    <div class="hr-form-grid">
-      <div>
-        <label class="lbl">Dari Tanggal</label>
-        ${hrDpHtml('hr-pay-start', per.from, 'Pilih tanggal mulai')}
-      </div>
-      <div>
-        <label class="lbl">Sampai Tanggal</label>
-        ${hrDpHtml('hr-pay-end', per.to > hariIni ? hariIni : per.to, 'Pilih tanggal selesai')}
-      </div>
+    <div class="hr-form-row">
+      <label class="lbl">Rentang Tanggal</label>
+      ${hrDpHtml('hr-pay-range', '', 'Pilih tanggal mulai dan selesai')}
     </div>
+    <input type="hidden" id="hr-pay-start">
+    <input type="hidden" id="hr-pay-end">
     <div class="hr-pay-window" id="hr-pay-window"></div>`;
-  dpInitFromEl('hr-pay-start', { ph: 'Pilih tanggal mulai', onChange: () => hrShowPayWindow() });
-  dpInitFromEl('hr-pay-end', { ph: 'Pilih tanggal selesai', onChange: () => hrShowPayWindow() });
+  document.getElementById('hr-pay-range').value = `${per.from}/${sampai}`;
+  dpInitFromEl('hr-pay-range', { ph: 'Pilih tanggal mulai dan selesai', range: true, onChange: hrPayRangePicked });
+  hrPayRangePicked(`${per.from}/${sampai}`);
+}
+
+/** Rentang "dari/sampai" dari kalender → isian yang dipakai hitung & unduh */
+function hrPayRangePicked(rentang) {
+  const [from = '', to = ''] = String(rentang || '').split('/');
+  document.getElementById('hr-pay-start').value = from;
+  document.getElementById('hr-pay-end').value = to;
   hrShowPayWindow();
 }
 
@@ -1568,10 +1575,12 @@ function hrShowPayWindow() {
 }
 
 function hrSetCalcReady(ready, why = '') {
-  const btn = document.getElementById('hr-pay-calc-btn');
-  if (!btn) return;
-  btn.disabled = !ready;
-  btn.title = why;
+  for (const id of ['hr-pay-calc-btn', 'hr-pay-sim-btn']) {
+    const btn = document.getElementById(id);
+    if (!btn) continue;
+    btn.disabled = !ready;
+    btn.title = why;
+  }
 }
 
 window.onPayrollMonthPick = function (itemEl) {
@@ -1601,8 +1610,8 @@ window.onPayrollCyclePick = function (itemEl) {
   onPayrollCycleChange(itemEl.dataset.val);
 };
 
-async function submitPayrollCalc(ev) {
-  ev.preventDefault();
+/** Hitung periode di popup (server tidak menulis apa pun) */
+async function hrHitungPeriode() {
   const cycle = hrPayCycle();
   const period = {
     pay_cycle: cycle,
@@ -1611,12 +1620,98 @@ async function submitPayrollCalc(ev) {
     ...(cycle === 'monthly' ? { custom: true } : {}),
     ...(_hrPayCustom ? { lebih_awal: true } : {}),
   };
+  const masalah = hrPayPeriodProblem(period.period_start, period.period_end);
+  if (masalah) throw hrFail(masalah);
+  return hrApi('POST', '/hr/payroll/calculate', period);
+}
+
+async function submitPayrollCalc(ev) {
+  ev.preventDefault();
   await hrRun('pay:calc', hrSubmitBtn(ev), async () => {
-    const masalah = hrPayPeriodProblem(period.period_start, period.period_end);
-    if (masalah) throw hrFail(masalah);
-    const res = await hrApi('POST', '/hr/payroll/calculate', period);
+    const res = await hrHitungPeriode();
     cModal('m-hr-pay-period');
     showPayrollCalcResult(res);
+  });
+}
+
+/**
+ * Unduh Simulasi (Excel): dari popup Custom Payroll = hitung dulu; dari hasil hitungan = angka yang
+ * sedang tampil. Hanya simulasi — tidak ada yang disimpan atau dijurnal.
+ */
+let _hrCalcRes = null;
+
+async function unduhSimulasiPayroll(btn, dariHasil = false) {
+  await hrRun('pay:sim', btn, async () => {
+    const res = dariHasil ? _hrCalcRes : await hrHitungPeriode();
+    const items = Array.isArray(res?.items) ? res.items : [];
+    if (!items.length) throw hrFail('Tidak ada karyawan yang bisa dihitung untuk periode ini');
+    try {
+      await AppModuleLoader.ensureLib(APP_CDN_LIBS.EXCELJS);
+    } catch { throw hrFail('Pembuat Excel gagal dimuat — periksa koneksi internet lalu coba lagi'); }
+    const n = v => Math.round(Number(v) || 0);
+    const kolom = [
+      ['No', 5, (_, i) => i + 1],
+      ['Karyawan', 26, it => it.nama || 'Karyawan'],
+      ['Hari kerja', 11, it => Number(it.expected_workdays) || 0],
+      ['Hadir', 8, it => Number(it.present_days) || 0],
+      ['Tidak masuk dipotong (hari)', 14, it => (Number(it.unpaid_absent_days) || 0) + (Number(it.unpaid_leave_days) || 0)],
+      ['Telat (menit)', 10, it => Number(it.late_minutes) || 0],
+      ['Lembur (jam)', 10, it => Number(it.overtime_hours) || 0],
+      ['Gaji pokok', 15, it => n(it.basic_salary), 1],
+      ['Tunjangan', 14, it => n(it.allowance), 1],
+      ['Lembur', 14, it => n(it.overtime_pay), 1],
+      ['Reward kehadiran', 14, it => n(it.attendance_reward), 1],
+      ['Potongan tidak masuk', 14, it => n(it.absence_deduction), 1],
+      ['Potongan telat', 14, it => n(it.late_deduction), 1],
+      ['Potongan kasbon', 14, it => n(it.loan_deduction), 1],
+      ['Gaji bersih', 16, it => n(it.net_salary), 1],
+      ['Catatan', 60, it => String(it.notes || '')],
+    ];
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('Simulasi Payroll', { views: [{ state: 'frozen', xSplit: 2, ySplit: 5 }] });
+    ws.pageSetup = { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
+    kolom.forEach(([, lebar], i) => { ws.getColumn(i + 1).width = lebar; });
+    ws.addRow([`Simulasi Payroll ${res.pay_cycle === 'weekly' ? 'Mingguan' : 'Bulanan'}`]).font = { bold: true, size: 14 };
+    ws.addRow([`Periode ${hrRangeText(res.period_start, res.period_end)}`]);
+    ws.addRow([`Diunduh ${hrDate(hrTodayWib())}. Simulasi, belum difinalisasi.`]);
+    ws.addRow([]);
+    const garis = { style: 'thin', color: { argb: 'FFBFBFBF' } };
+    const bingkai = { top: garis, left: garis, bottom: garis, right: garis };
+    const kepala = ws.addRow(kolom.map(k => k[0]));
+    kepala.eachCell(sel => {
+      sel.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+      sel.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1F2937' } };
+      sel.alignment = { wrapText: true, vertical: 'middle', horizontal: 'center' };
+      sel.border = bingkai;
+    });
+    const awal = kepala.number + 1;
+    const isi = (baris, tebal) => baris.eachCell({ includeEmpty: true }, (sel, i) => {
+      sel.border = bingkai;
+      sel.alignment = { vertical: 'top', wrapText: i === kolom.length };
+      if (kolom[i - 1][3]) sel.numFmt = '#,##0';
+      if (tebal) sel.font = { bold: true };
+    });
+    items.forEach((it, i) => isi(ws.addRow(kolom.map(k => k[2](it, i)))));
+    const akhir = awal + items.length - 1;
+    isi(ws.addRow(kolom.map(([nama, , ambil, uang], i) => {
+      if (nama === 'Karyawan') return 'TOTAL';
+      if (!uang) return '';
+      const huruf = ws.getColumn(i + 1).letter;
+      return { formula: `SUM(${huruf}${awal}:${huruf}${akhir})`, result: items.reduce((t, it) => t + ambil(it), 0) };
+    })), true);
+    const peringatan = Array.isArray(res.warnings) ? res.warnings : [];
+    if (peringatan.length) {
+      ws.addRow([]);
+      ws.addRow(['Perlu diperiksa']).font = { bold: true };
+      peringatan.forEach(w => ws.addRow([`- ${w}`]));
+    }
+    const url = URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `simulasi-payroll-${res.pay_cycle === 'weekly' ? 'mingguan' : 'bulanan'}-${res.period_start}-sd-${res.period_end}.xlsx`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    toast('Simulasi payroll diunduh', 'success');
   });
 }
 
@@ -1643,6 +1738,7 @@ function showPayrollCalcResult(res) {
     // Server sudah menerima periode yang belum selesai (Custom Payroll) → finalisasinya sama.
     ...(res.period_end > hrTodayWib() ? { lebih_awal: true } : {}),
   };
+  _hrCalcRes = res;
   const canFinalize = c.payrollProcess && res.existing_status !== 'paid' && items.length > 0;
   const refinalize = res.existing_status === 'finalized' || res.existing_status === 'draft';
 
@@ -1710,6 +1806,7 @@ function showPayrollCalcResult(res) {
       <div class="hr-note">${esc(footNote)}</div>
       <div class="hr-foot">
         <button type="button" class="btn btn-ghost" onclick="cModal('m-hr-pay-calc')">Tutup</button>
+        ${items.length ? '<button type="button" class="btn btn-ghost" onclick="unduhSimulasiPayroll(this, true)">Unduh Simulasi</button>' : ''}
         ${canFinalize ? `<button type="button" class="btn btn-acc" onclick="finalizePayroll(this)">${refinalize ? 'Finalisasi Ulang (ganti hasil lama)' : 'Finalisasi &amp; Akui Beban'}</button>` : ''}
       </div>
     </div>
@@ -3740,7 +3837,7 @@ Object.assign(window, {
   openAddLoanModal, submitLoanForm, openAddGantiRugiModal, submitGantiRugiForm, openLoanEditModal, submitLoanEdit,
   onHrLoanEmpPick, onHrLoanCaraPick, hrLoanRenderAturan,
   openLoanRepayModal, submitLoanRepay, cancelLoan,
-  openPayrollCalcModal, setPayrollQuickRange, onPayrollCycleChange, submitPayrollCalc,
+  openPayrollCalcModal, unduhSimulasiPayroll, setPayrollQuickRange, onPayrollCycleChange, submitPayrollCalc,
   recalcPayroll, finalizePayroll, openPayPayrollModal, submitPayPayroll, hrPayPilihBerubah, hrPayPilihSemua,
   unpayPayroll, deletePayroll, openPayrollSettingsModal, submitPayrollSettings, printHrSlip,
   approveLeave, approveOvertime, openRejectModal, submitReject,

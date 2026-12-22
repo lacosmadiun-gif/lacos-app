@@ -485,7 +485,7 @@
             // (`existing.sel`) saat input kosong: modal cuti/deadline order berikutnya
             // menampilkan tanggal modal sebelumnya, padahal nilai yang terkirim kosong.
             const initSel = hidden.value || null;
-            _DP[id] = { vY: now.getFullYear(), vM: now.getMonth(), sel: null, myMode: false, myY: now.getFullYear(), ph: opts.ph || (existing ? existing.ph : 'Pilih tanggal'), onChange: opts.onChange || (existing ? existing.onChange : null), disabled: opts.disabled || false, monthOnly: opts.monthOnly || (existing ? existing.monthOnly : false), quickDays: opts.quickDays !== undefined ? opts.quickDays : (existing ? existing.quickDays : null), getBaseDate: opts.getBaseDate !== undefined ? opts.getBaseDate : (existing ? existing.getBaseDate : null) };
+            _DP[id] = { vY: now.getFullYear(), vM: now.getMonth(), sel: null, myMode: false, myY: now.getFullYear(), ph: opts.ph || (existing ? existing.ph : 'Pilih tanggal'), onChange: opts.onChange || (existing ? existing.onChange : null), disabled: opts.disabled || false, monthOnly: opts.monthOnly || (existing ? existing.monthOnly : false), quickDays: opts.quickDays !== undefined ? opts.quickDays : (existing ? existing.quickDays : null), getBaseDate: opts.getBaseDate !== undefined ? opts.getBaseDate : (existing ? existing.getBaseDate : null), range: opts.range || false, awal: null };
             if (initSel) {
               const [y,m] = initSel.split('-').map(Number);
               _DP[id].vY = y; _DP[id].vM = m - 1; _DP[id].sel = initSel;
@@ -532,6 +532,7 @@
 
           function _dpFmtDisp(ds) {
             if (!ds) return '';
+            if (ds.includes('/')) return ds.split('/').map(_dpFmtDisp).join(' – '); // mode rentang: "dari/sampai"
             const parts = ds.split('-');
             if (parts.length === 2) return `${_BULAN[parseInt(parts[1])-1]} ${parts[0]}`;
             const [y,m,d] = parts;
@@ -590,6 +591,7 @@
             _dpClose();
             _dpActiveId = id;
             const s = _DP[id];
+            s.awal = null;
             if (s.sel) { const parts=s.sel.split('-').map(Number); s.vY=parts[0]; s.vM=parts[1]-1; }
             if (s.monthOnly) {
               s.myY = s.vY;
@@ -597,7 +599,9 @@
               document.getElementById('dp-my').classList.add('dp-my-open');
               _dpRenderMy();
             } else {
-              if (s.quickDays && Array.isArray(s.quickDays) && s.quickDays.length > 0) {
+              if (s.range) {
+                _dpRenderRangeHint(s);
+              } else if (s.quickDays && Array.isArray(s.quickDays) && s.quickDays.length > 0) {
                 _dpRenderQuickBar(s);
               } else {
                 const qBar = document.getElementById('dp-quick-bar');
@@ -663,8 +667,26 @@
 
           function _dpPickCell(ds) {
             if (!_dpActiveId) return;
-            _DP[_dpActiveId].sel = ds;
+            const s = _DP[_dpActiveId];
+            if (s.range) {
+              // Klik pertama = tanggal mulai, kedua = tanggal selesai (urutan terbalik ditukar).
+              if (!s.awal) { s.awal = ds; _dpRenderRangeHint(s); _dpRenderGrid(); return; }
+              s.sel = [s.awal, ds].sort().join('/');
+              s.awal = null;
+            } else {
+              s.sel = ds;
+            }
             _dpConfirm();
+          }
+
+          /** Mode rentang (`range: true`): petunjuk klik mana yang sedang ditunggu */
+          function _dpRenderRangeHint(s) {
+            const qBar = document.getElementById('dp-quick-bar');
+            if (!qBar) return;
+            qBar.style.display = 'flex';
+            qBar.innerHTML = s.awal
+              ? `<div class="dp-quick-head"><span class="dp-quick-title">Klik tanggal selesai</span><span class="dp-quick-sub">mulai ${_dpFmtDisp(s.awal)}</span></div>`
+              : '<div class="dp-quick-head"><span class="dp-quick-title">Klik tanggal mulai</span></div>';
           }
 
           function _dpOpenMy() {
@@ -724,6 +746,7 @@
             const s = _DP[_dpActiveId];
             const { vY:y, vM:m, sel } = s;
             const todayS = _dpTodayStr();
+            const [dari, sampai] = s.range ? (s.awal ? [s.awal, s.awal] : String(sel || '').split('/')) : [sel, sel];
             const first = new Date(y,m,1).getDay();
             const total = new Date(y,m+1,0).getDate();
             const prevT = new Date(y,m,0).getDate();
@@ -733,7 +756,8 @@
               const ds = y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
               let cls = 'dp-cell';
               if (ds===todayS) cls+=' dp-today';
-              if (ds===sel) cls+=' dp-sel';
+              if (ds===dari || ds===sampai) cls+=' dp-sel';
+              else if (dari && sampai && ds>dari && ds<sampai) cls+=' dp-in';
               html += `<button class="${cls}" onclick="_dpPickCell('${ds}')">${d}</button>`;
             }
             const rem = 42-(first+total);

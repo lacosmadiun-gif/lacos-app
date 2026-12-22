@@ -989,14 +989,37 @@ for (const [who, adminSaja] of [['admin', true], ['gaji', false]]) {
   const cus = await text(page, '#m-hr-pay-period');
   check('Custom Payroll: sambung sesudah payroll September, sampai hari ini', cus.includes('Gaji Oktober 2026') && cus.includes('26 Sep 2026 – 8 Okt 2026'), cus);
   await shot(page, 'custom-payroll.png');
-  await page.evaluate(() => { dpSetVal('hr-pay-end', '2026-10-23'); hrShowPayWindow(); });
-  check('Custom Payroll: tanggal akhir yang belum lewat boleh dihitung', await page.locator('#hr-pay-calc-btn').isEnabled() && (await text(page, '#hr-pay-window')).includes('belum lewat dianggap masuk'), await text(page, '#hr-pay-window'));
-  await shot(page, 'custom-lebih-awal.png');
-  // Tanggal dipilih lewat kalendernya, bukan diisi skrip
-  await page.locator('#hr-pay-end-trigger').click(); await page.waitForTimeout(200);
-  await page.locator('.dp-open').getByText('7', { exact: true }).first().click(); await page.waitForTimeout(300);
-  if (await page.locator('.dp-open').count()) { await page.evaluate(() => _dpConfirm()); await page.waitForTimeout(200); }
-  check('Custom Payroll: ubah Sampai Tanggal lewat kalender', (await text(page, '#hr-pay-window')).includes('26 Sep 2026 – 7 Okt 2026'), await text(page, '#hr-pay-window'));
+  // Satu kalender: klik tanggal mulai lalu selesai
+  const pilih = async (...tgl) => {
+    await page.locator('#hr-pay-range-trigger').click(); await page.waitForTimeout(200);
+    for (const t of tgl) {
+      const hari = page.locator(`#dp-grid button[onclick*="${t}"]`);
+      for (let n = 0; n < 3 && !(await hari.count()); n += 1) await page.locator('#dp-nav .dp-nav-btn').last().click();
+      await hari.click(); await page.waitForTimeout(150); }
+  };
+  await pilih('2026-10-23');
+  check('Custom Payroll: klik pertama menunggu tanggal selesai', (await text(page, '#dp-cal')).toLowerCase().includes('klik tanggal selesai') && await page.locator('#dp-cal.dp-open').count() === 1);
+  await page.locator('#dp-grid button[onclick*="2026-10-05"]').click(); await page.waitForTimeout(150);
+  check('Custom Payroll: urutan terbalik ditukar, tanggal belum lewat boleh dihitung', await page.locator('#dp-cal.dp-open').count() === 0 && await page.locator('#hr-pay-calc-btn').isEnabled()
+    && (await text(page, '#hr-pay-window')).includes('5 Okt 2026 – 23 Okt 2026') && (await text(page, '#hr-pay-window')).includes('belum lewat dianggap masuk'), await text(page, '#hr-pay-window'));
+  await page.locator('#hr-pay-range-trigger').click(); await page.waitForTimeout(250);
+  check('Custom Payroll: hari di antara rentang ditandai', await page.locator('#dp-grid .dp-in').count() === 17 && await page.locator('#dp-grid .dp-sel').count() === 2);
+  await shot(page, 'custom-rentang.png');
+  await page.locator('#dp-nav .dp-nav-btn').first().click(); await page.waitForTimeout(100);
+  await page.locator('#dp-grid button[onclick*="2026-09-26"]').click();
+  await page.locator('#dp-nav .dp-nav-btn').last().click(); await page.waitForTimeout(100);
+  await page.locator('#dp-grid button[onclick*="2026-10-07"]').click(); await page.waitForTimeout(200);
+  check('Custom Payroll: rentang lintas bulan', (await text(page, '#hr-pay-window')).includes('26 Sep 2026 – 7 Okt 2026') && (await text(page, '#hr-pay-range-label')).includes('–'), await text(page, '#hr-pay-window'));
+  const [unduh] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.locator('#hr-pay-sim-btn').click()]);
+  const simBuf = fs.readFileSync(await unduh.path());
+  if (OUT) fs.writeFileSync(path.join(OUT, 'simulasi.xlsx'), simBuf);
+  const sim = await page.evaluate(async b64 => {
+    const wb = new ExcelJS.Workbook(); await wb.xlsx.load(Uint8Array.from(atob(b64), x => x.charCodeAt(0)).buffer);
+    const ws = wb.worksheets[0]; return [ws.getCell('A2').text, ws.getCell('B6').text, ws.getCell('O6').value, ws.getCell('O8').formula, ws.getCell('O8').result, ws.getCell('A11').text];
+  }, simBuf.toString('base64'));
+  check('Custom Payroll: Unduh Simulasi = Excel per karyawan + total', unduh.suggestedFilename() === 'simulasi-payroll-bulanan-2026-09-26-sd-2026-10-07.xlsx'
+    && sim[1] === 'Karyawan Sintetis A' && sim[2] === 2950000 && sim[3] === 'SUM(O6:O7)' && sim[4] === 4950000 && sim[5].includes('Peringatan sintetis'), JSON.stringify(sim));
+  check('Custom Payroll: popup tetap terbuka sesudah unduh', await page.locator('#hr-pay-calc-btn').isVisible());
   bodies.length = 0;
   await page.locator('#hr-pay-calc-btn').click(); await page.waitForTimeout(600);
   const kirim = bodies.find(b => b.p === '/hr/payroll/calculate')?.body || {};
@@ -1005,7 +1028,7 @@ for (const [who, adminSaja] of [['admin', true], ['gaji', false]]) {
   await page.locator('button', { hasText: /^Custom Payroll$/ }).click(); await page.waitForTimeout(600);
   await page.locator('#m-hr-pay-period .csel-trigger').first().click();
   await page.locator('.csel-dd.open .csel-item[data-val="weekly"]').click(); await page.waitForTimeout(300);
-  await page.evaluate(() => { dpSetVal('hr-pay-start', '2026-10-01'); dpSetVal('hr-pay-end', '2026-10-07'); hrShowPayWindow(); });
+  await pilih('2026-10-01', '2026-10-07');
   bodies.length = 0;
   await page.locator('#hr-pay-calc-btn').click(); await page.waitForTimeout(500);
   const minggu = bodies.find(b => b.p === '/hr/payroll/calculate')?.body || {};

@@ -487,7 +487,7 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs, closing = {}
       }
     }
     if (p === '/hr/payroll/settings' && m === 'GET') return json(PAYROLL_SETTINGS);
-    if (p === '/hr/payroll/calculate' && m === 'POST') { const b = JSON.parse(req.postData() || '{}'); return json({ ...b, att_start: b.period_start, att_end: b.period_end, items: [], warnings: [], total_amount: 0 }); }
+    if (p === '/hr/payroll/calculate' && m === 'POST') { const b = JSON.parse(req.postData() || '{}'); return json({ ...b, att_start: b.period_start, att_end: b.period_end, warnings: ['Peringatan sintetis'], total_amount: 4950000, items: [{ employee_id: 's1', nama: 'Karyawan Sintetis A', basic_salary: 3000000, allowance: 0, overtime_hours: 2, overtime_pay: 50000, attendance_reward: 100000, absence_deduction: 0, late_minutes: 5, late_deduction: 0, loan_deduction: 200000, net_salary: 2950000, present_days: 24, expected_workdays: 24, notes: 'Catatan uji' }, { employee_id: 's2', nama: 'Karyawan Sintetis B', basic_salary: 2000000, allowance: 0, net_salary: 2000000, present_days: 24, expected_workdays: 24 }] }); }
     if (p === '/hr/payroll' && m === 'GET') return json(payrolls);
     // Bayar (payroll-handler.js): item_ids = slip terpilih; payroll yang mulai dibayar → sisa slip.
     // Status 'paid' baru saat semua slip terbayar; sebelumnya mulai_dibayar_at mengunci.
