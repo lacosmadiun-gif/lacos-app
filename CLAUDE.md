@@ -311,7 +311,8 @@ satu payroll mingguan). Mingguan tidak berubah (rentang absensi = periode).
   kedua di bulan gaji yang sama (`cekSatuPerBulan`, 409) dan memperingatkan periode <25 / >35 hari.
   Isian awal menyambung akhir payroll bulan sebelumnya (Desember s/d 23 → Januari mulai 24 Des).
   Tanggalnya satu kalender rentang (`dpInitFromEl(id, { range: true })`, nilai "dari/sampai"), dan ada
-  Unduh Simulasi (Excel, tidak menyimpan apa pun) di popup dan di hasil hitungan.
+  Simulasi PDF (tab baru, tidak menyimpan apa pun) di popup dan di hasil hitungan. Tanggal juga bisa
+  diketik (`hrBacaTanggal`: 26/11/2026, 26112026, "26 Nov 2026").
   Dikirim dengan `lebih_awal: true` = boleh dihitung sebelum periode selesai (maks 31 hari ke depan);
   hari yang belum lewat tidak dipotong, ada peringatan untuk hitung ulang.
 - Selain Custom Payroll, hitung/finalisasi baru boleh saat `att_end ≤ hari ini`; jurnal beban bertanggal

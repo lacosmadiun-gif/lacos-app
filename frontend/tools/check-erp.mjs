@@ -1010,16 +1010,24 @@ for (const [who, adminSaja] of [['admin', true], ['gaji', false]]) {
   await page.locator('#dp-nav .dp-nav-btn').last().click(); await page.waitForTimeout(100);
   await page.locator('#dp-grid button[onclick*="2026-10-07"]').click(); await page.waitForTimeout(200);
   check('Custom Payroll: rentang lintas bulan', (await text(page, '#hr-pay-window')).includes('26 Sep 2026 – 7 Okt 2026') && (await text(page, '#hr-pay-range-label')).includes('–'), await text(page, '#hr-pay-window'));
-  const [unduh] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.locator('#hr-pay-sim-btn').click()]);
-  const simBuf = fs.readFileSync(await unduh.path());
-  if (OUT) fs.writeFileSync(path.join(OUT, 'simulasi.xlsx'), simBuf);
-  const sim = await page.evaluate(async b64 => {
-    const wb = new ExcelJS.Workbook(); await wb.xlsx.load(Uint8Array.from(atob(b64), x => x.charCodeAt(0)).buffer);
-    const ws = wb.worksheets[0]; return [ws.getCell('A2').text, ws.getCell('B6').text, ws.getCell('O6').value, ws.getCell('O8').formula, ws.getCell('O8').result, ws.getCell('A11').text];
-  }, simBuf.toString('base64'));
-  check('Custom Payroll: Unduh Simulasi = Excel per karyawan + total', unduh.suggestedFilename() === 'simulasi-payroll-bulanan-2026-09-26-sd-2026-10-07.xlsx'
-    && sim[1] === 'Karyawan Sintetis A' && sim[2] === 2950000 && sim[3] === 'SUM(O6:O7)' && sim[4] === 4950000 && sim[5].includes('Peringatan sintetis'), JSON.stringify(sim));
-  check('Custom Payroll: popup tetap terbuka sesudah unduh', await page.locator('#hr-pay-calc-btn').isVisible());
+  check('Custom Payroll: kolom ketik mengikuti kalender', await page.locator('#hr-pay-ketik-start').inputValue() === '26/09/2026' && await page.locator('#hr-pay-ketik-end').inputValue() === '07/10/2026');
+  const bacaan = await page.evaluate(() => ['26/11/2026', '26-11-26', '26112026', '26 Nov 2026', '1 agt 26', '5 oktober', '2026-11-26', '31/02/2026', '26/13/2026', 'abc', ''].map(hrBacaTanggal).join(','));
+  check('Custom Payroll: format ketikan dikenali', bacaan === '2026-11-26,2026-11-26,2026-11-26,2026-11-26,2026-08-01,2026-10-05,2026-11-26,,,,', bacaan);
+  await page.locator('#hr-pay-ketik-end').fill('31/02/2026');
+  check('Custom Payroll: ketikan salah → tidak bisa dihitung', await page.locator('#hr-pay-calc-btn').isDisabled() && await page.locator('#hr-pay-sim-btn').isDisabled());
+  await page.locator('#hr-pay-ketik-end').fill('9 okt 2026'); await page.locator('#hr-pay-ketik-end').blur(); await page.waitForTimeout(100);
+  check('Custom Payroll: ketik sendiri → rapi, kalender ikut', await page.locator('#hr-pay-ketik-end').inputValue() === '09/10/2026' && (await text(page, '#hr-pay-range-label')).includes('9 Oktober 2026') && await page.locator('#hr-pay-calc-btn').isEnabled());
+  await page.locator('#hr-pay-ketik-end').fill('07/10/2026'); await page.locator('#hr-pay-ketik-end').blur();
+  await shot(page, 'custom-ketik.png');
+  await page.evaluate(() => { const asli = URL.createObjectURL; URL.createObjectURL = b => { window._blobUji = b; return asli.call(URL, b); }; });
+  const [tabPdf] = await Promise.all([ctx.waitForEvent('page', { timeout: 30000 }), page.locator('#hr-pay-sim-btn').click()]);
+  await page.waitForFunction(() => window._blobUji, null, { timeout: 30000 });
+  const pdfBuf = Buffer.from(await page.evaluate(async () => { const u = new Uint8Array(await window._blobUji.arrayBuffer()); let t = ''; for (const x of u) t += String.fromCharCode(x); return btoa(t); }), 'base64');
+  if (OUT) fs.writeFileSync(path.join(OUT, 'simulasi.pdf'), pdfBuf);
+  const isiPdf = pdfBuf.toString('latin1');
+  check('Custom Payroll: Simulasi PDF di tab baru, isi per karyawan + total', isiPdf.startsWith('%PDF') && isiPdf.includes('Karyawan Sintetis A') && isiPdf.includes('4.950.000') && isiPdf.includes('Peringatan sintetis') && !!tabPdf, isiPdf.slice(0, 20));
+  await tabPdf.close().catch(() => {});
+  check('Custom Payroll: popup tetap terbuka sesudah simulasi', await page.locator('#hr-pay-calc-btn').isVisible());
   bodies.length = 0;
   await page.locator('#hr-pay-calc-btn').click(); await page.waitForTimeout(600);
   const kirim = bodies.find(b => b.p === '/hr/payroll/calculate')?.body || {};

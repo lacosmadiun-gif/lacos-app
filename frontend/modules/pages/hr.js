@@ -1434,7 +1434,7 @@ async function openPayrollCalcModal(mode = '') {
         <div id="hr-pay-period"></div>
         <div class="hr-foot">
           <button type="button" class="btn btn-ghost" onclick="cModal('m-hr-pay-period')">Batal</button>
-          ${_hrPayCustom ? '<button type="button" class="btn btn-ghost" id="hr-pay-sim-btn" onclick="unduhSimulasiPayroll(this)">Unduh Simulasi</button>' : ''}
+          ${_hrPayCustom ? '<button type="button" class="btn btn-ghost" id="hr-pay-sim-btn" onclick="lihatSimulasiPayroll(this)">Simulasi PDF</button>' : ''}
           <button type="submit" class="btn btn-acc" id="hr-pay-calc-btn">Hitung</button>
         </div>
       </form>
@@ -1493,10 +1493,20 @@ function renderPayrollCustomInputs(box, cycle) {
   const minggu = hrLastWeekRange();
   const per = cycle === 'weekly' ? { from: minggu.start, to: minggu.end } : hrPayPeriodFor(hrMonthStart(hariIni));
   const sampai = per.to > hariIni && per.from <= hariIni ? hariIni : per.to;
-  // Satu kalender: klik tanggal mulai, lalu tanggal selesai (pemilik 22 Des 2026).
+  // Diketik sendiri di dua kolom, atau dipilih di satu kalender rentang (pemilik 22 Des 2026).
   box.innerHTML = `
+    <div class="hr-form-grid">
+      <div>
+        <label class="lbl" for="hr-pay-ketik-start">Dari Tanggal</label>
+        <input type="text" class="inp" id="hr-pay-ketik-start" autocomplete="off" maxlength="20" placeholder="26/11/2026" oninput="hrPayKetik()" onchange="hrPayKetikRapi()">
+      </div>
+      <div>
+        <label class="lbl" for="hr-pay-ketik-end">Sampai Tanggal</label>
+        <input type="text" class="inp" id="hr-pay-ketik-end" autocomplete="off" maxlength="20" placeholder="23/12/2026" oninput="hrPayKetik()" onchange="hrPayKetikRapi()">
+      </div>
+    </div>
     <div class="hr-form-row">
-      <label class="lbl">Rentang Tanggal</label>
+      <label class="lbl">Atau pilih di kalender</label>
       ${hrDpHtml('hr-pay-range', '', 'Pilih tanggal mulai dan selesai')}
     </div>
     <input type="hidden" id="hr-pay-start">
@@ -1512,7 +1522,50 @@ function hrPayRangePicked(rentang) {
   const [from = '', to = ''] = String(rentang || '').split('/');
   document.getElementById('hr-pay-start').value = from;
   document.getElementById('hr-pay-end').value = to;
+  hrPayKetikRapi();
   hrShowPayWindow();
+}
+
+/**
+ * Tanggal ketikan → YYYY-MM-DD, '' kalau tidak dikenali. Hari dulu (kebiasaan Indonesia): 26/11/2026,
+ * 26-11-26, 26112026, "26 Nov 2026". Tanpa tahun = tahun ini.
+ */
+function hrBacaTanggal(ketikan) {
+  const t = String(ketikan || '').trim().toLowerCase();
+  let m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  let d; let b; let y;
+  if (m) [, y, b, d] = m;
+  else if ((m = t.match(/^(\d{2})(\d{2})(\d{4}|\d{2})$/) || t.match(/^(\d{1,2})[\s/.-]+(\d{1,2})(?:[\s/.-]+(\d{4}|\d{2}))?$/))) [, d, b, y] = m;
+  else if ((m = t.match(/^(\d{1,2})[\s/.-]*([a-z]{3,})\.?(?:[\s/.-]*(\d{4}|\d{2}))?$/))) {
+    [, d, b, y] = m;
+    if (['agt', 'ags', 'agu'].includes(b)) b = 'agustus';
+    const i = HR_BULAN_PANJANG.findIndex(x => x.toLowerCase().startsWith(b));
+    if (i < 0) return '';
+    b = i + 1;
+  } else return '';
+  y = Number(y || hrTodayWib().slice(0, 4));
+  if (y < 100) y += 2000;
+  const iso = `${y}-${String(b).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  const cek = new Date(`${iso}T00:00:00Z`);
+  return !Number.isNaN(cek.getTime()) && cek.toISOString().slice(0, 10) === iso ? iso : '';
+}
+
+/** Ketikan dua kolom → isian yang dipakai hitung + kalendernya */
+function hrPayKetik() {
+  const [from, to] = ['start', 'end'].map(x => hrBacaTanggal(document.getElementById(`hr-pay-ketik-${x}`)?.value));
+  document.getElementById('hr-pay-start').value = from;
+  document.getElementById('hr-pay-end').value = to;
+  document.getElementById('hr-pay-range').value = from && to && from <= to ? `${from}/${to}` : '';
+  hrShowPayWindow();
+}
+
+/** Selesai mengetik / memilih: tulis ulang tanggal yang dikenali sebagai hh/bb/tttt */
+function hrPayKetikRapi() {
+  for (const x of ['start', 'end']) {
+    const iso = document.getElementById(`hr-pay-${x}`)?.value;
+    const el = document.getElementById(`hr-pay-ketik-${x}`);
+    if (iso && el) el.value = iso.split('-').reverse().join('/');
+  }
 }
 
 const hrPayCycle = () => (document.getElementById('hr-pay-cycle')?.value === 'weekly' ? 'weekly' : 'monthly');
@@ -1544,7 +1597,7 @@ function hrFillPayPeriod(month) {
 
 /** Kenapa periode ini belum bisa dihitung ('' = bisa) */
 function hrPayPeriodProblem(from, to) {
-  if (!from || !to) return 'Pilih tanggal mulai dan selesai periode';
+  if (!from || !to) return _hrPayCustom ? 'Isi tanggal mulai dan selesai, contoh 26/11/2026' : 'Pilih tanggal mulai dan selesai periode';
   if (to < from) return 'Tanggal selesai tidak boleh sebelum tanggal mulai';
   if (_hrPayCustom && to > hrAddDays(hrTodayWib(), 31)) return 'Tanggal selesai paling jauh 31 hari dari hari ini';
   if (!_hrPayCustom && to > hrTodayWib()) return `Periode ini baru selesai ${hrDate(to)} — hitung mulai tanggal itu`;
@@ -1635,84 +1688,96 @@ async function submitPayrollCalc(ev) {
 }
 
 /**
- * Unduh Simulasi (Excel): dari popup Custom Payroll = hitung dulu; dari hasil hitungan = angka yang
- * sedang tampil. Hanya simulasi — tidak ada yang disimpan atau dijurnal.
+ * Simulasi PDF di tab baru: dari popup Custom Payroll = hitung dulu; dari hasil hitungan = angka yang
+ * sedang tampil. Tidak ada yang disimpan atau dijurnal.
  */
 let _hrCalcRes = null;
 
-async function unduhSimulasiPayroll(btn, dariHasil = false) {
-  await hrRun('pay:sim', btn, async () => {
+async function lihatSimulasiPayroll(btn, dariHasil = false) {
+  // Tab dibuka SEBELUM menunggu server — sesudah await, browser memblokirnya sebagai pop-up.
+  const tab = window.open('', '_blank');
+  if (tab) {
+    tab.document.title = 'Simulasi Payroll';
+    tab.document.body.textContent = 'Menyiapkan simulasi payroll…';
+  }
+  const beres = await hrRun('pay:sim', btn, async () => {
     const res = dariHasil ? _hrCalcRes : await hrHitungPeriode();
-    const items = Array.isArray(res?.items) ? res.items : [];
-    if (!items.length) throw hrFail('Tidak ada karyawan yang bisa dihitung untuk periode ini');
+    if (!res?.items?.length) throw hrFail('Tidak ada karyawan yang bisa dihitung untuk periode ini');
+    let jsPDF;
     try {
-      await AppModuleLoader.ensureLib(APP_CDN_LIBS.EXCELJS);
-    } catch { throw hrFail('Pembuat Excel gagal dimuat — periksa koneksi internet lalu coba lagi'); }
-    const n = v => Math.round(Number(v) || 0);
-    const kolom = [
-      ['No', 5, (_, i) => i + 1],
-      ['Karyawan', 26, it => it.nama || 'Karyawan'],
-      ['Hari kerja', 11, it => Number(it.expected_workdays) || 0],
-      ['Hadir', 8, it => Number(it.present_days) || 0],
-      ['Tidak masuk dipotong (hari)', 14, it => (Number(it.unpaid_absent_days) || 0) + (Number(it.unpaid_leave_days) || 0)],
-      ['Telat (menit)', 10, it => Number(it.late_minutes) || 0],
-      ['Lembur (jam)', 10, it => Number(it.overtime_hours) || 0],
-      ['Gaji pokok', 15, it => n(it.basic_salary), 1],
-      ['Tunjangan', 14, it => n(it.allowance), 1],
-      ['Lembur', 14, it => n(it.overtime_pay), 1],
-      ['Reward kehadiran', 14, it => n(it.attendance_reward), 1],
-      ['Potongan tidak masuk', 14, it => n(it.absence_deduction), 1],
-      ['Potongan telat', 14, it => n(it.late_deduction), 1],
-      ['Potongan kasbon', 14, it => n(it.loan_deduction), 1],
-      ['Gaji bersih', 16, it => n(it.net_salary), 1],
-      ['Catatan', 60, it => String(it.notes || '')],
-    ];
-    const wb = new ExcelJS.Workbook();
-    const ws = wb.addWorksheet('Simulasi Payroll', { views: [{ state: 'frozen', xSplit: 2, ySplit: 5 }] });
-    ws.pageSetup = { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
-    kolom.forEach(([, lebar], i) => { ws.getColumn(i + 1).width = lebar; });
-    ws.addRow([`Simulasi Payroll ${res.pay_cycle === 'weekly' ? 'Mingguan' : 'Bulanan'}`]).font = { bold: true, size: 14 };
-    ws.addRow([`Periode ${hrRangeText(res.period_start, res.period_end)}`]);
-    ws.addRow([`Diunduh ${hrDate(hrTodayWib())}. Simulasi, belum difinalisasi.`]);
-    ws.addRow([]);
-    const garis = { style: 'thin', color: { argb: 'FFBFBFBF' } };
-    const bingkai = { top: garis, left: garis, bottom: garis, right: garis };
-    const kepala = ws.addRow(kolom.map(k => k[0]));
-    kepala.eachCell(sel => {
-      sel.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-      sel.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1F2937' } };
-      sel.alignment = { wrapText: true, vertical: 'middle', horizontal: 'center' };
-      sel.border = bingkai;
-    });
-    const awal = kepala.number + 1;
-    const isi = (baris, tebal) => baris.eachCell({ includeEmpty: true }, (sel, i) => {
-      sel.border = bingkai;
-      sel.alignment = { vertical: 'top', wrapText: i === kolom.length };
-      if (kolom[i - 1][3]) sel.numFmt = '#,##0';
-      if (tebal) sel.font = { bold: true };
-    });
-    items.forEach((it, i) => isi(ws.addRow(kolom.map(k => k[2](it, i)))));
-    const akhir = awal + items.length - 1;
-    isi(ws.addRow(kolom.map(([nama, , ambil, uang], i) => {
-      if (nama === 'Karyawan') return 'TOTAL';
-      if (!uang) return '';
-      const huruf = ws.getColumn(i + 1).letter;
-      return { formula: `SUM(${huruf}${awal}:${huruf}${akhir})`, result: items.reduce((t, it) => t + ambil(it), 0) };
-    })), true);
-    const peringatan = Array.isArray(res.warnings) ? res.warnings : [];
-    if (peringatan.length) {
-      ws.addRow([]);
-      ws.addRow(['Perlu diperiksa']).font = { bold: true };
-      peringatan.forEach(w => ws.addRow([`- ${w}`]));
+      await AppModuleLoader.ensureJsPdfWithAutoTable();
+      ({ jsPDF } = window.jspdf);
+    } catch { throw hrFail('Pembuat PDF gagal dimuat — periksa koneksi internet lalu coba lagi'); }
+    const doc = hrSimulasiPdf(jsPDF, res);
+    const nama = `simulasi-payroll-${res.pay_cycle === 'weekly' ? 'mingguan' : 'bulanan'}-${res.period_start}-sd-${res.period_end}`;
+    doc.setProperties({ title: nama });
+    if (!tab || tab.closed) {
+      doc.save(`${nama}.pdf`);
+      toast('Tab baru diblokir browser — PDF simulasi diunduh', 'success');
+      return true;
     }
-    const url = URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `simulasi-payroll-${res.pay_cycle === 'weekly' ? 'mingguan' : 'bulanan'}-${res.period_start}-sd-${res.period_end}.xlsx`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
-    toast('Simulasi payroll diunduh', 'success');
+    tab.location.replace(URL.createObjectURL(doc.output('blob')));
+    return true;
   });
+  if (!beres && tab && !tab.closed) tab.close();
+}
+
+/** PDF simulasi: satu baris per karyawan + catatannya, total, lalu daftar yang perlu diperiksa */
+function hrSimulasiPdf(jsPDF, res) {
+  const n = v => Math.round(Number(v) || 0);
+  const rp = v => n(v).toLocaleString('id-ID');
+  // Font bawaan PDF tidak punya semua simbol (panah dsb.)
+  const teks = v => String(v ?? '').replace(/→/g, '->').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/−/g, '-');
+  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  const tepi = 10;
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(14);
+  doc.text(`Simulasi Payroll ${res.pay_cycle === 'weekly' ? 'Mingguan' : 'Bulanan'}`, tepi, 15);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+  doc.text(teks(`Periode ${hrRangeText(res.period_start, res.period_end)}  |  ${res.items.length} karyawan  |  Dibuat ${hrDate(hrTodayWib())}. Simulasi, belum difinalisasi.`), tepi, 21);
+
+  const uang = [
+    ['Gaji pokok', 'basic_salary'], ['Tunjangan', 'allowance'], ['Lembur', 'overtime_pay'], ['Reward', 'attendance_reward'],
+    ['Pot. tidak masuk', 'absence_deduction'], ['Pot. telat', 'late_deduction'], ['Pot. kasbon', 'loan_deduction'], ['Gaji bersih', 'net_salary'],
+  ];
+  const body = [];
+  res.items.forEach((it, i) => {
+    const absen = [
+      `Hadir ${Number(it.present_days) || 0}/${Number(it.expected_workdays) || 0} hari`,
+      Number(it.late_minutes) ? `telat ${it.late_minutes} menit` : '',
+      Number(it.overtime_hours) ? `lembur ${it.overtime_hours} jam` : '',
+    ].filter(Boolean).join(', ');
+    body.push([String(i + 1), teks(it.nama || 'Karyawan'), ...uang.map(([, k]) => rp(it[k]))]);
+    body.push([{ content: '' }, {
+      content: teks([absen, ...String(it.notes || '').split('\n').filter(Boolean)].join('\n')),
+      colSpan: uang.length + 1, styles: { fontSize: 7, textColor: [100, 100, 100], fontStyle: 'normal' },
+    }]);
+  });
+  doc.autoTable({
+    startY: 26, margin: { left: tepi, right: tepi, bottom: 14 },
+    head: [['No', 'Karyawan', ...uang.map(u => u[0])]],
+    body,
+    foot: [['', 'TOTAL', ...uang.map(([, k]) => rp(res.items.reduce((t, it) => t + n(it[k]), 0)))]],
+    showFoot: 'lastPage', rowPageBreak: 'avoid', theme: 'grid',
+    styles: { fontSize: 8.5, cellPadding: 1.8, textColor: [20, 20, 20] },
+    headStyles: { fillColor: [31, 41, 55], textColor: 255 },
+    footStyles: { fillColor: [229, 231, 235], textColor: [20, 20, 20], fontStyle: 'bold' },
+    columnStyles: { 0: { cellWidth: 9 }, 1: { fontStyle: 'bold' }, 9: { fontStyle: 'bold' } },
+    didParseCell: (d) => { if (d.column.index >= 2) d.cell.styles.halign = 'right'; },
+  });
+  const cek = Array.isArray(res.warnings) ? res.warnings : [];
+  if (cek.length) {
+    doc.autoTable({
+      startY: doc.lastAutoTable.finalY + 6, margin: { left: tepi, right: tepi, bottom: 14 },
+      head: [['Perlu diperiksa']], body: cek.map(w => [teks(w)]),
+      theme: 'plain', styles: { fontSize: 8, cellPadding: 1 }, headStyles: { fontStyle: 'bold', fontSize: 9 },
+    });
+  }
+  const hal = doc.getNumberOfPages();
+  for (let i = 1; i <= hal; i += 1) {
+    doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(120);
+    doc.text(`Halaman ${i} dari ${hal}`, doc.internal.pageSize.getWidth() - tepi, doc.internal.pageSize.getHeight() - 6, { align: 'right' });
+  }
+  return doc;
 }
 
 async function recalcPayroll(id, btn) {
@@ -1806,7 +1871,7 @@ function showPayrollCalcResult(res) {
       <div class="hr-note">${esc(footNote)}</div>
       <div class="hr-foot">
         <button type="button" class="btn btn-ghost" onclick="cModal('m-hr-pay-calc')">Tutup</button>
-        ${items.length ? '<button type="button" class="btn btn-ghost" onclick="unduhSimulasiPayroll(this, true)">Unduh Simulasi</button>' : ''}
+        ${items.length ? '<button type="button" class="btn btn-ghost" onclick="lihatSimulasiPayroll(this, true)">Simulasi PDF</button>' : ''}
         ${canFinalize ? `<button type="button" class="btn btn-acc" onclick="finalizePayroll(this)">${refinalize ? 'Finalisasi Ulang (ganti hasil lama)' : 'Finalisasi &amp; Akui Beban'}</button>` : ''}
       </div>
     </div>
@@ -3837,7 +3902,7 @@ Object.assign(window, {
   openAddLoanModal, submitLoanForm, openAddGantiRugiModal, submitGantiRugiForm, openLoanEditModal, submitLoanEdit,
   onHrLoanEmpPick, onHrLoanCaraPick, hrLoanRenderAturan,
   openLoanRepayModal, submitLoanRepay, cancelLoan,
-  openPayrollCalcModal, unduhSimulasiPayroll, setPayrollQuickRange, onPayrollCycleChange, submitPayrollCalc,
+  openPayrollCalcModal, lihatSimulasiPayroll, hrPayKetik, hrPayKetikRapi, setPayrollQuickRange, onPayrollCycleChange, submitPayrollCalc,
   recalcPayroll, finalizePayroll, openPayPayrollModal, submitPayPayroll, hrPayPilihBerubah, hrPayPilihSemua,
   unpayPayroll, deletePayroll, openPayrollSettingsModal, submitPayrollSettings, printHrSlip,
   approveLeave, approveOvertime, openRejectModal, submitReject,
