@@ -740,6 +740,7 @@ function renderHrTabActionBtn() {
     if (c.payrollProcess) {
       btns.push(`<button class="btn btn-ghost" onclick="openPayrollSettingsModal(this)">${hrIcon('settings')} Parameter</button>`);
     }
+    btns.push('<button class="btn btn-ghost" onclick="openPayrollCalcModal(\'custom\')">Custom Payroll</button>');
     btns.push(`<button class="btn btn-acc" onclick="openPayrollCalcModal()">${hrIcon('money')} ${c.payrollProcess ? 'Hitung Payroll' : 'Simulasi Payroll'}</button>`);
     return btns.join('');
   }
@@ -1402,9 +1403,14 @@ function hrPayMonthOptions() {
   return out;
 }
 
-async function openPayrollCalcModal() {
+/** true = Custom Payroll (pemilik 22 Des 2026): hitungan sama, tanggal dari–sampai bebas */
+let _hrPayCustom = false;
+
+async function openPayrollCalcModal(mode = '') {
   const c = hrCaps();
   if (!c.payrollView) return;
+  _hrPayCustom = mode === 'custom';
+  const judul = _hrPayCustom ? 'Custom Payroll' : c.payrollProcess ? 'Hitung Payroll' : 'Simulasi Payroll';
   await hrRun('pay:open', null, async () => {
     // Tanggal tutup absensi menentukan rentang yang ditampilkan dan kapan bulan ini bisa dihitung.
     if (!_hrPayrollSettings) _hrPayrollSettings = await hrApi('GET', '/hr/payroll/settings');
@@ -1416,7 +1422,7 @@ async function openPayrollCalcModal() {
     ];
     const html = `
       <div class="mhd">
-        <div class="mtitle">${c.payrollProcess ? 'Hitung Payroll' : 'Simulasi Payroll'}</div>
+        <div class="mtitle">${judul}</div>
         ${hrCloseBtn('m-hr-pay-period')}
       </div>
       <form class="hr-form" onsubmit="submitPayrollCalc(event)">
@@ -1438,13 +1444,14 @@ async function openPayrollCalcModal() {
 }
 
 /**
- * Bulanan = pilih bulan (periodenya ditentukan server dari tanggal tutup — rentang lain ditolak);
- * mingguan = rentang tanggal. Dulu bulanan juga rentang bebas ("bulan ini s/d hari ini"), yang
- * membayar gaji sebulan penuh untuk 10 hari.
+ * Biasa: bulanan = pilih bulan (periodenya mengikuti tanggal tutup), mingguan = rentang tanggal.
+ * Custom: tanggalnya bebas — server menolak payroll bulanan kedua di bulan gaji yang sama karena
+ * gaji bulanan selalu sebulan penuh.
  */
 function renderPayrollPeriodInputs(cycle) {
   const box = document.getElementById('hr-pay-period');
   if (!box) return;
+  if (_hrPayCustom) return renderPayrollCustomInputs(box, cycle);
   if (cycle === 'weekly') {
     const { start, end } = hrLastWeekRange();
     box.innerHTML = `
@@ -1473,24 +1480,89 @@ function renderPayrollPeriodInputs(cycle) {
       <label class="lbl">Bulan Gaji</label>
       ${hrCsel('hr-pay-month', hrPayMonthOptions(), hrDefaultPayMonth(), '', 'onPayrollMonthPick')}
     </div>
+    <input type="hidden" id="hr-pay-start">
+    <input type="hidden" id="hr-pay-end">
     <div class="hr-pay-window" id="hr-pay-window"></div>`;
+  hrFillPayPeriod(hrDefaultPayMonth());
+}
+
+/** Isian Custom Payroll: tanggal dari–sampai bebas, bulanan maupun mingguan */
+function renderPayrollCustomInputs(box, cycle) {
+  const hariIni = hrTodayWib();
+  const minggu = hrLastWeekRange();
+  const per = cycle === 'weekly' ? { from: minggu.start, to: minggu.end } : hrPayPeriodFor(hrMonthStart(hariIni));
+  box.innerHTML = `
+    <div class="hr-form-grid">
+      <div>
+        <label class="lbl">Dari Tanggal</label>
+        ${hrDpHtml('hr-pay-start', per.from, 'Pilih tanggal mulai')}
+      </div>
+      <div>
+        <label class="lbl">Sampai Tanggal</label>
+        ${hrDpHtml('hr-pay-end', per.to > hariIni ? hariIni : per.to, 'Pilih tanggal selesai')}
+      </div>
+    </div>
+    <div class="hr-pay-window" id="hr-pay-window"></div>`;
+  dpInitFromEl('hr-pay-start', { ph: 'Pilih tanggal mulai', onChange: () => hrShowPayWindow() });
+  dpInitFromEl('hr-pay-end', { ph: 'Pilih tanggal selesai', onChange: () => hrShowPayWindow() });
   hrShowPayWindow();
 }
 
-/** Ringkasan "Periode 26 Sep – 25 Okt" untuk bulan yang dipilih */
-function hrShowPayWindow(month = document.getElementById('hr-pay-month')?.value) {
+const hrPayCycle = () => (document.getElementById('hr-pay-cycle')?.value === 'weekly' ? 'weekly' : 'monthly');
+
+/**
+ * Isian awal dari–sampai untuk satu bulan gaji: payroll bulan itu kalau sudah ada, selain itu periode
+ * tanggal tutup. Awalnya mengikuti akhir payroll bulan sebelumnya, supaya sesudah periode custom
+ * (Desember s/d 23) Januari mulai 24 Des — tidak ada hari yang dobel atau hilang.
+ */
+function hrPayPeriodFor(month) {
+  const bulan = String(month).slice(0, 7);
+  const lalu = hrAddDays(hrMonthStart(month), -1).slice(0, 7);
+  const dari = (ym) => _hrPayrolls
+    .filter(p => (p.pay_cycle || 'monthly') === 'monthly' && p.period_start && String(p.period_end || '').slice(0, 7) === ym)
+    .sort((a, b) => String(b.period_end).localeCompare(String(a.period_end)))[0];
+  const ada = dari(bulan);
+  if (ada) return { from: String(ada.period_start).slice(0, 10), to: String(ada.period_end).slice(0, 10) };
+  const per = hrMonthlyPeriod(month, hrPayCutoff());
+  const sebelum = dari(lalu);
+  return { from: sebelum ? hrAddDays(String(sebelum.period_end).slice(0, 10), 1) : per.from, to: per.to };
+}
+
+function hrFillPayPeriod(month) {
+  const per = hrPayPeriodFor(month);
+  document.getElementById('hr-pay-start').value = per.from;
+  document.getElementById('hr-pay-end').value = per.to;
+  hrShowPayWindow();
+}
+
+/** Kenapa periode ini belum bisa dihitung ('' = bisa) */
+function hrPayPeriodProblem(from, to) {
+  if (!from || !to) return 'Pilih tanggal mulai dan selesai periode';
+  if (to < from) return 'Tanggal selesai tidak boleh sebelum tanggal mulai';
+  if (to > hrTodayWib()) return `Periode ini baru selesai ${hrDate(to)} — hitung mulai tanggal itu`;
+  return '';
+}
+
+/** Ringkasan "Periode 26 Sep – 25 Okt" + apa yang dihitung dari periode itu */
+function hrShowPayWindow() {
   const el = document.getElementById('hr-pay-window');
-  if (!el || !month) return;
-  const cutoff = hrPayCutoff();
-  const per = hrMonthlyPeriod(month, cutoff);
-  const ready = per.to <= hrTodayWib();
+  if (!el) return;
+  const from = document.getElementById('hr-pay-start')?.value || '';
+  const to = document.getElementById('hr-pay-end')?.value || '';
+  const masalah = hrPayPeriodProblem(from, to);
+  const bulanan = hrPayCycle() === 'monthly';
+  const [y, m] = to.split('-').map(Number);
+  const judul = _hrPayCustom && bulanan && to ? `Gaji ${HR_BULAN_PANJANG[m - 1]} ${y}` : 'Periode';
+  const hint = !_hrPayCustom
+    ? 'Gaji, prorata karyawan masuk/keluar, potongan, lembur, dan reward semuanya dari periode ini. Perlu tanggal lain? Pakai Custom Payroll.'
+    : bulanan
+      ? 'Potongan, lembur, dan reward dihitung dari tanggal ini. Gaji pokok tetap sebulan penuh, jadi satu bulan gaji hanya bisa satu payroll.'
+      : 'Gaji mingguan dihitung proporsional per hari kerja periode ini.';
   el.innerHTML = `
-    <div class="hr-pay-window-row"><span>Periode</span><strong>${esc(hrRangeText(per.from, per.to))}</strong></div>
-    <div class="hr-hint">${cutoff
-      ? `Gaji bulanan dihitung dari tanggal ${cutoff + 1} bulan lalu s/d tanggal ${cutoff}: gaji, prorata karyawan masuk/keluar, potongan, lembur, dan reward semuanya dari periode ini. Ubah tanggal tutup di Parameter.`
-      : 'Periode = bulan kalender penuh, jadi payroll baru bisa dihitung sesudah bulannya selesai. Tanggal tutup periode diatur di Parameter.'}</div>
-    ${ready ? '' : `<div class="hr-note">Periode ini baru selesai ${esc(hrDate(per.to))} — hitung mulai tanggal itu.</div>`}`;
-  hrSetCalcReady(ready, ready ? '' : `Bisa dihitung mulai ${hrDate(per.to)}`);
+    <div class="hr-pay-window-row"><span>${esc(judul)}</span><strong>${from && to ? esc(hrRangeText(from, to)) : '—'}</strong></div>
+    <div class="hr-hint">${esc(hint)}</div>
+    ${masalah ? `<div class="hr-note">${esc(masalah)}.</div>` : ''}`;
+  hrSetCalcReady(!masalah, masalah);
 }
 
 function hrSetCalcReady(ready, why = '') {
@@ -1502,7 +1574,7 @@ function hrSetCalcReady(ready, why = '') {
 
 window.onPayrollMonthPick = function (itemEl) {
   // Hook dipanggil sebelum csPick mengisi input tersembunyi — pakai nilai dari item.
-  hrShowPayWindow(itemEl.dataset.val);
+  hrFillPayPeriod(itemEl.dataset.val);
 };
 
 function setPayrollQuickRange(kind) {
@@ -1529,21 +1601,16 @@ window.onPayrollCyclePick = function (itemEl) {
 
 async function submitPayrollCalc(ev) {
   ev.preventDefault();
-  const cycle = document.getElementById('hr-pay-cycle').value === 'weekly' ? 'weekly' : 'monthly';
-  const month = document.getElementById('hr-pay-month')?.value || '';
-  const period = cycle === 'weekly'
-    ? {
-      pay_cycle: 'weekly',
-      period_start: document.getElementById('hr-pay-start')?.value || '',
-      period_end: document.getElementById('hr-pay-end')?.value || '',
-    }
-    // Bulanan: kirim bulannya — periode (26 bulan lalu s/d 25) ditentukan server dari tanggal tutup.
-    : { pay_cycle: 'monthly', month: Number(month.slice(5, 7)), year: Number(month.slice(0, 4)) };
+  const cycle = hrPayCycle();
+  const period = {
+    pay_cycle: cycle,
+    period_start: document.getElementById('hr-pay-start')?.value || '',
+    period_end: document.getElementById('hr-pay-end')?.value || '',
+    ...(cycle === 'monthly' ? { custom: true } : {}),
+  };
   await hrRun('pay:calc', hrSubmitBtn(ev), async () => {
-    if (cycle === 'monthly' && !month) throw hrFail('Pilih bulan gaji');
-    if (cycle === 'weekly' && (!period.period_start || !period.period_end)) throw hrFail('Pilih tanggal mulai dan selesai periode');
-    if (cycle === 'weekly' && period.period_end < period.period_start) throw hrFail('Tanggal selesai tidak boleh sebelum tanggal mulai');
-    if (cycle === 'weekly' && period.period_end > hrTodayWib()) throw hrFail('Periode payroll tidak boleh melewati hari ini');
+    const masalah = hrPayPeriodProblem(period.period_start, period.period_end);
+    if (masalah) throw hrFail(masalah);
     const res = await hrApi('POST', '/hr/payroll/calculate', period);
     cModal('m-hr-pay-period');
     showPayrollCalcResult(res);
@@ -1556,6 +1623,7 @@ async function recalcPayroll(id, btn) {
   await hrRun('pay:calc', btn, async () => {
     const res = await hrApi('POST', '/hr/payroll/calculate', {
       pay_cycle: p.pay_cycle, period_start: p.period_start, period_end: p.period_end,
+      ...(p.pay_cycle === 'weekly' ? {} : { custom: true }),
     });
     showPayrollCalcResult(res);
   });
@@ -1565,7 +1633,10 @@ function showPayrollCalcResult(res) {
   const c = hrCaps();
   const items = Array.isArray(res?.items) ? res.items : [];
   const warnings = Array.isArray(res?.warnings) ? res.warnings : [];
-  _hrPendingCalc = { pay_cycle: res.pay_cycle, period_start: res.period_start, period_end: res.period_end };
+  _hrPendingCalc = {
+    pay_cycle: res.pay_cycle, period_start: res.period_start, period_end: res.period_end,
+    ...(res.pay_cycle === 'weekly' ? {} : { custom: true }),
+  };
   const canFinalize = c.payrollProcess && res.existing_status !== 'paid' && items.length > 0;
   const refinalize = res.existing_status === 'finalized' || res.existing_status === 'draft';
 

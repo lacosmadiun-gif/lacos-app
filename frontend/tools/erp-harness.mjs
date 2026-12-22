@@ -487,6 +487,7 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs, closing = {}
       }
     }
     if (p === '/hr/payroll/settings' && m === 'GET') return json(PAYROLL_SETTINGS);
+    if (p === '/hr/payroll/calculate' && m === 'POST') { const b = JSON.parse(req.postData() || '{}'); return json({ ...b, att_start: b.period_start, att_end: b.period_end, items: [], warnings: [], total_amount: 0 }); }
     if (p === '/hr/payroll' && m === 'GET') return json(payrolls);
     // Bayar (payroll-handler.js): item_ids = slip terpilih; payroll yang mulai dibayar → sisa slip.
     // Status 'paid' baru saat semua slip terbayar; sebelumnya mulai_dibayar_at mengunci.

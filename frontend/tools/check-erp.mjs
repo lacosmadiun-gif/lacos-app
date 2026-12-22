@@ -974,10 +974,40 @@ for (const [who, adminSaja] of [['admin', true], ['gaji', false]]) {
   const okt = await text(page, '#hr-pay-window');
   check('modal Hitung: Oktober → periode 26 Sep – 25 Okt, baru selesai 25 Okt', okt.includes('26 Sep 2026 – 25 Okt 2026') && okt.includes('baru selesai 25 Okt 2026'), okt);
   check('modal Hitung: Oktober belum bisa dihitung (tombol nonaktif)', await page.locator('#hr-pay-calc-btn').isDisabled());
+  const sambung = await page.evaluate(() => {
+    const asli = _hrPayrolls;
+    _hrPayrolls = [{ pay_cycle: 'monthly', period_start: '2026-11-26', period_end: '2026-12-23' }];
+    try { return [hrPayPeriodFor('2027-01-01'), hrPayPeriodFor('2026-12-01')].map(p => `${p.from}/${p.to}`).join(' '); } finally { _hrPayrolls = asli; }
+  });
+  check('payroll custom: Januari menyambung 24 Des, Desember memakai payroll yang ada', sambung === '2026-12-24/2027-01-25 2026-11-26/2026-12-23', sambung);
   await page.locator('#m-hr-pay-period .csel-trigger').first().click();
   await page.locator('.csel-dd.open .csel-item[data-val="weekly"]').click(); await page.waitForTimeout(400);
   check('modal Hitung mingguan: pilihan tanggal + "Minggu ini"', await page.locator('#hr-pay-start').count() === 1 && (await text(page, '#hr-pay-period')).includes('Minggu ini'));
   await page.evaluate(() => cModal('m-hr-pay-period'));
+  // Custom Payroll (pemilik 22 Des 2026): hitungan sama, tanggal bebas
+  await page.locator('button', { hasText: /^Custom Payroll$/ }).click(); await page.waitForTimeout(700);
+  const cus = await text(page, '#m-hr-pay-period');
+  check('Custom Payroll: sambung sesudah payroll September, sampai hari ini', cus.includes('Gaji Oktober 2026') && cus.includes('26 Sep 2026 – 8 Okt 2026'), cus);
+  await shot(page, 'custom-payroll.png');
+  // Tanggal dipilih lewat kalendernya, bukan diisi skrip
+  await page.locator('#hr-pay-end-trigger').click(); await page.waitForTimeout(200);
+  await page.locator('.dp-open').getByText('7', { exact: true }).first().click(); await page.waitForTimeout(300);
+  if (await page.locator('.dp-open').count()) { await page.evaluate(() => _dpConfirm()); await page.waitForTimeout(200); }
+  check('Custom Payroll: ubah Sampai Tanggal lewat kalender', (await text(page, '#hr-pay-window')).includes('26 Sep 2026 – 7 Okt 2026'), await text(page, '#hr-pay-window'));
+  bodies.length = 0;
+  await page.locator('#hr-pay-calc-btn').click(); await page.waitForTimeout(600);
+  const kirim = bodies.find(b => b.p === '/hr/payroll/calculate')?.body || {};
+  check('Custom Payroll: tanggal terkirim apa adanya', kirim.custom === true && kirim.period_start === '2026-09-26' && kirim.period_end === '2026-10-07', JSON.stringify(kirim));
+  await page.evaluate(() => cModal('m-hr-pay-calc'));
+  await page.locator('button', { hasText: /^Custom Payroll$/ }).click(); await page.waitForTimeout(600);
+  await page.locator('#m-hr-pay-period .csel-trigger').first().click();
+  await page.locator('.csel-dd.open .csel-item[data-val="weekly"]').click(); await page.waitForTimeout(300);
+  await page.evaluate(() => { dpSetVal('hr-pay-start', '2026-10-01'); dpSetVal('hr-pay-end', '2026-10-07'); hrShowPayWindow(); });
+  bodies.length = 0;
+  await page.locator('#hr-pay-calc-btn').click(); await page.waitForTimeout(500);
+  const minggu = bodies.find(b => b.p === '/hr/payroll/calculate')?.body || {};
+  check('Custom Payroll mingguan: tanggal bebas terkirim', minggu.pay_cycle === 'weekly' && minggu.period_start === '2026-10-01' && minggu.period_end === '2026-10-07', JSON.stringify(minggu));
+  await page.evaluate(() => cModal('m-hr-pay-calc'));
   // Parameter Payroll: lembur dari tombol Lembur di mesin (aturan 28 Okt 2026)
   await page.evaluate(() => openPayrollSettingsModal()); await page.waitForTimeout(600);
   check('Parameter Payroll: jam mulai lembur mesin 17:00 & jam kerja 8 dari settings',

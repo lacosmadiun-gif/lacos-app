@@ -2,7 +2,7 @@ import { validateDeps } from './contracts.js';
 import { createJournalEntry } from './journal-helper.js';
 import {
   resolvePeriod, getPayrollSettings, payrollSettingsResponse, buildPayrollSettingsPatch, clockOrderError,
-  attendanceWindow,
+  attendanceWindow, daysBetweenInclusive,
 } from './payroll-helper.js';
 import { computePayrollItems, payrollAccrualLines } from './payroll-compute.js';
 import { validasiRincianKaryawan, rupiah } from './gaji-manual.js';
@@ -95,6 +95,22 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
     );
     if (!found) throw fail('Gagal memeriksa payroll periode ini');
     return asArray(data)[0] || null;
+  }
+
+  /**
+   * Gaji bulanan dibayar sebulan penuh berapa pun panjang periodenya, jadi satu bulan gaji hanya boleh
+   * punya SATU payroll bulanan. Periode custom yang tidak beririsan (1–10 lalu 11–23 Des) lolos dari
+   * cek tumpang tindih, dan tanpa ini gajinya dibayar dua kali. Payroll yang sudah ada (prev) lewat.
+   */
+  async function cekSatuPerBulan(env, period, prev) {
+    if (period.pay_cycle !== 'monthly' || prev) return;
+    const { from, to } = monthBounds(period.period_end.slice(0, 7));
+    const { ok: found, data } = await sbFetch(
+      env, `/payrolls?pay_cycle=eq.monthly&period_end=gte.${from}&period_end=lte.${to}&select=id,period_start,period_end&limit=1`,
+    );
+    if (!found) throw fail('Gagal memeriksa payroll bulan ini');
+    const lain = asArray(data)[0];
+    if (lain) throw fail(`Bulan gaji ini sudah punya payroll ${lain.period_start} s/d ${lain.period_end}. Hapus payroll itu dulu kalau periodenya mau diganti.`, 409);
   }
 
   /**
@@ -507,6 +523,7 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
 
       try {
         const prev = await findPayroll(env, period);
+        await cekSatuPerBulan(env, period, prev);
         const { settings: current, attendance } = await payrollWindow(env, period, prev, base);
         if (attendance.to > todayWib()) return err(belumLengkap(attendance), 400, origin);
         const { items, total, warnings, settings, workdays, att_workdays } = await buildPayrollItems(env, period, {
@@ -516,6 +533,10 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
         });
         if (prev?.status === 'paid') warnings.unshift('Periode ini sudah dibayar — angka di bawah hanya pembanding, tidak bisa difinalisasi ulang.');
         else if (prev?.mulai_dibayar_at) warnings.unshift('Sebagian karyawan periode ini sudah dibayar — angka di bawah hanya pembanding, tidak bisa difinalisasi ulang.');
+        const hari = daysBetweenInclusive(period.period_start, period.period_end);
+        if (period.pay_cycle === 'monthly' && (hari < 25 || hari > 35)) {
+          warnings.unshift(`Periode ini ${hari} hari, tetapi gaji bulanan tetap dibayar sebulan penuh (tidak diprorata) — pastikan tanggalnya benar.`);
+        }
         if (prev?.stale_since) warnings.unshift('Ada perubahan sesudah finalisasi — finalisasi ulang supaya gajinya benar sebelum dibayar.');
         return ok({
           ...period,
@@ -555,6 +576,7 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
       let win;
       try {
         prev = await findPayroll(env, period);
+        await cekSatuPerBulan(env, period, prev);
         win = await payrollWindow(env, period, prev, base);
       } catch (e) { return err(e.message, e.status || 500, origin); }
       if (win.attendance.to > todayWib()) return err(belumLengkap(win.attendance), 400, origin);

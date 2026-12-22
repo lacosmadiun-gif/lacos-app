@@ -305,6 +305,11 @@ periode bertanggal tutup lain tetap diterima (payroll tersimpan). Dulu (10–31 
 bulan kalender dengan absensi 26–25 ("dibayar di muka") — `attendanceWindow` masih menurunkan
 absensi 26–25 untuk payroll lama berbentuk bulan kalender (di produksi tidak ada: per 31 Okt hanya
 satu payroll mingguan). Mingguan tidak berubah (rentang absensi = periode).
+- **Payroll custom** (pemilik 22 Des 2026): tombol "Custom Payroll" (HR → Payroll) = hitungan yang sama, Dari/Sampai Tanggal
+  boleh diubah, dikirim `{period_start, period_end, custom: true}` (tanpa `custom` aturan lama berlaku).
+  Bulan gaji = bulan tanggal akhir. Gaji pokok tetap SEBULAN penuh, jadi server menolak payroll bulanan
+  kedua di bulan gaji yang sama (`cekSatuPerBulan`, 409) dan memperingatkan periode <25 / >35 hari.
+  Isian awal menyambung akhir payroll bulan sebelumnya (Desember s/d 23 → Januari mulai 24 Des).
 - Hitung/finalisasi baru boleh saat `att_end ≤ hari ini`; jurnal beban bertanggal
   `min(period_end, hari ini)` (bulanan: tgl 25) dan tutup buku dicek di tanggal itu.
 - Finalisasi menyimpan `payrolls.att_start/att_end` dan `snapshot` (setelan + gaji/tunjangan/

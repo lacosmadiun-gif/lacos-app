@@ -413,6 +413,16 @@ assert.throws(
   assert.equal(j.absent_days, 0);
 }
 
+// Payroll custom (pemilik 22 Des 2026): tanggal dari–sampai bulanan bebas, hanya dengan custom: true
+{
+  const DES = { pay_cycle: 'monthly', period_start: '2026-11-26', period_end: '2026-12-23' };
+  assert.deepEqual(resolvePeriod({ ...DES, custom: true }, 25), DES);
+  assert.throws(() => resolvePeriod(DES, 25), /periode penuh/, 'tanpa custom tetap ditolak');
+  assert.throws(() => resolvePeriod({ ...DES, custom: 'ya' }, 25), /periode penuh/);
+  assert.throws(() => resolvePeriod({ ...DES, period_end: '2026-11-20', custom: true }, 25), /sebelum/);
+  assert.throws(() => resolvePeriod({ ...DES, period_end: '2027-03-01', custom: true }, 25), /maksimal/);
+}
+
 // Payroll lama (10–31 Okt 2026): gaji = bulan kalender, absensi 26 Agt – 25 Sep
 {
   const attendance = { from: '2026-08-26', to: '2026-09-25' };

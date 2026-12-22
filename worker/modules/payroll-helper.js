@@ -70,6 +70,10 @@ export function countWorkdays(from, to, workdaysPerWeek = 6) {
  * Bulanan dengan tanggal tutup (`cutoffDay`): periode = tanggal tutup+1 bulan lalu s/d tanggal tutup
  * bulan itu (monthlyPeriod). Bulan kalender dari klien lama diubah ke periode bulan itu; periode
  * bertanggal tutup lain tetap diterima (payroll tersimpan sebelum tanggal tutup diubah).
+ *
+ * `custom: true` (pemilik 22 Des 2026): tanggal dari–sampai bulanan bebas, mis. gaji Desember
+ * 26 Nov–23 Des. Gajinya tetap SEBULAN penuh, jadi pemanggil wajib menolak payroll bulanan kedua di
+ * bulan gaji yang sama (cekSatuPerBulan di payroll-handler.js).
  */
 export function resolvePeriod(body = {}, cutoffDay = null) {
   const cycle = body.pay_cycle === 'weekly' ? 'weekly' : 'monthly';
@@ -88,7 +92,7 @@ export function resolvePeriod(body = {}, cutoffDay = null) {
     }
     // Gaji bulanan = angka BULANAN di profil, jadi periodenya wajib satu bulan penuh.
     // Dulu rentang apa pun diterima: 1–10 Okt membayar gaji sebulan, 11–31 Okt sebulan lagi.
-    if (cycle === 'monthly') {
+    if (cycle === 'monthly' && body.custom !== true) {
       const own = monthlyPeriod(end, cutoffDay);
       if (start === own.from && end === own.to) return { pay_cycle: cycle, period_start: start, period_end: end };
       if (start === monthStart(start) && end === monthEnd(start)) {

@@ -602,6 +602,46 @@ const cutoffRoutes = () => [
 }
 
 {
+  // Payroll custom 26 Nov–23 Des: 22 Des ditolak, 23 Des dihitung & difinalisasi
+  const DES = { pay_cycle: 'monthly', period_start: '2026-11-26', period_end: '2026-12-23', custom: true };
+  const tulis = [
+    ['POST', '/payrolls', { data: [{ id: P, status: 'draft' }] }],
+    ['POST', '/journal_entries', { data: [{ id: JE_NEW }] }],
+    ['PATCH', `/payrolls?id=eq.${P}&status=eq.draft`, ({ body }) => ({ data: [{ id: P, ...body }] })],
+  ];
+  const db = fakeDb([...cutoffRoutes(), ...tulis]);
+  const { handlePayroll } = createPayrollHandler(deps(db.sbFetch));
+  const jalan = (h, tgl, sub, body = DES) => atTime(`${tgl}T03:00:00Z`, () => h(req('POST', body), ENV, ORIGIN, sub, PAYROLL_MGR));
+  const belum = await jalan(handlePayroll, '2026-12-22', 'calculate');
+  assert.equal(belum.status, 400);
+  assert.match(belum.message, /2026-12-23/);
+  const res = await jalan(handlePayroll, '2026-12-23', 'calculate');
+  assert.equal(res.status, 200, res.message);
+  assert.deepEqual([res.data.period_start, res.data.period_end, res.data.att_start, res.data.att_end, res.data.month],
+    ['2026-11-26', '2026-12-23', '2026-11-26', '2026-12-23', 12]);
+  assert.equal(res.data.items[0].basic_salary, 3000000, 'gaji sebulan penuh');
+  assert.ok(!res.data.warnings.some(w => /sebulan penuh/.test(w)), '28 hari = wajar');
+  const pendek = await jalan(handlePayroll, '2026-12-23', 'calculate', { ...DES, period_start: '2026-12-14' });
+  assert.ok(pendek.data.warnings.some(w => /10 hari.*sebulan penuh/.test(w)), 'periode pendek diperingatkan');
+  const fin = await jalan(handlePayroll, '2026-12-23', 'finalize');
+  assert.equal(fin.status, 201, fin.message);
+  assert.equal(db.find('POST', '/journal_entries')[0].body.tanggal, '2026-12-23');
+  const header = db.find('POST', '/payrolls')[0].body;
+  assert.deepEqual([header.period_start, header.period_end, header.period_month, header.period_year], ['2026-11-26', '2026-12-23', 12, 2026]);
+
+  // Desember sudah punya payroll lain yang tidak beririsan → gaji sebulan tidak dibayar dua kali
+  const db2 = fakeDb([...cutoffRoutes(), ...tulis,
+    ['GET', '/payrolls?pay_cycle=eq.monthly&period_end=gte.2026-12-01&period_end=lte.2026-12-31', { data: [{ id: uid(700), period_start: '2026-11-26', period_end: '2026-12-10' }] }]]);
+  const h2 = createPayrollHandler(deps(db2.sbFetch)).handlePayroll;
+  for (const sub of ['calculate', 'finalize']) {
+    const dua = await jalan(h2, '2026-12-23', sub, { ...DES, period_start: '2026-12-11' });
+    assert.equal(dua.status, 409, sub);
+    assert.match(dua.message, /2026-11-26 s\/d 2026-12-10/);
+  }
+  assert.equal(db2.calls.filter(c => c.method !== 'GET' && !c.path.startsWith('/rpc/hr_attendance_first_tap')).length, 0, 'ditolak tanpa menulis');
+}
+
+{
   // Masa transisi: karyawan yang sudah dibayar manual (Kas Keluar, per karyawan) di periode
   // itu → peringatan sebelum finalisasi (tidak memblokir)
   const db = fakeDb([
