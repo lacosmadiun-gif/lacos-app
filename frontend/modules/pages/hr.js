@@ -1539,7 +1539,8 @@ function hrFillPayPeriod(month) {
 function hrPayPeriodProblem(from, to) {
   if (!from || !to) return 'Pilih tanggal mulai dan selesai periode';
   if (to < from) return 'Tanggal selesai tidak boleh sebelum tanggal mulai';
-  if (to > hrTodayWib()) return `Periode ini baru selesai ${hrDate(to)} — hitung mulai tanggal itu`;
+  if (_hrPayCustom && to > hrAddDays(hrTodayWib(), 31)) return 'Tanggal selesai paling jauh 31 hari dari hari ini';
+  if (!_hrPayCustom && to > hrTodayWib()) return `Periode ini baru selesai ${hrDate(to)} — hitung mulai tanggal itu`;
   return '';
 }
 
@@ -1561,6 +1562,7 @@ function hrShowPayWindow() {
   el.innerHTML = `
     <div class="hr-pay-window-row"><span>${esc(judul)}</span><strong>${from && to ? esc(hrRangeText(from, to)) : '—'}</strong></div>
     <div class="hr-hint">${esc(hint)}</div>
+    ${!masalah && to > hrTodayWib() ? '<div class="hr-note">Hari yang belum lewat dianggap masuk biasa. Hitung ulang nanti kalau ada yang tidak masuk atau lembur.</div>' : ''}
     ${masalah ? `<div class="hr-note">${esc(masalah)}.</div>` : ''}`;
   hrSetCalcReady(!masalah, masalah);
 }
@@ -1607,6 +1609,7 @@ async function submitPayrollCalc(ev) {
     period_start: document.getElementById('hr-pay-start')?.value || '',
     period_end: document.getElementById('hr-pay-end')?.value || '',
     ...(cycle === 'monthly' ? { custom: true } : {}),
+    ...(_hrPayCustom ? { lebih_awal: true } : {}),
   };
   await hrRun('pay:calc', hrSubmitBtn(ev), async () => {
     const masalah = hrPayPeriodProblem(period.period_start, period.period_end);
@@ -1624,6 +1627,7 @@ async function recalcPayroll(id, btn) {
     const res = await hrApi('POST', '/hr/payroll/calculate', {
       pay_cycle: p.pay_cycle, period_start: p.period_start, period_end: p.period_end,
       ...(p.pay_cycle === 'weekly' ? {} : { custom: true }),
+      lebih_awal: true,
     });
     showPayrollCalcResult(res);
   });
@@ -1636,6 +1640,8 @@ function showPayrollCalcResult(res) {
   _hrPendingCalc = {
     pay_cycle: res.pay_cycle, period_start: res.period_start, period_end: res.period_end,
     ...(res.pay_cycle === 'weekly' ? {} : { custom: true }),
+    // Server sudah menerima periode yang belum selesai (Custom Payroll) → finalisasinya sama.
+    ...(res.period_end > hrTodayWib() ? { lebih_awal: true } : {}),
   };
   const canFinalize = c.payrollProcess && res.existing_status !== 'paid' && items.length > 0;
   const refinalize = res.existing_status === 'finalized' || res.existing_status === 'draft';

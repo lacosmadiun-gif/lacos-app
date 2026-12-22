@@ -615,6 +615,16 @@ const cutoffRoutes = () => [
   const belum = await jalan(handlePayroll, '2026-12-22', 'calculate');
   assert.equal(belum.status, 400);
   assert.match(belum.message, /2026-12-23/);
+  // lebih_awal: 22 Des boleh; 23 Des = hari yang belum lewat, tidak menambah potongan
+  const AWAL = { ...DES, lebih_awal: true };
+  const awal = await jalan(handlePayroll, '2026-12-22', 'calculate', AWAL);
+  assert.equal(awal.status, 200, awal.message);
+  assert.match(awal.data.warnings.join('|'), /sebelum periode selesai/);
+  assert.equal((await jalan(handlePayroll, '2026-11-20', 'calculate', AWAL)).status, 400, 'lebih dari 31 hari ke depan ditolak');
+  const dbAwal = fakeDb([...cutoffRoutes(), ...tulis]);
+  const finAwal = await jalan(createPayrollHandler(deps(dbAwal.sbFetch)).handlePayroll, '2026-12-22', 'finalize', AWAL);
+  assert.equal(finAwal.status, 201, finAwal.message);
+  assert.equal(dbAwal.find('POST', '/journal_entries')[0].body.tanggal, '2026-12-22', 'jurnal tidak bertanggal masa depan');
   const res = await jalan(handlePayroll, '2026-12-23', 'calculate');
   assert.equal(res.status, 200, res.message);
   assert.deepEqual([res.data.period_start, res.data.period_end, res.data.att_start, res.data.att_end, res.data.month],

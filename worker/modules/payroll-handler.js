@@ -85,6 +85,12 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
     return { settings, attendance };
   }
 
+  /**
+   * Custom Payroll (`lebih_awal: true`, pemilik 22 Des 2026) boleh dihitung sebelum periodenya selesai,
+   * paling jauh 31 hari ke depan. Hari yang belum lewat = `upcoming` di ledger: tidak dipotong.
+   */
+  const terlaluAwal = (att, body) => att.to > (body.lebih_awal === true ? addDays(todayWib(), 31) : todayWib());
+
   const belumLengkap = (att) => `Absensi periode ini baru lengkap tanggal ${att.to} (rentang absensi ${att.from} s/d ${att.to}) — hitung/finalisasi mulai tanggal itu`;
 
   async function findPayroll(env, period) {
@@ -242,6 +248,9 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
   async function buildPayrollItems(env, period, opts) {
     const { currentSettings, snapWarnings, rawEmployees, ...inputs } = await loadInputs(env, period, opts);
     const result = computePayrollItems({ period, today: todayWib(), ...inputs });
+    if (inputs.attendance.to > todayWib()) {
+      result.warnings.unshift(`Dihitung sebelum periode selesai: absensi, telat, dan lembur sesudah hari ini s/d ${inputs.attendance.to} belum terhitung (hari itu dianggap masuk biasa). Hitung ulang sesudah tanggal itu kalau ada yang tidak masuk atau lembur.`);
+    }
     const manual = await manualPaymentWarnings(env, period, inputs.attendance, result.items);
     return {
       ...result,
@@ -525,7 +534,7 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
         const prev = await findPayroll(env, period);
         await cekSatuPerBulan(env, period, prev);
         const { settings: current, attendance } = await payrollWindow(env, period, prev, base);
-        if (attendance.to > todayWib()) return err(belumLengkap(attendance), 400, origin);
+        if (terlaluAwal(attendance, body)) return err(belumLengkap(attendance), 400, origin);
         const { items, total, warnings, settings, workdays, att_workdays } = await buildPayrollItems(env, period, {
           excludePayrollId: prev?.id || null,
           previewRestore: prev && prev.status !== 'paid' ? prev.id : null,
@@ -579,7 +588,7 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
         await cekSatuPerBulan(env, period, prev);
         win = await payrollWindow(env, period, prev, base);
       } catch (e) { return err(e.message, e.status || 500, origin); }
-      if (win.attendance.to > todayWib()) return err(belumLengkap(win.attendance), 400, origin);
+      if (terlaluAwal(win.attendance, body)) return err(belumLengkap(win.attendance), 400, origin);
       // Beban gaji diakui saat finalisasi, paling lambat akhir periode (bulanan: tgl 25) — bukan
       // tanggal di masa depan.
       const tanggalJurnal = period.period_end < todayWib() ? period.period_end : todayWib();

@@ -310,7 +310,9 @@ satu payroll mingguan). Mingguan tidak berubah (rentang absensi = periode).
   Bulan gaji = bulan tanggal akhir. Gaji pokok tetap SEBULAN penuh, jadi server menolak payroll bulanan
   kedua di bulan gaji yang sama (`cekSatuPerBulan`, 409) dan memperingatkan periode <25 / >35 hari.
   Isian awal menyambung akhir payroll bulan sebelumnya (Desember s/d 23 → Januari mulai 24 Des).
-- Hitung/finalisasi baru boleh saat `att_end ≤ hari ini`; jurnal beban bertanggal
+  Dikirim dengan `lebih_awal: true` = boleh dihitung sebelum periode selesai (maks 31 hari ke depan);
+  hari yang belum lewat tidak dipotong, ada peringatan untuk hitung ulang.
+- Selain Custom Payroll, hitung/finalisasi baru boleh saat `att_end ≤ hari ini`; jurnal beban bertanggal
   `min(period_end, hari ini)` (bulanan: tgl 25) dan tutup buku dicek di tanggal itu.
 - Finalisasi menyimpan `payrolls.att_start/att_end` dan `snapshot` (setelan + gaji/tunjangan/
   siklus per karyawan). Hitung ulang periode lama memakai keduanya — mengubah tanggal tutup

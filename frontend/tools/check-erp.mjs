@@ -989,6 +989,9 @@ for (const [who, adminSaja] of [['admin', true], ['gaji', false]]) {
   const cus = await text(page, '#m-hr-pay-period');
   check('Custom Payroll: sambung sesudah payroll September, sampai hari ini', cus.includes('Gaji Oktober 2026') && cus.includes('26 Sep 2026 – 8 Okt 2026'), cus);
   await shot(page, 'custom-payroll.png');
+  await page.evaluate(() => { dpSetVal('hr-pay-end', '2026-10-23'); hrShowPayWindow(); });
+  check('Custom Payroll: tanggal akhir yang belum lewat boleh dihitung', await page.locator('#hr-pay-calc-btn').isEnabled() && (await text(page, '#hr-pay-window')).includes('belum lewat dianggap masuk'), await text(page, '#hr-pay-window'));
+  await shot(page, 'custom-lebih-awal.png');
   // Tanggal dipilih lewat kalendernya, bukan diisi skrip
   await page.locator('#hr-pay-end-trigger').click(); await page.waitForTimeout(200);
   await page.locator('.dp-open').getByText('7', { exact: true }).first().click(); await page.waitForTimeout(300);
@@ -997,7 +1000,7 @@ for (const [who, adminSaja] of [['admin', true], ['gaji', false]]) {
   bodies.length = 0;
   await page.locator('#hr-pay-calc-btn').click(); await page.waitForTimeout(600);
   const kirim = bodies.find(b => b.p === '/hr/payroll/calculate')?.body || {};
-  check('Custom Payroll: tanggal terkirim apa adanya', kirim.custom === true && kirim.period_start === '2026-09-26' && kirim.period_end === '2026-10-07', JSON.stringify(kirim));
+  check('Custom Payroll: tanggal terkirim apa adanya', kirim.custom === true && kirim.lebih_awal === true && kirim.period_start === '2026-09-26' && kirim.period_end === '2026-10-07', JSON.stringify(kirim));
   await page.evaluate(() => cModal('m-hr-pay-calc'));
   await page.locator('button', { hasText: /^Custom Payroll$/ }).click(); await page.waitForTimeout(600);
   await page.locator('#m-hr-pay-period .csel-trigger').first().click();

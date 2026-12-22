@@ -806,4 +806,19 @@ assert.throws(
   assert.equal(minggu(FLAT).late_deduction, 72000);
 }
 
+// ── Custom Payroll dihitung sebelum periode selesai (22 Des untuk s/d 23 Des) ─
+{
+  const DES = { pay_cycle: 'monthly', period_start: '2026-11-26', period_end: '2026-12-23' };
+  const hitung = (today) => run({
+    period: DES, today, employees: [staff('d')], tracked: ['d'], machineDown: true,
+    logs: attend('d', '2026-11-26', '2026-12-21'),
+  });
+  const penuh = item(hitung('2026-12-22'), 'd');
+  assert.equal(penuh.net_salary, 2600000, 'hari yang belum lewat tidak dipotong');
+  assert.equal(penuh.absent_days, 0);
+  const bolos = run({ period: DES, today: '2026-12-22', employees: [staff('d')], tracked: ['d'], logs: attend('d', '2026-11-26', '2026-12-21', { skip: ['2026-12-10'] }) });
+  assert.equal(item(bolos, 'd').absent_days, 1, 'mangkir yang sudah lewat tetap dipotong');
+  assert.ok(item(bolos, 'd').net_salary < 2600000);
+}
+
 console.log('Payroll compute tests passed.');
